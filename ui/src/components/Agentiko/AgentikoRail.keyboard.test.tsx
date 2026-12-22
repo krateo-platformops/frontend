@@ -4,6 +4,7 @@
  * greeting says what Agentiko can do (it can act, as the box says), the first starter says composition (the portal's word), and the
  * note about the layout is gone.
  */
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -131,5 +132,25 @@ describe('the words of the empty rail', () => {
     expect(container.textContent).toMatch(/answer questions about your compositions.+do things in the portal when you ask/)
     expect(screen.getByPlaceholderText('Ask Agentiko to do something…')).toBeTruthy()
     expect(container.textContent).not.toMatch(/never bypasses the UI|Docked & collapsible/)
+  })
+})
+
+describe('starters from the page\'s own Agentiko buttons', () => {
+  const askButton = { kind: 'Button', status: { widgetData: { actions: { navigate: [{ id: 'ask', path: '/x?ask=Why%20is%20this%20list%20empty%3F', type: 'navigate' }] }, intent: 'agentiko' } } }
+  const Widget = () => { useQuery({ queryFn: () => Promise.resolve(askButton), queryKey: ['widgets', '/widgets/ask'] }); return null }
+
+  it('offers the page\'s prompt first, keeps three in all, and sending it is the person\'s click', async () => {
+    at(1440)
+    render(<QueryClientProvider client={new QueryClient()}><Widget /><AgentikoRail /></QueryClientProvider>)
+    const starter = await screen.findByRole('button', { name: 'Why is this list empty?' })
+    const names = [...document.querySelectorAll('[class*="apSuggest"] button')].map((node) => node.textContent)
+    expect(names).toEqual(['Why is this list empty?', 'Show me around', 'How do I create my first composition?'])
+    fireEvent.click(starter)
+    expect(vi.mocked(useAgentiko)().send).toHaveBeenCalledWith('Why is this list empty?')
+  })
+  it('CONTROL: a page with no such button keeps the generic three', () => {
+    at(1440)
+    render(<QueryClientProvider client={new QueryClient()}><AgentikoRail /></QueryClientProvider>)
+    expect([...document.querySelectorAll('[class*="apSuggest"] button')].map((node) => node.textContent)).toEqual(['Show me around', 'How do I create my first composition?', 'What’s on this page?'])
   })
 })

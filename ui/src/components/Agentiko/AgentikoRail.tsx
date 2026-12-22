@@ -38,6 +38,7 @@ import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } fr
 import { useAgentikoCreditState } from './licence'
 import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
+import { MAX_PAGE_ASKS, usePageAsks } from './pageAsks'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
 import { HistoryColumn } from './RailHistory'
 import { useRailLayout } from './railLayout'
@@ -46,6 +47,7 @@ import { MessageBubble } from './RailTranscript'
 import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_MAX_WIDTH, RAIL_MIN_WIDTH, RAIL_WIDTH_STORAGE_KEY, widthAfterKey } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
 import { useScreenShared } from './screenShareStore'
+import { removeArchivedThread, renameArchivedThread } from './sessionHistoryStore'
 import { questionBefore, useAskAgain } from './useAskAgain'
 import { useComposerAutoGrow } from './useComposerAutoGrow'
 import { useLlmCredit } from './useLlmCredit'
@@ -236,6 +238,17 @@ const AgentikoRail = () => {
   // the drag's duration and `anchorRight - clientX` is the new total width directly; the
   // HISTORY_EXTRA_WIDTH the split view adds is subtracted back out so `railWidth` always holds
   // just the resizable base (consistent with the CSS-var effect above and RAIL_DEFAULT_WIDTH).
+  // Delete a thread from the history list. The open one is left first (newThread stops its stream, denies a pending approval and
+  // archives it as it does for any new thread), then its archived copy goes, so the rail is left on a fresh empty thread.
+  const deleteThread = (id: string) => {
+    if (id === sessionId) { newThread() }
+    removeArchivedThread(id)
+  }
+
+  // The empty rail's starters: what the page itself asks through its Agentiko buttons (pageAsks.ts), then the generic ones, three in all.
+  const pageAsks = usePageAsks()
+  const starters = [...pageAsks, ...STARTER_PROMPTS.map((prompt) => t(prompt))].slice(0, Math.max(STARTER_PROMPTS.length, MAX_PAGE_ASKS))
+
   const onResizeStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault()
     const anchorRight = railRef.current?.getBoundingClientRect().right ?? window.innerWidth
@@ -469,7 +482,7 @@ const AgentikoRail = () => {
         </div>
 
         <div className={styles.apMain}>
-          <HistoryColumn currentSessionId={sessionId} onSwitch={switchToThread} open={historyOpen} sessions={sessions} />
+          <HistoryColumn currentSessionId={sessionId} onDelete={deleteThread} onRename={renameArchivedThread} onSwitch={switchToThread} open={historyOpen} sessions={sessions} />
           {/* The chat column: transcript + composer share this width, so the composer never
               spans under the history column when the split view is open. */}
           <div className={styles.apChatCol}>
@@ -493,9 +506,9 @@ const AgentikoRail = () => {
                   <div className={styles.apEmptyTitle}>{t('app.agentiko.rail.empty.title')}</div>
                   {t('app.agentiko.rail.empty.text-ask')}
                   <div className={styles.apSuggest}>
-                    {STARTER_PROMPTS.map((prompt, index) => (
-                      <button aria-describedby={starterOff ? 'agentiko-starters-off' : undefined} className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(t(prompt))} title={starterOff} type='button'>
-                        {t(prompt)}
+                    {starters.map((starter, index) => (
+                      <button aria-describedby={starterOff ? 'agentiko-starters-off' : undefined} className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(starter)} title={starterOff} type='button'>
+                        {starter}
                       </button>
                     ))}
                   </div>

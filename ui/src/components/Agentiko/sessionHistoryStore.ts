@@ -57,6 +57,8 @@ export interface PersistedThread {
   messages: AgentikoMessage[]
   /** Derived from the first user message (truncated) — the history-list label. */
   title: string
+  /** The name the person gave it in the history list; shown instead of `title`, and kept when the thread is archived again. */
+  customTitle?: string
   /** ms epoch of the last write — drives the relative-time + newest-first ordering. */
   updatedAt: number
 }
@@ -181,8 +183,29 @@ export const saveArchive = (threads: PersistedThread[]): PersistedThread[] => {
 /** Push a thread onto the FRONT of the archive (newest first), de-duped by sessionId
  *  (re-archiving the same session replaces its prior entry), then persist + bound. */
 export const archiveThread = (thread: PersistedThread): PersistedThread[] => {
-  const existing = loadArchive().filter((entry) => entry.sessionId !== thread.sessionId)
-  return saveArchive([thread, ...existing])
+  const archived = loadArchive()
+  const existing = archived.filter((entry) => entry.sessionId !== thread.sessionId)
+  const customTitle = thread.customTitle ?? archived.find((entry) => entry.sessionId === thread.sessionId)?.customTitle
+  return saveArchive([customTitle === undefined ? thread : { ...thread, customTitle }, ...existing])
+}
+
+/** The longest name a person can give a thread (the same bound as the title derived from its first message). */
+export const MAX_THREAD_NAME = TITLE_MAX_CHARS
+
+/** Take one thread out of the archive. Only the copy kept in this browser: nothing is sent anywhere. */
+export const removeArchivedThread = (sessionId: string): PersistedThread[] =>
+  saveArchive(loadArchive().filter((entry) => entry.sessionId !== sessionId))
+
+/**
+ * Give an archived thread a name. The name is trimmed and cut at MAX_THREAD_NAME; an empty one changes nothing and returns false,
+ * as does a thread that is not in the archive.
+ */
+export const renameArchivedThread = (sessionId: string, name: string): boolean => {
+  const customTitle = name.trim().slice(0, MAX_THREAD_NAME).trim()
+  const archived = loadArchive()
+  if (customTitle === '' || !archived.some((entry) => entry.sessionId === sessionId)) { return false }
+  saveArchive(archived.map((entry) => (entry.sessionId === sessionId ? { ...entry, customTitle } : entry)))
+  return true
 }
 
 /** Load the persisted CURRENT thread (the one to rehydrate on reload), or null. */
@@ -210,6 +233,6 @@ export const summarize = (threads: PersistedThread[]): ThreadSummary[] =>
   threads.map((thread) => ({
     messageCount: thread.messages.length,
     sessionId: thread.sessionId,
-    title: thread.title,
+    title: thread.customTitle ?? thread.title,
     updatedAt: thread.updatedAt,
   }))

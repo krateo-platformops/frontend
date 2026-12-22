@@ -454,13 +454,66 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
   padding: var(--spacing-sm);
   text-align: left;
   width: 100%;
+}
+
+.apHistoryMain {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+/* Rename and Delete: quiet until the row is pointed at or focused; always there where there is no hover (touch). */
+.apHistoryActions {
+  display: flex;
+  gap: var(--spacing-sm);
+  opacity: 0;
+}
+
+.apHistoryRow:hover .apHistoryActions,
+.apHistoryRow:focus-within .apHistoryActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .apHistoryActions {
+    opacity: 1;
+  }
+}
+
+.apHistoryAction {
+  background: transparent;
+  border: 0;
+  color: var(--gray-color);
+  cursor: pointer;
+  font-size: var(--krateo-text-body-sm);
+  padding: 0;
+  text-decoration: underline;
+}
+
+.apHistoryAction:hover:not(:disabled) {
+  color: var(--dark-color);
+}
+
+.apHistoryAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.apHistoryActionDanger {
+  color: var(--red-color);
 }
 
 .apHistoryRow:hover {

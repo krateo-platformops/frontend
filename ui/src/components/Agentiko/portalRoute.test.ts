@@ -27,3 +27,27 @@ describe('portalRoute: which links are the portal\'s own pages', () => {
     expect(['/callers', '/apiary', '/assets-report', '/agentiko-notes'].map((p) => portalRoute(`${ORIGIN}${p}`, ORIGIN))).toEqual(['/callers', '/apiary', '/assets-report', '/agentiko-notes'])
   })
 })
+
+describe('portalRoute: a link in an answer is text from a model', () => {
+  const hostile = [
+    'javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'jav\tascript:alert(1)', ' javascript:alert(1)', 'data:text/html,<b>x</b>', 'vbscript:x', 'file:///etc/passwd',
+    '//evil.example.test/x', '///evil.example.test/x', '/\\evil.example.test/x', '\\\\evil.example.test/x', '\\/evil.example.test/x', '/\t/evil.example.test/x',
+    'https:\\\\evil.example.test', 'http://portal.example.test@evil.example.test/x', 'https://portal.example.test.evil.example.test/x',
+    'https://portal.example.test:443@evil.example.test/', 'https://evil.example.test/?u=https://portal.example.test',
+  ]
+  it.each(hostile)('%j never becomes a route in the app', (url) => {
+    expect(portalRoute(url, ORIGIN)).toBeNull()
+  })
+  it('an encoded address stays a path of the portal itself, never another host', () => {
+    const encoded = ['/%2F%2Fevil.example.test/x', '/%5Cevil.example.test/x', '/%2fevil.example.test', '/..%2F..%2Fevil', 'https:evil.example.test/x']
+    for (const url of encoded) {
+      const route = portalRoute(url, ORIGIN)
+      expect(route, url).not.toBeNull()
+      expect(route!.startsWith('/') && !route!.startsWith('//') && !route!.startsWith('/\\'), `${url} -> ${route}`).toBe(true)
+    }
+  })
+  it('CONTROL: the same function does accept the plain page, so the refusals above are the rules and not a function that refuses all', () => {
+    expect(portalRoute('/compositions', ORIGIN)).toBe('/compositions')
+  })
+})
+
