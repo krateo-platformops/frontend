@@ -39,7 +39,12 @@ test('a result title is drawn in the same face, weight and tracking as a page ti
   const pageTitle = await look('h1')
   await page.goto('/visual/index.html?fixture=result-title&width=390&mode=light')
   await page.locator('.ant-result-title').first().waitFor()
-  await page.evaluate(() => document.fonts.ready)
+  // The face is fetched when the title first uses it: wait until that face (family and weight in use) is loaded, not only until the fonts that were asked for so far are.
+  await page.waitForFunction(() => {
+    const style = getComputedStyle(document.querySelector('.ant-result-title')!)
+    const family = style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '')
+    return [...document.fonts].some((face) => face.family.replace(/^["']|["']$/g, '') === family && face.weight === style.fontWeight && face.status === 'loaded')
+  }, undefined, { timeout: 30_000 })
   const resultTitle = await look('.ant-result-title')
   expect(pageTitle.family).toBe('Syne')
   expect(resultTitle).toEqual(pageTitle)
