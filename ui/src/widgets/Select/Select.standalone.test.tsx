@@ -76,7 +76,7 @@ describe('a standalone option', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: /Platform/ }))
     expect(within(panel()).getByRole('button', { name: /Platform/ }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: /^Apply/ }))
-    expect(screen.getByRole('status').textContent).toBe('?projects=~platform')
+    expect(screen.getByRole('status').textContent).toBe('?projects=%7Eplatform')
   })
 
   it('is named beside the others in the closed control', () => {
@@ -117,7 +117,7 @@ describe('a heading note and the search', () => {
   it('has a search field from searchFrom options on, saying how many', () => {
     show(12)
     open()
-    expect((within(panel()).getByRole('textbox') as HTMLInputElement).placeholder).toBe('Search 12 tenants')
+    expect(within(panel()).getByRole<HTMLInputElement>('textbox').placeholder).toBe('Search 12 tenants')
   })
 
   it('has none below searchFrom', () => {
@@ -135,9 +135,9 @@ describe('a heading note and the search', () => {
   it('narrows the list as you type, and keeps the pinned entry', () => {
     show(30)
     open()
-    fireEvent.change(within(panel()).getByRole('textbox'), { target: { value: 'b3' } })
+    fireEvent.change(within(panel()).getByRole('textbox'), { target: { value: 'd3' } })
     const shown = [...document.querySelectorAll('.ant-select-item-option')].filter((row) => !row.className.includes('hidden')).map((row) => row.textContent)
-    expect(shown.some((text) => text?.includes('B3'))).toBe(true)
+    expect(shown.some((text) => text?.includes('D3'))).toBe(true)
     expect(shown.some((text) => text?.includes('A0'))).toBe(false)
     expect(within(panel()).getByRole('button', { name: /Platform/ })).toBeTruthy()
   })

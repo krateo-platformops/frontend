@@ -192,6 +192,7 @@
 
 .allScope {
   display: block;
+
   /* room for the descenders of y and g: with overflow hidden a tight line box cuts them */
   line-height: 1.5;
   overflow: hidden;
@@ -282,8 +283,8 @@
 
 .pinnedRow {
   /* the wrapper is inset like the rule above it; the row itself lines up with the list's rows */
-  margin-bottom: 0;
   margin-inline: calc(-1 * var(--spacing-xxs));
+  margin-bottom: 0;
   width: calc(100% + 2 * var(--spacing-xxs));
 }
 
