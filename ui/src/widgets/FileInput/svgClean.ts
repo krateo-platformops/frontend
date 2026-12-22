@@ -38,6 +38,17 @@ const length = (value: string | null): number | undefined => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
 }
 
+/** Why an attribute is refused, if it is: an event handler, a script address, or a reference that leaves the drawing. */
+const refusalOf = (attribute: Attr): SvgVerdict | undefined => {
+  const attr = attribute.name.toLowerCase()
+  const { value } = attribute
+  if (attr.startsWith('on')) { return { attr: attribute.name, ok: false, reason: 'event' } }
+  if (/^\s*javascript:/i.test(value)) { return { ok: false, reason: 'script' } }
+  if ((attr === 'href' || attr === 'xlink:href') && !localReference(value)) { return { ok: false, reason: 'external' } }
+  if ((attr === 'style' || /url\(/i.test(value)) && reachesOut(value)) { return { ok: false, reason: 'external' } }
+  return undefined
+}
+
 export const cleanSvg = (source: string): SvgVerdict => {
   const text = source.replace(/^\uFEFF/, '')
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) { return { ok: false, reason: 'doctype' } }
@@ -51,7 +62,10 @@ export const cleanSvg = (source: string): SvgVerdict => {
   const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_PROCESSING_INSTRUCTION)
   let verdict: SvgVerdict | undefined
   for (let node = walker.nextNode(); node && !verdict; node = walker.nextNode()) {
-    if (node.nodeType !== Node.ELEMENT_NODE) { drop.push(node); continue }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      drop.push(node)
+      continue
+    }
     const element = node as Element
     const name = element.localName.toLowerCase()
     if (element.namespaceURI === XHTML_NS || name === 'foreignobject' || name === 'iframe' || name === 'embed' || name === 'object') {
@@ -66,15 +80,11 @@ export const cleanSvg = (source: string): SvgVerdict => {
       verdict = { ok: false, reason: 'external' }
     } else {
       for (const attribute of [...element.attributes]) {
-        const attr = attribute.name.toLowerCase()
-        const { value } = attribute
-        if (attr.startsWith('on')) { verdict = { attr: attribute.name, ok: false, reason: 'event' }; break }
-        if (/^\s*javascript:/i.test(value)) { verdict = { ok: false, reason: 'script' }; break }
-        if ((attr === 'href' || attr === 'xlink:href') && !localReference(value)) { verdict = { ok: false, reason: 'external' }; break }
-        if ((attr === 'style' || /url\(/i.test(value)) && reachesOut(value)) { verdict = { ok: false, reason: 'external' }; break }
+        verdict = refusalOf(attribute)
+        if (verdict) { break }
         const space = attribute.namespaceURI
         // Another tool's attribute (inkscape:label, sodipodi:*) or namespace declaration: leftovers, dropped quietly.
-        if ((space !== null && space !== XLINK_NS && space !== XML_NS && space !== XMLNS_NS) || (space === XMLNS_NS && attr !== 'xmlns:xlink')) {
+        if ((space !== null && space !== XLINK_NS && space !== XML_NS && space !== XMLNS_NS) || (space === XMLNS_NS && !['xmlns', 'xmlns:xlink'].includes(attribute.name.toLowerCase()))) {
           element.removeAttributeNode(attribute)
         }
       }

@@ -8,8 +8,8 @@ import type { WidgetProps } from '../../types/Widget'
 import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import { formatBytes, kindLabel, readDataAddress, toDataAddress } from './dataAddress'
-import type { FileInput as WidgetType } from './FileInput.type'
 import styles from './FileInput.module.css'
+import type { FileInput as WidgetType } from './FileInput.type'
 import { type FileKind, kindOfBytes, kindOfMedia, kindOfName, MEDIA_TYPES, pngSize } from './fileKind'
 import { cleanSvg, type SvgRefusal } from './svgClean'
 
@@ -51,11 +51,20 @@ const KIND_WORDS: Record<FileKind, string> = {
 /** A picture's size when the browser can read it (a JPEG, a WebP, a GIF); undefined when it cannot, so the limit is not applied. */
 const decodedSize = (bytes: Uint8Array, media: string): Promise<{ height: number; width: number } | undefined> =>
   new Promise((resolve) => {
-    if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function') { resolve(undefined); return }
+    if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      resolve(undefined)
+      return
+    }
     const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: media }))
     const image = new Image()
-    image.onload = () => { URL.revokeObjectURL(url); resolve({ height: image.naturalHeight, width: image.naturalWidth }) }
-    image.onerror = () => { URL.revokeObjectURL(url); resolve(undefined) }
+    image.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve({ height: image.naturalHeight, width: image.naturalWidth })
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      resolve(undefined)
+    }
     image.src = url
   })
 
@@ -66,13 +75,17 @@ const decodedSize = (bytes: Uint8Array, media: string): Promise<{ height: number
  */
 export const judgeFile = async (file: File, rules: Rules): Promise<{ address: string } | { message: string }> => {
   const { accept, inspect, maxBytes, maxPixels, square } = rules
-  const name = file.name
+  const { name } = file
   const limit = maxBytes === undefined ? undefined : formatBytes(maxBytes)
   const tooLarge = (size: number) => ({ message: t('app.widgets.fileinput.too-large', { max: limit ?? '', name, size: formatBytes(size) }) })
   if (maxBytes !== undefined && file.size > maxBytes) { return tooLarge(file.size) }
 
   let bytes: Uint8Array
-  try { bytes = new Uint8Array(await file.arrayBuffer()) } catch { return { message: t('app.widgets.fileinput.unreadable', { name }) } }
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    return { message: t('app.widgets.fileinput.unreadable', { name }) }
+  }
 
   const kind = kindOfBytes(bytes)
   const claimed = kindOfName(name)
@@ -113,9 +126,12 @@ export const judgeFile = async (file: File, rules: Rules): Promise<{ address: st
 }
 
 /** The relative luminance (0 to 1) of an sRGB colour. */
-const luminance = (r: number, g: number, b: number): number => {
-  const channel = (value: number) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+const luminance = (red: number, green: number, blue: number): number => {
+  const channel = (value: number) => {
+    const unit = value / 255
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
 }
 
 /**
@@ -127,7 +143,10 @@ const isFaint = (src: string, surface: string): Promise<boolean> =>
     try {
       const probe = document.createElement('canvas')
       const context = probe.getContext('2d', { willReadFrequently: true })
-      if (!context) { resolve(false); return }
+      if (!context) {
+        resolve(false)
+        return
+      }
       context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(`--${surface}`).trim()
       context.fillRect(0, 0, 1, 1)
       const [sr = 0, sg = 0, sb = 0] = context.getImageData(0, 0, 1, 1).data
@@ -141,11 +160,17 @@ const isFaint = (src: string, surface: string): Promise<boolean> =>
           let sum = 0
           let seen = 0
           for (let at = 0; at < data.length; at += 4) {
-            if ((data[at + 3] ?? 0) > 64) { sum += luminance(data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0); seen += 1 }
+            if ((data[at + 3] ?? 0) > 64) {
+              sum += luminance(data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0)
+              seen += 1
+            }
           }
-          if (seen === 0) { resolve(true); return }
-          const [a, b] = [sum / seen, luminance(sr, sg, sb)]
-          resolve((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 1.6)
+          if (seen === 0) {
+            resolve(true)
+            return
+          }
+          const [mark, ground] = [sum / seen, luminance(sr, sg, sb)]
+          resolve((Math.max(mark, ground) + 0.05) / (Math.min(mark, ground) + 0.05) < 1.6)
         } catch { resolve(false) }
       }
       image.onerror = () => { resolve(false) }
@@ -172,18 +197,32 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
 
   useEffect(() => {
     let current = true
-    if (!held || !surface || !value) { setFaint(false); return undefined }
-    void isFaint(value, surface).then((result) => { if (current) { setFaint(result) } })
+    if (!held || !surface || !value) {
+      setFaint(false)
+      return undefined
+    }
+    void isFaint(value, surface).then((result) => {
+      if (current) { setFaint(result) }
+    })
     return () => { current = false }
   }, [held, surface, value])
 
   const take = async (file: File | undefined) => {
     if (!file || disabled) { return }
     const verdict = await judgeFile(file, { accept, inspect, maxBytes, maxPixels, square })
-    if ('message' in verdict) { setRefused(verdict.message); return }
+    if ('message' in verdict) {
+      setRefused(verdict.message)
+      return
+    }
     setRefused(undefined)
     setFileName(file.name)
     onChange?.(verdict.address)
+  }
+
+  const remove = () => {
+    setFileName(undefined)
+    setRefused(undefined)
+    onChange?.('')
   }
 
   const drop = (event: DragEvent<HTMLDivElement>) => {
@@ -197,6 +236,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
     : t('app.widgets.fileinput.hint', { max: formatBytes(maxBytes), types: typesInWords(accept) })
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- dropping a file is a convenience; the button and the native input are the accessible way
     <div
       className={`${styles.root ?? ''} ${dragging ? (styles.dragging ?? '') : ''}`}
       onDragLeave={() => { setDragging(false) }}
@@ -217,7 +257,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
         <Button disabled={disabled} icon={<UploadOutlined />} onClick={() => { input.current?.click() }}>
           {held ? t('app.widgets.fileinput.replace') : t('app.widgets.fileinput.choose')}
         </Button>
-        {held ? <Button disabled={disabled} onClick={() => { setFileName(undefined); setRefused(undefined); onChange?.('') }} type='text'>{t('app.widgets.fileinput.remove')}</Button> : null}
+        {held ? <Button disabled={disabled} onClick={remove} type='text'>{t('app.widgets.fileinput.remove')}</Button> : null}
       </div>
       <input
         accept={(accept ?? []).join(',')}

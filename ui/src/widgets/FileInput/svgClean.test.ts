@@ -15,7 +15,7 @@ describe('cleanSvg: what is refused, with the reason', () => {
     ['a style that imports', wrap('<style>@import url(https://example.com/x.css);</style>'), { ok: false, reason: 'external' }],
     ['a fill that points elsewhere', wrap('<rect width="4" height="4" style="fill:url(https://example.com/p)"/>'), { ok: false, reason: 'external' }],
     ['embedded HTML', wrap('<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">hi</div></foreignObject>'), { ok: false, reason: 'html' }],
-    ['a DOCTYPE', '<!DOCTYPE svg [<!ENTITY x "y">]>' + wrap('<rect/>'), { ok: false, reason: 'doctype' }],
+    ['a DOCTYPE', `<!DOCTYPE svg [<!ENTITY x "y">]>${wrap('<rect/>')}`, { ok: false, reason: 'doctype' }],
     ['something that is not an SVG', '<html><body>hi</body></html>', { ok: false, reason: 'not-svg' }],
     ['text that is not XML', 'not xml at all <', { ok: false, reason: 'not-svg' }],
   ])('%s', (_name, source, expected) => {

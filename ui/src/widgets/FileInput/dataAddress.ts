@@ -22,7 +22,7 @@ export const readDataAddress = (value: unknown): DataAddress | undefined => {
   const found = PATTERN.exec(value)
   if (!found) { return undefined }
   const [, media = '', body = ''] = found
-  const padding = body.endsWith('==') ? 2 : (body.endsWith('=') ? 1 : 0)
+  const padding = [...body.slice(-2)].filter((char) => char === '=').length
   return { bytes: Math.floor((body.length * 3) / 4) - padding, kind: kindOfMedia(media.toLowerCase()), media }
 }
 

@@ -35,7 +35,8 @@ const ascii = (bytes: Uint8Array, from: number, to: number): string => String.fr
 
 /** An SVG is text: after a byte-order mark and white space it opens with `<`, and an `<svg` tag comes early. */
 const looksLikeSvg = (bytes: Uint8Array): boolean => {
-  const head = new TextDecoder('utf-8').decode(bytes.slice(0, 4096)).replace(/^\uFEFF/, '').trimStart()
+  const head = new TextDecoder('utf-8').decode(bytes.slice(0, 4096)).replace(/^\uFEFF/, '')
+    .trimStart()
   return head.startsWith('<') && /<svg[\s>]/i.test(head)
 }
 
