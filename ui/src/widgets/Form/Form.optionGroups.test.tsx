@@ -64,8 +64,6 @@ const widgetData = (schema: object, extra: Partial<FormWidgetData> = {}): FormWi
   ...extra,
 })
 
-const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
-
 const SCHEMA: JSONSchema4 = { properties: { ns: { enum: ['shop', 'team-b', 'krateo-system', 'kube-system', 'orders', 'wayne', 'acme'], title: 'Namespace', type: 'string' } }, type: 'object' }
 const LABELS = [{ name: 'ns',
   options: [

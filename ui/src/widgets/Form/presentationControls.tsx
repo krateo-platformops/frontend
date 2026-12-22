@@ -34,7 +34,9 @@ const reasonOption: SelectProps['optionRender'] = (option) => {
  * `description`), and the field holds its value. Nothing is left to open, and nothing can be changed.
  */
 const OnlyChoice = ({ onChange, option, value }: { onChange?: (value: string) => void; option: LabelledOption; value?: unknown }): React.ReactNode => {
-  useEffect(() => { if (value !== option.value) { onChange?.(option.value) } }, [onChange, option.value, value])
+  useEffect(() => {
+    if (value !== option.value) { onChange?.(option.value) }
+  }, [onChange, option.value, value])
   return (
     <span className={styles.optionChoice}>
       <span>{option.label}</span>

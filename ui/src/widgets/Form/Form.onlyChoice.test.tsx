@@ -62,8 +62,6 @@ const widgetData = (schema: object, extra: Partial<FormWidgetData> = {}): FormWi
   ...extra,
 })
 
-const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
-
 const SCHEMA = (values: string[]): JSONSchema4 => ({ properties: { ns: { enum: values, title: 'Namespace', type: 'string' } }, type: 'object' })
 const ONE = [{ name: 'ns', options: [{ description: 'You can create this blueprint only here.', label: 'Shop Co · shop', value: 'shop' }] }]
 const show = (values: string[], labels: object[]) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData(SCHEMA(values), { optionLabels: labels as never })} />)
