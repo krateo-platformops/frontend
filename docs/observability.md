@@ -38,13 +38,14 @@ credential reaches a separate telemetry host. snowplow validates size and rate, 
 five names and a fixed attribute set, and forwards to the in-cluster collector. It answers `401`
 without the token, `413` over the size cap and `429` over the per-user rate limit.
 
-## The five spans
+## The six spans
 
 | name | in the interaction SLO | starts | ends |
 |---|---|---|---|
 | `krateo.composition.open` | yes | navigation intent into a composition | every initial widget resolved and rendered |
 | `krateo.form.submit` | yes | after validation passes, and after confirm if one interposes | the outcome is rendered (toast, or the error shown) |
 | `krateo.page.publish` | yes | the publish's write confirmed (the blast-radius dialog's Confirm — not the Publish press) | the provider's answer is rendered (the change-request link, or the refusal) |
+| `krateo.page.ready` | yes (the "pages are ready in 2 s at p95" SLI) | navigation start: `timeOrigin` for a hard load, the route change for an in-app one | every widget read the page started has resolved, success or error; or at the 12 000 ms cap (`krateo.page.incomplete`), or when the user leaves first (`krateo.interaction.abandoned`) |
 | `krateo.page.load` | **no** | document load | — |
 | `krateo.widget.fetch` | no (a child) | one portal → snowplow request | its response |
 
@@ -75,6 +76,7 @@ Three consequences that are easy to get wrong, each of which would have *flatter
 | `krateo.composition.open` | `otel/useCompositionOpenSpan.ts`, from `components/WidgetPage` |
 | `krateo.form.submit` | `hooks/useHandleActions.ts` (`runRest`, past the HITL gate); the Form only tags the dispatch |
 | `krateo.page.publish` | `builders/host/BuilderHost.tsx` (the write confirmed → the provider's answer rendered); the provider announces the confirm on the publish-confirmed bus (`hooks/runRestSet.ts` `onConfirmed`, `components/Agentiko/AgentikoProvider.tsx`) |
+| `krateo.page.ready` | `otel/usePageReadySpan.ts` (state machine in `otel/pageReady.ts`), from `components/WidgetPage` |
 | `krateo.page.load` | `otel/useDocumentLoadSpan.ts`, from `components/Shell` |
 | `krateo.widget.fetch` | auto-instrumentation, renamed by `ContractSpanProcessor` |
 
@@ -108,6 +110,7 @@ Route templates only, and the same keys on every span of a name. Imported from
 | `krateo.composition.open` | yes | — | — |
 | `krateo.form.submit` | yes | yes | — |
 | `krateo.page.publish` | yes | — | — |
+| `krateo.page.ready` | yes | — (never) | — (never) |
 | `krateo.page.load` | yes | — | — |
 
 Two rules from the consumer's aggregation (observability#90, the `span_metrics` connector) decide
@@ -295,7 +298,7 @@ would be dropped — and dropped **invisibly**, since the browser sees a 2xx and
 3. matches on the **`SNOWPLOW_API_BASE_URL` prefix**, not an origin, and at a path boundary.
 
    An origin check is correct only where snowplow has an origin of its own. On a same-origin
-   install — 057 serves portal, snowplow *and* authn from `portal.krateo.dev` — "same origin as
+   install — demo-cluster serves portal, snowplow *and* authn from `portal.krateo.dev` — "same origin as
    snowplow" is also true of authn calls and of the SPA's own `/config/config.json`, so an origin
    check exports those as widget fetches. And the prefix must match at a path boundary: a bare
    `startsWith` on `…/content` also admits `…/contentious/call`.
@@ -319,3 +322,14 @@ The query is the part that matters: `?extras={…}` carries whatever the user fi
 for, and a page name is not ours to ship. snowplow allowlists attributes independently, but a value
 it would reject is a value the browser should not have sent — the only copy that never leaks is the
 one never transmitted. A test asserts that no exported attribute contains a `?`.
+
+### `krateo.page.ready`
+
+One per navigation (hard load and in-app), status always UNSET: an errored widget is a resolved one, and ERROR would move the span into the error-rate SLI. Attributes, as agreed with snowplow (#1833, #1834) and the collector:
+
+- `http.route`: the templated route (`templatedRouteOf`, as `krateo.page.load`); no templated route, no span.
+- `krateo.navigation.type`: `hard` or `in-app`.
+- `krateo.page.widgets` and `krateo.page.widgets_errored`: OTLP ints, errored never above widgets, always both, on every way the span ends (snowplow drops errored whenever widgets is missing or invalid). They count the widget reads on screen at the end, the chrome around the page included: there is no page-scoped registry to tell them apart.
+- `krateo.page.incomplete` = boolean `true`, only when the cap fires with the user still on the page; the span ends at the cap.
+- `krateo.interaction.abandoned` = boolean `true` when the user leaves first; never together with `incomplete`.
+- Never `http.request.method` or `http.response.status_code`: snowplow drops and counts them.

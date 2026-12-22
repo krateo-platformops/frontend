@@ -55,6 +55,9 @@ describe('mayRunOnMount', () => {
 
   it('a copy action never runs on mount', () => {
     expect(mayRunOnMount({ resourceRefId: 'visit', type: 'copy' }, refs('GET'))).toBe(false)
+    // A change to a service never runs on mount: nobody pressed anything, and it carries the person's token.
+    expect(mayRunOnMount({ type: 'service' }, { items: [] })).toBe(false)
+    expect(mayRunOnMount({ resourceRefId: 'visit', type: 'service' }, refs('GET'))).toBe(false)
   })
 
   it('an action whose ref is not there does not run', () => {

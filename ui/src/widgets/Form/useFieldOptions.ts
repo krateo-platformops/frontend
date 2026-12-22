@@ -6,6 +6,7 @@ import { anonymousFetch } from '../../public/anonymousTransport'
 import { type TransportFetch, useWidgetTransport } from '../../transport/widgetTransport'
 import type { ResourcesRefs } from '../../types/Widget'
 
+import type { FieldLabelRegistry } from './fieldLabels'
 import { type FieldOption, type OptionRegistry, parseFieldOptions } from './fieldOptions'
 
 /**
@@ -19,6 +20,8 @@ export interface FormRefs {
   deniedRefIds?: string[]
   /** what the option fields showed: labels for the Review, closed lists for validation */
   options?: OptionRegistry
+  /** the labels composed field widgets showed, for the change bar, drawer footer and Review */
+  fieldLabels?: FieldLabelRegistry
 }
 
 export const FormRefsContext = createContext<FormRefs>({})

@@ -4,11 +4,16 @@ import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import ReasonNote from '../../components/RowActions/ReasonNote'
+import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
+import type { ResourcesRefs } from '../../types/Widget'
 import { carryScopeParams } from '../../utils/navigation'
+import { getEndpointUrl } from '../../utils/utils'
 import { closeModal } from '../Modal/Modal'
 import { useModalContext } from '../Modal/ModalContext'
 
+import { cancelDestinationOf } from './cancelNavigation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 
@@ -19,6 +24,10 @@ interface FormExtraProps {
   /** the primary button is danger-styled: the form's submit is destructive (`typedConfirmation`) */
   danger?: boolean | undefined
   disabled?: boolean | undefined
+  /** the buttons of `secondaryActions`: each runs an action with the form's current values; drawn left of the Reset/Cancel button */
+  secondaryActions?: React.ReactNode
+  /** the endpoints of `buttonConfig.extraRefIds` that can be drawn, in order: nested widgets left of the secondary button */
+  extraEndpoints?: string[]
   form?: string | undefined
   loading?: boolean
   // When set, a "Save draft" button is shown between Cancel and the primary; it is a
@@ -30,11 +39,20 @@ interface FormExtraProps {
   // `submitDisabledWhenPristine` so an unchanged form (e.g. a version picker still on the
   // current version) can't submit a no-op.
   submitDisabled?: boolean | undefined
+  // Why the primary is disabled, when it is (a service the installation does not list): reachable by hand and by assistive tech.
+  submitDisabledReason?: string | undefined
   // Overrides the primary (submit) button label — used by review-before-submit so the
   // Configure step's button reads "Review →" while the final Review-step button keeps
   // the real create label.
   submitLabel?: string | undefined
 }
+
+/**
+ * The endpoints of `buttonConfig.extraRefIds`, in order. An id that names no ref, or a ref the caller may not read, is left out
+ * (as Card leaves out its slots), so the bar is then exactly as it would be without it.
+ */
+export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: ResourcesRefs, deniedRefIds: string[] | undefined): string[] =>
+  (ids ?? []).filter((id) => !deniedRefIds?.includes(id)).flatMap((id) => getEndpointUrl(id, resourcesRefs) ?? [])
 
 /**
  * The Form's action bar: Save draft pinned LEFT, Cancel/Reset + primary grouped RIGHT (mockup
@@ -45,25 +63,29 @@ interface FormExtraProps {
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
   // takes the DISMISS role (C26): the neutral default outline, as a Reset is (a Reset clears unsaved
   // input on the spot; it neither leaves nor deletes anything stored).
-  const secondaryNav = buttonConfig?.secondary?.navigateTo
+  const cancelTo = cancelDestinationOf({ navigateBack: buttonConfig?.secondary?.navigateBack, navigateTo: buttonConfig?.secondary?.navigateTo })
   // `secondary.closesDialog`: in a Modal the secondary is a Cancel that closes it (the same dismiss role, and the same Cancel text as the
   // drawer's). Outside a Modal the flag says nothing and the button resets as it does.
   const { insideModal } = useModalContext()
   const closesDialog = Boolean(buttonConfig?.secondary?.closesDialog) && insideModal
-  const dismisses = Boolean(secondaryNav) || closesDialog
+  const dismisses = cancelTo !== null || closesDialog
   let onDismiss: (() => void) | undefined
   if (closesDialog) {
     onDismiss = () => { closeModal() }
-  } else if (secondaryNav) {
-    onDismiss = () => { void navigate(carryScopeParams(secondaryNav)) }
+  } else if (cancelTo?.kind === 'back') {
+    onDismiss = () => { void navigate(-1) }
+  } else if (cancelTo) {
+    onDismiss = () => { void navigate(carryScopeParams(cancelTo.path)) }
   }
   const primaryConfig = buttonConfig?.primary
+  // Widgets of their own (a Button with its own action): the form does not submit for them.
+  const extras = extraEndpoints.map((endpoint, index) => <WidgetRenderer key={`${form ?? 'form'}-extra-${index}`} widgetEndpoint={endpoint} />)
   const draft = onDraft
     ? (
       <Button
@@ -92,7 +114,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         {buttonConfig?.secondary?.label || t(closesDialog ? 'app.widgets.form.drawer-cancel' : 'app.widgets.form.reset')}
       </Button>
     )
-  const primary = (
+  const primaryButton = (
     <Button
       block={primaryConfig?.block || undefined}
       danger={danger || undefined}
@@ -107,9 +129,10 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       {submitLabel ?? (primaryConfig?.label || t('app.widgets.form.submit'))}
     </Button>
   )
+  const primary = submitDisabled ? <ReasonNote reason={submitDisabledReason}>{primaryButton}</ReasonNote> : primaryButton
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{attention}{draft}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
@@ -118,6 +141,8 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         {attention}
       </div>
       <Space>
+        {extras}
+        {secondaryActions}
         {secondary}
         {primary}
       </Space>

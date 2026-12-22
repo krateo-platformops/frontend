@@ -4,9 +4,10 @@ import { isEqual } from 'lodash'
 import { t } from '../../i18n'
 import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/secretFields'
 
+import { labelForPath } from './fieldLabels'
+import type { FieldLabelRegistry } from './fieldLabels'
 import { getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
-import { fieldLabel } from './schemaRules'
 import { formSections, GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys } from './sections'
 import { getDefaultsFromSchema } from './utils'
 import { hiddenPaths } from './visibleWhen'
@@ -73,6 +74,7 @@ export interface ReviewModel {
 
 export interface ReviewInput {
   agentKeys?: readonly string[]
+  fieldLabels?: FieldLabelRegistry | undefined
   hide?: readonly string[] | undefined
   optionLabels?: OptionRegistry | undefined
   schema?: JSONSchema4 | undefined
@@ -104,8 +106,8 @@ export const pruneEmpty = (value: unknown): unknown => {
   return value
 }
 
-/** What a row is called: the form's own label for a field the schema declares; a value it does not know keeps its key. */
-const titleOf = (node: JSONSchema4 | undefined, key: string): string => (node ? fieldLabel(key, node) : key)
+/** What a row is called: the schema's title, else the label the field widget registered, else the key said as words. */
+const titleOf = (fieldLabels: FieldLabelRegistry | undefined, path: readonly string[], node: JSONSchema4 | undefined, key: string): string => labelForPath([...path, key], key, node, fieldLabels)
 
 const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
   (node?.items && !Array.isArray(node.items) ? node.items : undefined)
@@ -156,6 +158,7 @@ interface Context {
   authored: ReadonlySet<string>
   counts: { defaults: number; set: number }
   defaults: unknown
+  fieldLabels: FieldLabelRegistry | undefined
   registry: OptionRegistry | undefined
 }
 
@@ -184,7 +187,7 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
   for (const key of orderedKeys(node, value)) {
     const child = node?.properties?.[key]
     const entry = value[key]
-    const label = titleOf(child, key)
+    const label = titleOf(ctx.fieldLabels, path, child, key)
     const at = [...path, key]
     if (isRecord(entry)) {
       walkObject(ctx, child, entry, at, [...trail, label], sectionTitle, out)
@@ -216,14 +219,14 @@ const unsetFieldsOf = (node: JSONSchema4 | undefined, value: unknown, path: stri
     const at = [...path, key]
     const here = isRecord(value) ? value[key] : undefined
     if (isGroup(child)) {
-      unsetFieldsOf(child, here, at, [...parents, titleOf(child, key)], skip, out)
+      unsetFieldsOf(child, here, at, [...parents, titleOf(undefined, path, child, key)], skip, out)
     } else if (here === undefined) {
-      out.push({ label: titleOf(child, key), parents, path: at.join('.') })
+      out.push({ label: titleOf(undefined, path, child, key), parents, path: at.join('.') })
     }
   }
 }
 
-export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths, values }: ReviewInput): ReviewModel => {
+export const buildReview = ({ agentKeys, fieldLabels, hide, optionLabels, schema, secretPaths, values }: ReviewInput): ReviewModel => {
   const authored = new Set(agentKeys ?? [])
   const hidden = hide ?? []
   // A secret field (`format: password` / `writeOnly`) is confirmed as present, never redisplayed.
@@ -235,7 +238,7 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
     const kept = key === '__owner' ? undefined : pruneEmpty(value)
     if (kept !== undefined) { shown[key] = kept }
   }
-  const ctx: Context = { authored, counts: { defaults: 0, set: 0 }, defaults: schema ? getDefaultsFromSchema(schema) : {}, registry: optionLabels }
+  const ctx: Context = { authored, counts: { defaults: 0, set: 0 }, defaults: schema ? getDefaultsFromSchema(schema) : {}, fieldLabels, registry: optionLabels }
   const properties: Record<string, JSONSchema4> | undefined = schema?.properties
   // A field a `displayingDependencies` entry hides is not on the form, so it is not "not set" either.
   const hiddenNow = new Set(hiddenPaths(schema, values).map((path) => path.join('.')))

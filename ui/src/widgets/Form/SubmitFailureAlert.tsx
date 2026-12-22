@@ -1,11 +1,33 @@
 import { Alert, Collapse } from 'antd'
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
 
-import type { ActionFailure } from '../../hooks/actionFailure'
+import type { ActionFailure, FailureCause } from '../../hooks/actionFailure'
 import { t, useTranslation } from '../../i18n'
 
 import styles from './Form.module.css'
 import { failureText } from './submitFailure'
+
+/** What stands in the way of a change to a service, one line each; a cause with a link goes to that page of the portal. Only drawn when there are causes, so a form with none needs no router. */
+const FailureCauses = ({ causes }: { causes: readonly FailureCause[] }): React.ReactNode => {
+  const navigate = useNavigate()
+
+  return (
+    <>
+      <p className={styles.failureAdvice}>{t('app.common.actions.service.blocked-by')}</p>
+      <ul className={styles.failureCauses}>
+        {causes.map((cause, index) => (
+          <li key={`${cause.label}-${index}`}>
+            {cause.path === null
+              ? cause.label
+              : <a href={cause.path} onClick={(event) => { event.preventDefault(); void navigate(cause.path!) }}>{cause.label}</a>}
+            {cause.message ? `: ${cause.message}` : ''}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 /**
  * A submit the cluster (or the network) did not accept, inline above the action bar: a title by
@@ -17,6 +39,8 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
   useTranslation()
   const { advice, detailsLabel, raw, retry, title } = failureText(failure)
   const anchor = useRef<HTMLDivElement>(null)
+  const causes = failure.kind === 'http' ? (failure.causes ?? []) : []
+  const wait = failure.kind === 'http' && failure.saysWhenToRetry ? failure.retryAfter : undefined
   // A long form puts the action bar below the fold: the answer is brought into view.
   useEffect(() => { anchor.current?.scrollIntoView?.({ block: 'nearest' }) }, [failure])
   return (
@@ -26,7 +50,12 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
         data-form-failure={failure.kind === 'http' ? failure.status : failure.kind}
         description={(
           <>
-            <p className={styles.failureAdvice}>{advice} {t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
+            {/* The advice is the server's own text, passed through as it came and perhaps with no final stop, so the
+                sentences this form adds are a line of their own and never run on from it. */}
+            {advice ? <p className={styles.failureAdvice}>{advice}</p> : null}
+            {wait === undefined ? null : <p className={styles.failureAdvice}>{t('app.common.actions.service.retry-after', { seconds: wait })}</p>}
+            {causes.length === 0 ? null : <FailureCauses causes={causes} />}
+            <p className={styles.failureAdvice}>{t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
             {raw
               ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{raw}</pre>, key: 'response', label: detailsLabel }]} size='small' />
               : null}

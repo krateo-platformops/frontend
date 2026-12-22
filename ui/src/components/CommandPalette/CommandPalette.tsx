@@ -6,6 +6,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { nowMs } from '../../utils/clock'
@@ -16,7 +17,7 @@ import { carryScopeParams } from '../../utils/navigation'
 import styles from './CommandPalette.module.css'
 import type { PaletteKind, PaletteRow } from './paletteModel'
 import { actionRowsOf, iconOf, matching, pageRowsOf, recentRows, rememberRecent, resourceRowsOf } from './paletteModel'
-import { TYPEAHEAD_MAX_RESULTS, useSearchTypeahead } from './useSearchTypeahead'
+import { useSearchTypeahead } from './useSearchTypeahead'
 
 /** The sections, in the order they are listed. A row's kind decides its section. */
 const SECTION_ORDER: PaletteKind[] = ['page', 'recent', 'resource', 'action']
@@ -63,8 +64,10 @@ const CommandPalette = () => {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<InputRef>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const { hits, isEmpty, isError, isFetching } = useSearchTypeahead(open ? term : '')
-  const { menuRoutes } = useRoutesContext()
+  const { hits, isEmpty, isError, isFetching, total } = useSearchTypeahead(open ? term : '')
+  const { deniedRoutes, menuRoutes: allRoutes } = useRoutesContext()
+  // A page the identity was refused is not offered, as a page or as the action that opens it.
+  const menuRoutes = useMemo(() => offerableRoutes(allRoutes, deniedRoutes), [allRoutes, deniedRoutes])
   const query = term.trim()
 
   // What the palette lists. Empty input: the pages the person can open, what they opened lately (kept in
@@ -80,18 +83,17 @@ const CommandPalette = () => {
     if (!query) { return body }
     // The count is the number the person finds on the search page, which keeps a hit they may not open
     // (with its reason); this list leaves such a hit out, because a row that opens nothing is a dead link.
-    // "exact" is about the search's cap: at the cap there may be more than the typeahead fetched.
-    const exact = hits.length < TYPEAHEAD_MAX_RESULTS
+    // `total` is the search's own count, uncapped: with more hits than the list draws it is still the number said ("See all 8 results").
     const seeAll: PaletteRow = {
       id: 'see-all',
       kind: 'seeAll',
       target: { link: `/search?q=${encodeURIComponent(query)}` },
-      title: hits.length > 0 && exact
-        ? t('app.shell.palette.see-all-count', { count: hits.length, term: query })
+      title: total > 0
+        ? t('app.shell.palette.see-all-count', { count: total, term: query })
         : t('app.shell.palette.see-all', { term: query }),
     }
     return [...body, seeAll]
-  }, [open, menuRoutes, query, hits, t])
+  }, [open, menuRoutes, query, hits, total, t])
   // Kinds are drawn in section order; the keyboard walks them in the order they are drawn.
   const ordered = useMemo(
     () => [...SECTION_ORDER.flatMap((kind) => rows.filter((row) => row.kind === kind)), ...rows.filter((row) => row.kind === 'seeAll')],

@@ -2,9 +2,11 @@ import { Button, Form, Select as AntdSelect, type RefSelectProps } from 'antd'
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
-import { t, useTranslation } from '../../i18n'
+import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import styles from './Select.module.css'
 import type { Select as WidgetType } from './Select.type'
@@ -73,9 +75,9 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  *    panel: header (`label`) → "All projects" master row (`placeholder`) → checkbox option rows
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
-const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
-  const { tRich } = useTranslation()
+const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
   const counted = options?.some(hasCount) ?? false
   const antdOptions = toAntdOptions(options)
   // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.
@@ -269,10 +271,9 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       ? (options ?? []).reduce((sum, option) => sum + (hasCount(option) ? option.count : 0), 0)
       : optionValues.length
 
-    // The footnote: the project switcher's own sentence unless the CR says otherwise, and none for
-    // an empty string.
-    let footnote: ReactNode = tRich('app.widgets.select.footnote', { param: <b>{`?${queryParam}=`}</b> })
-    if (panelFooter !== undefined) { footnote = panelFooter || null }
+    // The footnote is the author's `panelFooter` (already resolved from `panelFooterKey`); the
+    // widget writes none of its own.
+    const footnote: ReactNode = panelFooter || null
 
     // the §02 switcher panel, rendered around antd's option `menu`. Its buttons act on click, so
     // Enter / Space work as for any button; their mousedown is prevented only so that a pointer
@@ -303,7 +304,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               popup via the controlled `open` state. It must NOT rely on a native blur to close — in
               antd 6 an in-popup mousedown re-opens the popup (see the `open` state above), which is
               why the old blur-only Apply silently did nothing. */}
-          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.blueprint.node.clear')}</Button>
+          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.widgets.form.clear')}</Button>
           <Button
             onClick={apply}
             onKeyDown={onPanelButtonKeyDown}
@@ -359,9 +360,11 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         size={size}
         // #86 §0.2: was a fixed `minWidth: 170` that pinned the switcher to its content width so it
         // couldn't shrink with the header (colliding with the search box at narrow widths). Now a
-        // 170px flex-basis that CAN shrink to 0 (the "All projects" value ellipsises) — matching the
-        // search trigger's responsive behaviour so the whole left cluster yields together.
-        style={{ flex: '0 1 170px', minWidth: 0 }}
+        // 170px width that CAN shrink to 0 (the "All projects" value ellipsises) — matching the
+        // search trigger's responsive behaviour so the whole left cluster yields together. A width,
+        // not a flex-basis: a basis is the parent's main size, so in a column parent it became the
+        // trigger's height.
+        style={{ flex: '0 1 auto', minWidth: 0, width: 170 }}
         tagRender={(props) => (props.value === ALL_SCOPE || summary ? (
           // The "all" value, and a summary: plain text in the control, no pill and nothing to remove.
           <span className={styles.allScope} title={props.value === ALL_SCOPE ? allLabel : undefined}>{props.value === ALL_SCOPE ? allLabel : props.label}</span>
@@ -408,6 +411,21 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         style={{ width: '100%' }}
       />
     </Form.Item>
+  )
+}
+
+/**
+ * The control, switched off (with its reason beside it) while the open tab is one of `disabledOnTabs`: client-side, read from
+ * the page's Tabs, no request (components/TabDisabledNote).
+ */
+const Select = (props: WidgetProps<SelectWidgetData>) => {
+  const { disabledOnTabs, disabledOnTabsReason } = props.widgetData
+  const off = useDisabledOnTabs(disabledOnTabs)
+
+  return (
+    <TabDisabledNote off={off} reason={disabledOnTabsReason}>
+      <SelectControl {...props} widgetData={off ? { ...props.widgetData, disabled: true } : props.widgetData} />
+    </TabDisabledNote>
   )
 }
 

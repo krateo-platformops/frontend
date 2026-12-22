@@ -1,6 +1,6 @@
 /**
  * The palette's view model — grouping, the filter, the owner label, "placed", self-nesting and the
- * cluster-scoped count — over the blueprint-palette status sliced from krateo-057.
+ * cluster-scoped count — over the blueprint-palette status sliced from the demo cluster.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -127,7 +127,7 @@ describe('paletteModel — while listing, and when a class is denied', () => {
 
 /**
  * Providers (portal UX review: "the menu is quite messy for custom resources"; approved mockup
- * https://claude.ai/artifact/SzL973XFHZSmngUCK7p4Bb). krateo-057 had 137 groups; a provider is the
+ * https://claude.ai/artifact/SzL973XFHZSmngUCK7p4Bb). the demo cluster had 137 groups; a provider is the
  * group's registrable domain, computed, so they become 13. krateo.io first, then by kinds served;
  * templates.krateo.io last inside krateo.io; a group labelled without its provider's suffix.
  */

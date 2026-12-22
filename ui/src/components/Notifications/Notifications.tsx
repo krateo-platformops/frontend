@@ -1,10 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tooltip, Typography } from 'antd'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { t, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
@@ -85,7 +86,7 @@ const naivePlural = (kind: string) => `${kind.toLowerCase()}s`
  *
  * This used to be `kind.toLowerCase() + 's'`, which is wrong for every kind that does not
  * pluralise by appending s — `Repository` became `repositorys`, so the notification linked to a
- * URL the apiserver has no route for and the page 404'd on an object that exists. On the 057
+ * URL the apiserver has no route for and the page 404'd on an object that exists. On the the demo cluster
  * cluster that guess is wrong for 45 CRD kinds: anything ending in y (Repository → repositories),
  * in s/x/ch/sh (Checkbox → checkboxes, ComputeClass → computeclasses), and every kind whose name
  * is ALREADY plural (AgentgatewayPolicies, ClusterRules), which must not be pluralised again.
@@ -206,7 +207,7 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
             <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
               {event.message ?? ''}
             </Text>
-            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.row-unavailable')}</Text>}
+            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.row-unavailable-page')}</Text>}
           </>
         }
         title={
@@ -230,16 +231,13 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
                 </Tooltip>
               )}
             </div>
-            <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-xsm)', marginTop: 'var(--spacing-xxs)', minWidth: 0 }}>
-              <Tag color={isWarning ? 'warning' : 'default'} style={{ flexShrink: 0, margin: 0 }}>
-                {event.type ?? t('app.shell.notifications.type-unknown')}
-              </Tag>
-              {objRef && (
-                <Text style={{ flexShrink: 1, fontSize: 'var(--krateo-text-label-sm)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
-                  {objRef}
-                </Text>
-              )}
-            </div>
+            {/* The group heading (Warnings, Other) already says the kind, so the row carries what it is about: the object.
+                An event that names no type shows no tag: nothing is said where nothing is known. */}
+            {objRef && (
+              <Text style={{ display: 'block', fontSize: 'var(--krateo-text-label-sm)', marginTop: 'var(--spacing-xxs)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
+                {objRef}
+              </Text>
+            )}
           </div>
         }
       />
@@ -287,7 +285,9 @@ export const NotificationsDrawer = () => {
   const { t } = useTranslation()
   const { isLoading, notifications, open, scope, setOpen } = useNotifications()
   const navigate = useNavigate()
-  const { menuRoutes } = useRoutesContext()
+  const { deniedRoutes, menuRoutes: allRoutes } = useRoutesContext()
+  // A page the identity was refused is not one an event can open: its row says so up front.
+  const menuRoutes = useMemo(() => offerableRoutes(allRoutes, deniedRoutes), [allRoutes, deniedRoutes])
   // When the person last looked, as of THIS opening: the rows newer than it carry a dot for as long as the
   // drawer stays open. Closing the drawer (or "Mark all as seen") moves the mark to now.
   const [seenAt, setSeenAt] = useState<number | null>(null)

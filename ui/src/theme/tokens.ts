@@ -5,6 +5,7 @@ import { theme as antdAlgorithms, type ThemeConfig } from 'antd'
 
 import { agentikoBrand, agentikoSemantic } from './agentikoBrand'
 import { contrastRatio, tintOf } from './contrast'
+import { withSelectedEntry } from './selectedEntry'
 import { sidebarNav } from './sidebarNav'
 
 /**
@@ -210,9 +211,8 @@ export const typography = {
   // sidebar labels and table columns paid for it. Inter is the face the layout was tuned on.
   family: 'Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", system-ui, sans-serif',
   // The display role, and only it: page titles (PageHeader, ScreenHeader, a heading Paragraph), the
-  // sign-in heading, the agent's own titles. Inter is its first fallback, so a blocked font CDN
-  // degrades to the body face. Faces load from the @import at the top of ui/index.css; the visual
-  // harness loads the same three from @fontsource.
+  // sign-in heading, the agent's own titles. Inter is its first fallback. The faces are bundled
+  // (src/theme/fonts.ts); the visual harness loads the same module.
   display: 'Syne, Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", system-ui, sans-serif',
   mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace',
   // No `size` here any more. The legacy 6-step `--font-size-*` scale (12/14/16/18/24/30) shipped
@@ -524,7 +524,8 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // T2 layout group: Divider and Flex restate what compactAlgorithm already derives (margins 16/8/4,
   // gaps 4/8/16), so the values are ours to move rather than a side effect of the algorithm.
   // titleMarginBottom was 18 (antd's 20, compacted) — off the spacing scale. Nearest step: md.
-  Descriptions: { colonMarginLeft: spacing.xxs, colonMarginRight: spacing.xs, itemPaddingBottom: spacing.sm, itemPaddingEnd: spacing.sm, titleMarginBottom: spacing.md },
+  // colonMarginLeft 0: the label's colon stands against the label ("Watches:"), in English and Italian alike; it was 4, a space before it.
+  Descriptions: { colonMarginLeft: 0, colonMarginRight: spacing.xs, itemPaddingBottom: spacing.sm, itemPaddingEnd: spacing.sm, titleMarginBottom: spacing.md },
   Divider: { margin: spacing.sm, marginLG: spacing.md, textPaddingInline: '1em', verticalMarginInline: spacing.xs },
   Drawer: { paddingLG: spacing.lg },
   // The overflow menu (Dropdown widget): its popup's vertical padding on the spacing scale.
@@ -646,7 +647,7 @@ const textTokens = (palette: Record<keyof typeof color, string>) => ({ colorText
 const lightStatusSurfaces = { colorInfoBg: tintOf(color.info, 0.1, color.panelbg), colorInfoBorder: tintOf(color.info, 0.35, color.panelbg), colorSuccessBg: KRATEO_SEMANTIC_LIGHT['color-status-success-subtle'], colorSuccessBorder: KRATEO_SEMANTIC_LIGHT['color-status-success-border'], colorWarningBg: KRATEO_SEMANTIC_LIGHT['color-status-warning-subtle'], colorWarningBorder: KRATEO_SEMANTIC_LIGHT['color-status-warning-border'] }
 
 /** Light antd theme (brand v2 blue). compactAlgorithm = the instrument-density pass. */
-export const lightTheme: ThemeConfig = {
+export const lightTheme: ThemeConfig = withSelectedEntry({
   algorithm: [antdAlgorithms.defaultAlgorithm, antdAlgorithms.compactAlgorithm],
   token: {
     borderRadius: radius.md,
@@ -676,10 +677,10 @@ export const lightTheme: ThemeConfig = {
     motionDurationSlow: motion.slow,
   },
   components: buildComponents(color, 'light'),
-}
+}, KRATEO_SEMANTIC_LIGHT, color)
 
 /** Dark antd theme (brand v2 blue) — antd dark + compact + Krateo-blue / status overrides. */
-export const darkTheme: ThemeConfig = {
+export const darkTheme: ThemeConfig = withSelectedEntry({
   algorithm: [antdAlgorithms.darkAlgorithm, antdAlgorithms.compactAlgorithm],
   token: {
     borderRadius: radius.md,
@@ -721,7 +722,7 @@ export const darkTheme: ThemeConfig = {
     geekblue: '#2FBFE6',
   },
   components: buildComponents(colorDark, 'dark'),
-}
+}, KRATEO_SEMANTIC_DARK, colorDark)
 
 /** Back-compat alias (was the single light theme). */
 export const antdTheme = lightTheme

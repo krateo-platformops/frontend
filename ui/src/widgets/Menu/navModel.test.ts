@@ -137,6 +137,11 @@ describe('Menu navModel', () => {
       expect(unchecked).toBeUndefined()
     })
 
+    it('keeps the refused page (its address and label) so opening it can say so; never the one that could not be checked', () => {
+      const { denied } = build(['a'], ['c'], ['b'])
+      expect(denied).toEqual([{ path: '/c', title: 'c' }])
+    })
+
     it('beside denials only: a denial is a judgement, so only the failed entry shows, marked', () => {
       const { entries, unchecked } = build([], ['b', 'c'], ['a'])
       expect(entries.map(({ failure: why, label }) => [label, why])).toEqual([['a', failure]])

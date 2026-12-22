@@ -1,5 +1,7 @@
 import CardWidget from '../src/widgets/Card/Card'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=card-header&width=340`: Cards with an eyebrow title and an `extra`, at a width where the two do not fit on one
  * line: the long title must be read in full, with the extra under it (cardHeader.spec.ts). Then a Card whose header fits.
@@ -44,3 +46,8 @@ export const cardHeaderExtra = (width: number) => (
     />
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'card-header': (params) => cardHeader(Number(params.get('width') ?? 340)),
+  'card-header-extra': (params) => cardHeaderExtra(Number(params.get('width') ?? 340)),
+}

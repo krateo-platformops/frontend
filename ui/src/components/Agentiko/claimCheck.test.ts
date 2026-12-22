@@ -1,6 +1,6 @@
 /**
  * The claim check's kernel. Two halves, weighted the way the risk is: the claims it MUST catch (the
- * 057 pod-sizing-23 sentence first), and the far larger set of ordinary replies it must NEVER flag —
+ * demo-cluster pod-sizing-23 sentence first), and the far larger set of ordinary replies it must NEVER flag —
  * offers, questions, futures, negations, conditionals and look-backs. A false notice teaches the
  * reader to ignore the line, so the negatives are the half that keeps the feature worth having.
  */
@@ -10,7 +10,7 @@ import { attemptOf, checkClaims, chipOutcome, claimNotice, claimRetryNudge, CLAI
 import { restoreChip } from './legacyChips'
 import type { EvidenceEntry } from './types'
 
-/** The exact reply observed on krateo-057 (frontend 1.6.81) — no previewPage ever arrived. */
+/** The exact reply observed on the demo cluster (frontend 1.6.81) — no previewPage ever arrived. */
 const POD_SIZING = 'I have authored and previewed the pod-sizing-23 page in the live sandbox drawer. You can review the layout there and tell me when to publish.'
 
 const families = (text: string) => findClaims(text).map((claim) => claim.family)
@@ -247,13 +247,13 @@ describe('the notice and the retry', () => {
 })
 
 describe('a refusal described as a success — the controller family', () => {
-  /** The exact chip and prose observed on krateo-057 (frontend 1.6.89, agentiko 0.6.6). */
+  /** The exact chip and prose observed on the demo cluster (frontend 1.6.89, agentiko 0.6.6). */
   const MAP_CHIP = restoreChip({ label: 'controllerMapVerb — this portal did not run it (GET /pets/{petId} is not an operation of the document.)', readOnly: true, refused: true, verb: 'controllerMapVerb' })
   const MAP_PROPOSAL = { kind: 'Pet', method: 'GET', path: '/pets/{petId}', restAction: 'get', verb: 'controllerMapVerb' }
   const MAP_REPLY = 'Mapped the get verb for kind Pet to GET /pets/{petId}.'
   const refusedMap: TurnAction = { attempt: attemptOf(MAP_PROPOSAL), outcome: chipOutcome(MAP_CHIP), reason: refusalReason(MAP_CHIP), verb: 'controllerMapVerb' }
 
-  it('the 057 reply and chip: flagged, and the notice names the refusal', () => {
+  it('the demo-cluster reply and chip: flagged, and the notice names the refusal', () => {
     const claims = checkClaims(MAP_REPLY, [refusedMap])
     expect(claims).toHaveLength(1)
     expect(claimNotice(claims[0])).toBe('The reply says it mapped get → GET /pets/{petId}, but the portal refused it: GET /pets/{petId} is not an operation of the document.')

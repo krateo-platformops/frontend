@@ -4,7 +4,7 @@
  * AgentikoProvider (askDeepLink.test.tsx tests the hook in isolation with a mock callback, so it
  * cannot see any of this).
  *
- * Why it matters, from a real run on krateo-057: clicking "Diagnose" on a broken composition seeds
+ * Why it matters, from a real run on the demo cluster: clicking "Diagnose" on a broken composition seeds
  * a self-contained prompt ("Diagnose composition X: is it healthy?"). It landed under whatever
  * conversation happened to be open — a stale page-publish thread whose half-finished "0/7
  * committed, 7 pending" output sat directly above the diagnosis and read as the diagnosis having

@@ -902,7 +902,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // object ("Diagnose composition X: is it healthy?"), so appending it to whatever conversation
   // happened to be open puts an unrelated transcript above the answer and — worse — sends that
   // transcript along as context, inviting the orchestrator to reason about the previous task.
-  // Observed on 057: clicking Diagnose on a broken composition landed the prompt under a stale
+  // Observed on the demo cluster: clicking Diagnose on a broken composition landed the prompt under a stale
   // page-publish thread, whose half-finished "0/7 committed, 7 pending" output read as the
   // diagnosis having failed.
   //

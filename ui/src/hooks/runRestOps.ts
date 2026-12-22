@@ -30,8 +30,9 @@ import { getResourceRef } from '../utils/utils'
 import { reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
 import { runRestSet, type WriteOp } from './runRestSet'
+import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
-import { buildPayloadDetailed, interpolateRedirectUrl, updateNameNamespace } from './useHandleActions'
+import { buildPayloadDetailed, interpolateRedirectUrl, templateBodyOf, updateNameNamespace } from './useHandleActions'
 
 export const runRestOps = async (
   action: WidgetAction & { type: 'rest' },
@@ -39,6 +40,8 @@ export const runRestOps = async (
   ctx: ActionContext
 ): Promise<void> => {
   const { fanOutPath, onEventNavigateTo, onSuccessNavigateTo, ops = [] } = action
+  // Where the person is when the write starts: the success redirect is skipped if they have moved on by then (successRedirect.ts).
+  const startedAt = addressNow()
   const { customPayload } = runtime
   // Only when the form has secret fields: their values, scrubbed from each op's outcome message.
   const secrets = runtime.secretPaths?.length ? secretValuesOf(customPayload, runtime.secretPaths) : undefined
@@ -110,7 +113,11 @@ export const runRestOps = async (
       const name = writeTargetName(verb, payload?.metadata?.name)
       const namespace = payload?.metadata?.namespace
       const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
-      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(secrets ? { secretValues: secrets } : {}) })
+      // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
+      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras)
+        ? { errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
+        : undefined
+      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(secrets ? { secretValues: secrets } : {}) })
     }
   }
   if (writeOps.length === 0) {
@@ -130,6 +137,6 @@ export const runRestOps = async (
   ctx.closeDrawer()
   if (onSuccessNavigateTo) {
     const target = interpolateRedirectUrl(omitSecretPaths(customPayload ?? {}, runtime.secretPaths ?? []), onSuccessNavigateTo) ?? onSuccessNavigateTo
-    void ctx.navigate(target)
+    if (stillAt(startedAt)) { void ctx.navigate(target) }
   }
 }

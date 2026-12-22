@@ -19,7 +19,7 @@ spec:
 # A page filter bar's facet: URL-bound multi-select with counts, a prefix and its own footnote
 # Target: `queryParam` + `mode: multiple` keep the selection in `?kind=` (comma-joined); `count`
 # draws each option's facet count and puts it in the option's accessible name; `prefix` names the
-# facet inside the trigger; `panelFooter` replaces the project switcher's footnote ("" for none).
+# facet inside the trigger; `panelFooter` is the footnote under the panel (none when unset).
 # Expected behavior: trigger "Kind · All kinds"; the panel lists Alert 47 / Prompt 12 / Drift 3,
 # its master row shows the sum (62), then Clear / Apply and the footnote below.
 kind: Select

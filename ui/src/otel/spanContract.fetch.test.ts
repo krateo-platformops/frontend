@@ -531,12 +531,13 @@ describe('everything else is as it was', () => {
     expect(ATTR_A2A_METHOD in span.attributes).toBe(false)
   })
 
-  it('(e) the SLI name set is still exactly the five, and the A2A name is not in it', () => {
+  it('(e) the SLI name set is still exactly the six, and the A2A name is not in it', () => {
     expect(Object.values(SPAN_NAMES).sort()).toEqual([
       'krateo.composition.open',
       'krateo.form.submit',
       'krateo.page.load',
       'krateo.page.publish',
+      'krateo.page.ready',
       'krateo.widget.fetch',
     ])
     expect(Object.values(SPAN_NAMES)).not.toContain(COUNTED_SPAN_NAMES.agentikoA2a)

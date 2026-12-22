@@ -1,5 +1,5 @@
 /**
- * S4a's fixtures, in one place: CRDs sliced from krateo-057 (spec and status property names and
+ * S4a's fixtures, in one place: CRDs sliced from the demo cluster (spec and status property names and
  * types only; descriptions dropped), the blueprint-palette RESTAction's status as its filter shapes
  * it over the same dump (four groups, three installed blueprints), the placed-template goldens, and
  * the values.schema.json of mockup screen 10.
@@ -18,7 +18,7 @@ export const CRDS: Record<string, Record<string, unknown>> = {
   'repositories.github.krateo.io': repositories,
 }
 
-/** The resolved `.status` of `blueprint-palette`, as an admin on krateo-057 would get it (sliced). */
+/** The resolved `.status` of `blueprint-palette`, as an admin on the demo cluster would get it (sliced). */
 export const PALETTE_STATUS = paletteStatus as unknown as Record<string, unknown>
 
 /** A placed template, exactly as placing writes it. */

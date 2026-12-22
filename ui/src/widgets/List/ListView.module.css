@@ -169,6 +169,14 @@
   white-space: normal;
 }
 
+.inlineIcon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  font-size: var(--krateo-text-caption);
+  height: calc(1em * var(--ant-line-height));
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -187,6 +195,12 @@
   margin: 0 0 var(--spacing-xs);
 }
 
+/* `primaryTextStrong: false`: a sentence, not a title (the font-weight scale's regular, 400, is its `light`). Declared after
+   `.metaTitle` and on the same element, so the later rule of the same specificity wins. */
+.metaTitleRegular {
+  font-weight: var(--font-weight-light);
+}
+
 .metaDescription {
   color: var(--ant-color-text-description);
   font-size: var(--krateo-text-caption);
@@ -202,6 +216,12 @@
 .actionsLast :global(.ant-list-item-action) {
   margin-inline-start: var(--spacing-md);
   order: 1;
+}
+
+/* In a row that wraps, the gap between the text and what stands at its right is the row's own `column-gap`; a margin on top of it
+   would also push the verbs in from the text's left edge once they wrap under it. */
+.wrapRow.actionsLast > :global(.ant-list-item-action) {
+  margin-inline-start: 0;
 }
 
 /* `?spotlight=<name>` highlight — a global-search hit for a not-yet-installed blueprint routes
@@ -581,10 +601,11 @@
   padding-top: var(--spacing-sm, 8px);
 }
 
+/* The footer's meta line ("Opened 3 hours ago · incident 4 from this alert", "team-a · on prod-us · created 6 Dec"): prose, so the body
+   face at body-sm. Monospace is for code values only; a footer item that is one (a namespace, a name) is set apart by its own field. */
 .cardProvider {
   color: var(--gray-color);
-  font-family: var(--font-mono);
-  font-size: var(--krateo-text-label-sm);
+  font-size: var(--krateo-text-body-sm);
   max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -599,14 +620,13 @@
   max-width: 100%;
 }
 
-/* Footer-left navigation cue ("Configure →") on clickable cards — mono amber, the arrow
-   slides on card hover (mockup `.configure` + `.tile:hover .arr`). A hint, not a button. */
+/* Footer-left navigation cue ("Open incident →") on clickable cards — amber, in the body face at body-sm (a link is prose, not code),
+   the arrow slides on card hover (mockup `.configure` + `.tile:hover .arr`). A hint, not a button. */
 .cardCta {
   align-items: center;
   color: var(--primary-color);
   display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: var(--krateo-text-caption);
+  font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-medium);
   gap: var(--spacing-xsm);
   white-space: nowrap;
@@ -738,6 +758,12 @@
   display: contents;
 }
 
+/* `tileVariant: borderless` means no frame: no border and no shadow. antd draws the theme's tertiary shadow around a card with no
+   border (`.ant-card:not(.ant-card-bordered)`), a faint frame on a tile that sits in a Card already. A clickable tile keeps its hover. */
+.statCard:global(.ant-card):not(:global(.ant-card-bordered), :global(.ant-card-hoverable)) {
+  box-shadow: none;
+}
+
 .chipRemove {
   opacity: 0.7;
 }
@@ -849,4 +875,107 @@
   font-size: var(--krateo-text-label-sm);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
+}
+
+/* `reserveActionSlot`: the WIDTH of the widest action set on a row that has none; not seen, not reachable, and no height, so
+   where the row wraps (a phone) it leaves no empty line under the text. */
+.actionGhost {
+  display: inline-block;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The slot holding only that width has no height either (antd gives its item a line of its own). */
+.wrapRow > :global(.ant-list-item-action):has(.actionGhost) {
+  height: 0;
+  overflow: hidden;
+}
+
+/* `tileTitleVariant: eyebrow`: the title of a statistic tile as a small uppercase mono label, as the Table's column heads are. */
+.statEyebrow :global(.ant-statistic .ant-statistic-title) {
+  color: var(--ant-color-text-description);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* `tileSize: compact`: a smaller number and tighter padding than the tile's default. */
+.statCompact :global(.ant-statistic .ant-statistic-content) {
+  font-size: var(--krateo-text-h3);
+}
+
+.statCompact :global(.ant-card-body) {
+  padding: var(--spacing-sm);
+}
+
+/* `tileDividers`: a thin vertical rule between neighbouring tiles of the strip (the strip's gap is the space either side of it).
+   A tile that starts a row of a wrapped strip has no neighbour on its left, so it draws none: the phone's two columns put it on
+   every odd tile. */
+.statList .statDivided + .statDivided {
+  border-inline-start: 1px solid var(--line-color);
+  padding-inline-start: var(--spacing-md);
+}
+
+@media (width <= 480px) {
+  .statList .statDivided:nth-child(odd) {
+    border-inline-start: none;
+    padding-inline-start: 0;
+  }
+}
+
+/* A link in a statistic tile's caption is the caption's own size and weight, above the tile's cover link. */
+.statCaption .sideLink {
+  font-size: inherit;
+  font-weight: inherit;
+  position: relative;
+  z-index: 1;
+}
+
+/* A caption word that runs an action (`subPrimaryTextLinks[].actionId`): a button drawn as the caption's link. */
+.statCaption .actionWord {
+  background: none;
+  border: 0;
+  color: var(--ant-color-link);
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  white-space: normal;
+}
+
+.statCaption .actionWord:hover {
+  text-decoration: underline;
+}
+
+/* `subPrimaryPlacement: inline`: the joined part reads after the title's dot in the muted ink and at the weight of body text, not of the title. */
+.joiner {
+  color: var(--ant-color-text-description);
+  font-weight: normal;
+  white-space: pre;
+}
+
+/* `trailingText`: the end text and the trailing note on one line, the note after the text. */
+.endLine {
+  align-items: baseline;
+  display: inline-flex;
+  gap: var(--spacing-sm);
+  justify-content: flex-end;
+}
+
+/* `trailingText`: a short mono note at the row's end (a version), the width of its text. */
+.trailing {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  white-space: nowrap;
+}
+
+/* `cardInstalled`: the installed version, and the one on offer, on a line above the card's footer. */
+.cardInstalled {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  margin-top: var(--spacing-xs);
 }

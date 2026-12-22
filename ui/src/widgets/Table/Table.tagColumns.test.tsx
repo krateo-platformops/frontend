@@ -2,7 +2,7 @@
 /**
  * A tag in a truncating table is never cut mid-word.
  *
- * Seen on a Portal Builder preview (krateo-057, fe 1.6.89): a fitContent pods table with a "Verdict"
+ * Seen on a Portal Builder preview (the demo cluster, fe 1.6.89): a fitContent pods table with a "Verdict"
  * column of colored tags, narrowed by the Agentiko rail, showed "Underprovision" with the rest cut
  * off and no ellipsis. A Tag is an atomic inline-block, so the cell's ellipsis cannot reach inside it.
  * The tag column now gets a fixed width that fits its widest tag and the table a numeric scroll.x, so

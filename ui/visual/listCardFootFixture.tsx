@@ -3,11 +3,13 @@ import { Space } from 'antd'
 import type { WidgetActions } from '../src/types/Widget'
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=list-card-foot`: a card whose footer has a provider line and three actions, at a phone's card
  * width (`narrow`) and at a desktop card's (`wide`), plus a very long provider line. listCardFoot.spec.ts measures
  * that nothing in the footer passes the card's edge, that the actions wrap onto their own line when they do not
- * fit, and that with room the footer is the one line it was.
+ * fit, and that with room the footer is the one line it was. `installed-menu` is a card with the installed/update line AND the row menu.
  */
 const actions = {
   navigate: [
@@ -19,11 +21,12 @@ const actions = {
 
 const row = { name: 'Alert on gateway timeouts', provider: 's/w2 - proposta 3 mesi fa - 5 fonti di prova', ref: 'on prod-us (Downstream) 2026-12-16 - Waiting for a decision' }
 
-const card = (testId: string, width: number, provider: string, display?: 'buttons' | 'menu') => (
+const card = (testId: string, width: number, provider: string, display?: 'buttons' | 'menu', installed = false) => (
   <div data-testid={testId} style={{ width }}>
     <ListView
       actions={actions}
       itemTemplate={{
+        ...(installed ? { cardInstalled: { latest: '1.4.0', version: '1.3.0' } } : {}),
         description: '{name}',
         primaryText: '{name}',
         rowActions: [
@@ -47,6 +50,7 @@ export const listCardFoot = () => (
     {card('long', 326, '{ref}')}
     {card('wide', 760, '{provider}')}
     {card('menu', 326, '{provider}', 'menu')}
+    {card('installed-menu', 326, '{provider}', 'menu', true)}
   </Space>
 )
 
@@ -103,3 +107,9 @@ export const listRowDate = () => (
     />
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'list-card-foot': listCardFoot,
+  'list-row-date': listRowDate,
+  'list-row-narrow': listRowNarrow,
+}

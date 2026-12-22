@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MenuProps } from 'antd'
-import { Badge, Button, Divider, Menu, Popover, Typography } from 'antd'
+import { Badge, Button, Divider, Menu, Popover, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -52,7 +52,7 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
-  const groups = displayGroups(userData.groups).join(' · ')
+  const groups = displayGroups(userData.groups)
 
   // The bell's warning dot travels with it (Notifications.tsx NotificationsBell).
   const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
@@ -125,7 +125,11 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
             <div className={styles.details}>
               <Typography.Text className={styles.fullname}>{fullName}</Typography.Text>
               {email ? <Typography.Text className={styles.email}>{email}</Typography.Text> : null}
-              {groups && <Typography.Text className={styles.role}>{groups}</Typography.Text>}
+              {groups.length > 0 && (
+                <ul aria-label={t('app.auth.profile.groups')} className={styles.pills}>
+                  {groups.map((group) => <li key={group}><Tag className={styles.pill}>{group}</Tag></li>)}
+                </ul>
+              )}
             </div>
           </div>
 
@@ -164,7 +168,17 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
         type='button'
       >
         <UserAvatar name={fullName} size={variant === 'sider' ? 30 : undefined} src={avatarURL} />
-        {variant === 'sider' ? <span className={styles.siderName}>{fullName}</span> : null}
+        {variant === 'sider'
+          ? (
+            <>
+              <span className={styles.siderText}>
+                <span className={styles.siderName}>{fullName}</span>
+                <span className={styles.siderHint}>{t('app.shell.user-menu.account-menu')}</span>
+              </span>
+              <FontAwesomeIcon aria-hidden className={styles.siderChevron} icon={['fas', 'chevron-up'] as IconProp} />
+            </>
+          )
+          : null}
       </button>
     </Popover>
   )

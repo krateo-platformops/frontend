@@ -17,6 +17,41 @@ const config = { apiBaseUrl: 'https://snowplow.example.com', gatedPath: '/call?g
 const approve = '/call?resource=accessrequests&apiVersion=identity.example.com%2Fv1alpha1&name=req-1&namespace=team-a'
 const cred = (over = {}) => ({ acr: 'gold', expiresAt: NOW + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com', ...over })
 
+describe('decideGate with a subresource', () => {
+  const entry = (resource: string) => [{ acr: 'gold', capability: 'grant.approve', label: 'Approving a grant', match: { group: 'identity.example.com', resource, verbs: ['patch'] } }]
+  const grants = '/call?resource=grants&apiVersion=identity.example.com%2Fv1alpha1&name=g1&namespace=team-a'
+  const gate = (gated: unknown[], url: string) => {
+    resetGatedActionsCache()
+    clearStepUpCredentials()
+    localStorage.clear()
+    signIn('admin@example.com')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ data: { [GATED_ACTIONS_KEY]: JSON.stringify(gated) } }), ok: true, status: 200 })))
+    return decideGate(config, 'PATCH', url, undefined, NOW)
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('a policy on `grants/status` gates the write that names the status subresource', async () => {
+    expect(await gate(entry('grants/status'), `${grants}&subresource=status`)).toEqual({ acr: 'gold', kind: 'needed', label: 'Approving a grant' })
+  })
+
+  it('a policy on `grants` does NOT cover `grants/status`', async () => {
+    expect(await gate(entry('grants'), `${grants}&subresource=status`)).toEqual({ kind: 'open' })
+  })
+
+  it('a `*` policy does not cover a subresource either (Kubernetes: star is not star-slash-star)', async () => {
+    expect(await gate(entry('*'), `${grants}&subresource=status`)).toEqual({ kind: 'open' })
+  })
+
+  it('the same write without a subresource is still gated by the `grants` policy, and is not by `grants/status`', async () => {
+    expect((await gate(entry('grants'), grants)).kind).toBe('needed')
+    expect(await gate(entry('grants/status'), grants)).toEqual({ kind: 'open' })
+  })
+})
+
 describe('decideGate', () => {
   beforeEach(() => {
     resetGatedActionsCache()

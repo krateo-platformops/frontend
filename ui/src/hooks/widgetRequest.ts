@@ -142,7 +142,7 @@ export interface WidgetRead {
  * single-flight wait behind another request's fill, a cold informer sync) is not cut by it, and the
  * only hard server cap is the server WriteTimeout of 300 s. Warm first loads measure p95 0.7 s, max
  * 3.9 s. So 30 s sits well above the 10 s network budget plus warm work, and no read that is
- * merely slow lands on it. The 057 gateway route sets no timeout of its own, so nothing upstream
+ * merely slow lands on it. The demo-cluster gateway route sets no timeout of its own, so nothing upstream
  * ends a hang sooner. snowplow is adding a server-side deadline; when it lands this client value
  * stays a backstop above it and must be revisited, never made shorter than it.
  */
@@ -246,7 +246,7 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
   // RBAC-skipped, or a snowplow without the class header). `requestUrl.searchParams` already carries
   // the page/perPage/extras used.
   if (read.refreshWidgetId) {
-    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers)
+    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers, read.extrasInBody ? read.extrasParam : undefined)
   }
 
   return (await res.json()) as Widget

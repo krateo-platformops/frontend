@@ -5,6 +5,8 @@
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { LAYER } from '../theme/layers'
+
 import { useChartTooltip } from './useChartTooltip'
 
 const tooltip = (): HTMLElement => {
@@ -34,6 +36,14 @@ describe('useChartTooltip', () => {
     await vi.waitFor(() => { expect(parseFloat(element.style.left)).toBeLessThan(window.innerWidth) })
     element.style.left = '9000px'
     await vi.waitFor(() => { expect(parseFloat(element.style.left)).toBeLessThan(window.innerWidth) })
+  })
+
+  it('lifts the tooltip above the page\'s fixed corner controls (G2 gives it z-index 8, the language select has 10)', async () => {
+    renderHook(() => useChartTooltip())
+    const element = tooltip()
+    element.style.zIndex = '8'
+    await vi.waitFor(() => { expect(element.style.zIndex).toBe(String(LAYER.TOOLTIP)) })
+    expect(LAYER.TOOLTIP).toBeGreaterThan(10)
   })
 
   it('observes with one pair of observers however many charts are on the page, and re-rendering adds none', () => {

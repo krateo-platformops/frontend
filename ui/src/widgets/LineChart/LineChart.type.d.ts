@@ -206,7 +206,7 @@ export interface LineChart {
         }
       }[]
       /**
-       * the mark of the slot still filling (`slotField` = partial), in the viewer's language: written over the slot, after its tooltip value and in the legend under the chart. Omit it for "so far".
+       * the mark of the slot still filling (`slotField` = partial), in the viewer's language: written after its tooltip value and in the legend under the chart. Omit it for "so far".
        */
       partialLabel?: string
       /**
@@ -220,7 +220,7 @@ export interface LineChart {
         [k: string]: number | string
       }
       /**
-       * the mark of a slot with no data (`slotField` = missing), in the viewer's language: written over the band and as the start of its tooltip title. Omit it for "No data".
+       * the mark of a slot with no data (`slotField` = missing), in the viewer's language: named in the legend under the chart and as the start of the band's tooltip title. Omit it for "No data".
        */
       missingLabel?: string
       /**
@@ -234,7 +234,7 @@ export interface LineChart {
         [k: string]: number | string
       }
       /**
-       * The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A slot with no data breaks the line over a hatched band labelled 'No data', whose hover reads 'No data · 25 Nov, 09:50 to 10:20'; the slot still filling ends the line with a dashed segment and a hollow point labelled 'so far', and its hover value ends 'so far'. A legend entry 'so far' or 'no data' is added under the chart only when such a slot is drawn. With several series a band is drawn only where every series has no data; one series without a value breaks only its own line. Meant for a time axis (`xTimeUnit`), where the band's hover names its times in the viewer's zone.
+       * The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A slot with no data breaks the line over a hatched band (the legend names it 'no data', the plot carries no word), whose hover reads 'No data · 25 Nov, 09:50 to 10:20'; the slot still filling ends the line with a dashed segment and a hollow point (the legend names it 'so far'), and its hover value ends 'so far'. A legend entry 'so far' or 'no data' is added under the chart only when such a slot is drawn. With several series a band is drawn only where every series has no data; one series without a value breaks only its own line. Meant for a time axis (`xTimeUnit`), where the band's hover names its times in the viewer's zone.
        */
       slotField?: string
       /**

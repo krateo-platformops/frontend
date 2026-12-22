@@ -115,7 +115,7 @@ export interface BarChart {
         }
       }[]
       /**
-       * the mark of the slot still filling (`slotField` = partial), in the viewer's language: written over the slot, after its tooltip value and in the legend under the chart. Omit it for "so far".
+       * the mark of the slot still filling (`slotField` = partial), in the viewer's language: written over the slot and after its tooltip value. Omit it for "so far".
        */
       partialLabel?: string
       /**
@@ -129,7 +129,7 @@ export interface BarChart {
         [k: string]: number | string
       }
       /**
-       * the mark of a slot with no data (`slotField` = missing), in the viewer's language: written over the band and as the start of its tooltip title. Omit it for "No data".
+       * the mark of a slot with no data (`slotField` = missing), in the viewer's language: named in the legend under the chart and as the start of the band's tooltip title. Omit it for "No data".
        */
       missingLabel?: string
       /**
@@ -143,7 +143,7 @@ export interface BarChart {
         [k: string]: number | string
       }
       /**
-       * The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A bar still filling is drawn as a faint fill inside a dashed outline in its series colour, and its hover value ends 'so far'; a slot with no data draws no bar but a hatched band labelled 'No data', whose hover reads 'No data · 25 Nov, 09:00 to 10:00'. A legend entry 'so far' or 'no data' is added under the chart only when such a slot is drawn. A band is drawn only where every series of the slot has no data. Independently of this field, a measured 0 (in a slot that is not missing) is a 2px hairline on the baseline in the neutral grey, so a zero reads as measured and is never painted in a series colour.
+       * The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A bar still filling is drawn as a faint fill inside a dashed outline in its series colour, and its hover value ends 'so far'; a slot with no data draws no bar but a hatched band (the legend names it 'no data', the plot carries no word), whose hover reads 'No data · 25 Nov, 09:00 to 10:00'. A legend entry 'no data' is added under the chart only when such a slot is drawn; the bar still filling carries 'so far' itself, so the legend has no entry for it. A band is drawn only where every series of the slot has no data. Independently of this field, a measured 0 (in a slot that is not missing) is a 2px hairline on the baseline in the neutral grey, so a zero reads as measured and is never painted in a series colour.
        */
       slotField?: string
       /**

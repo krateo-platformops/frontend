@@ -139,7 +139,7 @@ export function initTracing(cfg: TracingConfig): void {
   // origin.
   //
   // An origin check is correct only where snowplow has an origin of its own. On a same-origin
-  // install — 057 serves portal, snowplow AND authn from `portal.krateo.dev` — "same origin as
+  // install — demo-cluster serves portal, snowplow AND authn from `portal.krateo.dev` — "same origin as
   // snowplow" is true of authn calls and of the SPA's own `/config/config.json`, so an
   // origin-scoped export would rename and ship those as `krateo.widget.fetch`. The prefix
   // `https://portal.krateo.dev/content` is what actually identifies a snowplow call.

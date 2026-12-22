@@ -50,7 +50,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     // On a phone the brand and the installation stay: inside the viewport, not display:none.
     const logo = await page.getByRole('img', { name: 'Krateo | PlatformOps' }).boundingBox()
-    const installation = await page.getByText('krateo-057', { exact: true }).boundingBox()
+    const installation = await page.getByText('demo-platform', { exact: true }).boundingBox()
     expect(logo, 'the logo is drawn at 400px').not.toBeNull()
     expect(installation, 'the installation name is drawn at 400px').not.toBeNull()
     for (const box of [logo!, installation!]) {

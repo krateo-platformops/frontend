@@ -143,6 +143,10 @@
                     "type": "string",
                     "description": "optional: makes this column sort on the SERVER. A header click (ascending, descending, off) writes the URL query `sort=<sortKey>` and `order=asc|desc` (both removed when sorting is turned off), which reach the data source as `extras.sort` and `extras.order`; the RESTAction orders the rows and the pager returns to page 1, so the order holds across every page rather than inside the one on screen. The Table does not sort those rows itself, and the header shows the order the URL names. Without `sortKey` the column keeps the sort it has always had, over the rows on the page; a server sort and a page sort are never active together. One server-sorted order per page: a second Table with `sortKey` on the same page reads the same `sort` and `order`, so the two would sort together."
                   },
+                  "sortable": {
+                    "type": "boolean",
+                    "description": "optional: `false` takes this column out of sorting: its header has no sort control and a click on it sorts nothing, over the rows on the page or on the server (with `sortKey`, `sortable: false` wins). Unset or `true`: the column sorts as it always has, over the rows on the page (or on the server with `sortKey`). For a column whose rows have no order worth reading (a free-text note, a row of actions)."
+                  },
                   "valueKey": {
                     "description": "key used to extract the value from row data",
                     "type": "string"
@@ -154,16 +158,32 @@
                       "string"
                     ]
                   },
+                  "fixed": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right"
+                    ],
+                    "description": "optional: pin the column to that edge while the table scrolls sideways (antd's column `fixed`), so the column that names the row stays in view; an edge shadow appears on it, only while columns lie beyond it, as the cue that the table scrolls. It has no effect while the table does not scroll sideways. With `sizeToContent` the column is pinned at its measured width; with `minWidth` and an ellipsis the column keeps its floor and still truncates; in a long list that draws only the rows on screen it works the same. Several columns may be pinned to one edge, and the actions column of `rowActions` stays pinned to the right as before. Unset: the column scrolls with the others."
+                  },
+                  "wrap": {
+                    "type": "boolean",
+                    "description": "optional: the cells of this column run onto more lines instead of ending in an ellipsis, whatever the table's `fitContent` says, for a column whose text is what the reader needs (a capability name on a phone). The column keeps its `minWidth` and takes its share of the width like any text column; its rows grow in height. With `sizeToContent` the column wraps and is not measured (wrap wins, as a column that wraps has no one natural width); with `fixed` it is pinned as usual; with an ellipsis column beside it that one still truncates. A pill (a tag) keeps its own single line. Not in a long list that draws only the rows on screen, whose rows stay one line high: there the column truncates as before. Unset or false: the column is as before."
+                  },
                   "minWidth": {
                     "description": "antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.",
                     "type": "integer"
+                  },
+                  "sizeToContent": {
+                    "type": "boolean",
+                    "description": "optional: size the column to its widest content, header included, in the viewer's language, instead of a fixed width that has to fit the widest language (a column of pills is wider in Italian than in English). The cells and the header of the column stay on one line, and the width is MEASURED from them once the texts are in the viewer's language: again when the language changes, when the rows or the columns change. A table that truncates (`fitContent`, or a long list) stays fixed-layout, so an ellipsis column beside it still shortens its text and shares what is left. In a long list that draws only the rows on screen, the width is measured from the header and the rows drawn so far and only grows while scrolling, so the columns do not move as rows come and go; it starts again on a new language, a new set of columns or a new set of rows (a filter, a sort, a page). A column with a `width` of its own keeps it (`width` wins); `minWidth` stays the floor. Unset or false: the column is sized as before."
                   },
                   "numberFormat": {
                     "type": "string",
                     "enum": [
                       "grouped"
                     ],
-                    "description": "optional, for a column of number or integer cells: `grouped` writes each value with the viewer's thousands separators in the portal's active language (88334 reads \"88,334\" in English and \"88.334\" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be."
+                    "description": "optional, for a column of number or integer cells: `grouped` writes each value with the viewer's thousands separators in the portal's active language (88334 reads \"88,334\" in English and \"88.334\" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a whole number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be. A number WITH decimals, and a `decimal` cell made of digits, always take the viewer's decimal mark (1.5 reads \"1,5\" in Italian), with every digit kept; `grouped` adds the thousands mark."
                   },
                   "timeZoneToggle": {
                     "type": "boolean",
@@ -218,7 +238,7 @@
                     },
                     "color": {
                       "type": "string",
-                      "description": "per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status)."
+                      "description": "per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status). On a jsonSchemaType string cell it colours the value as plain text, not a Tag: `success`, `warning` and `error` are the status inks of the theme (a green Ready, a red Failed), `gray` the neutral one; the colour follows the text whether it is literal, keyed (`stringValueKey`) or a time token."
                     },
                     "format": {
                       "type": "string",
@@ -271,7 +291,7 @@
                     "secondaryText": {
                       "x-krateo-translatable": true,
                       "type": "string",
-                      "description": "optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it."
+                      "description": "optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). A time in it is a token the browser writes in the viewer's time zone, the full date on hover: `{moment:<ISO>}` (\"4 Nov, 11:10\"), `{ago:<ISO>}`, `{age:<ISO>}` or `{date:<ISO>}`, around an RFC 3339 time the RESTAction sends. It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it."
                     },
                     "secondaryTextKey": {
                       "type": "string",
@@ -287,13 +307,19 @@
                       },
                       "description": "the values for the placeholders of the message `secondaryTextKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `secondaryTextKey`; if the message needs a value that is not here, `secondaryText` is shown."
                     },
+                    "secondaryColor": {
+                      "type": "string",
+                      "description": "optional, with `secondaryText`: the colour of that text, a KRATEO PALETTE name (gray, red, orange, green, blue, primary\u2026), resolved for the light or dark mode; never a hex. With `secondaryVariant: tag` it is the Tag's colour. Absent: the muted gray, as before. Colour carries no meaning alone: the text says it too (\"required\" in red)."
+                    },
                     "secondaryVariant": {
                       "type": "string",
                       "enum": [
                         "line",
-                        "chip"
+                        "chip",
+                        "tag",
+                        "inline"
                       ],
-                      "description": "optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it."
+                      "description": "optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name (\"changed\"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check (\"OK \u00b7 14 Dec, 04:30\"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it."
                     },
                     "numberValue": {
                       "type": "integer",
@@ -641,6 +667,11 @@
                           "namespace": {
                             "type": "string",
                             "description": "the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object."
+                          },
+                          "subresource": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                            "description": "optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did."
                           }
                         }
                       },
@@ -961,6 +992,78 @@
                                   }
                                 }
                               }
+                            },
+                            "errorMessage": {
+                              "x-krateo-translatable": true,
+                              "type": "string",
+                              "description": "a message that will be displayed inside a toast when this op fails, in place of the set's own sentence (which counts what was applied). The first failing op's message is shown and the ops after it are not sent; the toast still says whether anything was applied before it. Say what already succeeded in the message when it matters (what the person has to do next)."
+                            },
+                            "errorMessageKey": {
+                              "type": "string",
+                              "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
+                            },
+                            "errorMessageParams": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `errorMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown."
+                            },
+                            "errorMessageCases": {
+                              "type": "array",
+                              "description": "what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`\"409\"`) or a class of them (`\"4xx\"`, `\"5xx\"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change. On an op of an `ops` set: said when THIS op is the one that fails (the first failing op's message is shown; the ops after it are not sent).",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "key"
+                                ],
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "description": "the HTTP status this case answers: `\"409\"`, or a class: `\"4xx\"`, `\"5xx\"`. Omit it to match any status."
+                                  },
+                                  "when": {
+                                    "type": "string",
+                                    "description": "a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone."
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "description": "the i18n message key of the sentence to show, as `<area>.<widget>.<field>`."
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": [
+                                        "integer",
+                                        "string"
+                                      ]
+                                    },
+                                    "description": "the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives."
+                                  },
+                                  "fallback": {
+                                    "type": "string",
+                                    "description": "the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`."
+                                  }
+                                }
+                              }
+                            },
+                            "onErrorSetExtras": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "maxProperties": 16,
+                              "x-kubernetes-validations": [
+                                {
+                                  "rule": "!('slice' in self || 'error' in self)",
+                                  "message": "`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page"
+                                }
+                              ],
+                              "description": "the same as the action's `onErrorSetExtras`, for THIS op when it is the one that fails: key -> a `${…}` jq expression over the error body as `.response` (and the submitted values as `.json`), or plain text. A transport failure with no answer sets nothing."
                             }
                           }
                         }
@@ -1065,6 +1168,34 @@
                       "onSuccessNavigateTo": {
                         "type": "string",
                         "description": "url to navigate to after successful execution"
+                      },
+                      "onSuccessSetExtras": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "maxProperties": 16,
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "!('slice' in self || 'error' in self)",
+                            "message": "`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page"
+                          }
+                        ],
+                        "description": "extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page's RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`"
+                      },
+                      "onErrorSetExtras": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "maxProperties": 16,
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "!('slice' in self || 'error' in self)",
+                            "message": "`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page"
+                          }
+                        ],
+                        "description": "the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` (each op carries its own) or `fanOutPath`"
                       },
                       "onEventNavigateTo": {
                         "type": "object",
@@ -1175,6 +1306,449 @@
                       "id",
                       "type"
                     ]
+                  }
+                },
+                "service": {
+                  "type": "array",
+                  "description": "service actions: change something in a service that is not the Kubernetes API, with the person's token. Fire one from a Button (`clickActionId`), a Form submit, a Dropdown item, or a Table or Listy row action (`rowActions[].actionId`). The browser sends the change to a service on the portal's own address that the installation lists (config `SERVICE_ACTIONS`); the request goes only to that service's path prefix, with the token in the `Authorization` header and no cookies. The body, confirmation, waiting state, messages, `errorMessageCases` and navigation are those of `rest`. Afterwards the page rereads what it shows. A public page can't use this action. A connection that breaks after the request was sent means nobody knows whether it was done: the page says so and rereads, and never sends again by itself. One request per click.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "type",
+                      "service",
+                      "method"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "unique identifier for the action"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "service"
+                        ],
+                        "description": "type of action to execute"
+                      },
+                      "service": {
+                        "type": "string",
+                        "description": "the name of a service the installation lists in its configuration (config `SERVICE_ACTIONS`), never an address. A service that is not listed is not reachable: the action is drawn disabled, with a reason, and nothing is sent.",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$"
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "POST",
+                          "PUT",
+                          "PATCH",
+                          "DELETE"
+                        ],
+                        "description": "the verb of the change. There is no GET: this action changes something."
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": "where the change goes, relative to the service's path prefix, starting with `/`, e.g. `/groups/${id}/members`. Optional: without it the request goes to the prefix itself (no trailing slash is added: that is another address). A `${name}` placeholder takes a value from the row (a row action), the form's values (a Form submit) or the page's parameters, the row or form first and then the page, and is encoded as ONE path segment (a value that would become `.` or `..` is refused); text next to a placeholder is kept as written (`/resources/${namespace}/apps/v1/deployments/${name}`). A placeholder with no plain value (missing, empty, a list) sends nothing and tells the person: a change is never sent to a half-built address. The path is a template: a whole path computed by an expression is not accepted, because the check on where the person's token may go has to see its fixed part. It carries no `?` or `#` (use `query`), and a `..` or an encoded dot is refused.",
+                        "pattern": "^/([^/\\\\?#\\s][^\\\\?#\\s]*)?$"
+                      },
+                      "query": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "the query parameters of the request: name -> text. Names are written as is. A value may carry `${name}` placeholders (the same three sources as `path`) and is encoded as ONE value, so a deletion can send the number a person confirmed (`{\"people\": \"${people}\"}` gives `DELETE …/{id}?people=5`). A value with no plain value means nothing is sent."
+                      },
+                      "payloadToOverride": {
+                        "type": "array",
+                        "description": "list of payload fields to override dynamically",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "value"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "description": "name of the field to override"
+                            },
+                            "value": {
+                              "type": "string",
+                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
+                            }
+                          }
+                        }
+                      },
+                      "requireConfirmation": {
+                        "type": "boolean",
+                        "description": "whether user confirmation is required before triggering the action"
+                      },
+                      "confirmation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "title",
+                          "message",
+                          "okLabel"
+                        ],
+                        "description": "the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed \"What will be sent\" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).",
+                        "properties": {
+                          "title": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "the dialog title: a question naming what will happen, e.g. \"Uninstall my-blueprint?\""
+                          },
+                          "titleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                          },
+                          "titleKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                          },
+                          "message": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "one or two sentences under the title saying what the action does, e.g. \"This removes the blueprint my-blueprint from the Platform.\""
+                          },
+                          "messageParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                          },
+                          "messageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                          },
+                          "alert": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "type",
+                              "message"
+                            ],
+                            "description": "an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "warning",
+                                  "info",
+                                  "error"
+                                ],
+                                "description": "the Alert's type: warning (amber), info or error"
+                              },
+                              "message": {
+                                "x-krateo-translatable": true,
+                                "type": "string",
+                                "description": "the Alert's text, e.g. \"1 composition was created from it.\""
+                              },
+                              "messageParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                              },
+                              "messageKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                              },
+                              "items": {
+                                "type": "array",
+                                "description": "the objects the Alert is about, one line each under its text",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "description": "the object's name"
+                                    },
+                                    "href": {
+                                      "type": "string",
+                                      "description": "where the label links to; it opens in a new tab, so the confirmation stays open"
+                                    },
+                                    "tag": {
+                                      "x-krateo-translatable": true,
+                                      "type": "string",
+                                      "description": "a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)"
+                                    },
+                                    "tagParams": {
+                                      "type": "object",
+                                      "additionalProperties": {
+                                        "type": [
+                                          "integer",
+                                          "string"
+                                        ]
+                                      },
+                                      "description": "the values for the placeholders of the message `tagKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown."
+                                    },
+                                    "tagKey": {
+                                      "type": "string",
+                                      "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "changes": {
+                            "type": "array",
+                            "description": "the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "name",
+                                "label"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "the Form field's name: the key the Form collects the value under"
+                                },
+                                "label": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "what the person calls the field, e.g. \"Primary colour\""
+                                },
+                                "labelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                                },
+                                "labelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "description": "filled in by the Form, not authored: the value the form opened with; empty when the field had none"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "description": "filled in by the Form, not authored: the value being saved; empty when the field is now empty"
+                                }
+                              }
+                            }
+                          },
+                          "typeToConfirm": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "value"
+                            ],
+                            "description": "asks the person to type a name before the OK button is enabled, so a destructive action cannot be confirmed by habit. The dialog shows an input labelled with the name to type; OK stays disabled until the typed text equals `value` exactly (surrounding spaces are ignored, capitals count). The dialog's own words come from the catalog, not from here. `value` may contain `${field}` placeholders, filled at click time from the row the action was fired on (Table and Listy rowActions) or from the submitting Form's values, so one action serves every row; a field that holds a list is said the way a person would (\"a, b and c\", \"a, b, c and 4 more\", \"none\"), never as JSON; the same `${field}` placeholders work in this confirmation's title, message, alert and OK label, and in the values of its `...Params`. If a placeholder in `value` cannot be filled, the action does not run and the person is told so: the gate is never dropped.",
+                            "properties": {
+                              "value": {
+                                "type": "string",
+                                "description": "the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row"
+                              }
+                            }
+                          },
+                          "okLabel": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "the OK button's label: the verb the action performs, e.g. \"Uninstall\". The button is danger-styled when the write deletes, as without a confirmation"
+                          },
+                          "okLabelParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `okLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown."
+                          },
+                          "okLabelKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
+                          }
+                        }
+                      },
+                      "loading": {
+                        "type": "object",
+                        "properties": {
+                          "display": {
+                            "type": "boolean",
+                            "description": "Show the in-flight indicator. Set false to run the action without one."
+                          }
+                        },
+                        "required": [
+                          "display"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Whether this action shows an in-flight indicator while it runs."
+                      },
+                      "errorMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "a message that will be displayed inside a toast in case of error"
+                      },
+                      "errorMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
+                      },
+                      "errorMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `errorMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown."
+                      },
+                      "errorMessageCases": {
+                        "type": "array",
+                        "description": "what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`\"409\"`) or a class of them (`\"4xx\"`, `\"5xx\"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change. For a `service` action the refusal is the service's own answer: `.response.message` and `.response.details.causes[]` are available to `when` and to the params, and the service's code is the start of the message (`in_use: …`), because `reason` can be shared by several codes.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "key"
+                          ],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "description": "the HTTP status this case answers: `\"409\"`, or a class: `\"4xx\"`, `\"5xx\"`. Omit it to match any status."
+                            },
+                            "when": {
+                              "type": "string",
+                              "description": "a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone."
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "the i18n message key of the sentence to show, as `<area>.<widget>.<field>`."
+                            },
+                            "params": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives."
+                            },
+                            "fallback": {
+                              "type": "string",
+                              "description": "the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`."
+                            }
+                          }
+                        }
+                      },
+                      "causeLinks": {
+                        "type": "array",
+                        "description": "where a refusal's `details.causes[]` link to. A refusal can name what stands in the way, as the ordinary `{reason, field, message}` of a Kubernetes Status; for each cause whose `reason` has an entry here, the refusal shows it as a link to a page of the portal, with the cause's `message` as plain text beside it. A cause with no entry, or one that does not fit its entry, is shown as text. The action never guesses from the text.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "reason",
+                            "path"
+                          ],
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "the `reason` of the cause this entry is for"
+                            },
+                            "path": {
+                              "type": "string",
+                              "description": "the portal page the cause links to: an absolute path of this portal (`/…`, never `//`), with `${part}` placeholders filled from `field` as `parts` and `split` say, each encoded as ONE path segment. Without `split` the whole `field` is the one placeholder `${field}`, which is what a name alone, or a full name that starts with a slash, uses."
+                            },
+                            "split": {
+                              "type": "string",
+                              "description": "the separator `field` is cut on, for a reason whose `field` has several parts (`/` for `namespace/name`). Omit it when `field` is one value."
+                            },
+                            "parts": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "the names of the pieces `field` is cut into, in order, for the placeholders of `path`. `field` must give exactly this many pieces, or the cause is shown as text."
+                            }
+                          }
+                        }
+                      },
+                      "successMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "a message that will be displayed inside a toast in case of success"
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "successMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+                      },
+                      "onSuccessNavigateTo": {
+                        "type": "string",
+                        "description": "url to navigate to after successful execution. A `${…}` jq expression over the answer (the object the service answered is `.response`), e.g. `/groups/${.response.id}`, for a change that creates something and answers its id."
+                      },
+                      "onSuccessSetExtras": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "maxProperties": 16,
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "!('slice' in self || 'error' in self)",
+                            "message": "`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page"
+                          }
+                        ],
+                        "description": "extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page's RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`"
+                      },
+                      "onErrorSetExtras": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "maxProperties": 16,
+                        "x-kubernetes-validations": [
+                          {
+                            "rule": "!('slice' in self || 'error' in self)",
+                            "message": "`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page"
+                          }
+                        ],
+                        "description": "the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`"
+                      }
+                    }
                   }
                 },
                 "copy": {

@@ -11,7 +11,8 @@
   padding: 0;
 }
 
-.bar {
+.bar,
+.thinStep {
   --bar-color: var(--krateo-color-border-subtle);
   --bar-ink: var(--krateo-color-text-secondary);
 
@@ -85,8 +86,61 @@
 }
 
 .barDescription {
+  display: block;
   font-size: var(--krateo-text-body-sm);
   overflow-wrap: anywhere;
+}
+
+/* The thin form: steps that are only titles. A 4px bar each in one row, the title under it, 12px; the current step's
+   title is bold and in its colour, a done one has a tick and a failed one a cross (never colour alone). No reserved height. */
+.thinRow {
+  display: flex;
+  gap: var(--spacing-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.thinStep {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.thinTrack {
+  background: var(--krateo-color-border-subtle);
+  border-radius: 2px;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+}
+
+/* A bar is the state's colour in full; the step in progress with a share (the fill's own width) shows only that share. */
+.thinFill {
+  background: var(--bar-color);
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.bar-wait .thinFill {
+  background: none;
+}
+
+.thinTitle {
+  color: var(--bar-ink);
+  font-size: var(--krateo-text-caption);
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-process .thinTitle,
+.bar-error .thinTitle {
+  font-weight: 600;
 }
 
 /* Compact (a container too narrow for the steps): one line of thin bars, and the current step's text under it. */
@@ -131,7 +185,7 @@
 /* A step's `link` ("Change blueprint" on a finished wizard step) sits on its own line under the
    description, with the description and any inline widget, one per line. */
 .descriptionStack {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
 }

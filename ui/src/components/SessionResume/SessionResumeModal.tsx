@@ -41,6 +41,7 @@ import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFa
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
@@ -61,7 +62,10 @@ const SessionResumeModal = () => {
    */
   const [cause, setCause] = useState<AuthFailureCause>(DEFAULT_CAUSE)
   const [methods, setMethods] = useState<AuthModeType[] | null>(null)
-  const [strategiesError, setStrategiesError] = useState(false)
+  // Set when the sign-in methods could not be read: what the service said (its HTTP status, or null when nothing answered) and when.
+  const [strategiesError, setStrategiesError] = useState<{ at: Date; status: number | null } | null>(null)
+  // Pressed "Try again": the methods are read once more.
+  const [attempt, setAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -102,11 +106,17 @@ const SessionResumeModal = () => {
     if (!open || !authBaseUrl) { return }
     let cancelled = false
     const discover = async () => {
-      setStrategiesError(false)
+      setStrategiesError(null)
+      // The HTTP status once there is one, so the dialog says "answered with HTTP 503" only when something answered.
+      let answered: number | null = null
       try {
-        const res = await fetch(`${authBaseUrl}/strategies`)
-        if (!res.ok) { throw new Error(`strategies ${res.status}`) }
-        const list = await res.json() as AuthModeType[]
+        // Limited like every sign-in read (utils/signInLimit): no answer in time reads as unreachable, below.
+        const list = await withLimit(async (signal) => {
+          const res = await fetch(`${authBaseUrl}/strategies`, { signal })
+          answered = res.status
+          if (!res.ok) { throw new Error(`strategies ${res.status}`) }
+          return await res.json() as AuthModeType[]
+        })
         if (cancelled) { return }
         if (!Array.isArray(list) || list.length === 0) {
           // No way to authenticate → legacy fallback (forceLogout preserves the route via
@@ -120,12 +130,12 @@ const SessionResumeModal = () => {
         }
         setMethods(list)
       } catch {
-        if (!cancelled) { setStrategiesError(true) }
+        if (!cancelled) { setStrategiesError({ at: new Date(), status: answered }) }
       }
     }
     void discover()
     return () => { cancelled = true }
-  }, [open, authBaseUrl])
+  }, [open, authBaseUrl, attempt])
 
   const onLogout = useCallback(() => {
     setOpen(false)
@@ -154,25 +164,32 @@ const SessionResumeModal = () => {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const res = await fetch(target.url, {
-        headers: {
-          Authorization: `Basic ${btoa(`${username}:${password}`)}`,
-        },
-        method: 'GET',
+      // Limited, and never retried here: an aborted call may have reached authn (utils/signInLimit).
+      const { body, ok, status } = await withLimit(async (signal) => {
+        const res = await fetch(target.url, {
+          headers: {
+            Authorization: `Basic ${btoa(`${username}:${password}`)}`,
+          },
+          method: 'GET',
+          signal,
+        })
+        return { body: await res.json().catch(() => null) as unknown, ok: res.ok, status: res.status }
       })
-      if (!res.ok) {
+      if (!ok) {
         // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
-        const refusal = res.status === 403 ? loginFailureCauseOf(403, await res.json().catch(() => null), 'password') : null
+        const refusal = status === 403 ? loginFailureCauseOf(403, body, 'password') : null
         if (refusal?.action === 'policy-refused') {
           setSubmitError(refusal.text)
           return
         }
-        setSubmitError(res.status === 401 || res.status === 403
+        setSubmitError(status === 401 || status === 403
           ? t('app.shell.session-resume.wrong-credentials')
           : t('app.shell.session-resume.sign-in-failed.plain'))
         return
       }
-      const data = await res.json() as AuthResponseType
+      // A 2xx that is not JSON is no session: the catch below reads it as no answer, as it always did.
+      if (body === null) { throw new Error('sign-in answered 2xx with a body that is not JSON') }
+      const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       localStorage.setItem('K_user', JSON.stringify(data))
       rememberIdpLogout(undefined)
@@ -192,7 +209,13 @@ const SessionResumeModal = () => {
     }
   }, [authBaseUrl, queryClient, t])
 
-  const presentation = authFailurePresentation(cause)
+  // Checking the methods, or signing in: after a few seconds the surface says it is still waiting.
+  const slow = useSlowAnswer(open && ((methods === null && !strategiesError) || submitting))
+
+  // The sign-in service could not be reached: the dialog says that, whatever the session's own state was; nothing is wrong with the account.
+  const presentation = strategiesError && authFailurePresentation(cause).showAuthForm
+    ? { ...authFailurePresentation(cause), description: t('app.shell.session-resume.unreachable-description'), title: t('app.shell.session-resume.unreachable-title') }
+    : authFailurePresentation(cause)
   // WHO is signing back in: the session that just expired belonged to this person (K_user is still there until
   // the sign-out or the fresh sign-in replaces it). Shown, and the username field is read-only, so nobody signs in
   // as someone else over this page's state; "Not you? Sign out" is the way to be someone else.
@@ -267,12 +290,20 @@ const SessionResumeModal = () => {
             </details>
           )}
           {presentation.showAuthForm && strategiesError && (
-            <Alert
-              message={t('app.shell.session-resume.unreachable-log-out')}
-              showIcon
-              style={{ marginBottom: 'var(--spacing-md)' }}
-              type='error'
-            />
+            <>
+              {/* Said aloud when the dialog changes to this state (the visible words are the heading and the line below it). */}
+              <span role='alert' style={{ clip: 'rect(0 0 0 0)', height: 1, overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: 1 }}>
+                {t('app.shell.session-resume.unreachable-log-out')}
+              </span>
+              {/* Both ways forward side by side (Try again is the main one), then the code said once, small, in plain words and with the time, for whoever the person tells. */}
+              <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>
+                <Button onClick={() => { setAttempt((count) => count + 1) }} type='primary'>{t('app.shell.session-resume.retry')}</Button>
+                <Button onClick={onLogout}>{t('app.shell.session-resume.log-out')}</Button>
+              </div>
+              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>
+                {t(strategiesError.status === null ? 'app.shell.session-resume.no-answer' : 'app.shell.session-resume.answered', { status: strategiesError.status ?? '', time: strategiesError.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
+              </p>
+            </>
           )}
           {submitError && (
             <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
@@ -293,6 +324,11 @@ const SessionResumeModal = () => {
               <span>{t('app.shell.session-resume.loading-methods')}</span>
             </div>
           )}
+          {slow && (
+            <p aria-live='polite' role='status' style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-md)', marginTop: 0 }}>
+              {t('app.auth.login.slow')}
+            </p>
+          )}
           {presentation.showAuthForm && methods && (
             <AuthMethods
               fixedUsername={inPlace ? username : undefined}
@@ -307,7 +343,7 @@ const SessionResumeModal = () => {
               {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
             </p>
           )}
-          {!nameRowShown && (
+          {!nameRowShown && !(presentation.showAuthForm && strategiesError) && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
               <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
             </div>

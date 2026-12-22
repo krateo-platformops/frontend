@@ -25,7 +25,9 @@ const separatorsOf = (locale: string) => {
 // The time left, "54:12", or "1:04:12" from an hour up. antd's Timer redraws it every second.
 const countdownFormat = (endsAt: number) => (endsAt - Date.now() >= 3_600_000 ? 'H:mm:ss' : 'mm:ss')
 
-const Statistic = ({ uid, widgetData: { countdownTo, format, ...widgetData } }: WidgetProps<StatisticWidgetData>) => {
+const Statistic = ({ uid, widgetData: { countdownTo, format, numberValue, ...fields } }: WidgetProps<StatisticWidgetData>) => {
+  // `numberValue`: the value as a number with decimals, where `value` takes an integer or a string; it stands in for `value` when set.
+  const widgetData = typeof numberValue === 'number' && Number.isFinite(numberValue) ? { ...fields, value: numberValue } : fields
   const separators = separatorsOf(useLocale())
   // Distinguish a GENUINE computed value (including 0) from data-missing: null / undefined /
   // empty-string means the source produced nothing, so render a MUTED em-dash instead of a

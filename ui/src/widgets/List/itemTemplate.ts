@@ -70,6 +70,14 @@ export interface StatusSpec {
   color?: string
   /** `{path}` tooltip text shown on hover (e.g. `{readyReason}`). */
   tooltip?: string
+  /**
+   * The name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2")
+   * reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`;
+   * `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+   */
+  tooltipKeyField?: string
+  /** With `tooltipKeyField`: the name of a field of each item holding the ICU values of that message (an object, or the JSON text of one). */
+  tooltipParamsField?: string
 }
 
 export interface ItemTemplate {
@@ -106,17 +114,51 @@ export interface ItemTemplate {
   description?: string
   /** Card-footer call-to-action cue (e.g. "Configure") shown at the footer-left when the `card` is clickable (`navigateTo`) — rendered as mono amber text + a sliding arrow (a navigation hint, NOT a button). */
   cardCta?: string
+  /** `cardCta` from the item's own catalog key: the field holding the key, and the field holding its ICU values (as for the row's text slots). `cardCta` is the fallback. */
+  cardCtaKeyField?: string
+  cardCtaParamsField?: string
+  /**
+   * `inline`: a default row draws `subPrimaryText` on the title's own line after a middle dot ("Name · Met"), not on the line under it.
+   * Unset or `below`: under the title, as it always was.
+   */
+  subPrimaryPlacement?: 'below' | 'inline'
+  /**
+   * A separate slot at the row's end, after `subSecondaryText` (a version beside the namespace): a `{path}` template. Its own catalog
+   * words, as the row's text slots have: `trailingTextKeyField` names the item's field holding the key, `trailingTextParamsField`
+   * the one holding its ICU values; `trailingText` is the fallback text.
+   */
+  trailingText?: string
+  trailingTextKeyField?: string
+  trailingTextParamsField?: string
+  /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
+  subSecondaryPlacement?: 'left' | 'right'
+  /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
+  reserveActionSlot?: boolean
   /** Icon name (font awesome), or a `{path}`. */
   icon?: string
+  /** antd Typography's `strong`: `false` draws a default row's primary text at regular weight (a sentence), unset keeps it bold (a title). */
+  primaryTextStrong?: boolean
   /**
    * How the leading indicator is presented:
    * - `avatar` (default): solid colored disc + a glyph in the avatar ink (white; dark ink in dark mode);
    * - `tile`: soft-tint rounded square + colored glyph (catalog/list rows);
    * - `dot`: small solid status dot with a soft halo, no glyph (event/status feeds).
    */
-  iconVariant?: 'avatar' | 'tile' | 'dot'
+  iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
   /** statistic rowVariant: the tile's antd Card `variant` (default outlined). */
   tileVariant?: 'outlined' | 'borderless'
+  /** statistic rowVariant: `eyebrow` draws the title as a small uppercase mono label (default: the body-size bold title). */
+  tileTitleVariant?: 'default' | 'eyebrow'
+  /** statistic rowVariant: `true` draws a thin vertical divider between neighbouring tiles. */
+  tileDividers?: boolean
+  /** statistic rowVariant: `compact` draws a smaller number and tighter padding. */
+  tileSize?: 'default' | 'compact'
+  /**
+   * statistic rowVariant: links inside the caption (`subPrimaryText`). `token` is written in the caption as `{token}`;
+   * `label` and `href` are `{path}` templates resolved against the item. An entry whose label or href resolves empty draws nothing.
+   * With `actionId` (an id in the Listy's `actions`) the word runs that action with the item as payload instead of navigating.
+   */
+  subPrimaryTextLinks?: { token: string; label: string; href?: string; actionId?: string }[]
   /**
    * statistic rowVariant: `{path}` to a boolean the RESTAction computes. `true` draws the border in the
    * tile's `color`; anything else is the neutral border. The tile never decides from its own value, so
@@ -131,11 +173,24 @@ export interface ItemTemplate {
    */
   formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
   /**
+   * `card` rowVariant: a line above the footer saying which version is installed and, when another is on offer, which ("Installed here
+   * 1.3.0 · update 1.4.0"). `version` and `latest` are `{path}` templates over the item. Drawn only when `version` resolves non-empty;
+   * the update half only when `latest` resolves non-empty and differs from it. The words come from the catalog, in the viewer's language.
+   */
+  cardInstalled?: { version: string; latest?: string }
+  /**
    * A second pill beside `secondaryText` when that is a tag (a search hit's state beside its type): `text` is a
    * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
    * non-empty, so a row with no state shows one pill, as before.
    */
-  extraTag?: { text?: string; color?: ColorSpec }
+  /** `textKeyField` / `textParamsField`: the item's catalog key for the pill's words, and its ICU values (as for the row's text slots); `text` is the fallback. */
+  extraTag?: { text?: string; textKeyField?: string; textParamsField?: string; color?: ColorSpec }
+  /**
+   * The colour of `secondaryText` when it is a tag (a search hit's type pill), apart from the row's own `color`, which is the dot's.
+   * Absent: the pill takes the row's colour, as it always did. Set it to a literal or a map to keep a pill neutral while the dot and
+   * the state carry the colour.
+   */
+  secondaryTextColor?: ColorSpec
   /**
    * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
    * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
@@ -219,10 +274,16 @@ export interface ResolvedRow {
   secondaryText: string
   subPrimaryText: string
   subSecondaryText: string
+  /** The resolved `cardInstalled`: absent when the template names none or its version resolves empty. */
+  cardInstalled?: { version: string; latest: string }
+  /** The resolved `trailingText`: empty when the template names none or it resolves empty. */
+  trailingText: string
   description: string
   cardCta: string
   icon: string
   color: string
+  /** The secondary pill's own colour; absent when the template sets no `secondaryTextColor` (the pill then takes `color`). */
+  secondaryTextColor?: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
   /** Resolved second pill (absent when the template has no `extraTag` or its text resolves empty). */
@@ -238,6 +299,8 @@ export interface ResolvedRow {
    * their hover and focus (components/TimeText). A slot whose value is not a time is not here.
    */
   times: Partial<Record<RowSlot, { form: TimeForm; value: string }>>
+  /** The caption's links by placeholder name, those whose words and destination both resolved. */
+  subPrimaryLinks: Record<string, { actionId?: string; text: string; to?: string }>
 }
 
 export const resolvePath = (item: unknown, path: string): unknown =>
@@ -263,9 +326,10 @@ const stringifyValue = (value: unknown): string => {
  * (components/TimeText/withTimeTokens): `Opened {ago:{openedAt}}` resolves to `Opened {ago:2026-11-25T14:08:00Z}`,
  * which ListView writes as "Opened 52 minutes ago", in the viewer's zone, the full date on hover.
  */
-export const interpolate = (template: string | undefined, item: unknown): string => {
+export const interpolate = (template: string | undefined, item: unknown, keep?: ReadonlySet<string>): string => {
   if (!template) { return '' }
-  return template.replace(/\{([^{}]+)\}/g, (_match, expression: string) => {
+  return template.replace(/\{([^{}]+)\}/g, (match, expression: string) => {
+    if (keep?.has(expression)) { return match }
     for (const path of expression.split('|')) {
       const value = resolvePath(item, path.trim())
       if (value !== undefined && value !== null && value !== '') {
@@ -305,12 +369,6 @@ export const resolveHighlight = (template: ItemTemplate, item: unknown): boolean
     : interpolate(template.highlight, item) === 'true'
 )
 
-export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => ({
-  color: interpolate(spec.color, item) || 'gray',
-  icon: interpolate(spec.icon, item),
-  tooltip: interpolate(spec.tooltip, item),
-})
-
 const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
 
 /** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
@@ -337,11 +395,22 @@ const keyedFields = (keyField: string | undefined, paramsField: string | undefin
   return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
 }
 
+export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => {
+  const tooltip = interpolate(spec.tooltip, item)
+  return {
+    color: interpolate(spec.color, item) || 'gray',
+    icon: interpolate(spec.icon, item),
+    tooltip: keyedFields(spec.tooltipKeyField, spec.tooltipParamsField, item, tooltip) ?? tooltip,
+  }
+}
+
 const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
   keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
 
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
-  const value = interpolate(template[slot], item)
+  // The caption's link placeholders stay in its text, for the tile to put the links there.
+  const keep = slot === 'subPrimaryText' && template.subPrimaryTextLinks?.length ? new Set(template.subPrimaryTextLinks.map((link) => link.token)) : undefined
+  const value = interpolate(template[slot], item, keep)
   const keyed = keyedText(template, slot, item, value)
   if (keyed !== undefined) { return { text: keyed } }
   const form = timeFormOf(template.formats?.[slot])
@@ -362,7 +431,8 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
 }
 
 const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
-  const text = interpolate(template.extraTag?.text, item)
+  const literal = interpolate(template.extraTag?.text, item)
+  const text = keyedFields(template.extraTag?.textKeyField, template.extraTag?.textParamsField, item, literal) ?? literal
   return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
 }
 
@@ -370,6 +440,28 @@ const resolveLink = (template: ItemTemplate, item: unknown): ResolvedRow['link']
   const text = interpolate(template.linkText, item)
   const to = interpolate(template.linkTo, item).trim()
   return text && to ? { text, to } : undefined
+}
+
+const resolveCaptionLinks = (template: ItemTemplate, item: unknown): ResolvedRow['subPrimaryLinks'] => {
+  const links: ResolvedRow['subPrimaryLinks'] = {}
+  template.subPrimaryTextLinks?.forEach((link) => {
+    const text = interpolate(link.label, item)
+    // An action wins over an address: the word runs the action.
+    if (link.actionId) {
+      if (text) { links[link.token] = { actionId: link.actionId, text } }
+      return
+    }
+    const to = interpolate(link.href ?? '', item).trim()
+    if (text && to) { links[link.token] = { text, to } }
+  })
+  return links
+}
+
+const resolveInstalled = (template: ItemTemplate, item: unknown): ResolvedRow['cardInstalled'] => {
+  const version = interpolate(template.cardInstalled?.version, item).trim()
+  if (!version) { return undefined }
+  const latest = interpolate(template.cardInstalled?.latest, item).trim()
+  return { latest: latest === version ? '' : latest, version }
 }
 
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
@@ -382,7 +474,8 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
       variant: template.bar.variant ?? 'line',
     }
     : undefined,
-  cardCta: interpolate(template.cardCta, item),
+  cardCta: keyedFields(template.cardCtaKeyField, template.cardCtaParamsField, item, interpolate(template.cardCta, item)) ?? interpolate(template.cardCta, item),
+  cardInstalled: resolveInstalled(template, item),
   color: resolveColor(template.color, item),
   description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
   extraTag: resolveExtraTag(template, item),
@@ -393,8 +486,11 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
   secondaryText: resolveSlot(template, 'secondaryText', item),
+  secondaryTextColor: template.secondaryTextColor ? resolveColor(template.secondaryTextColor, item) : undefined,
   status: template.status ? resolveStatus(template.status, item) : undefined,
+  subPrimaryLinks: resolveCaptionLinks(template, item),
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),
   times: resolveTimes(template, item),
+  trailingText: keyedFields(template.trailingTextKeyField, template.trailingTextParamsField, item, interpolate(template.trailingText, item)) ?? interpolate(template.trailingText, item),
 })

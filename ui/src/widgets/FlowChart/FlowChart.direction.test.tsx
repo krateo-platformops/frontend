@@ -66,7 +66,7 @@ const service = (uid: string, detail: string, parents: string[] = []): FlowChart
   uid,
 })
 
-// krateo-057, a portal trace: three services, three ranks.
+// the demo cluster, a portal trace: three services, three ranks.
 const THREE: FlowChartData = [
   service('krateo-frontend', '1 span'),
   service('krateo-agent-gateway-platform', '2 spans', ['krateo-frontend']),

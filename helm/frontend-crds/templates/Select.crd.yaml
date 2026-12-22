@@ -147,6 +147,22 @@ spec:
                     disabled:
                       description: antd Select `disabled`
                       type: boolean
+                    disabledOnTabs:
+                      description: 'the tab keys of the page''s Tabs widget on which this control is disabled: while the open tab is one of them (matched by its stable `key`, else its label, case-insensitive) the control is drawn disabled, and enabled on every other tab. Client-side: the open tab is read from the page, so switching tabs changes nothing in the data and refetches nothing. Use it for a control that sits above the Tabs and has no effect on some of them (a time range over a tab that shows the current state). Say why with `disabledOnTabsReason`.'
+                      items:
+                        type: string
+                      type: array
+                    disabledOnTabsReason:
+                      description: why the control is disabled on a tab listed in `disabledOnTabs`, one plain sentence ("The range does not apply to Components"). Drawn on hover and focus beside the control while it is disabled that way.
+                      type: string
+                    disabledOnTabsReasonKey:
+                      description: the i18n message key for `disabledOnTabsReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledOnTabsReason` is shown, so keep writing it.
+                      type: string
+                    disabledOnTabsReasonParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `disabledOnTabsReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledOnTabsReasonKey`; if the message needs a value that is not here, `disabledOnTabsReason` is shown.'
+                      type: object
                     label:
                       description: antd Form.Item `label`
                       type: string
@@ -218,7 +234,7 @@ spec:
                         type: object
                       type: array
                     panelFooter:
-                      description: 'the footnote under the multi-select panel''s Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher''s own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.'
+                      description: 'the footnote under the multi-select panel''s Clear / Apply (URL-bound `mode: multiple` only). Absent or empty, the panel draws no footnote: the page author writes the sentence, there is no default.'
                       type: string
                     panelFooterKey:
                       description: the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.

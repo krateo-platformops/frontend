@@ -61,7 +61,7 @@ describe('HeaderProgress', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('a long wait reads as an age in words, not "7 d 23 h" (krateo-057’s incident 8 days in Verifying)', () => {
+  it('a long wait reads as an age in words, not "7 d 23 h" (the demo cluster’s incident 8 days in Verifying)', () => {
     const since = new Date(NOW - 11_501 * 60_000).toISOString()
     const { container } = render(<HeaderProgress progress={{ label: 'Verifying since', live: true, since }} />)
     expect(container.textContent).toContain(' · 1 week')

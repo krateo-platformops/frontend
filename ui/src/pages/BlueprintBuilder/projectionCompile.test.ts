@@ -247,7 +247,7 @@ describe('regenerating a published projection from the live object (#483)', () =
   })
 
   it('repairs the real event-site-status that #483 was filed about', () => {
-    // The object as it stood on krateo-057 on 2026-10-12: published 2026-10-06 from frontend 1.8.0,
+    // The object as it stood on the demo cluster on 2026-10-12: published 2026-10-06 from frontend 1.8.0,
     // unstamped, still running the pre-#482 filter that read only the FIELD form of readyWhen — so
     // both live EventSites reported architectureLevel 0 for resources that were Ready.
     const out = regenerateProjection(stale)
@@ -293,7 +293,7 @@ describe('comparing against what the apiserver returns, not against what we wrot
     // The compiler emits a stage as name, path, verb, headers, continueOnError, errorKey, filter.
     // The apiserver hands it back alphabetically. A serialization-order comparison calls that a
     // change on every run, which would make the regenerator write unconditionally and never report
-    // a fleet as current — observed live on krateo-057 against the real event-site-status.
+    // a fleet as current — observed live on the demo cluster against the real event-site-status.
     const { ra } = compiled(archOf(edgeChart()))
     const reordered = JSON.parse(JSON.stringify(ra)) as RestAction
     reordered.spec.api = reordered.spec.api.map((step) => Object.fromEntries(
@@ -310,7 +310,7 @@ describe('the regenerator stamps the generator that actually repaired the object
   // `__APP_VERSION__` is a Vite compile-time constant, so outside a browser build — which is where
   // regeneration runs — the stamp degrades to `frontend-unknown`. Right for a publish, wrong here:
   // this writes onto an object it just repaired, and an annotation that looks like an answer and is
-  // not is worse than none. Observed live: the first --apply on krateo-057 wrote frontend-unknown.
+  // not is worse than none. Observed live: the first --apply on the demo cluster wrote frontend-unknown.
   it('writes the caller\'s version, not the build-time fallback', () => {
     const { ra } = compiled(archOf(edgeChart()))
     const out = regenerateProjection(ra, { generatedBy: 'frontend-1.8.2' })

@@ -110,11 +110,14 @@ const hasValue = (value: unknown): boolean => (typeof value === 'string' || type
  * `stringValue`, a List item's property. The first entry still left is the primary button. An action whose target the row cannot
  * fill is dropped, unless it declares a reason, in which case it stays disabled with that reason.
  */
-export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions): RowAction[] =>
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions, unavailable?: (action: WidgetAction | undefined) => string | undefined): RowAction[] =>
   rowActions
     .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
     .map((rowAction): RowAction => {
+      // An action on a service this install does not list, or on a public page, cannot be used: drawn disabled, with the reason.
+      const cannot = unavailable?.(findAction(actions, rowAction.actionId))
+      if (cannot) { return { ...rowAction, disabled: true, disabledReason: cannot } }
       const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
       if (typeof rowKey === 'string' && rowKey.trim() !== '') {
         const params = paramsOf(rowAction.disabledReasonParamsField === undefined ? undefined : read(rowAction.disabledReasonParamsField))

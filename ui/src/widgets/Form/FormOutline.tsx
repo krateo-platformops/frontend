@@ -32,7 +32,6 @@ const Meta = ({ item }: { item: OutlineItem }): React.ReactNode => {
  */
 export const FormOutline = ({ current, onSelect, outline }: { current: string; onSelect: (id: string) => void; outline: Outline }): React.ReactNode => {
   useTranslation()
-  const { filled, total } = outline.progress
   const position = Math.max(0, outline.items.findIndex((item) => item.id === current))
   const name = outline.items[position]?.label ?? ''
   return (
@@ -52,14 +51,6 @@ export const FormOutline = ({ current, onSelect, outline }: { current: string; o
             <Meta item={item} />
           </button>
         ))}
-        {total > 0
-          ? (
-            <div className={styles.secFoot} data-outline-progress>
-              {t('app.widgets.form.outline-progress', { filled, total })}
-              <div aria-hidden='true' className={styles.secBar}><i style={{ width: `${Math.round((filled / total) * 100)}%` }} /></div>
-            </div>
-          )
-          : null}
       </nav>
       {/* Phone (575px and under): the map is one select that says where you are and jumps. After the nav so Tab
           meets the nav first on a wide screen, where the select is not drawn; CSS puts it first on a phone. */}

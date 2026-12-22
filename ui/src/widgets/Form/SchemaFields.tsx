@@ -20,7 +20,7 @@ import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
 import { inputOf, passwordInputOfNode } from './fieldInputs'
 import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
-import { layoutRows } from './fieldLayout'
+import { isShortField, layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
@@ -33,7 +33,7 @@ import { type GridColumn, ObjectGrid } from './ObjectGrid'
 import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
-import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
+import { presentationControlFor, selectPlaceholderFor, textareaOf, textInputFor } from './presentationControls'
 import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
@@ -157,8 +157,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   const segments = options.framed ? segmentsOf(node) : undefined
   if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
 
-  // Options that each say what they mean are cards, in the frame: the consequence is read before the choice.
-  const cards = options.framed ? cardsOf(node) : undefined
+  // Options that each say what they mean are cards, framed or not: every option carrying its own description is the author's
+  // explicit signal, and what a choice means does not depend on how many sections the form has (segments, which any short
+  // enum would trigger, stay in the frame).
+  const cards = cardsOf(node)
   if (cards) { return <RadioCardsInput allowClear={options.allowClear} label={labelOfPath(fieldPath, node)} options={cards} /> }
 
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
@@ -477,6 +479,8 @@ interface SchemaFieldsProps {
   namePath?: Array<string | number>
   /** pair short sibling fields on a row (fieldLayout.ts); a list row does not */
   pair?: boolean
+  /** these fields are a whole section card: a card holding one group and nothing else draws the card's heading, not a second one for the group */
+  sectionBody?: boolean
   /**
    * the ABSOLUTE path of the object these fields live in. It differs from `namePath` only inside a
    * list row, whose names antd resolves relative to the list; a field's `dependsOn` and watches
@@ -577,7 +581,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   const why = revealNote(node, root?.schema, scopePath, registry)
   const item: FormItemProps = {
     children: leafControl(node, scope, isRequired, framed),
-    className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : ''].filter(Boolean).join(' '),
+    className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : '', textareaOf(node)?.fill === true ? styles.fillField : ''].filter(Boolean).join(' '),
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
     label: fieldHeader(key, node, isRequired, marks, framed ? { atDefault: !defaultSitsInInput(node), scope } : undefined),
@@ -630,7 +634,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
 export const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema, yamlProblems: new Map() }), [schema])
 
-const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath, sectionBody }: SchemaFieldsProps): React.ReactNode => {
   useTranslation()
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
@@ -646,6 +650,19 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   // A field a `displayingDependencies` entry hides is not rendered, so it is not validated, submitted or
   // counted under "Advanced" (see visibleWhen.ts).
   const visible = Object.entries(schema.properties).filter(([key]) => !hide.includes(key) && !hiddenNow.includes(key))
+  const [only] = visible
+  if (sectionBody && framed && only && visible.length === 1 && isGroup(only[1])) {
+    const [key, node] = only
+    const own = [...scope, key]
+    const description = typeof node.description === 'string' ? node.description : ''
+    return (
+      <>
+        {description ? <p className={styles.subDesc}>{description}</p> : null}
+        {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
+        <SchemaFields group={required.has(key) ? group : own} hide={hide} namePath={[...namePath, key]} schema={node} scopePath={own} />
+      </>
+    )
+  }
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
@@ -657,9 +674,10 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
     const shown = away ? row.filter(([key]) => !away.has(key)) : row
     const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each)}</div> : entry(each))
-    return row.length === 1
-      ? place(row[0])
-      : <div className={styles.pairRow} hidden={!!away && shown.length === 0} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': Math.max(shown.length, 1) } as React.CSSProperties}>{row.map(place)}</div>
+    // A short field left alone on its row keeps the width it has beside a partner when the card is wide
+    // (.aloneRow), where a field of that size across the whole card is hard to read; a long one fills it.
+    if (row.length === 1) { return framed && pair && !away && isShortField(row[0][0], row[0][1]) ? <div className={styles.aloneRow} key={row[0][0]}>{place(row[0])}</div> : place(row[0]) }
+    return <div className={styles.pairRow} hidden={!!away && shown.length === 0} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': Math.max(shown.length, 1) } as React.CSSProperties}>{row.map(place)}</div>
   })
 
   // Under `requiredMark: optional` each optional field says so where it stands, in schema order:

@@ -61,13 +61,14 @@ const harness = (prefix: string | null = PREFIX) => {
   return { inner, processor: new ContractSpanProcessor(inner, prefix) }
 }
 
-describe('the five names are the whole accepted set', () => {
-  it('names exactly the five the SLI keys on', () => {
+describe('the six names are the whole accepted set', () => {
+  it('names exactly the six the SLI keys on', () => {
     expect(Object.values(SPAN_NAMES).sort()).toEqual([
       'krateo.composition.open',
       'krateo.form.submit',
       'krateo.page.load',
       'krateo.page.publish',
+      'krateo.page.ready',
       'krateo.widget.fetch',
     ])
   })
@@ -179,7 +180,7 @@ describe('a renamed fetch span is exported only for requests UNDER the snowplow 
   })
 
   it('DROPS same-origin calls that are not snowplow — the bug an origin check had', () => {
-    // 057 serves portal, snowplow AND authn from one origin, so an origin check exported authn
+    // demo-cluster serves portal, snowplow AND authn from one origin, so an origin check exported authn
     // calls and the SPA's own config fetch as widget fetches. A prefix is what identifies snowplow.
     const { inner, processor } = harness()
     for (const url of [

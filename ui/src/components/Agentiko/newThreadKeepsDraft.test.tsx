@@ -7,7 +7,7 @@
  * builder ended it: a person starts a page, drags widgets in and binds data with no agent
  * involved — and clicking New thread silently destroyed the page, with no warning and no undo.
  *
- * Reproduced on krateo-057 before the fix: the canvas went from 2 frames to 0 on the click. And
+ * Reproduced on the demo cluster before the fix: the canvas went from 2 frames to 0 on the click. And
  * starting a fresh thread is exactly what the builder flow tells you to do before asking the agent
  * for help, so the advice and the data loss arrived together.
  *

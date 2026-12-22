@@ -21,7 +21,7 @@ export type ParagraphWidgetData = WidgetType['spec']['widgetData']
 const hasScheme = (value: string): boolean => /^[a-z][a-z\d+.-]*:\/\//i.test(value)
 
 const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
-  const { code, copyable, delete: del, detailsItems, detailsLabel, disabled, ellipsis, italic, level, mark, strong, text, type, underline, variant } = widgetData
+  const { code, copyable, delete: del, detailsItems, detailsLabel, disabled, ellipsis, italic, level, mark, size, strong, text, type, underline, variant } = widgetData
 
   // Resolve client-side tokens ({localTimeOfDay}, {displayName}, and time tokens such as {ago:<ISO>}) in the
   // browser so they reflect the viewer's clock and zone regardless of snowplow's cached server `now`. See
@@ -43,7 +43,8 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
   // `variant: eyebrow` is the small uppercase mono section caption: the label in front of a chip
   // group, or the line above a table. Page-header eyebrows no longer exist (the shell breadcrumb
   // carries that line), so every eyebrow left is a body caption and renders.
-  const className = variant === 'eyebrow' ? `${styles.paragraph} ${styles.eyebrow}` : styles.paragraph
+  // `size: small` is the smaller line on any Paragraph; a secondary one is small already, by its type.
+  const className = [styles.paragraph, variant === 'eyebrow' ? styles.eyebrow : '', size === 'small' ? styles.small : ''].filter(Boolean).join(' ')
 
   // A `level` promotes the text to a Typography.Title (h1-h5); otherwise it
   // renders as a body Paragraph. Both share the same inline-style props.

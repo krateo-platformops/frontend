@@ -54,6 +54,11 @@ const comparable = (message: string): string[] => structureOf(message).map((entr
 const italian = it_ as Record<string, string>
 const enCatalog = en as Record<string, string>
 
+// A message that shows operator-written text carries it once per language, as two parameters: `text` (the default) and `text_it`
+// (what the operator wrote in Italian). In the Italian catalog an argument named `<name>_it` is the slot English calls `<name>`, so it is
+// compared as that name. The rule is by name, not by key.
+const comparableIt = (key: string): string[] => comparable(italian[key]).map((entry) => entry.replace(/^([^:<]+)_it(?=:)/, '$1')).sort()
+
 describe('the Italian catalog', () => {
   it('has only keys English has', () => {
     expect(Object.keys(italian).filter((key) => !(key in enCatalog))).toEqual([])
@@ -71,8 +76,8 @@ describe('the Italian catalog', () => {
   it('keeps every argument, its kind and its select branches exactly as English has them', () => {
     const drift = Object.keys(italian)
       .filter((key) => key in enCatalog)
-      .filter((key) => JSON.stringify(comparable(italian[key])) !== JSON.stringify(comparable(enCatalog[key])))
-      .map((key) => `${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparable(italian[key]))}`)
+      .filter((key) => JSON.stringify(comparableIt(key)) !== JSON.stringify(comparable(enCatalog[key])))
+      .map((key) => `${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparableIt(key))}`)
     expect(drift).toEqual([])
   })
 
@@ -87,6 +92,21 @@ describe('the Italian catalog', () => {
       .filter(([key, value]) => /\bcomposizion[ei]\b/i.test(value) && !ORDINARY_COMPOSIZIONE.has(key))
       .map(([key]) => key)
     expect(split).toEqual([])
+  })
+
+  it('writes its accents: no "gia", "puo" or "perche"', () => {
+    // Words that exist only with their accent. "e" for "è" can't be told from the conjunction, so it isn't here.
+    const bare = /\b(?:affinche|autorita|cioe|cosi|dovra|finche|gia|identita|modalita|perche|piu|poiche|possibilita|potra|proprieta|puo|quantita|sara|verra)\b/iu
+    expect(bare.test('Il tipo e gia in uso')).toBe(true)
+    expect(Object.entries(italian).filter(([, value]) => bare.test(value)).map(([key]) => key)).toEqual([])
+  })
+
+  it('writes "è" before a state: no "l’eliminazione e disattivata"', () => {
+    // "e" alone is the conjunction, but between a singular noun and one of these words it can only be the verb.
+    const bare = /(?:zione|sione|mento|nome|tipo|gruppo|utente|account|blueprint|cluster|Secret|quello|questo) e (?:stat[oa]|gi[aà]|disattivat[oa]|disabilitat[oa]|disponibile|installat[oa]|protett[oa]|obbligatori[oa]|scadut[oa]|in uso)\b/u
+    expect(bare.test('quindi l’eliminazione e disattivata')).toBe(true)
+    expect(bare.test('quindi l’eliminazione è disattivata')).toBe(false)
+    expect(Object.entries(italian).filter(([, value]) => bare.test(value)).map(([key]) => key)).toEqual([])
   })
 
   describe('partial: a key it lacks falls back to English', () => {
