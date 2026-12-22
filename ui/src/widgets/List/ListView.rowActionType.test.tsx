@@ -80,3 +80,28 @@ describe('a row action button takes its own type', () => {
     expect(rowActionButtonType({ actionId: 'a', label: 'A', type: 'default' }, 0)).toBe('default')
   })
 })
+
+describe('an inline row action in the buttons display', () => {
+  afterEach(() => { cleanup() })
+
+  const look = (rowActions: ItemTemplate['rowActions']) => {
+    const { container } = render(
+      <MemoryRouter>
+        <App>
+          <ListView actions={actions} itemTemplate={row(rowActions)} items={[{ name: 'aws-rds-stack' }]} rowKey='name' />
+        </App>
+      </MemoryRouter>,
+    )
+    return [...container.querySelectorAll('button')]
+      .filter((button) => ['Create', 'Docs'].includes(button.textContent ?? ''))
+      .map((button) => [button.textContent, button.classList.contains('ant-btn-link') ? 'link' : button.classList.contains('ant-btn-primary') ? 'primary' : 'default'])
+  }
+
+  it('is drawn as the link, the others stay buttons', () => {
+    expect(look([{ actionId: 'create', label: 'Create', inline: true }, { actionId: 'docs', label: 'Docs', type: 'default' }])).toEqual([['Create', 'link'], ['Docs', 'default']])
+  })
+
+  it('leaves a row without inline as it was', () => {
+    expect(look([{ actionId: 'create', label: 'Create' }, { actionId: 'docs', label: 'Docs' }])).toEqual([['Create', 'primary'], ['Docs', 'default']])
+  })
+})
