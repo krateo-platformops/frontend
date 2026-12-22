@@ -26,14 +26,22 @@ export interface AppRoute {
   group?: string
 }
 
+/** A page that exists but whose root this identity may not read: its address (a template, `{name}` for a parameter) and its label. */
+export interface DeniedRoute {
+  path: string
+  title: string
+}
+
 export interface RoutesContextType {
   menuRoutes: AppRoute[]
+  /** The pages the identity was refused, for the message that says so instead of "not found". */
+  deniedRoutes: DeniedRoute[]
   /** The whole route table, the shell's children included. The router is built once and serves the
    * shell's children from here (descendant routes, RoutesProvider.tsx), so a change re-matches the
    * page and remounts nothing above it. */
   routes: RouteObject[]
   isLoading: boolean
-  updateMenuRoutes: (newRoutes: AppRoute[]) => void
+  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[]) => void
   registerRoutes: (routes: RouteObject[]) => void
   reloadRoutes: () => Promise<void>
 }

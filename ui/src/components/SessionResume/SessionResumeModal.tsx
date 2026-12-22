@@ -198,7 +198,10 @@ const SessionResumeModal = () => {
     }
   }, [authBaseUrl, queryClient, t])
 
-  const presentation = authFailurePresentation(cause)
+  // The sign-in service could not be reached: the dialog says that, whatever the session's own state was; nothing is wrong with the account.
+  const presentation = strategiesError && authFailurePresentation(cause).showAuthForm
+    ? { ...authFailurePresentation(cause), description: t('app.shell.session-resume.unreachable-description'), title: t('app.shell.session-resume.unreachable-title') }
+    : authFailurePresentation(cause)
   // WHO is signing back in: the session that just expired belonged to this person (K_user is still there until
   // the sign-out or the fresh sign-in replaces it). Shown, and the username field is read-only, so nobody signs in
   // as someone else over this page's state; "Not you? Sign out" is the way to be someone else.
@@ -274,12 +277,10 @@ const SessionResumeModal = () => {
           )}
           {presentation.showAuthForm && strategiesError && (
             <>
-              <Alert
-                message={t('app.shell.session-resume.unreachable-log-out')}
-                showIcon
-                style={{ marginBottom: 'var(--spacing-sm)' }}
-                type='error'
-              />
+              {/* Said aloud when the dialog changes to this state (the visible words are the heading and the line below it). */}
+              <span role='alert' style={{ clip: 'rect(0 0 0 0)', height: 1, overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: 1 }}>
+                {t('app.shell.session-resume.unreachable-log-out')}
+              </span>
               {/* The code is said once, here, in plain words and with the time, for whoever the person tells. */}
               <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 'var(--spacing-sm)', marginTop: 0 }}>
                 {t(strategiesError.status === null ? 'app.shell.session-resume.no-answer' : 'app.shell.session-resume.answered', { status: strategiesError.status ?? '', time: strategiesError.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}

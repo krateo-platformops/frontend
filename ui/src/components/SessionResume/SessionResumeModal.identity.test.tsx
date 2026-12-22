@@ -111,7 +111,7 @@ describe('the session-expired dialog knows who is signing back in', () => {
   it('keeps the one sign-out when the sign-in methods cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
     await open()
-    await screen.findByText(/Unable to reach the authentication service/)
+    await screen.findByText('We can’t reach the sign-in service')
     expect(signOutButtons()).toHaveLength(1)
   })
 

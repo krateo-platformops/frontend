@@ -11,7 +11,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppRoute } from '../../context/RoutesContext'
 
 let mockMenuRoutes: AppRoute[] = []
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
+let mockDenied: Array<{ path: string; title: string }> = []
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: mockDenied, menuRoutes: mockMenuRoutes }) }))
 
 const { default: Page404, lastPathSegment } = await import('./Page404')
 
@@ -29,7 +30,10 @@ const renderAt = (path: string, routes: AppRoute[] = [{ path: '/dashboard', reso
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  mockDenied = []
+})
 
 describe('Page404', () => {
   it('titles what happened in a sentence, with no "404" in the title, and keeps the code and the address in the body', () => {
@@ -76,5 +80,21 @@ describe('lastPathSegment', () => {
     expect(lastPathSegment('/a/b%20c')).toBe('b c')
     expect(lastPathSegment('/a/%E0%A4%A')).toBe('%E0%A4%A')
     expect(lastPathSegment('/')).toBe('')
+  })
+})
+
+describe('Page404 for a page the identity was refused', () => {
+  it('says it is not available to you, and names the page, instead of claiming it is missing', () => {
+    mockDenied = [{ path: '/compositions/audit', title: 'Audit' }]
+    renderAt('/compositions/audit')
+    expect(screen.getByText('This page isn’t available to you')).toBeTruthy()
+    expect(document.body.textContent).toMatch(/not allowed to read Audit/)
+    expect(screen.queryByText('We can’t find that page')).toBeNull()
+  })
+
+  it('keeps "not found" for an address nobody told us about', () => {
+    mockDenied = [{ path: '/compositions/audit', title: 'Audit' }]
+    renderAt('/compositions/other')
+    expect(screen.getByText('We can’t find that page')).toBeTruthy()
   })
 })

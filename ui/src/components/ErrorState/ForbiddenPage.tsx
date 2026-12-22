@@ -22,8 +22,8 @@ export const ForbiddenPage = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { menuRoutes } = useRoutesContext()
-  const title = menuRoutes.find((route) => route.path === pathname)?.title?.trim()
+  const { deniedRoutes, menuRoutes } = useRoutesContext()
+  const title = (menuRoutes.find((route) => route.path === pathname) ?? deniedRoutes.find((route) => route.path === pathname))?.title?.trim()
   const { username } = getUserInfo()
   const home = menuRoutes[0]?.title?.trim()
   // Built when the page is shown, so the time in it is when the person met the error.

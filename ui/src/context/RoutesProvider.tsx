@@ -20,7 +20,7 @@ import Profile from '../pages/Profile'
 import PublicRoute, { isPublicPath, PUBLIC_ROUTE_PATHS } from '../public/PublicPage'
 
 import { PageParamsProvider } from './PageParamsContext'
-import { type AppRoute, RoutesContext, useRoutesContext } from './RoutesContext'
+import { type AppRoute, type DeniedRoute, RoutesContext, useRoutesContext } from './RoutesContext'
 
 // The authenticated area is a single persistent shell (the `Layout` widget from
 // config INIT) rendered as a pathless layout route; every content route is a
@@ -107,6 +107,7 @@ export const ROUTER_ROUTES: RouteObject[] = defaultRoutes.map((route) => (route.
 export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [routes, setRoutes] = useState<RouteObject[]>(defaultRoutes)
   const [menuRoutes, setMenuRoutes] = useState<AppRoute[]>([])
+  const [deniedRoutes, setDeniedRoutes] = useState<DeniedRoute[]>([])
   const [isLoading] = useState(false)
 
   const queryClient = useQueryClient()
@@ -141,7 +142,11 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // render), so this is called repeatedly with content-equal routes. Returning
   // the previous array reference when nothing actually changed prevents an
   // infinite render loop (setState → re-render → effect → setState → …).
-  const updateMenuRoutes = useCallback((newRoutes: AppRoute[]) => {
+  const updateMenuRoutes = useCallback((newRoutes: AppRoute[], denied?: DeniedRoute[]) => {
+    // Content-equal refusals keep the previous array, for the same reason as the routes below.
+    if (denied) {
+      setDeniedRoutes((prev) => (prev.length === denied.length && prev.every((route, index) => route.path === denied[index].path && route.title === denied[index].title) ? prev : denied))
+    }
     setMenuRoutes((prev) => {
       const unchanged = prev.length === newRoutes.length
         && prev.every((route, index) =>
@@ -188,6 +193,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <RoutesContext.Provider
       value={{
+        deniedRoutes,
         isLoading,
         menuRoutes,
         registerRoutes,

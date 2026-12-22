@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tooltip, Typography } from 'antd'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -206,7 +206,7 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
             <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
               {event.message ?? ''}
             </Text>
-            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.row-unavailable')}</Text>}
+            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.row-unavailable-page')}</Text>}
           </>
         }
         title={
@@ -231,8 +231,7 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
               )}
             </div>
             {/* The group heading (Warnings, Other) already says the kind, so the row carries what it is about: the object.
-                Only an event that names no type says so itself. */}
-            {!event.type && <Tag style={{ margin: 0 }}>{t('app.shell.notifications.type-unknown')}</Tag>}
+                An event that names no type shows no tag: nothing is said where nothing is known. */}
             {objRef && (
               <Text style={{ display: 'block', fontSize: 'var(--krateo-text-label-sm)', marginTop: 'var(--spacing-xxs)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
                 {objRef}

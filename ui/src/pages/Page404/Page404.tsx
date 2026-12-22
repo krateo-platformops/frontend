@@ -2,6 +2,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import { Button, Result, Typography } from 'antd'
 import { useLocation, useNavigate } from 'react-router'
 
+import ForbiddenPage from '../../components/ErrorState/ForbiddenPage'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
@@ -27,9 +28,9 @@ export const lastPathSegment = (pathname: string): string => {
  * Go to {first page} is a client-side navigation, not a reload, and the search opens with the last piece of
  * the address already typed.
  *
- * A page that exists but is not in this person's navigation lands here too, because the route source only
- * knows the pages the identity may open. Saying "not available to you" for those needs the route source to
- * keep the roots it hides, which it does not yet; until then this is the one honest message for both.
+ * A page that exists but is not in this person's navigation lands here too, and says "not available to you"
+ * when the route source knows the identity was refused its root (`deniedRoutes`: snowplow answered `allowed: false`,
+ * never a page that could not be checked). A page nobody told us about stays "not found": nothing is claimed.
  */
 const Page404 = () => {
   const { t, tRich } = useTranslation()
@@ -37,8 +38,11 @@ const Page404 = () => {
   const { pathname } = useLocation()
   // `/` opens the navigation's first page (the Menu redirects there), so the button names that page,
   // by the label the sidebar gives it: "Go to Dashboard". "Home page" is a name nothing else uses.
-  const home = useRoutesContext().menuRoutes[0]?.title?.trim()
+  const { deniedRoutes, menuRoutes } = useRoutesContext()
+  const home = menuRoutes[0]?.title?.trim()
   const term = lastPathSegment(pathname)
+  // A page the identity was refused is not a page that is missing: say so, and what to send to an administrator.
+  if (deniedRoutes.some((route) => route.path === pathname)) { return <ForbiddenPage /> }
   return (
     <div className={styles.result}>
       <Result

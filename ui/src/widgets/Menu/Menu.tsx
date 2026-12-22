@@ -102,7 +102,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
   // evaluated at all"; without it an upstream failure deletes the whole sidebar (frontend#295).
   // `failedRefs` are the refs snowplow could not check: shown and marked, never hidden (#533).
-  const { entries, landing, routes, unchecked } = useMemo(
+  const { denied, entries, landing, routes, unchecked } = useMemo(
     () => buildNavModel(navItems as InlineNavItem[], resourcesRefs, namespace, deniedRefIds, failedRefs),
     [navItems, resourcesRefs, namespace, deniedRefIds, failedRefs]
   )
@@ -116,12 +116,12 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   useEffect(() => {
     if (routes.length > 0) {
       localStorage.setItem('routes', JSON.stringify(routes))
-      updateMenuRoutes(routes)
+      updateMenuRoutes(routes, denied)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.
       registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     }
-  }, [routes, updateMenuRoutes, registerRoutes])
+  }, [routes, denied, updateMenuRoutes, registerRoutes])
 
   useEffect(() => {
     if (location.pathname === '/' && menuRoutes.length > 0) {

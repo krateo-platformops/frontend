@@ -1,4 +1,4 @@
-import type { AppRoute } from '../../context/RoutesContext'
+import type { AppRoute, DeniedRoute } from '../../context/RoutesContext'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 import { getResourceEndpoint, getResourceRef } from '../../utils/utils'
 
@@ -254,7 +254,7 @@ export const buildNavModel = (
   namespace: string = '',
   deniedRefIds: readonly string[] = [],
   failedRefs: Readonly<Record<string, RefFailure>> = {},
-): { entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
+): { denied: DeniedRoute[]; entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
   const sorted = [...items].sort((left, right) => (left.order ?? 100) - (right.order ?? 100))
 
   // `linkOnly` is filtered out here and ONLY here: such an item still reaches `entries` below like
@@ -290,5 +290,14 @@ export const buildNavModel = (
     return []
   })
 
-  return { entries, landing: landingOf(sorted, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
+  // The pages the viewer's identity was demonstrably refused (snowplow answered `allowed: false` for their root and no entry was
+  // drawn): kept, with their address and label, so that opening one says "not available to you" instead of "not found".
+  // Never one that could not be checked (it carries an error and stays an entry) and never one with nothing evaluated.
+  const denied: DeniedRoute[] = sorted.flatMap((item) => (
+    item.label && item.path && item.resourceRefId && !item.linkOnly && !isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs, true)
+      ? [{ path: item.path, title: item.label }]
+      : []
+  ))
+
+  return { denied, entries, landing: landingOf(sorted, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
 }
