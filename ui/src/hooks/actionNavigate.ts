@@ -81,7 +81,7 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
 
-  updatedUrl = withQueryKeys(updatedUrl, action.queryKeys)
+  updatedUrl = withQueryKeys(updatedUrl, action.queryKeys, action.queryMessageValues)
 
   if (!action.requireConfirmation || await ctx.confirm()) {
     await ctx.navigate(updatedUrl)
