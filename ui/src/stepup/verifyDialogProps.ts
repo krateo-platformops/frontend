@@ -24,6 +24,10 @@ export type VerifyView =
   | 'closed'
   /** The sign-in service returned a code that was not accepted. */
   | 'refused'
+  /** The second factor is still to be confirmed: one more round, from the button. */
+  | 'second-factor'
+  /** The second round was refused too: each code works once. The button starts again. */
+  | 'second-factor-refused'
   /** The verified account is not the one signed in here. */
   | 'different'
   /** The sign-in service could not be reached. */
@@ -50,6 +54,8 @@ const OK_KEY: Partial<Record<VerifyView, Parameters<typeof t>[0]>> = {
   closed: 'app.stepup.dialog.verify-again',
   different: 'app.stepup.dialog.verify-again',
   refused: 'app.stepup.dialog.verify-again',
+  'second-factor': 'app.stepup.second-factor.continue',
+  'second-factor-refused': 'app.stepup.dialog.verify-again',
   unreachable: 'app.stepup.dialog.try-again',
   waiting: 'app.stepup.dialog.bring-back',
 }
@@ -60,6 +66,10 @@ const TEXT = (view: VerifyView, ctx: VerifyCopyContext): { title?: string; text?
       return { text: t('app.stepup.dialog.closed.text'), title: t('app.stepup.dialog.closed.title') }
     case 'refused':
       return { text: t('app.stepup.dialog.refused.text'), title: t('app.stepup.dialog.refused.title') }
+    case 'second-factor':
+      return { text: t('app.stepup.second-factor.text'), title: t('app.stepup.second-factor.title') }
+    case 'second-factor-refused':
+      return { text: t('app.stepup.second-factor.refused-text'), title: t('app.stepup.second-factor.refused-title') }
     case 'different':
       return { text: t('app.stepup.dialog.different.text', { username: ctx.username ?? '' }), title: t('app.stepup.dialog.different.title') }
     case 'unreachable':

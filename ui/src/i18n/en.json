@@ -7429,5 +7429,10 @@
   "app.agentiko.publish-stages.change-request.closed": "Closed without being merged.",
   "app.builder.host.publishing-stage": "Publishing: {stage}",
   "app.builder.host.publishing-stopped": "Publishing stopped at: {stage}",
-  "app.builder.host.publishing-unread": "Publishing: waiting for the platform’s status"
+  "app.builder.host.publishing-unread": "Publishing: waiting for the platform’s status",
+  "app.stepup.second-factor.title": "One more step",
+  "app.stepup.second-factor.text": "Confirm your second factor once more. If you’ve just set up your code app, wait for its next code; that can take up to 30 seconds.",
+  "app.stepup.second-factor.continue": "Confirm again",
+  "app.stepup.second-factor.refused-title": "The code was not accepted",
+  "app.stepup.second-factor.refused-text": "Each code works only once, so wait for the next one. It can take up to 30 seconds. Also check that the clock of your phone is right. If it still doesn’t work, the platform’s administrator can check the second factor of this account."
 }

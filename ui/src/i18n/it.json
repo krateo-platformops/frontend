@@ -7429,5 +7429,10 @@
   "app.agentiko.publish-stages.change-request.closed": "Chiusa senza essere unita.",
   "app.builder.host.publishing-stage": "Pubblicazione in corso: {stage}",
   "app.builder.host.publishing-stopped": "Pubblicazione interrotta a: {stage}",
-  "app.builder.host.publishing-unread": "Pubblicazione: in attesa dello stato dalla piattaforma"
+  "app.builder.host.publishing-unread": "Pubblicazione: in attesa dello stato dalla piattaforma",
+  "app.stepup.second-factor.title": "Un ultimo passaggio",
+  "app.stepup.second-factor.text": "Conferma ancora una volta il tuo secondo fattore. Se hai appena configurato l’app dei codici, attendi il suo codice successivo: può volerci fino a 30 secondi.",
+  "app.stepup.second-factor.continue": "Conferma di nuovo",
+  "app.stepup.second-factor.refused-title": "Il codice non è stato accettato",
+  "app.stepup.second-factor.refused-text": "Ogni codice funziona una sola volta, quindi attendi il successivo: può volerci fino a 30 secondi. Controlla anche che l’orologio del telefono sia corretto. Se non funziona ancora, l’amministratore della piattaforma può controllare il secondo fattore di questo account."
 }

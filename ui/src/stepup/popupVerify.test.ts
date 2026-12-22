@@ -87,6 +87,22 @@ describe('the code step in a popup', () => {
     expect(await session?.done).toEqual({ kind: 'verified' })
   })
 
+  it('SecondFactorRequired at the exchange is the second factor to confirm: and from a window that was itself that round it is the code already used, nothing held', async () => {
+    const popup = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'SecondFactorRequired' }] }, kind: 'Status' })))
+    const first = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))
+    await sent(popup)
+    message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
+    expect(await first?.done).toEqual({ kind: 'failed', reason: 'second-factor' })
+
+    resetPopupForTests()
+    const again = fakePopup()
+    const round = openVerifyPopup(offer, 'gold', AUTHN, depsFor(again), false, true)
+    await sent(again)
+    message({ data: { code: 'c', state: stateOf(again), type: STEP_UP_MESSAGE } })
+    expect(await round?.done).toEqual({ kind: 'failed', reason: 'second-factor-refused' })
+  })
+
   it('a Stale answer to the code of a window that was itself the redo is the administrator\'s: not configured, nothing held', async () => {
     const popup = fakePopup()
     vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'StaleAuthentication' }] }, kind: 'Status' })))

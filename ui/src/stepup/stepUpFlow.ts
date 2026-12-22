@@ -88,14 +88,14 @@ export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Om
  */
 export const startStepUp = async (
   offer: Extract<StepUpOffer, { ok: true }>,
-  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean },
+  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean; secondRound?: boolean },
   assign: (url: string) => void = (url) => { window.location.assign(url) },
 ): Promise<boolean> => {
   const verifier = newCodeVerifier()
   const challenge = await codeChallengeOf(verifier)
   if (challenge === null) { return false }
   const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
-  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), returnTo: trip.returnTo, state, verifier })
+  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), ...(trip.secondRound ? { secondRound: true } : {}), returnTo: trip.returnTo, state, verifier })
   assign(socialLoginURL(offer.authCodeURL, state, challenge))
   return true
 }
@@ -107,6 +107,8 @@ const noticeForExchangeFailure = (
   retry: NonNullable<StepUpNotice['retry']>,
 ): Omit<StepUpNotice, 'id'> => {
   const first = authFailureCauseOf(body, { origin: 'step-up-exchange' })
+  // The same cause as at sign-in, and not the account's: one more round with the same step-up address (`retry` carries the trip, now marked).
+  if (first.reason === AUTH_FAILURE_REASONS.secondFactorRequired) { return { kind: 'second-factor', retry: { ...retry, secondRound: true } } }
   // InsufficientAssurance after the trip is the account's limit, not a prompt to repeat: it is offered once,
   // so this is already the answer to a trip that was made.
   const cause = first.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? accountCannotReachLevel(first.reason) : first
@@ -126,7 +128,7 @@ const noticeForExchangeFailure = (
 }
 
 /** Why a code could not be turned into a held credential. */
-export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale'
+export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
 
 export type ExchangeResult =
   | { ok: true }
@@ -138,13 +140,15 @@ export type ExchangeResult =
  * here, hold the credential (in memory only). Shared by the redirect return and the popup, so both refuse and
  * compare the same way. Never throws, never sends the gated request.
  */
-export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, sessionUsername, verifier }: {
+export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, secondRound, sessionUsername, verifier }: {
   acr: string
   authnBase: string
   code: string
   offer: Extract<StepUpOffer, { ok: true }>
   /** This exchange answers a verification that was itself the redo of a Stale one. */
   redone?: boolean
+  /** This exchange answers the one more round a SecondFactorRequired earned. */
+  secondRound?: boolean
   retry?: NonNullable<StepUpNotice['retry']>
   sessionUsername: string
   verifier: string | null
@@ -170,7 +174,14 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
     // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
     // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
     if (notice.kind === 'stale' && redone) { return { notice: { kind: 'not-configured' }, ok: false, reason: 'not-configured' } }
-    const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' ? notice.kind : 'refused'
+    // The second factor asked for AGAIN straight after its one more round: each code works once, so the person is told what to wait for.
+    // Never another round by itself; the button starts from the beginning (a trip not marked as a round).
+    if (notice.kind === 'second-factor' && secondRound) {
+      const { retry: marked } = notice
+      const fresh = { acr: marked?.acr ?? acr, action: marked?.action ?? null, returnTo: marked?.returnTo ?? '/' }
+      return { notice: { kind: 'second-factor-refused', retry: fresh }, ok: false, reason: 'second-factor-refused' }
+    }
+    const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' || notice.kind === 'second-factor' ? notice.kind : 'refused'
     return { notice, ok: false, reason }
   }
 
@@ -222,7 +233,7 @@ export const handleStepUpReturn = async (
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
   const exchanged = await exchangeStepUpCode({
-    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, secondRound: pending.secondRound, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
   })
   if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
