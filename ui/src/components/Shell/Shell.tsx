@@ -34,6 +34,7 @@ import WidgetRenderer from '../WidgetRenderer'
 import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
 import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
+import SignedInNote from './SignedInNote'
 
 /** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
  * field) — the tenant label + project (= namespace) switcher in the portal. Its endpoint comes from
@@ -163,7 +164,7 @@ export const ShellRoute = () => {
           <LiveRefreshFirehose />
           <ShellSlotsProvider value={{
             // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
-            content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+            content: <><SignedInNote /><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
             header: <HeaderChrome />,
             routeKey: pathname,
             // The brand mark in the sidebar links home, in-app (no reload), named like the 404 page's button.

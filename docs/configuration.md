@@ -150,7 +150,9 @@ The image is the official nginx serving `/app`; at boot
    agree;
 2. the **cluster DNS resolver** into every proxy block, so `kagent-ui`
    resolves at *request* time — the portal starts (and the proxy degrades to 502)
-   when kagent is absent, instead of nginx crashlooping.
+   when kagent is absent, instead of nginx crashlooping;
+3. the **origins that may show the portal in a frame** from `FRONTEND_FRAME_ANCESTORS`
+   (`.Values.frameAncestors`, a list; see below).
 
 There is one proxy location per Agent, named after it, plus its sessions sibling for the
 Evidence panel:
@@ -169,6 +171,26 @@ is retired. Each A2A location dials the kagent-ui Service on port 8080 with
 SSE-friendly settings, passing the caller's `Authorization` header through untouched
 (`ui/nginx.conf`). It is used only when `agentgateway.enabled` is off — with the gateway on,
 the browser calls the gateway directly and nginx is not involved.
+
+### Security headers and framing (`.Values.frameAncestors`)
+
+Every answer of the image's nginx (the shell, assets, a 404, the configuration file, a hidden path) carries
+`X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors …`, `Referrer-Policy:
+strict-origin-when-cross-origin` and `Permissions-Policy: camera=(), geolocation=(), microphone=(self)`
+(the microphone is voice input), and the server names no nginx version. They come from one file,
+`ui/krateo-security-headers.inc`, included by the server block and by each location that sets a header of
+its own, because a location with an `add_header` inherits none from the server block. A header an upstream
+(the agents' proxy) already sent is kept, never sent twice.
+
+`frameAncestors` lists the origins allowed to embed the portal (`https://host`, `https://host:port`,
+`https://*.host`). Empty, which is the default, means nobody may: `frame-ancestors 'none'` plus
+`X-Frame-Options: DENY`. With origins listed the policy names exactly them and `X-Frame-Options` is left
+out, because it cannot express a list. An entry that is not an origin (a path, a quote, a semicolon, a line
+break) stops the container at start with a message naming it; it is never written into a header.
+
+`Cross-Origin-Opener-Policy` is not set on purpose: the step-up opens a popup and reads its answer, which a
+same-origin opener policy would cut off. HSTS belongs to the gateway, and the full content policy
+(`script-src`, `img-src`) is not part of this.
 
 ### Security scanners
 
