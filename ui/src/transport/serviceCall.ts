@@ -37,6 +37,17 @@ export class ServiceCallRefused extends Error {
   }
 }
 
+/**
+ * The request was sent (or may have been) and no answer came: the connection broke, or it timed out. Nobody
+ * knows whether the service did it. Distinct from every refusal before sending, which means nothing was sent.
+ */
+export class ServiceOutcomeUnknown extends Error {
+  constructor(cause?: unknown) {
+    super('the service call got no answer, so it is not known whether the change was made', cause === undefined ? undefined : { cause })
+    this.name = 'ServiceOutcomeUnknown'
+  }
+}
+
 export type ServiceMethod = 'DELETE' | 'PATCH' | 'POST' | 'PUT'
 
 export interface ServiceRequest {
@@ -49,7 +60,13 @@ export interface ServiceRequest {
   signal?: AbortSignal
 }
 
-export type ServiceCall = (service: string, request: ServiceRequest) => Promise<Response>
+export interface ServiceCall {
+  (service: string, request: ServiceRequest): Promise<Response>
+  /** Whether this install lists the service: a button for one it does not list is drawn disabled, with a reason. */
+  listed: (service: string) => boolean
+  /** The second factor the entry asks for before a change, if any: the level, and how old a verification may be. */
+  requirement: (service: string) => { acr?: string; maxAgeSeconds?: number }
+}
 
 const METHODS: readonly string[] = ['DELETE', 'PATCH', 'POST', 'PUT']
 
@@ -126,24 +143,37 @@ export const createServiceCall = (
   entries: Readonly<Record<string, ServiceEntry>>,
   credential: ServiceCredential,
   fetchImpl: typeof fetch = (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
-): ServiceCall => async (service, request) => {
-  const entry = Object.prototype.hasOwnProperty.call(entries, service) ? entries[service] : undefined
-  if (!entry) { throw new ServiceCallRefused(`"${service}" is not a service this installation lists`) }
-  if (!METHODS.includes(request.method)) { throw new ServiceCallRefused(`"${request.method}" is not a method of a change`) }
-  const origin = typeof window === 'undefined' ? '' : window.location.origin
-  const verdict = buildServiceUrl(entry, request.path, request.query, origin)
-  if (!verdict.ok) { throw new ServiceCallRefused(verdict.reason) }
-  // Asked only now, after the address is known good, so a refused request never touches the credential.
-  const token = await credential.tokenFor(entry)
-  return fetchImpl(verdict.url, {
-    ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-    credentials: 'omit',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...(request.body === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    method: request.method,
-    ...(request.signal ? { signal: request.signal } : {}),
+): ServiceCall => {
+  const entryOf = (service: string): ServiceEntry | undefined => (Object.prototype.hasOwnProperty.call(entries, service) ? entries[service] : undefined)
+  const call = async (service: string, request: ServiceRequest): Promise<Response> => {
+    const entry = entryOf(service)
+    if (!entry) { throw new ServiceCallRefused(`"${service}" is not a service this installation lists`) }
+    if (!METHODS.includes(request.method)) { throw new ServiceCallRefused(`"${request.method}" is not a method of a change`) }
+    const origin = typeof window === 'undefined' ? '' : window.location.origin
+    const verdict = buildServiceUrl(entry, request.path, request.query, origin)
+    if (!verdict.ok) { throw new ServiceCallRefused(verdict.reason) }
+    // Asked only now, after the address is known good, so a refused request never touches the credential.
+    const token = await credential.tokenFor(entry)
+    // From here the request may have reached the service: a failure is "unknown", never "not done". Never retried.
+    try {
+      return await fetchImpl(verdict.url, {
+        ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
+        credentials: 'omit',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(request.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        method: request.method,
+        ...(request.signal ? { signal: request.signal } : {}),
+      })
+    } catch (thrown) {
+      throw new ServiceOutcomeUnknown(thrown)
+    }
+  }
+
+  return Object.assign(call, {
+    listed: (service: string) => entryOf(service) !== undefined,
+    requirement: (service: string) => ({ acr: entryOf(service)?.acr, maxAgeSeconds: entryOf(service)?.maxAgeSeconds }),
   })
 }

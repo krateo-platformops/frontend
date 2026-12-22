@@ -11,6 +11,7 @@ import {
   createServiceCall,
   parseServiceActions,
   ServiceCallRefused,
+  ServiceOutcomeUnknown,
   type ServiceEntry,
 } from './serviceCall'
 
@@ -129,6 +130,13 @@ describe('what is sent', () => {
     await call('svc', { method: 'DELETE', path: '/groups/7' })
     expect(fetchImpl.mock.calls[0][1]?.headers).not.toHaveProperty('Content-Type')
     expect(fetchImpl.mock.calls[0][1]).not.toHaveProperty('body')
+  })
+
+  it('a connection that breaks after sending reads as an unknown outcome, and is not sent again', async () => {
+    const fetchImpl = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    const call = createServiceCall({ svc: ENTRY }, { tokenFor: () => Promise.resolve('T') }, fetchImpl)
+    await expect(call('svc', { method: 'POST', path: '/x' })).rejects.toBeInstanceOf(ServiceOutcomeUnknown)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
   it('a token that cannot be had sends nothing', async () => {
