@@ -18,7 +18,11 @@ import { safeHref } from '../widgets/Form/checkboxField'
 
 import { hasControlCharacter, isPathOfThisApp } from './sameOriginPath'
 
-const TAB = '\t'; const LF = '\n'; const CR = '\r'; const NUL = '\u0000'; const DEL = '\u007f'
+const TAB = '\t'
+const LF = '\n'
+const CR = '\r'
+const NUL = '\u0000'
+const DEL = '\u007f'
 
 /** Refused by every caller: leaves the app, or is no path at all. */
 const REFUSED: Array<[string, string]> = [
@@ -34,7 +38,7 @@ const REFUSED: Array<[string, string]> = [
   ['DEL', `/a${DEL}b`],
   ['a tab in the query', `/a?q=${TAB}x`],
   ['an absolute address', 'https://h'],
-  ['javascript:', `${'java'}script:alert(1)`],
+  ['a script scheme', `${'java'}script:alert(1)`],
   ['data:', 'data:text/html,x'],
   ['no leading slash', 'a/b'],
   ['empty', ''],

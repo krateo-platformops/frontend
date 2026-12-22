@@ -12,7 +12,8 @@ export const hasWhitespaceOrControl = (text: string): boolean =>
   /\s/u.test(text) || [...text].some((char) => { const code = char.charCodeAt(0); return code < 0x20 || code === 0x7f })
 
 /** A C0 control character (tab, CR and LF among them) or DEL. The URL parser REMOVES tab, CR and LF, so one of them hides a `/` or a host. */
-export const hasControlCharacter = (text: string): boolean => [...text].some((char) => { const code = char.charCodeAt(0); return code < 0x20 || code === 0x7f })
+export const hasControlCharacter = (text: string): boolean =>
+  [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)
 
 /**
  * THE ONE RULE for "a path of this app": what a link, a redirect target or a saved return may be so that it stays on this origin.
