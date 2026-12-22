@@ -211,7 +211,10 @@ describe('a stub Builder, end to end in the builder host', () => {
     expect(claim.gvr.resource).toBe('builderpublishes')
     expect(JSON.stringify(claim.payload)).toContain('stub-org')
     expect(JSON.stringify(claim.payload)).toContain('replicas: 2')
-    expect(screen.getByText('Published — the change request is open for review.')).toBeTruthy()
+    // The claim is written, but nothing serves its status here, so the page says what it cannot yet read and does not claim "Published"
+    // (PublishedAlert.stages.test gives the reads for each stage, and for Published itself).
+    expect(screen.getByText('Publishing: waiting for the platform’s status')).toBeTruthy()
+    expect(screen.queryByText('Published — the change request is open for review.')).toBeNull()
     expect(screen.getByRole('link', { name: 'Open change request' })).toBeTruthy()
   })
 

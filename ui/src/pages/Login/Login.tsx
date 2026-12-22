@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
+import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -17,8 +18,11 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { clearSignedInNote } from '../../utils/signedInNote'
+import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
+import { strategyLabel } from '../../utils/strategyLabel'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
@@ -104,6 +108,24 @@ const Login = () => {
   const { installationName, logoAlt, logoSrc } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
+  // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
+  // public page asks (an anonymous read of its root), without the form waiting for the answer. Only a clear
+  // "not enabled" hides it; no answer keeps it. Any other address is shown as configured and never requested.
+  const publicTarget = useMemo(() => publicTargetOf(requestAccountUrl, window.location.origin), [requestAccountUrl])
+  const [publicServing, setPublicServing] = useState<PublicServing | 'pending'>('pending')
+  // The two values it asks with, not the config object: a new object with the same content is no reason to ask again.
+  // Read only for a link to a public page: a config without these sections still gets its login page.
+  const snowplowUrl = publicTarget ? config?.api.SNOWPLOW_API_BASE_URL : undefined
+  const publicNamespace = publicTarget ? config?.params.PUBLIC_NAMESPACE : undefined
+  useEffect(() => {
+    if (!publicTarget || snowplowUrl === undefined) { return undefined }
+    const controller = new AbortController()
+    void readPublicServing(snowplowUrl, publicNamespace, publicTarget, controller.signal).then((answer) => {
+      if (!controller.signal.aborted) { setPublicServing(answer) }
+    })
+    return () => { controller.abort() }
+  }, [publicTarget, snowplowUrl, publicNamespace])
+  const requestAccountShown = !publicTarget || (publicServing !== 'pending' && publicServing !== 'off')
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
 
@@ -146,6 +168,9 @@ const Login = () => {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
         localStorage.setItem('K_user', JSON.stringify(answer))
+        clearSignedOut()
+        // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
+        clearSignedInNote()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)
@@ -168,7 +193,15 @@ const Login = () => {
          * starts from "it didn't work". A refused password gets the retype copy and an emptied,
          * focused password field; every other cause keeps its classified copy.
          */
-        showAlert(credentials.method, cause, cause.action === 'retype')
+        /*
+         * A sign-in method that cannot confirm a second factor (authn#255) names the providers that can, from /strategies: the
+         * people who read it are the ones who typed a password here, and the buttons for those providers are on this same page.
+         */
+        const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyLabel(el.graphics))
+        const shown = cause.action === 'method-not-allowed' && offered.length > 0
+          ? { ...cause, text: t('app.auth.method-not-allowed.with', { names: offered.join(` ${t('app.auth.method-not-allowed.or')} `) }) }
+          : cause
+        showAlert(credentials.method, shown, cause.action === 'retype')
       }
     },
   })
@@ -294,8 +327,12 @@ const Login = () => {
             <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
           )}
           {requestAccountUrl && (
-            <p className={styles.requestAccount}>
-              {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}
+            // While the answer is awaited (and when it says "not enabled") the line is there, empty, so the page does
+            // not move when the link appears.
+            <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>
+              {requestAccountShown
+                ? tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })
+                : null}
             </p>
           )}
         </div>

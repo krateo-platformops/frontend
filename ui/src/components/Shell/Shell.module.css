@@ -178,3 +178,20 @@
   font-size: var(--krateo-text-caption);
   white-space: nowrap;
 }
+
+/* The note that says whose session an automatic sign-in opened: above the page, never over it. */
+.signedInNote {
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-md);
+  row-gap: var(--spacing-xsm);
+}
+
+/* The sentence keeps a measure of its own; when it and the two buttons do not fit one row (a phone, longer Italian words),
+   the buttons wrap to a row under it, at the note's end, like an Alert widget with buttons (widgets/Alert). */
+.signedInNote :global(.ant-alert-section) {
+  flex: 1 1 16em;
+}
+
+.signedInNote :global(.ant-alert-actions) {
+  margin-inline-start: auto;
+}
