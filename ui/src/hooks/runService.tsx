@@ -28,7 +28,7 @@ import type { RestApiResponse } from '../utils/types'
 import { parseRetryAfter } from '../widgets/Form/postOutcome'
 
 import { handExtrasToPage } from './actionExtras'
-import { httpFailure } from './actionFailure'
+import { type FailureCause, httpFailure } from './actionFailure'
 import { parseJsonResponse } from './actionFetch'
 import { warnNextPageUnavailable } from './actionNavigate'
 import { reopenableOf, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
@@ -37,7 +37,7 @@ import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPa
 import { closeHost } from './closeHost'
 import { refusalNotice } from './refusalTitle'
 import { refusalSentence } from './refusalToast'
-import { causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource, type CauseLink } from './servicePath'
+import { causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { carriesBody } from './writeContentType'
@@ -54,10 +54,9 @@ const refuse = (ctx: ActionContext, description: string, title: string = t('app.
 }
 
 /** The refusal's description: the sentence, the causes (links where the action says so), and the wait if one was asked. */
-const RefusalBody = ({ causes, ctx, links, retryAfter, sentence }: {
-  causes: ReturnType<typeof causesOfRefusal>
+const RefusalBody = ({ causes, ctx, retryAfter, sentence }: {
+  causes: FailureCause[]
   ctx: ActionContext
-  links: readonly CauseLink[] | undefined
   retryAfter: number | undefined
   sentence: string
 }): ReactNode => (
@@ -68,20 +67,14 @@ const RefusalBody = ({ causes, ctx, links, retryAfter, sentence }: {
       <div>
         <p style={{ margin: 0 }}>{t('app.common.actions.service.blocked-by')}</p>
         <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-          {causes.map((cause, index) => {
-            const path = causeLinkPath(cause, links)
-            const label = cause.field || cause.reason
-
-            return (
-
-              <li key={index}>
-                {path === null
-                  ? label
-                  : <a href={path} onClick={(event) => { event.preventDefault(); void ctx.navigate(path) }}>{label}</a>}
-                {cause.message ? ` — ${cause.message}` : ''}
-              </li>
-            )
-          })}
+          {causes.map((cause, index) => (
+            <li key={index}>
+              {cause.path === null
+                ? cause.label
+                : <a href={cause.path} onClick={(event) => { event.preventDefault(); void ctx.navigate(cause.path!) }}>{cause.label}</a>}
+              {cause.message ? `: ${cause.message}` : ''}
+            </li>
+          ))}
         </ul>
       </div>
     )}
@@ -248,9 +241,13 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
     const sentence = refusal.own ? refusal.description : refusalSentence(res.status)
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
     ctx.message.destroy()
-    if (runtime.onFailed?.(httpFailure(res.status, {}, scrub, sentence, res.headers))) { return }
+    // What stands in the way, with the link the action says each one has. The service's own words are never in it.
+    const causes: FailureCause[] = causesOfRefusal(answer).map((cause) => ({ label: cause.field || cause.reason, message: cause.message, path: causeLinkPath(cause, action.causeLinks) }))
+    if (runtime.onFailed?.({ ...httpFailure(res.status, {}, scrub, sentence, res.headers), saysWhenToRetry: true, ...(causes.length > 0 ? { causes } : {}) })) { return }
     ctx.notification.error({
-      description: <RefusalBody causes={causesOfRefusal(answer)} ctx={ctx} links={action.causeLinks} retryAfter={retryAfter} sentence={sentence} />,
+      // A refusal that lists what stands in the way stays until it is closed: nobody reads it and follows a link in four seconds.
+      ...(causes.length > 0 ? { duration: 0 } : {}),
+      description: <RefusalBody causes={causes} ctx={ctx} retryAfter={retryAfter} sentence={sentence} />,
       message: t('app.common.actions.refused.title'),
       placement: 'bottomLeft',
     })

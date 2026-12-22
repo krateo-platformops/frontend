@@ -2815,7 +2815,7 @@
   "app.common.actions.service.retry-after": "Try again in {seconds, plural, one {# second} other {# seconds}}.",
   "app.common.actions.service.unavailable": "Changes to this aren’t set up on this installation.",
   "app.common.actions.service.unbuildable": "This action needs a value that isn’t here, so nothing was sent.",
-  "app.common.actions.service.unknown": "The connection broke after the request was sent, so it isn’t known whether the change was made. The page was refreshed — check it before trying again.",
+  "app.common.actions.service.unknown": "The connection broke after the request was sent, so it isn’t known whether the change was made. The page was refreshed. Check it before trying again.",
   "app.common.actions.service.unknown-title": "Not sure this was done",
   "app.common.actions.set.all-applied": "All {count, plural, one {# write} other {# writes}} applied in order.",
   "app.common.actions.set.applied": "Write set applied",

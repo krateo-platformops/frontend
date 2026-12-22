@@ -2815,7 +2815,7 @@
   "app.common.actions.service.retry-after": "Riprova tra {seconds, plural, one {# secondo} other {# secondi}}.",
   "app.common.actions.service.unavailable": "Le modifiche a questo non sono configurate in questa installazione.",
   "app.common.actions.service.unbuildable": "Questa azione ha bisogno di un valore che qui manca, quindi non è stato inviato nulla.",
-  "app.common.actions.service.unknown": "La connessione si è interrotta dopo l’invio della richiesta, quindi non si sa se la modifica sia stata fatta. La pagina è stata aggiornata: controllala prima di riprovare.",
+  "app.common.actions.service.unknown": "La connessione si è interrotta dopo l’invio della richiesta, quindi non si sa se la modifica sia stata fatta. La pagina è stata aggiornata. Controllala prima di riprovare.",
   "app.common.actions.service.unknown-title": "Non è certo che sia stato fatto",
   "app.common.actions.set.all-applied": "{count, plural, one {# scrittura applicata} other {# scritture applicate}} in ordine.",
   "app.common.actions.set.applied": "Insieme di scritture applicato",

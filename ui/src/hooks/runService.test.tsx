@@ -210,10 +210,17 @@ describe('what a refusal says', () => {
     render(<div>{errorTitle(ctx)?.description}</div>)
     const link = screen.getByRole('link', { name: 'orders/orders-readers' })
     expect(link.getAttribute('href')).toBe('/rolebindings/orders/orders-readers')
+    // It lists causes, so it stays until closed.
+    expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ duration: 0 })
     expect(screen.queryByRole('link', { name: 'orphan' })).toBeNull()
-    expect(document.body.textContent).toContain('orphan — also')
+    expect(document.body.textContent).toContain('orphan: also')
     link.click()
     expect(ctx.navigate).toHaveBeenCalledWith('/rolebindings/orders/orders-readers')
+  })
+
+  it('a refusal with no causes closes by itself, like any other', async () => {
+    const ctx = await refuse(409, { message: 'in_use: x' })
+    expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('duration')
   })
 
   it('says when to try again if the refusal asked for a wait, and does not retry', async () => {
@@ -254,7 +261,7 @@ describe('a connection that breaks after sending', () => {
     expect(ctx.notification.warning).toHaveBeenCalledOnce()
     const note = (ctx.notification.warning as ReturnType<typeof vi.fn>).mock.calls[0][0] as { description: string; message: string }
     expect(note.message).toBe('Not sure this was done')
-    expect(note.description).toMatch(/isn’t known whether the change was made/)
+    expect(note.description).toMatch(/it isn’t known whether the change was made\. The page was refreshed\. Check it before trying again\./)
     expect(ctx.invalidateQueries).toHaveBeenCalledOnce()
     expect(ctx.notification.success).not.toHaveBeenCalled()
     expect(ctx.notification.error).not.toHaveBeenCalled()

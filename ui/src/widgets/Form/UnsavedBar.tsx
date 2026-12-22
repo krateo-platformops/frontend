@@ -1,5 +1,6 @@
 import { Button, Space } from 'antd'
 
+import ReasonNote from '../../components/RowActions/ReasonNote'
 import { t, useTranslation } from '../../i18n'
 
 import type { ChangeModel } from './changeModel'
@@ -20,6 +21,7 @@ interface UnsavedBarProps {
   /** puts every value back to what the form opened with */
   onDiscard: () => void
   submitDisabled: boolean
+  submitDisabledReason?: string | undefined
 }
 
 /**
@@ -29,7 +31,7 @@ interface UnsavedBarProps {
  * pinned to the bottom of the window (`.extra`). Whatever is counted is a value the person can see: a
  * secret is counted, never named (changeModel.ts).
  */
-export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, loading, onDiscard, submitDisabled }: UnsavedBarProps): React.ReactNode => {
+export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, loading, onDiscard, submitDisabled, submitDisabledReason }: UnsavedBarProps): React.ReactNode => {
   useTranslation()
   if (changes.changed === 0) { return null }
   const names = changes.rows.filter((row) => row.changed).map((row) => row.field).join(', ')
@@ -45,9 +47,11 @@ export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, load
       </div>
       <Space>
         <Button disabled={disabled} htmlType='button' onClick={onDiscard}>{buttonConfig?.secondary?.label || t('app.widgets.form.unsaved-discard')}</Button>
-        <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' loading={loading} type='primary'>
-          {primary?.label || t('app.widgets.form.save')}
-        </Button>
+        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined}>
+          <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' loading={loading} type='primary'>
+            {primary?.label || t('app.widgets.form.save')}
+          </Button>
+        </ReasonNote>
       </Space>
     </section>
   )

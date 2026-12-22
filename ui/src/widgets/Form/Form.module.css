@@ -2094,6 +2094,12 @@
   margin: 0;
 }
 
+/* What stands in the way of a change to a service: one line each, indented like a list. */
+.failureCauses {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
 /* The section's name, which gives way (an ellipsis) before the badge does. */
 .secLabel {
   min-width: 0;
