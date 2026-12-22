@@ -49,7 +49,7 @@ export interface PendingStepUp {
   acr: string
   /** This trip is the one redo a `StaleAuthentication` earns; a second Stale from it is the administrator's, not another redo. */
   redone?: boolean
-  /** This trip is the one more round a `SecondFactorRequired` earns; a second one from it is told as a code already used, and offers no more rounds by itself. */
+  /** This trip is the one more round a `SecondFactorRequired` earns; a second one from it is told the service did not report a second factor, and offers no more rounds by itself. */
   secondRound?: boolean
   /** Epoch ms. */
   at: number

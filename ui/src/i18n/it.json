@@ -7433,6 +7433,6 @@
   "app.stepup.second-factor.title": "Un ultimo passaggio",
   "app.stepup.second-factor.text": "Conferma ancora una volta il tuo secondo fattore. Se hai appena configurato l’app dei codici, attendi il suo codice successivo: può volerci fino a 30 secondi.",
   "app.stepup.second-factor.continue": "Conferma di nuovo",
-  "app.stepup.second-factor.refused-title": "Il codice non è stato accettato",
-  "app.stepup.second-factor.refused-text": "Ogni codice funziona una sola volta, quindi attendi il successivo: può volerci fino a 30 secondi. Controlla anche che l’orologio del telefono sia corretto. Se non funziona ancora, l’amministratore della piattaforma può controllare il secondo fattore di questo account."
+  "app.stepup.second-factor.refused-title": "Non è stato possibile confermare il secondo fattore",
+  "app.stepup.second-factor.refused-text": "Il servizio di accesso non ha segnalato un secondo fattore. Riprova ancora una volta. Se succede di nuovo, contatta l’amministratore della piattaforma."
 }

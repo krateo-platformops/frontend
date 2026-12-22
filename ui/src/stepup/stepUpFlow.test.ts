@@ -282,7 +282,7 @@ describe('the step-up trip, back', () => {
     expect(saved).not.toHaveProperty('redone')
     expect(saved.action).toEqual(pending().action)
 
-    // Refused again straight after: told as a code already used. The button's trip is not marked: from the beginning, never a loop.
+    // Refused again straight after: told the service did not report a second factor. The button's trip is not marked: from the beginning, never a loop.
     const second = await handleStepUpReturn({ code: 'again', error: null, state: saved.state }, AUTHN)
     expect(second.notice).toEqual({
       kind: 'second-factor-refused',

@@ -26,7 +26,7 @@ export type VerifyView =
   | 'refused'
   /** The second factor is still to be confirmed: one more round, from the button. */
   | 'second-factor'
-  /** The second round was refused too: each code works once. The button starts again. */
+  /** The second round was refused too: the service did not report a second factor. The button starts again. */
   | 'second-factor-refused'
   /** The verified account is not the one signed in here. */
   | 'different'

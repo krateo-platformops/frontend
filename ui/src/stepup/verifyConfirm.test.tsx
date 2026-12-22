@@ -254,8 +254,8 @@ describe('the action dialog, verifying in place', () => {
     expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, true)
     two.finish({ kind: 'failed', reason: 'second-factor-refused' })
     await settled()
-    expect(state.props.title).toBe('The code was not accepted')
-    expect(text()).toContain('Each code works only once')
+    expect(state.props.title).toBe('Your second factor couldn’t be confirmed')
+    expect(text()).toContain('The sign-in service didn’t report a second factor')
     expect(state.closed).toBe(false)
 
     // No third round by itself: the button starts from the beginning (not marked as a round), and it needs the person's click.

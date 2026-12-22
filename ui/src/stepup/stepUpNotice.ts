@@ -18,7 +18,7 @@ export type StepUpNoticeKind =
   | 'stale'
   /** The second factor is still to be confirmed. Confirm again repeats the trip once. */
   | 'second-factor'
-  /** The second round was refused too (a code works once). Says what to wait for; a button starts again from the beginning. */
+  /** The second round was refused too (the service did not report a second factor). Says to try once more, then to ask the administrator; a button starts again from the beginning. */
   | 'second-factor-refused'
   /** The return did not match a trip this tab started. A toast, not a dialog. */
   | 'not-used'

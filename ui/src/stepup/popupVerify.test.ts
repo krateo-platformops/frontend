@@ -87,7 +87,7 @@ describe('the code step in a popup', () => {
     expect(await session?.done).toEqual({ kind: 'verified' })
   })
 
-  it('SecondFactorRequired at the exchange is the second factor to confirm: and from a window that was itself that round it is the code already used, nothing held', async () => {
+  it('SecondFactorRequired at the exchange is the second factor to confirm: and from a window that was itself that round it is the second factor not reported, nothing held', async () => {
     const popup = fakePopup()
     vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'SecondFactorRequired' }] }, kind: 'Status' })))
     const first = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))

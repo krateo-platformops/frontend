@@ -66,7 +66,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
     // administrator's (stepUpFlow.exchangeStepUpCode), never another "Verify again".
     let stale = false
     // A `SecondFactorRequired` earns ONE more round, the same way: the dialog stays open (what was typed in it with it), and a second
-    // one from that round is told as a code already used, with a button that starts again from the beginning.
+    // one from that round is told the service did not report a second factor, with a button that starts again from the beginning.
     let secondRound = false
     const handlers = { cancel: () => undefined as void, ok: (_close: () => void) => undefined as void }
 

@@ -174,7 +174,7 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
     // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
     // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
     if (notice.kind === 'stale' && redone) { return { notice: { kind: 'not-configured' }, ok: false, reason: 'not-configured' } }
-    // The second factor asked for AGAIN straight after its one more round: each code works once, so the person is told what to wait for.
+    // The second factor asked for AGAIN straight after its one more round: the sign-in service did not report a second factor, so the person is told to try once more and then to ask the administrator.
     // Never another round by itself; the button starts from the beginning (a trip not marked as a round).
     if (notice.kind === 'second-factor' && secondRound) {
       const { retry: marked } = notice
@@ -233,7 +233,7 @@ export const handleStepUpReturn = async (
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
   const exchanged = await exchangeStepUpCode({
-    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, secondRound: pending.secondRound, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, secondRound: pending.secondRound, sessionUsername, verifier: pending.verifier,
   })
   if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
