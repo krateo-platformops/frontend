@@ -110,14 +110,17 @@ const Login = () => {
   // "not enabled" hides it; no answer keeps it. Any other address is shown as configured and never requested.
   const publicTarget = useMemo(() => publicTargetOf(requestAccountUrl, window.location.origin), [requestAccountUrl])
   const [publicServing, setPublicServing] = useState<PublicServing | 'pending'>('pending')
+  // The two values it asks with, not the config object: a new object with the same content is no reason to ask again.
+  const snowplowUrl = config?.api.SNOWPLOW_API_BASE_URL
+  const publicNamespace = config?.params.PUBLIC_NAMESPACE
   useEffect(() => {
-    if (!publicTarget || !config) { return undefined }
+    if (!publicTarget || snowplowUrl === undefined) { return undefined }
     const controller = new AbortController()
-    void readPublicServing(config.api.SNOWPLOW_API_BASE_URL, config.params.PUBLIC_NAMESPACE, publicTarget, controller.signal).then((answer) => {
+    void readPublicServing(snowplowUrl, publicNamespace, publicTarget, controller.signal).then((answer) => {
       if (!controller.signal.aborted) { setPublicServing(answer) }
     })
     return () => { controller.abort() }
-  }, [publicTarget, config])
+  }, [publicTarget, snowplowUrl, publicNamespace])
   const requestAccountShown = !publicTarget || (publicServing !== 'pending' && publicServing !== 'off')
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
