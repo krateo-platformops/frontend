@@ -42,16 +42,24 @@ export const requiredInGroup = (message: string, group: Array<string | number>):
   })
 
 /**
- * A JSON Schema `pattern` is an unanchored ECMA regex. One the browser cannot compile (an
- * authoring mistake, or a Go-only construct) is skipped rather than blocking the form: the API
+ * A JSON Schema `pattern` is an unanchored ECMA regex, and ECMA 262 says it is read with the Unicode
+ * flag: `\p{L}` is a letter and `\p{Lu}` an uppercase one. Without the flag those are the literal text
+ * `p{L}`, so a pattern that names letters by property rejected every real name. It is compiled with `u`
+ * first; a pattern that is not valid in Unicode mode (an older one, `\-` outside a class is the usual case)
+ * is compiled as it always was, so nothing that worked stops working. One the browser cannot compile at
+ * all (an authoring mistake, or a Go-only construct) is skipped rather than blocking the form: the API
  * server still validates the value.
  */
 export const compilePattern = (pattern: unknown): RegExp | undefined => {
   if (typeof pattern !== 'string') { return undefined }
   try {
-    return new RegExp(pattern)
+    return new RegExp(pattern, 'u')
   } catch {
-    return undefined
+    try {
+      return new RegExp(pattern)
+    } catch {
+      return undefined
+    }
   }
 }
 
