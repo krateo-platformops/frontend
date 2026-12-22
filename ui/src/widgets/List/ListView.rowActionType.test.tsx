@@ -94,11 +94,11 @@ describe('an inline row action in the buttons display', () => {
     )
     return [...container.querySelectorAll('button')]
       .filter((button) => ['Create', 'Docs'].includes(button.textContent ?? ''))
-      .map((button) => [button.textContent, button.classList.contains('ant-btn-link') ? 'link' : button.classList.contains('ant-btn-primary') ? 'primary' : 'default'])
+      .map((button) => [button.textContent, ['link', 'primary'].find((kind) => button.classList.contains(`ant-btn-${kind}`)) ?? 'default'])
   }
 
   it('is drawn as the link, the others stay buttons', () => {
-    expect(look([{ actionId: 'create', label: 'Create', inline: true }, { actionId: 'docs', label: 'Docs', type: 'default' }])).toEqual([['Create', 'link'], ['Docs', 'default']])
+    expect(look([{ actionId: 'create', inline: true, label: 'Create' }, { actionId: 'docs', label: 'Docs', type: 'default' }])).toEqual([['Create', 'link'], ['Docs', 'default']])
   })
 
   it('leaves a row without inline as it was', () => {
