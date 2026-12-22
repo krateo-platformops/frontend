@@ -13,6 +13,7 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { LocaleBoot } from '../../i18n/LocaleBoot'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
@@ -40,6 +41,12 @@ import SignedInNote from './SignedInNote'
  * field) — the tenant label + project (= namespace) switcher in the portal. Its endpoint comes from
  * the Layout's resolved resourcesRefs, nothing built in code. It sits in the header, and below `md`
  * at the top of the navigation drawer instead (R1: the phone header has no room). */
+// The widths of the header's own box (what the window leaves after the sider and the Agentiko panel) below which
+// it gives up room: search and Agentiko become icons, and, narrower still, the bell and the theme switch
+// move into the account menu, as on a phone.
+const HEADER_ICONS_BELOW = 720
+const HEADER_COMPACT_BELOW = 520
+
 const HeaderContext = () => {
   const { t } = useTranslation()
   const headerContext = useHeaderContextEndpoint()
@@ -75,23 +82,28 @@ const HeaderContext = () => {
  * topbar per the multitenancy screenshot. */
 export const HeaderChrome = () => {
   const screens = Grid.useBreakpoint()
-  // `=== false`, not `!`: an unanswered media query keeps the full header.
+  // The header follows the width IT has, not the window's: an open Agentiko panel with its conversation
+  // list leaves the page ~400 px in a 1240 px window, and the window's breakpoints never see that.
+  const { ref, width } = useMeasuredWidth<HTMLDivElement>()
+  // `=== false`, not `!`: an unanswered media query keeps the full header. A width not yet measured (0) likewise.
   const narrow = screens.md === false
-  const compact = screens.sm === false
+  const compact = screens.sm === false || (width > 0 && width < HEADER_COMPACT_BELOW)
+  const iconsOnly = compact || (width > 0 && width < HEADER_ICONS_BELOW)
   return (
-    <>
+    <div className={styles.headerChrome} data-header-icons={iconsOnly ? '' : undefined} ref={ref}>
       {narrow ? null : <div className={styles.headerLeft}><HeaderContext /></div>}
       {/* Agentiko is a distinct surface, not a page utility — pull its toggle out of the
           search/notifications/theme cluster and set it beside the user menu, behind a divider.
-          R1: below `sm` the header cannot hold all five, so the theme toggle and the bell move into
-          the account menu and search, Agentiko and the account menu stay. */}
+          R1: below `sm`, or when the header itself is that narrow, it cannot hold all five, so the theme
+          toggle and the bell move into the account menu and search, Agentiko and the account menu stay.
+          Between the two widths, search and Agentiko are icons (CSS keyed on `data-header-icons`). */}
       <div className={`${styles.headerRight} ${compact ? styles.headerRightCompact : ''}`}>
         <CommandPalette />
         {compact ? null : <><NotificationsBell /><ThemeToggle /><span className={styles.headerDivider} /></>}
         <AgentikoToggle />
         <UserMenu withPageUtilities={compact} />
       </div>
-    </>
+    </div>
   )
 }
 
