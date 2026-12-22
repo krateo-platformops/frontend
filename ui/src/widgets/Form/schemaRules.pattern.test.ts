@@ -36,7 +36,8 @@ describe('a pattern that names letters by property', () => {
 
 describe('a pattern that is not valid in Unicode mode', () => {
   it('compiles as it always did (an identity escape outside a class)', () => {
-    const source = '^a\\-b$' // built from a variable on purpose: this is the pattern that is invalid with the u flag
+    // built from a variable on purpose: this is the pattern that is invalid with the u flag
+    const source = '^a\\-b$'
     expect(() => new RegExp(source, 'u')).toThrow()
     const rx = compilePattern(source)!
     expect(rx.test('a-b')).toBe(true)
@@ -85,7 +86,7 @@ describe('the patterns the charts carry', () => {
 
 describe('a pattern the schema author states in words', () => {
   const SENTENCE = "Letters, digits, spaces and . , & ' ( ) / - ; it starts with a letter or digit."
-  const schema = (): JSONSchema4 => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[\\p{L}\\p{N}]' } } })
+  const schema = (): JSONSchema4 => ({ properties: { name: { pattern: '^[\\p{L}\\p{N}]', type: 'string' } }, type: 'object' })
 
   it('validationMessages.patternMessage is written on the field, and only on the field it names', () => {
     const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', patternMessage: SENTENCE }] })!
