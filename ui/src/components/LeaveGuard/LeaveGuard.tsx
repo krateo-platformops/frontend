@@ -4,7 +4,7 @@ import { useBlocker } from 'react-router'
 
 import { useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
-import { closeLeaveRequest, dirtyEntries, openLeaveRequest, useLeaveRequest } from '../../utils/leaveGuard'
+import { closeLeaveRequest, dirtyEntries, openLeaveRequest, registerLeaveHost, useLeaveRequest } from '../../utils/leaveGuard'
 
 /**
  * The one dialog a form's unsaved changes are asked about (utils/leaveGuard.ts), mounted once in the
@@ -28,6 +28,7 @@ const LeaveGuard = () => {
 
   // The question belongs to the host that draws it: unmounted, it is not asked.
   useEffect(() => closeLeaveRequest, [])
+  useEffect(() => registerLeaveHost(), [])
 
   if (!request) { return null }
 
@@ -36,10 +37,12 @@ const LeaveGuard = () => {
   const [only] = entries
   const name = entries.length === 1 ? only?.name() : undefined
   const verb = only?.verb() === 'update' ? 'update' : 'create'
-  const offersDraft = entries.every((entry) => entry.saveDraft !== undefined)
+  const resetting = request.reset === true
+  const offersDraft = !resetting && entries.every((entry) => entry.saveDraft !== undefined)
 
   let title = t('app.widgets.form.leave.title')
   if (name) { title = t(verb === 'update' ? 'app.widgets.form.leave.title-update' : 'app.widgets.form.leave.title-create', { name }) }
+  if (resetting) { title = t('app.widgets.form.reset-ask.title') }
 
   const keepEditing = () => {
     closeLeaveRequest()
@@ -60,7 +63,7 @@ const LeaveGuard = () => {
       closable={false}
       footer={(
         <>
-          <Button onClick={leave} type='text'>{t('app.widgets.form.leave.discard')}</Button>
+          <Button onClick={leave} type='text'>{t(resetting ? 'app.widgets.form.reset-ask.discard' : 'app.widgets.form.leave.discard')}</Button>
           <Button onClick={keepEditing}>{t('app.widgets.form.leave.keep-editing')}</Button>
           {offersDraft ? <Button onClick={saveAndLeave} type='primary'>{t('app.widgets.form.leave.save-draft')}</Button> : null}
         </>
@@ -72,7 +75,7 @@ const LeaveGuard = () => {
       width={420}
       zIndex={LAYER.LEAVE}
     >
-      {t(offersDraft ? 'app.widgets.form.leave.body-draft' : 'app.widgets.form.leave.body', { count: changed })}
+      {t(resetting ? 'app.widgets.form.reset-ask.body' : (offersDraft ? 'app.widgets.form.leave.body-draft' : 'app.widgets.form.leave.body'), { count: changed })}
     </Modal>
   )
 }
