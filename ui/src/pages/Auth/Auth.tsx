@@ -237,7 +237,7 @@ const SocialAuthCallback = () => {
        * a second factor, so the person is told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
        */
       const cause: LoginFailureCause = classified.reason === 'SecondFactorRequired' && secondRoundReturn.current
-        ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused') }
+        ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused-code-once') }
         : classified
       setFailure(cause)
       /*
@@ -511,7 +511,7 @@ const SocialAuthCallback = () => {
           actions={<StartSignInAgain button />}
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
-          subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused') : failure.text}
+          subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
           title={LOGIN_FAILURE_TITLE.restart}
         />
       )
