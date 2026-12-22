@@ -173,6 +173,13 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getByRole('group', { name: 'Actions' })).toBeTruthy()
   })
 
+  it('says under a page which section of the navigation it is in', () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { group: 'Observability', path: '/audit', resourceRefId: 'a', title: 'Audit' }, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    openPalette()
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent).slice(0, 2)).toEqual(['AuditObservabilityPage', 'DashboardPage'])
+  })
+
   it('shows only the first four pages before typing, and finds the rest by typing', () => {
     menuRoutesRef.current = [SEARCH_ROUTE, ...['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((title) => ({ path: `/${title.toLowerCase()}`, resourceRefId: title, title }))]
     const input = openPalette()

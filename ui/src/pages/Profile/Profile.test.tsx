@@ -33,6 +33,15 @@ beforeAll(() => {
 beforeEach(() => { localStorage.clear() })
 afterEach(cleanup)
 
+describe('Profile groups', () => {
+  it('are one pill each', () => {
+    signIn({})
+    localStorage.setItem('K_user', JSON.stringify({ groups: ['admins', 'devs'], user: { avatarURL: '', displayName: 'Ada', email: '', username: 'ada' } }))
+    render(<Profile />)
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['admins', 'devs'])
+  })
+})
+
 describe('Profile', () => {
   it('opens on a page title, an h1', () => {
     signIn({})

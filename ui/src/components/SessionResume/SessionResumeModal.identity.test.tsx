@@ -4,7 +4,7 @@
  * keeps the username read-only, says what is kept, and offers one way out ("Not you? Sign out").
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -113,5 +113,20 @@ describe('the session-expired dialog knows who is signing back in', () => {
     await open()
     await screen.findByText(/Unable to reach the authentication service/)
     expect(signOutButtons()).toHaveLength(1)
+  })
+
+  it('says once, with the time, what the sign-in service answered, and offers to try again', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response('{}', { status: 503 })))
+    vi.stubGlobal('fetch', fetchMock)
+    await open()
+    await screen.findByText(/The service answered with HTTP 503 at /)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(2) })
+  })
+
+  it('says nothing answered when the service gave no answer at all', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
+    await open()
+    await screen.findByText(/The service did not answer at /)
   })
 })

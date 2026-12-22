@@ -1,4 +1,4 @@
-import { Button, Card, Col, Descriptions, Row, Segmented, Space, Typography } from 'antd'
+import { Button, Card, Col, Descriptions, Row, Segmented, Space, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import ScreenHeader from '../../components/ScreenHeader/ScreenHeader'
@@ -64,7 +64,9 @@ const Profile = () => {
                 </Descriptions.Item>
                 {groups.length > 0 && (
                   <Descriptions.Item label={t('app.auth.profile.groups')}>
-                    {groups.join(', ')}
+                    <ul className={styles.pills}>
+                      {groups.map((group) => <li key={group}><Tag>{group}</Tag></li>)}
+                    </ul>
                   </Descriptions.Item>
                 )}
               </Descriptions>

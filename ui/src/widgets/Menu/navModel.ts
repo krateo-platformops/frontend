@@ -267,6 +267,7 @@ export const buildNavModel = (
       path: item.path,
       resourceRef: item.resourceRefId ? getResourceRef(item.resourceRefId, resourcesRefs) : undefined,
       resourceRefId: item.resourceRefId ?? '',
+      ...(item.group ? { group: item.group } : {}),
       title: item.label,
     }))
 

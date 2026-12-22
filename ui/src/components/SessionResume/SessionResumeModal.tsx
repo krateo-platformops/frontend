@@ -61,7 +61,10 @@ const SessionResumeModal = () => {
    */
   const [cause, setCause] = useState<AuthFailureCause>(DEFAULT_CAUSE)
   const [methods, setMethods] = useState<AuthModeType[] | null>(null)
-  const [strategiesError, setStrategiesError] = useState(false)
+  // Set when the sign-in methods could not be read: what the service said (its HTTP status, or null when nothing answered) and when.
+  const [strategiesError, setStrategiesError] = useState<{ at: Date; status: number | null } | null>(null)
+  // Pressed "Try again": the methods are read once more.
+  const [attempt, setAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -102,10 +105,13 @@ const SessionResumeModal = () => {
     if (!open || !authBaseUrl) { return }
     let cancelled = false
     const discover = async () => {
-      setStrategiesError(false)
+      setStrategiesError(null)
       try {
         const res = await fetch(`${authBaseUrl}/strategies`)
-        if (!res.ok) { throw new Error(`strategies ${res.status}`) }
+        if (!res.ok) {
+          if (!cancelled) { setStrategiesError({ at: new Date(), status: res.status }) }
+          return
+        }
         const list = await res.json() as AuthModeType[]
         if (cancelled) { return }
         if (!Array.isArray(list) || list.length === 0) {
@@ -120,12 +126,12 @@ const SessionResumeModal = () => {
         }
         setMethods(list)
       } catch {
-        if (!cancelled) { setStrategiesError(true) }
+        if (!cancelled) { setStrategiesError({ at: new Date(), status: null }) }
       }
     }
     void discover()
     return () => { cancelled = true }
-  }, [open, authBaseUrl])
+  }, [open, authBaseUrl, attempt])
 
   const onLogout = useCallback(() => {
     setOpen(false)
@@ -267,12 +273,19 @@ const SessionResumeModal = () => {
             </details>
           )}
           {presentation.showAuthForm && strategiesError && (
-            <Alert
-              message={t('app.shell.session-resume.unreachable-log-out')}
-              showIcon
-              style={{ marginBottom: 'var(--spacing-md)' }}
-              type='error'
-            />
+            <>
+              <Alert
+                message={t('app.shell.session-resume.unreachable-log-out')}
+                showIcon
+                style={{ marginBottom: 'var(--spacing-sm)' }}
+                type='error'
+              />
+              {/* The code is said once, here, in plain words and with the time, for whoever the person tells. */}
+              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 'var(--spacing-sm)', marginTop: 0 }}>
+                {t(strategiesError.status === null ? 'app.shell.session-resume.no-answer' : 'app.shell.session-resume.answered', { status: strategiesError.status ?? '', time: strategiesError.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
+              </p>
+              <Button onClick={() => { setAttempt((count) => count + 1) }}>{t('app.shell.session-resume.retry')}</Button>
+            </>
           )}
           {submitError && (
             <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />

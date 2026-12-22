@@ -201,8 +201,43 @@
   white-space: nowrap;
 }
 
+/* The name with what the button is under it, and the chevron that says it opens. */
+.siderText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.siderHint {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.2;
+}
+
+.siderChevron {
+  color: var(--gray-color);
+  flex: none;
+}
+
+/* The groups, one pill each, under the address. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pill {
+  margin: 0;
+}
+
 /* The collapsed icon rail has room for the avatar only, on the icons' axis. */
-:global(.ant-layout-sider-collapsed) .siderName {
+:global(.ant-layout-sider-collapsed) .siderText,
+:global(.ant-layout-sider-collapsed) .siderChevron {
   display: none;
 }
 

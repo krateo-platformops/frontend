@@ -230,16 +230,14 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
                 </Tooltip>
               )}
             </div>
-            <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-xsm)', marginTop: 'var(--spacing-xxs)', minWidth: 0 }}>
-              <Tag color={isWarning ? 'warning' : 'default'} style={{ flexShrink: 0, margin: 0 }}>
-                {event.type ?? t('app.shell.notifications.type-unknown')}
-              </Tag>
-              {objRef && (
-                <Text style={{ flexShrink: 1, fontSize: 'var(--krateo-text-label-sm)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
-                  {objRef}
-                </Text>
-              )}
-            </div>
+            {/* The group heading (Warnings, Other) already says the kind, so the row carries what it is about: the object.
+                Only an event that names no type says so itself. */}
+            {!event.type && <Tag style={{ margin: 0 }}>{t('app.shell.notifications.type-unknown')}</Tag>}
+            {objRef && (
+              <Text style={{ display: 'block', fontSize: 'var(--krateo-text-label-sm)', marginTop: 'var(--spacing-xxs)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
+                {objRef}
+              </Text>
+            )}
           </div>
         }
       />

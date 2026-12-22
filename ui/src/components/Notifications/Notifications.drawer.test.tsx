@@ -122,6 +122,15 @@ describe('NotificationsDrawer — grouping and footer', () => {
     expect(groups[0].textContent).toContain('×2')
   })
 
+  it('a row says what it is about (the object) and does not repeat its group as a tag', () => {
+    harness.notifications = [event({ name: 'w', type: 'Warning' })]
+    renderDrawer()
+
+    const [warnings] = screen.getAllByRole('region')
+    expect(warnings.textContent).toContain('Pod/w')
+    expect(Array.from(warnings.querySelectorAll('span')).map((node) => node.textContent)).not.toContain('Warning')
+  })
+
   it('offers Open Incidents only when the person can open it', () => {
     harness.notifications = [event({ name: 'a' })]
     renderDrawer()
