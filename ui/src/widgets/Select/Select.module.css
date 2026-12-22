@@ -253,3 +253,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A group heading's note: under the heading, in the panel's normal font and case, not the heading's mono capitals. */
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.groupNote {
+  color: var(--gray-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-regular, 400);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
+
+/* An option set apart: a group of its own below a line, no heading. */
+.apartRule {
+  background-color: var(--border-color);
+  display: block;
+  height: 1px;
+}
+
+.checkPopup :global(.ant-select-item-group):has(.apartRule) {
+  min-height: 0;
+  padding-block: var(--spacing-xs);
+}
+
+.panelSearch {
+  padding: 0 var(--spacing-xsm) var(--spacing-xs);
+}
+
+/* A picked row the search hides: still in the list, so the closed control keeps naming it. */
+.hiddenOption {
+  display: none;
+}

@@ -131,6 +131,28 @@ export interface Select {
          */
         hintKey?: string
         /**
+         * a short note drawn under this option's group heading, in the normal font (the first option of a group that sets it supplies it). Without it the heading stands alone
+         */
+        groupNote?: string
+        /**
+         * the values for the placeholders of the message `groupNoteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupNoteKey`; if the message needs a value that is not here, `groupNote` is shown.
+         */
+        groupNoteParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `groupNote`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `groupNote` is shown, so keep writing it.
+         */
+        groupNoteKey?: string
+        /**
+         * draws this option as a group of its own below a line, without a heading, after the headed groups (a tenant picker: the platform's own entry)
+         */
+        setApart?: boolean
+        /**
+         * this option stands for a whole class of things ("Platform"), not for one of a kind. In the closed control it is named by itself, and the other picked values follow in `summaryWith`; with such an option the master row shows no figure, since "all" is then more than the options listed
+         */
+        standalone?: boolean
+        /**
          * how many items carry this value (a facet count), shown beside the label and read as part of the option's accessible name ("Alert, 47"). When options carry counts, the multi-select panel's master row shows their sum instead of the number of options.
          */
         count?: number
@@ -229,6 +251,42 @@ export interface Select {
        * the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.
        */
       panelFooterKey?: string
+      /**
+       * how several picked values read in the closed control when one of them is `standalone`: `{standalone}` is that option's label and `{rest}` the others, as `summary` ("{standalone} and {rest}" reads "Platform and 2 tenants"; one other reads as its own label)
+       */
+      summaryWith?: string
+      /**
+       * the values for the placeholders of the message `summaryWithKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `summaryWithKey`; if the message needs a value that is not here, `summaryWith` is shown.
+       */
+      summaryWithParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `summaryWith`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summaryWith` is shown, so keep writing it.
+       */
+      summaryWithKey?: string
+      /**
+       * whether the multi-select panel draws its heading (the `label`) above the master row. Default true; false when the master row already says what the list is
+       */
+      panelHeading?: boolean
+      /**
+       * the text of the search field, with {count} replaced by the number of options ("Search {count} tenants"); used with `searchFrom`
+       */
+      searchPlaceholder?: string
+      /**
+       * the values for the placeholders of the message `searchPlaceholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `searchPlaceholderKey`; if the message needs a value that is not here, `searchPlaceholder` is shown.
+       */
+      searchPlaceholderParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `searchPlaceholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `searchPlaceholder` is shown, so keep writing it.
+       */
+      searchPlaceholderKey?: string
+      /**
+       * from this many options the multi-select panel has a search field and says how many there are. Absent, no search
+       */
+      searchFrom?: number
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.
