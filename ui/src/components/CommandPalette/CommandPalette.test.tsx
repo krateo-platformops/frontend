@@ -254,6 +254,18 @@ describe('CommandPalette — typed input', () => {
     expect(rows[rows.length - 1]).toBe('See all 1 result for “au”')
   })
 
+  it('more hits than the list draws: the see-all row still says how many the search holds', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE]
+    const rows = Array.from({ length: 11 }, (_, index) => ({ link: `/compositions/team-a/pay-${index}`, subtitle: 'team-a', title: `pay-${index}`, type: 'composition' }))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: rows } } }), { status: 200 }))))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /pay-0/ })
+    const options = screen.getAllByRole('option').map((row) => row.textContent)
+    expect(options.filter((text) => /^pay-/.test(text ?? '') || /pay-\d/.test(text ?? '')).length).toBe(8)
+    expect(options[options.length - 1]).toBe('See all 11 results for “pay”')
+  })
+
   it('Enter on the see-all row opens the full search', async () => {
     menuRoutesRef.current = [SEARCH_ROUTE]
     vi.stubGlobal('fetch', vi.fn(hitsResponse))

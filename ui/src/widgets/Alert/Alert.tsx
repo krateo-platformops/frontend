@@ -2,6 +2,7 @@ import { RightOutlined } from '@ant-design/icons'
 import { Alert as AntdAlert, Button, Tag } from 'antd'
 import { type ReactNode, useId, useState } from 'react'
 
+import { DataLink } from '../../components/AppLink/AppLink'
 import DetailsList from '../../components/DetailsList/DetailsList'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
@@ -67,14 +68,20 @@ const Details = ({ text }: { text: string }) => {
   return <Disclosure className={styles.detailsText} label={t('app.widgets.alert.details')}>{text}</Disclosure>
 }
 
+/** One line of the rows: text, and a link when `rowItems[].href` is set (the same rule as `detailsItems[].href`, one component). */
+interface RowLine {
+  href?: string
+  text: string
+}
+
 /**
  * The rows: a compact list inside the box. With a fold they sit under a disclosure labelled by the
  * CR; without one they are simply shown. The widget has no length threshold: the page decides.
  */
-const Rows = ({ fold, mono, rows }: { fold?: RowsFold; mono?: boolean; rows: string[] }) => {
+const Rows = ({ fold, mono, rows }: { fold?: RowsFold; mono?: boolean; rows: RowLine[] }) => {
   const list = (
     <ul className={mono ? styles.rowsMono : styles.rows}>
-      {rows.map((row, index) => <li key={index}>{row}</li>)}
+      {rows.map(({ href, text }, index) => <li key={index}>{href ? <DataLink href={href}>{text}</DataLink> : text}</li>)}
     </ul>
   )
   return fold
@@ -104,7 +111,7 @@ interface CompactArgs {
   detailsItems: AlertWidgetData['detailsItems']
   hasRows: boolean
   rest: Omit<AlertWidgetData, 'actions' | 'compact' | 'description' | 'details' | 'detailsItems' | 'detailsLabel' | 'rowItems' | 'rows' | 'rowsFold' | 'rowsMonospace' | 'tag'>
-  rows: string[] | undefined
+  rows: RowLine[] | undefined
   rowsFold: AlertWidgetData['rowsFold']
   rowsMonospace: AlertWidgetData['rowsMonospace']
   tag: AlertWidgetData['tag']
@@ -150,7 +157,9 @@ const compactAlert = ({ action, description, details, detailsItems, hasRows, res
 const AlertBox = ({ below, resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData> & { below: boolean }) => {
   const { actions: actionRefs, actionsPlacement: _placement, compact, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
   // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
-  const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
+  const rows: RowLine[] | undefined = rowItems?.length
+    ? [...(plainRows ?? []).map((text) => ({ text })), ...rowItems.map(({ href, text }) => ({ href, text }))]
+    : plainRows?.map((text) => ({ text }))
   const action = actionsSlot(actionRefs, resourcesRefs, uid)
   const withActions = below ? `${styles.withActions} ${styles.actionsBelow}` : styles.withActions
   const description = withTimeTokens(rawDescription)

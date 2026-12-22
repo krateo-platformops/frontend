@@ -97,6 +97,7 @@ const CHART_KEY_PREFIXES = [
   'app.agents.',
   'app.builders.',
   'app.clusters.',
+  'app.groups.',
   'app.marketplace.',
   'app.portal.',
   // The showback pages' navigation label, named by the page chart's nav annotation.

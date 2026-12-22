@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
-import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
@@ -147,6 +147,7 @@ const fromRowActions = new WeakSet<Event>()
 const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.add(event.nativeEvent) }
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
+  const serviceUnavailable = useServiceUnavailable()
   const { t } = useTranslation()
   const locale = useLocale()
   const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
@@ -322,7 +323,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // them made a pinned column of 338px where no row had more than two buttons.
   // Only rows that differ in which actions they show need measuring one by one.
   const rowActionSets = actionControls && actionControls.some((action) => action.visibleWhenKey !== undefined || action.disabledWhenKey !== undefined || targetFields(findAction(widgetData.actions, action.actionId)).length > 0) && dataTable?.length
-    ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions))
+    ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable))
     : [actionControls ?? []]
   const buttonsWidth = Math.max(0, ...rowActionSets.filter((set) => set.length).map((set) => rowActionsColumnWidth(set, 'buttons', actionTokens)))
   // C20 / G3: the identifying column is what lets a reader act on the right row. A pinned column of
@@ -443,7 +444,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         <RowActionControls
           display={actionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
-          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions)}
+          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened

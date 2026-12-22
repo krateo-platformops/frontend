@@ -15,6 +15,8 @@ vi.mock('../../components/UserMenu/useAccountActions', () => ({
 }))
 vi.mock('../../context/ThemeModeContext', () => ({ useThemeMode: () => ({ mode: 'light', setMode, toggle: vi.fn() }) }))
 
+import { PageScopeProvider, usePageScopeIgnored } from '../../context/PageScopeContext'
+
 import Profile from './Profile'
 
 const signIn = (user: Record<string, string>) => {
@@ -42,7 +44,18 @@ describe('Profile groups', () => {
   })
 })
 
+const ScopeProbe = () => <span data-testid='scope-ignored'>{String(usePageScopeIgnored())}</span>
+
 describe('Profile', () => {
+  it('says the header scope has no effect here, and stops saying it when the page goes', () => {
+    signIn({})
+    const { unmount } = render(<PageScopeProvider><Profile /><ScopeProbe /></PageScopeProvider>)
+    expect(screen.getByTestId('scope-ignored').textContent).toBe('true')
+    unmount()
+    render(<PageScopeProvider><ScopeProbe /></PageScopeProvider>)
+    expect(screen.getByTestId('scope-ignored').textContent).toBe('false')
+  })
+
   it('opens on a page title, an h1', () => {
     signIn({})
     render(<Profile />)
