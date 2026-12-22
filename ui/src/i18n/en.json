@@ -4642,7 +4642,6 @@
   "app.marketplace.detail.cert-krateo-value-yes": "Real install test passed for this exact version",
   "app.marketplace.detail.creates-unreadable": "This blueprint says what it creates, but the portal can’t read it.",
   "app.marketplace.detail.creates-unreadable-some": "The portal can’t read {count, plural, one {# line} other {# lines}} of what this blueprint says it creates.",
-  "app.marketplace.detail.prereq-counts": "Prerequisites: {met, plural, =0 {} other {# met}}{notmet, plural, =0 {} other {{c2, select, yes {, } other {}}# not met}}{notfound, plural, =0 {} other {{c3, select, yes {, } other {}}# not found here}}{unreadable, plural, =0 {} other {{c4, select, yes {, } other {}}# could not be read}}{declared, plural, =0 {} other {{c5, select, yes {, } other {}}# declared and not checked}}.",
   "app.marketplace.detail.prereq-summary-notunderstood": "{met} met, {notmet} not met, {notfound} not found here, {unchecked} can not be checked with your access, {notunderstood} not understood.",
   "app.marketplace.detail.prereq-summary-unchecked": "{met} met, {notmet} not met, {notfound} not found here, {unchecked} can not be checked with your access.",
   "app.marketplace.detail.row-didyoumean": "not understood: did you mean {hint}?",
