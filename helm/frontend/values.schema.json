@@ -818,7 +818,7 @@
           "type": "string",
           "minLength": 1,
           "title": "Request-account URL",
-          "description": "Target of the login screen's \"Request access\" link, which is shown only when this is set: an absolute https URL, or a same-origin path starting with '/'.",
+          "description": "Target of the login screen's \"Request an account\" link, which is shown only when this is set: an absolute https URL, or a same-origin path starting with '/'.",
           "pattern": "^(https://[^/\\\\\\s?#]+([/?#]\\S*)?|/([^/\\\\\\s]\\S*)?)$"
         },
         "logoUrl": {

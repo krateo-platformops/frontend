@@ -423,7 +423,7 @@ config:
 # a same-origin path starting with '/'.
 # login:
 #   installationName: demo-platform          # "to Krateo PlatformOps · demo-platform"
-#   requestAccountUrl: /public/request-access # shows "Request access", linked here
+#   requestAccountUrl: /public/request-access # shows "Request an account", linked here
 #   logoUrl: https://example.com/logo.svg # a light mark; unset: the bundled Krateo logo
 #   logoAlt: Example Corp
 #   headline: Ship platform resources without the YAML toil.
