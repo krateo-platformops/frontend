@@ -100,7 +100,8 @@ const CHART_KEY_PREFIXES = [
   'app.groups.',
   'app.marketplace.',
   'app.portal.',
-  // The showback pages (a chart from another repository: the nav label, the admin and tenant pages, their forms and tables), named by the chart's widgets.
+  // The showback pages' navigation label, named by the page chart's nav annotation.
+  // The rest of the showback texts (the admin and tenant pages, their forms and tables) come from a chart from another repository, named by its widgets.
   'app.showback.',
   // The announcements notices (display slot and the form that writes them), a chart from another repository: the code never spells these keys.
   'app.announcements.',
