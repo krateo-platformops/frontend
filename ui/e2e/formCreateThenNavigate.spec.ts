@@ -47,16 +47,16 @@ const open = async (page: Page, failWrite = false) => {
     const request = route.request()
     const url = new URL(request.url())
     const name = url.searchParams.get('name') ?? ''
-    if (request.method() === 'POST' && name === 'golden-path' && failWrite) {
+    if (request.method() === 'POST' && url.searchParams.get('resource') === 'compositiondefinitions' && failWrite) {
       return route.fulfill({ body: JSON.stringify({ code: 500, message: 'the cluster refused', status: 'Failure' }), contentType: 'application/json', status: 500 })
     }
-    if (request.method() === 'POST' && name === 'golden-path') {
+    if (request.method() === 'POST' && url.searchParams.get('resource') === 'compositiondefinitions') {
       written = true
       return route.fulfill({ body: JSON.stringify({ apiVersion: 'core.krateo.io/v1alpha1', kind: 'CompositionDefinition', metadata: { name: 'golden-path', namespace: 'krateo-system' } }), contentType: 'application/json', status: 201 })
     }
-    const body = name === 'app-shell'
-      ? widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=forms&apiVersion=${api}&name=install&namespace=krateo-system`, payload: {}, verb: 'GET' }])
-      : name === 'install' ? form() : undefined
+    const shell = widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=forms&apiVersion=${api}&name=install&namespace=krateo-system`, payload: {}, verb: 'GET' }])
+    const bodies: Record<string, unknown> = { 'app-shell': shell, install: form() }
+    const body = bodies[name]
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/')
@@ -64,17 +64,24 @@ const open = async (page: Page, failWrite = false) => {
   await page.getByLabel('Chart version').fill('0.2.0')
 }
 
+// Every write passes the confirmation of what it will create (hooks/confirmModalProps): the person presses Install, then confirms.
+const install = async (page: Page) => {
+  await page.getByRole('button', { name: 'Install blueprint' }).click()
+  await page.locator('.ant-modal-confirm-btns .ant-btn-primary').click()
+}
+
 test('creating, then the page navigates on: nothing is asked about what was just created', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Install blueprint' }).click()
+  await install(page)
   await expect(page).toHaveURL(/\/blueprints\/krateo-system\/golden-path$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('CONTROL: a write that failed keeps what was typed, and leaving asks', async ({ page }) => {
   await open(page, true)
-  await page.getByRole('button', { name: 'Install blueprint' }).click()
+  await install(page)
   await expect(page).not.toHaveURL(/golden-path$/)
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  // Two buttons on this page are named Cancel (the run showed it); the first is used.
+  await page.getByRole('button', { name: 'Cancel' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })

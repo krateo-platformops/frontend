@@ -77,16 +77,6 @@ const widgetData = (extra: Partial<FormWidgetData> = {}): FormWidgetData => ({
   ...extra,
 })
 
-const mount = (data: FormWidgetData) => {
-  const router = createMemoryRouter([
-    { element: <><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /><Link to='/elsewhere'>Elsewhere</Link><LeaveGuard /></>, path: '/new' },
-    { element: <p>Other page</p>, path: '/other' },
-    { element: <p>Elsewhere page</p>, path: '/elsewhere' },
-  ], { initialEntries: ['/new'] })
-  const view = render(<RouterProvider router={router} />)
-  return { ...view, router }
-}
-
 const input = (container: HTMLElement, id: string) => container.querySelector(`input#${id}`) as HTMLInputElement
 const type = (container: HTMLElement, id: string, value: string) => { fireEvent.change(input(container, id), { target: { value } }) }
 const dialog = () => screen.queryByRole('dialog')
