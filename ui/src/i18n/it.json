@@ -6083,7 +6083,7 @@
   "app.widgets.fileinput.not-square": "{name} è di {width} × {height} pixel. Scegli un’immagine quadrata.",
   "app.widgets.fileinput.unreadable": "Non è stato possibile leggere {name}. Sceglilo di nuovo.",
   "app.widgets.fileinput.svg-refused": "Questo SVG non è stato usato. Contiene {reason}. Esportalo di nuovo come SVG semplice, oppure scegli un PNG.",
-  "app.widgets.fileinput.svg-reason.script": "uno script (un elemento <script>)",
+  "app.widgets.fileinput.svg-reason.script": "uno script (un elemento '<'script'>')",
   "app.widgets.fileinput.svg-reason.event": "un attributo di evento ({attr})",
   "app.widgets.fileinput.svg-reason.external": "un’immagine o uno stile da un altro indirizzo",
   "app.widgets.fileinput.svg-reason.html": "HTML incorporato",
