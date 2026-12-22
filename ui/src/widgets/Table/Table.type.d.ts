@@ -222,9 +222,9 @@ export interface Table {
          */
         secondaryColor?: string
         /**
-         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value, in the monospace of a code-like value; `note` is that same second line in the page's own text font, for a sentence ("Billed only once the price list includes it."); `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
          */
-        secondaryVariant?: 'line' | 'chip' | 'tag' | 'inline'
+        secondaryVariant?: 'line' | 'note' | 'chip' | 'tag' | 'inline'
         /**
          * value if type = number or integer
          */

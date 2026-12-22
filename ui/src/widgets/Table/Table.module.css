@@ -270,6 +270,10 @@
   white-space: normal;
 }
 
+/* `secondaryVariant: note`: the same muted second line, written in the page's text font: a sentence is not a code-like value. */
+.lineNote {
+  font-family: inherit;
+}
 
 /* A string cell with `secondaryVariant: chip`: the value and, beside it on the same line, the second text as a small
    mono chip. They wrap onto two lines only when the cell is too narrow for both. */
