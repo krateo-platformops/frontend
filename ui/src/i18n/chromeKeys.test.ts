@@ -110,9 +110,6 @@ const CHART_KEY_PREFIXES = [
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
   // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
   'app.auth.social-login.krateo-account',
-  // The namespace picker's group headings (Select options `groupKey`), named by the portal chart's projects RESTAction and said in the
-  // installation's word for its customers (`-organization`): the code never spells them. Only these keys, not the shell's own app.shell.*.
-  'app.shell.project-select.group-',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))

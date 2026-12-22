@@ -7479,8 +7479,5 @@
   "app.blueprint-onboarding.expose.enable-all-confirm-message-named-organization": "Ogni organizzazione, quelle di oggi e quelle create in seguito, vedrà {name} {version} nel proprio Marketplace. Ultimo test: {test}. Il ritiro non è ancora supportato.",
   "app.blueprint-onboarding.approve.contract-failed-approved": "{name} {version} resta approvato. Il nuovo test è fallito sul contratto; questo non cambia l’approvazione né ciò che i tenant possono usare.",
   "app.blueprint-onboarding.approve.contract-failed-approved-organization": "{name} {version} resta approvato. Il nuovo test è fallito sul contratto; questo non cambia l’approvazione né ciò che le organizzazioni possono usare.",
-  "app.blueprint-onboarding.approve.contract-failed-gate": "L’approvazione non è disponibile. Questo blueprint ha scelto il contratto v2 e l’ultimo test del contratto non è riuscito. Correggi il contratto in una nuova versione, poi esegui di nuovo il test sandbox.",
-  "app.shell.project-select.group-tenants": "Tenant",
-  "app.shell.project-select.group-tenants-organization": "Organizzazioni",
-  "app.shell.project-select.group-other": "Altri namespace"
+  "app.blueprint-onboarding.approve.contract-failed-gate": "L’approvazione non è disponibile. Questo blueprint ha scelto il contratto v2 e l’ultimo test del contratto non è riuscito. Correggi il contratto in una nuova versione, poi esegui di nuovo il test sandbox."
 }
