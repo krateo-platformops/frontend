@@ -8,6 +8,7 @@ import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoCreditNote, useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t, useLocale } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
@@ -23,7 +24,7 @@ import { mayRunOnMount } from './mountAction'
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, disabledReason, drafts, ghost, icon, iconColor, intent, label, mountActionId, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled: authoredDisabled, disabledReason: authoredReason, drafts, ghost, icon, iconColor, intent, label, mountActionId, shape, size, tooltip, type, variant } = widgetData
 
   // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
   const draftCount = useDraftCount(drafts?.owner)
@@ -37,6 +38,11 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const action = Object.values(actions)
     .flat()
     .find(({ id }) => id === clickActionId)
+
+  // A `service` action on a service this install does not list, or on a public page, is drawn disabled with the reason.
+  const cannotUse = useServiceUnavailable()(action)
+  const disabled = authoredDisabled || cannotUse !== undefined
+  const disabledReason = cannotUse ?? authoredReason
 
   // `mountActionId`: an action that runs ONCE, when this widget mounts, without a click. It runs only when it
   // would not ask anything (mountAction.ts); otherwise it is skipped and logged. Once per mount, however many
@@ -153,6 +159,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
   let note = (disabled && disabledReason) || tooltip
+  // The locked entry point says why it is locked (canvas A1 6b): not enabled on this platform. It stays live: its click opens the rail on the licence panel.
+  if (isLocked && !note) { note = t('app.agentiko.availability.not-enabled') }
   if (isCreditLocked) { note = creditNote }
   if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
   if (note) {

@@ -66,10 +66,10 @@ describe('grouping and order', () => {
     expect(buildReview({ schema: { properties: { a: { type: 'string' }, g: { properties: {}, type: 'object' } }, type: 'object' }, values: { a: 'x' } }).groups.map((group) => group.id)).toEqual(['__general__'])
   })
 
-  it('a form without a schema is one group of its values, labelled by their keys', () => {
+  it('a form without a schema is one group of its values, labelled by their keys said as words', () => {
     const plain = buildReview({ values: { b: 2, a: 'x' } })
     expect(plain.groups).toHaveLength(1)
-    expect(rowsOf(plain, '__general__').map((row) => (row.kind === 'row' ? [row.label, row.value] : '#'))).toEqual([['b', '2'], ['a', 'x']])
+    expect(rowsOf(plain, '__general__').map((row) => (row.kind === 'row' ? [row.label, row.value] : '#'))).toEqual([['B', '2'], ['A', 'x']])
   })
 })
 
@@ -95,7 +95,7 @@ describe('nested values', () => {
 
   it('shows a list of objects as one sub-heading per item, and a list of scalars on one row', () => {
     const model = buildReview({ values: { hosts: [{ host: 'a.io', port: 80 }, { host: 'b.io' }], tags: ['x', 'y'] } })
-    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['# hosts · 1', 'host=a.io', 'port=80', '# hosts · 2', 'host=b.io', '# Values', 'tags=x, y'])
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['# Hosts · 1', 'Host=a.io', 'Port=80', '# Hosts · 2', 'Host=b.io', '# Values', 'Tags=x, y'])
   })
 
   it('leaves out an object nothing was entered in, at every depth', () => {
@@ -134,9 +134,9 @@ describe('Name and location', () => {
     expect(without.groups.map((group) => group.id)).toEqual(['__general__', 'g'])
   })
 
-  it('says a field without a title as words: the form\'s own label, while an unknown value keeps its key', () => {
+  it('says a field without a title as words: the form\'s own label, while an unknown value is its key said as words', () => {
     const model = buildReview({ schema: { properties: { enablePDB: { type: 'boolean' } }, type: 'object' }, values: { enablePDB: true, stray_key: 1 } })
-    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Enable PDB', 'stray_key'])
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Enable PDB', 'Stray key'])
   })
 })
 

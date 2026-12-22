@@ -4,10 +4,9 @@ import { Button } from 'antd'
 import { isValidElement, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
-import { default as ReactMarkdown } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { AppPathLink, isAppPath } from '../../components/AppLink/AppLink'
+import SafeMarkdown, { SafeLink } from '../../components/SafeMarkdown/SafeMarkdown'
 import TimeText from '../../components/TimeText'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -93,20 +92,17 @@ const CodeBlock = ({ children }: { children?: ReactNode }) => {
   )
 }
 
-/**
- * A same-origin PATH: one leading slash, not followed by another slash or a backslash (`//host` and
- * `/\host` are other origins to a browser).
- */
 const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
   const { t } = useTranslation()
-  const { align, allowCopy, allowDownload, downloadFileExtension = 'txt', markdown, tone } = widgetData
+  const { align, allowCopy, allowDownload, downloadFileExtension = 'txt', markdown, plain, tone } = widgetData
 
   const [isCopied, setIsCopied] = useState(false)
 
   const hasActions = useMemo(() => allowCopy || allowDownload, [allowCopy, allowDownload])
 
   // What a copy or a download carries: the source as written, every time token (code included) as its words.
-  const sourceText = hasTimeTokens(markdown) ? timeTokensAsText(markdown) : markdown
+  // A `plain` text is the string exactly as it came, for a copy and a download alike (a checksum is compared against it).
+  const sourceText = !plain && hasTimeTokens(markdown) ? timeTokensAsText(markdown) : markdown
 
   const handleDownload = () => {
     const blob = new Blob([sourceText], { type: 'text/plain;charset=utf-8' })
@@ -149,65 +145,63 @@ const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
       )}
 
       {/* Non-antd: react-markdown — antd has no markdown renderer (see docs/widget-authoring.md). */}
-      <ReactMarkdown
-        components={{
+      {plain ? <div className={styles.plain}>{markdown}</div> : (
+        <SafeMarkdown
+          components={{
           // In-page anchor links `[text](#id)` (e.g. a summary table-of-contents, issue #69) smooth-
           // scroll to the element with that id — intercepted so react-router doesn't treat the hash as
           // a route and so we get smooth behaviour + a synced URL hash. A path of this app goes through
           // the router in the same tab; any other link opens in a new tab, rel noopener noreferrer.
-          a: ({ children, href }) => {
-            if (href?.startsWith('#')) {
-              return (
-                <a
-                  href={href}
-                  onClick={(event) => {
-                    const target = document.getElementById(href.slice(1))
-                    if (target) {
-                      event.preventDefault()
-                      // `block: 'nearest'` + an explicit scroll on the actual scroll ancestor:
-                      // scrollIntoView({behavior:'smooth'}) is a no-op inside this app's
-                      // `ant-layout-content` scroller (a re-render cancels the animation before it
-                      // starts), so we jump instantly, which is the expected behaviour for a ToC.
-                      target.scrollIntoView({ behavior: 'auto', block: 'start' })
-                      window.history.replaceState(null, '', href)
-                    }
-                  }}
-                >
-                  {children}
-                </a>
-              )
-            }
-            // A page of this app: same tab, through the router (AppPathLink).
-            if (isAppPath(href)) {
-              return <AppPathLink href={href}>{children}</AppPathLink>
-            }
-            // Anything else — another origin, `mailto:` — opens in a new tab, as before.
-            return <a href={href} rel='noopener noreferrer' target='_blank'>{children}</a>
-          },
-          // Fenced code blocks WRAP instead of scrolling horizontally: in the narrow content
-          // column (and the docked Agentiko rail) a JSON payload or a shell command on one long
-          // line would hide behind a horizontal scrollbar. `pre-wrap` keeps the authored newlines
-          // + indentation but soft-wraps long lines; `overflowWrap: anywhere` breaks a single
-          // unbreakable token (a long ref/URL) so nothing ever needs a scrollbar to be read.
-          // CodeBlock adds the per-block copy button — see its own note.
-          pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-          // A time token (remarkTimeTokens): the words in the viewer's zone, full date on hover and focus.
-          time: (props) => {
-            const { dateTime } = props as { dateTime?: string }
-            const form = timeFormOf((props as { 'data-form'?: string })['data-form'])
-            return form ? <TimeText form={form} value={dateTime} /> : <time dateTime={dateTime}>{dateTime}</time>
-          },
-        }}
-        key={uid}
-        // GitHub-flavoured markdown: pipe tables, ~~strikethrough~~, task lists, bare URLs as links.
-        // Without it a `| a | b |` table — what every generated report is made of — rendered as one
-        // paragraph of pipes. Then `<a href>` anchors become links (remarkHtmlAnchors: links only,
-        // no other HTML). Order matters: GFM must have split the table into cells first. Time tokens last,
-        // on the text the others leave (remarkTimeTokens).
-        remarkPlugins={[remarkGfm, remarkHtmlAnchors, remarkTimeTokens]}
-      >
-        {markdown}
-      </ReactMarkdown>
+            a: ({ children, href }) => {
+              if (href?.startsWith('#')) {
+                return (
+                  <a
+                    href={href}
+                    onClick={(event) => {
+                      const target = document.getElementById(href.slice(1))
+                      if (target) {
+                        event.preventDefault()
+                        // `block: 'nearest'` + an explicit scroll on the actual scroll ancestor:
+                        // scrollIntoView({behavior:'smooth'}) is a no-op inside this app's
+                        // `ant-layout-content` scroller (a re-render cancels the animation before it
+                        // starts), so we jump instantly, which is the expected behaviour for a ToC.
+                        target.scrollIntoView({ behavior: 'auto', block: 'start' })
+                        window.history.replaceState(null, '', href)
+                      }
+                    }}
+                  >
+                    {children}
+                  </a>
+                )
+              }
+              // Every other link: a page of this app through the router, anything else in a new tab (SafeLink).
+              return <SafeLink href={href}>{children}</SafeLink>
+            },
+            // Fenced code blocks WRAP instead of scrolling horizontally: in the narrow content
+            // column (and the docked Agentiko rail) a JSON payload or a shell command on one long
+            // line would hide behind a horizontal scrollbar. `pre-wrap` keeps the authored newlines
+            // + indentation but soft-wraps long lines; `overflowWrap: anywhere` breaks a single
+            // unbreakable token (a long ref/URL) so nothing ever needs a scrollbar to be read.
+            // CodeBlock adds the per-block copy button — see its own note.
+            pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+            // A time token (remarkTimeTokens): the words in the viewer's zone, full date on hover and focus.
+            time: (props) => {
+              const { dateTime } = props as { dateTime?: string }
+              const form = timeFormOf((props as { 'data-form'?: string })['data-form'])
+              return form ? <TimeText form={form} value={dateTime} /> : <time dateTime={dateTime}>{dateTime}</time>
+            },
+          }}
+          key={uid}
+          // GitHub-flavoured markdown: pipe tables, ~~strikethrough~~, task lists, bare URLs as links.
+          // Without it a `| a | b |` table — what every generated report is made of — rendered as one
+          // paragraph of pipes. Then `<a href>` anchors become links (remarkHtmlAnchors: links only,
+          // no other HTML). Order matters: GFM must have split the table into cells first. Time tokens last,
+          // on the text the others leave (remarkTimeTokens).
+          remarkPlugins={[remarkGfm, remarkHtmlAnchors, remarkTimeTokens]}
+        >
+          {markdown}
+        </SafeMarkdown>
+      )}
     </div>
   )
 }

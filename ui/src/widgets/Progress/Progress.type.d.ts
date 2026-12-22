@@ -51,9 +51,9 @@ export interface Progress {
         equals: boolean | number | string
       }
       /**
-       * the completion percentage (0-100)
+       * the completion percentage (0-100). Give `percent` or `segments`; with `segments` it is ignored.
        */
-      percent: number
+      percent?: number
       /**
        * the visual type of the progress indicator
        */
@@ -98,6 +98,53 @@ export interface Progress {
        * render the progress as a discrete number of steps
        */
       steps?: number
+      /**
+       * a line drawn in parts, each its own colour, for a whole made of states ("6 Ready · 1 Converging"): the bar is one track and each segment fills `percent` of it, in order, in its `color`, with a legend under the bar, left-aligned, one entry per segment (a dot in the segment's colour and its `label`, which is the words, so colour is never the only signal). The segments' percents add up to at most 100; a sum above 100 is cut at the end of the track. Give `percent` or `segments` (one of the two is required); with both, `segments` wins and `percent`, `type`, `steps` and `status` draw nothing; `label` and `description` still show.
+       */
+      segments?: {
+        /**
+         * the share of the track this segment fills (0-100)
+         */
+        percent: number
+        /**
+         * the segment's colour: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
+         */
+        color:
+          | 'success'
+          | 'warning'
+          | 'error'
+          | 'info'
+          | 'primary'
+          | 'gray'
+          | 'faint'
+          | 'green'
+          | 'orange'
+          | 'red'
+          | 'blue'
+          | 'violet'
+          | 'cyan'
+          | 'magenta'
+          | 'olive'
+          | 'slate'
+          | 'gold'
+          | 'amber'
+          | 'teal'
+          | 'darkBlue'
+        /**
+         * the legend entry's words, e.g. "6 Ready"
+         */
+        label: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+      }[]
       /**
        * optional primary readout rendered below the indicator, tinted in the strokeColor (e.g. a circle gauge's "Healthy · 100% converged" headline)
        */

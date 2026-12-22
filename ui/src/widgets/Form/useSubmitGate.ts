@@ -2,6 +2,9 @@ import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 
+import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
+import type { WidgetAction, WidgetActions } from '../../types/Widget'
+
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
 interface SubmitGate {
@@ -11,10 +14,14 @@ interface SubmitGate {
   setTyped: (text: string) => void
   submitBlocked: boolean
   submitDanger: boolean
+  /** why the submit is disabled when it goes through a `service` action that cannot be used here; undefined otherwise */
+  submitDisabledReason: string | undefined
   typed: string
 }
 
 interface Gate {
+  actions?: WidgetActions | undefined
+  submitActionId?: string | undefined
   effectiveInitialValues: Record<string, unknown>
   /** `buttonConfig.primary.danger`: the submit is destructive whatever else is set */
   primaryDanger?: boolean | undefined
@@ -38,7 +45,9 @@ interface Gate {
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+  // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
+  const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -64,8 +73,9 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, prim
     blockedByTyping,
     confirmation,
     setTyped,
-    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping,
+    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
+    submitDisabledReason: unavailable,
     typed,
   }
 }

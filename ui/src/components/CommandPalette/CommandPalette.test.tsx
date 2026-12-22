@@ -20,8 +20,10 @@ import CommandPalette from './CommandPalette'
 
 const navigateMock = vi.fn()
 const menuRoutesRef: { current: AppRoute[] } = { current: [] }
+const deniedRef: { current: Array<{ path: string; title: string }> } = { current: [] }
 
-vi.mock('react-router', () => ({
+vi.mock('react-router', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   useNavigate: () => navigateMock,
 }))
 
@@ -33,7 +35,7 @@ vi.mock('../../context/ConfigContext', () => ({
 }))
 
 vi.mock('../../context/RoutesContext', () => ({
-  useRoutesContext: () => ({ menuRoutes: menuRoutesRef.current }),
+  useRoutesContext: () => ({ deniedRoutes: deniedRef.current, menuRoutes: menuRoutesRef.current }),
 }))
 
 vi.mock('../../utils/logout', () => ({ signOut: vi.fn() }))
@@ -71,6 +73,8 @@ const openPalette = () => {
   fireEvent.click(screen.getByRole('button', { name: /^Search resources, blueprints… / }))
   return screen.getByPlaceholderText('Search resources, pages, actions…')
 }
+
+beforeEach(() => { deniedRef.current = [] })
 
 beforeAll(() => {
   // antd + jsdom compatibility shims
@@ -173,6 +177,13 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getByRole('group', { name: 'Actions' })).toBeTruthy()
   })
 
+  it('says under a page which section of the navigation it is in', () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { group: 'Observability', path: '/audit', resourceRefId: 'a', title: 'Audit' }, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    openPalette()
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent).slice(0, 2)).toEqual(['AuditObservabilityPage', 'DashboardPage'])
+  })
+
   it('shows only the first four pages before typing, and finds the rest by typing', () => {
     menuRoutesRef.current = [SEARCH_ROUTE, ...['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((title) => ({ path: `/${title.toLowerCase()}`, resourceRefId: title, title }))]
     const input = openPalette()
@@ -181,6 +192,14 @@ describe('CommandPalette — before typing', () => {
     fireEvent.change(input, { target: { value: 'fox' } })
     expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
     expect(screen.queryByText(/matches “fox”/)).toBeNull()
+  })
+
+  it('does not offer a page the identity was refused, as a page or as the action that opens it; an unchecked page stays', () => {
+    menuRoutesRef.current = [...routes(), { path: '/blueprints', resourceRefId: 'b', title: 'Blueprints' }, { path: '/billing', resourceRefId: 'x', title: 'Billing' }]
+    deniedRef.current = [{ path: '/billing', title: 'Billing' }, { path: '/blueprints', title: 'Blueprints' }]
+    openPalette()
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['DashboardPage', 'CompositionsPage', 'MarketplacePage', 'Sign outAction'])
   })
 
   it('leaves "Create composition" out when the person cannot open a page to start it from', () => {
@@ -245,6 +264,18 @@ describe('CommandPalette — typed input', () => {
     expect(rows[0]).toBe('AuditPage')
     expect(rows).toContain('paymentsteam-aComposition')
     expect(rows[rows.length - 1]).toBe('See all 1 result for “au”')
+  })
+
+  it('more hits than the list draws: the see-all row still says how many the search holds', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE]
+    const rows = Array.from({ length: 11 }, (_, index) => ({ link: `/compositions/team-a/pay-${index}`, subtitle: 'team-a', title: `pay-${index}`, type: 'composition' }))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: rows } } }), { status: 200 }))))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /pay-0/ })
+    const options = screen.getAllByRole('option').map((row) => row.textContent)
+    expect(options.filter((text) => /^pay-/.test(text ?? '') || /pay-\d/.test(text ?? '')).length).toBe(8)
+    expect(options[options.length - 1]).toBe('See all 11 results for “pay”')
   })
 
   it('Enter on the see-all row opens the full search', async () => {

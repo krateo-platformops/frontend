@@ -1,0 +1,19 @@
+# An Alert whose open list has links: each `rowItems` line with an `href` is a link (a portal path stays in the tab, any other URL opens in a new
+# tab); a line without one stays text. Applying stores inert spec; snowplow's GET /call renders it.
+kind: Alert
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: row-links-example
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: This group can’t be deleted yet
+    description: Something still uses it. Remove or change what is listed, then delete it again.
+    type: warning
+    showIcon: true
+    rowItems:
+      - text: RoleBinding orders-readers
+        href: /resources/orders/rbac.authorization.k8s.io/v1/rolebindings/orders-readers
+      - text: Group /projects/orders-team/ops
+        href: /groups/g-ops
+      - text: Everyone who signs in through Corporate with department = orders

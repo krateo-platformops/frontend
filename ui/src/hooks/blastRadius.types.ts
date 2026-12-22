@@ -28,8 +28,16 @@ export interface BlastRadiusDiff {
   kind: 'create' | 'update' | 'delete'
   /** Current object (update) or the identity being removed (delete); omitted for create. */
   before?: unknown
-  /** Object to create (create) or the merge/replace body (update); omitted for delete. */
+  /**
+   * Object to create (create), or what the object will be (update): a PUT's body, or a merge patch applied to `before`.
+   * Omitted for delete, and for a PATCH that has nothing to be applied to (see `change`).
+   */
   after?: unknown
+  /**
+   * The body of a PATCH that is sent as a change, not as the object afterwards: set when there is no current object to apply it to,
+   * or the patch is not a merge patch. Never set together with `after`.
+   */
+  change?: unknown
 }
 
 /** The full pre-write summary rendered by BlastRadiusConfirm and consumed by the W0-3 audit. */

@@ -29,7 +29,7 @@ vi.mock('./NotificationsContext', () => ({
     setOpen: harness.setOpen,
   }),
 }))
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: harness.routes }) }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: harness.routes }) }))
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://snowplow.test' } } }) }))
 vi.mock('../../utils/getAccessToken', () => ({ getAccessToken: () => 'tok' }))
 vi.mock('react-router', async (importOriginal) => ({
@@ -122,6 +122,23 @@ describe('NotificationsDrawer — grouping and footer', () => {
     expect(groups[0].textContent).toContain('×2')
   })
 
+  it('a row says what it is about (the object) and does not repeat its group as a tag', () => {
+    harness.notifications = [event({ name: 'w', type: 'Warning' })]
+    renderDrawer()
+
+    const [warnings] = screen.getAllByRole('region')
+    expect(warnings.textContent).toContain('Pod/w')
+    expect(Array.from(warnings.querySelectorAll('span')).map((node) => node.textContent)).not.toContain('Warning')
+  })
+
+  it('a row without a type shows no tag at all, not "Unknown"', () => {
+    harness.notifications = [event({ name: 'w', type: undefined })]
+    renderDrawer()
+
+    expect(document.body.textContent).toContain('Pod/w')
+    expect(document.body.textContent).not.toMatch(/Unknown/)
+  })
+
   it('offers Open Incidents only when the person can open it', () => {
     harness.notifications = [event({ name: 'a' })]
     renderDrawer()
@@ -148,7 +165,7 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     harness.routes = [route('/dashboard')]
     renderDrawer()
 
-    await waitFor(() => { expect(screen.getByText('You can’t open this resource')).toBeTruthy() })
+    await waitFor(() => { expect(screen.getByText('Can’t open this page: it is not available to you.')).toBeTruthy() })
     // Not a button, not a tab stop: nothing to click and nothing that does nothing.
     expect(screen.queryByRole('button', { name: /Reasona/ })).toBeNull()
     expect(screen.getByText('message a').closest('.ant-list-item')?.hasAttribute('tabindex')).toBe(false)
@@ -163,7 +180,7 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     const row = await screen.findByRole('button', { name: /Reasona/ })
     fireEvent.click(row)
     await waitFor(() => { expect(navigateMock).toHaveBeenCalled() })
-    expect(screen.queryByText('You can’t open this resource')).toBeNull()
+    expect(screen.queryByText('Can’t open this page: it is not available to you.')).toBeNull()
     expect(harness.setOpen).toHaveBeenCalledWith(false)
   })
 })

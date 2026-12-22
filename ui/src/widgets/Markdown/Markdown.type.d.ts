@@ -63,6 +63,10 @@ export interface Markdown {
        */
       allowDownload?: boolean
       /**
+       * shows the string as text and nothing in it is interpreted (no headings, links, images or time tokens), with line breaks kept; allowCopy and allowDownload give the exact string, unchanged, byte for byte. For a text that must be read as it is, such as a record an auditor compares with a checksum
+       */
+      plain?: boolean
+      /**
        * if 'allowDownload' is set, this property allows to set an extension for the downloaded file. Default is .txt
        */
       downloadFileExtension?: string

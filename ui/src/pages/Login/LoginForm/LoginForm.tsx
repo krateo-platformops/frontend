@@ -12,7 +12,7 @@ type LoginType = {
   method: AuthModeType
   onSubmit: (data: LoginFormType) => void
   isLoading: boolean
-  /** A failed sign-in through THIS form, shown above its button. */
+  /** A failed sign-in through THIS form, shown above its fields. */
   alert?: LoginFormAlert
   /**
    * Put the cursor in Username when the form mounts (#652). The sign-in page exists to type into
@@ -83,6 +83,17 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
         onFinish={onSubmit}
         requiredMark={false}
       >
+        {/* Above the fields: what went wrong is read before the fields are retyped, not after the button. */}
+        {alert && (
+          <Alert
+            className={styles.alert}
+            description={alert.text}
+            message={alert.title}
+            showIcon
+            type='error'
+          />
+        )}
+
         <Form.Item
           label={t('app.auth.login-form.username')}
           name='username'
@@ -101,16 +112,6 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
         >
           <Input.Password autoComplete='current-password' autoFocus={!!fixedUsername && autoFocus} ref={passwordRef} size='large' />
         </Form.Item>
-
-        {alert && (
-          <Alert
-            className={styles.alert}
-            description={alert.text}
-            message={alert.title}
-            showIcon
-            type='error'
-          />
-        )}
 
         <Form.Item>
           { method.kind === 'basic'

@@ -15,10 +15,11 @@ export const widestActionSet = (
   items: unknown[],
   read: (item: unknown, key: string) => unknown,
   actions?: WidgetActions,
+  unavailable?: Parameters<typeof visibleRowActions>[3],
 ): RowAction[] => {
   if (!template?.reserveActionSlot || template.rowVariant) { return [] }
   return items.reduce<RowAction[]>((widest, item) => {
-    const own = visibleRowActions(template.rowActions ?? [], (key) => read(item, key), actions)
+    const own = visibleRowActions(template.rowActions ?? [], (key) => read(item, key), actions, unavailable)
     return width(own) > width(widest) ? own : widest
   }, [])
 }
