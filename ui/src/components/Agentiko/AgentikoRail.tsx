@@ -151,13 +151,11 @@ const AgentikoRail = () => {
     setOpen(false)
   }
 
-  // Where the list has the whole panel: back to the conversation (Escape, a chosen conversation, New). The focus follows in the effect below.
+  // Where the list has the whole panel: back to the conversation (Escape, a chosen conversation, New); focus follows in the effect below (into the list: HistoryColumn).
   const leaveHistory = () => setHistoryOpen(false)
   const wasStacked = useRef(false)
   useEffect(() => {
-    if (stacked) {
-      railRef.current?.querySelector<HTMLElement>('[data-testid=agentiko-history-panel] input, [data-testid=agentiko-history-panel] button')?.focus()
-    } else if (wasStacked.current) {
+    if (!stacked && wasStacked.current) {
       textareaRef.current?.focus()
     }
     wasStacked.current = stacked

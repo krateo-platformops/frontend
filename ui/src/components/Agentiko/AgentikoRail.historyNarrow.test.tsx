@@ -141,7 +141,8 @@ describe('a panel with no room for the list beside the conversation', () => {
 
 describe('Rename and Delete on a row', () => {
   const css = readFileSync(join(process.cwd(), 'src/components/Agentiko/AgentikoRail.module.css'), 'utf8')
-  const rule = (selector: string) => css.split('}').find((block) => block.trimStart().startsWith(selector)) ?? ''
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (selector: string) => plain.split('}').find((block) => block.trimStart().startsWith(selector)) ?? ''
   it('are visible without a pointer: on touch, with keyboard focus on the row, and always in the stacked list', () => {
     expect(css).toMatch(/@media \(hover: none\) \{\s*\.apHistoryActions \{\s*opacity: 1;/)
     expect(css).toMatch(/\.apHistoryRow:focus-within \.apHistoryActions/)

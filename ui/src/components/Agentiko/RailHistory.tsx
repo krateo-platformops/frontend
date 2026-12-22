@@ -60,6 +60,8 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   // One row at a time is being renamed or asked about; opening the other one closes the first.
   const [editing, setEditing] = useState<{ id: string; kind: 'delete' | 'rename'; name: string } | null>(null)
   const renameInput = useRef<InputRef>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const focusedIn = useRef(false)
 
   useEffect(() => {
     if (open) {
@@ -69,6 +71,18 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
       setEditing(null)
     }
   }, [sessions, currentSessionId, open])
+
+  // The list that has the whole panel takes focus when it opens: its search field, or its first conversation.
+  useEffect(() => {
+    if (!(open && stacked)) {
+      focusedIn.current = false
+      return
+    }
+    if (!focusedIn.current && rows.length > 0) {
+      focusedIn.current = true
+      panel.current?.querySelector<HTMLElement>('input, button')?.focus()
+    }
+  }, [open, stacked, rows.length])
 
   useEffect(() => {
     if (editing?.kind === 'rename') { renameInput.current?.select() }
@@ -170,7 +184,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   }
 
   return (
-    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}${open && stacked ? ` ${styles.apHistoryColStacked}` : ''}`} data-testid='agentiko-history-panel'>
+    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}${open && stacked ? ` ${styles.apHistoryColStacked}` : ''}`} data-testid='agentiko-history-panel' ref={panel}>
       <div className={styles.apHistoryHead}>{t('app.agentiko.history.title')}</div>
       {rows.length > 0 ? (
         <div className={styles.apHistorySearchWrap}>
