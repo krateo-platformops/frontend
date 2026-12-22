@@ -84,10 +84,22 @@ export const causesOfRefusal = (body: unknown): ServiceCause[] => {
 
 /** One entry of `causeLinks`. */
 export interface CauseLink {
+  /** The text of the cause in place of its `field`, with `${reason}` and the pieces as placeholders (after `labelKey` is resolved). */
+  label?: string
   parts?: readonly string[]
   path: string
   reason: string
   split?: string
+}
+
+/** The pieces of a cause's `field` as the entry says to cut it, or null when it does not cut so. `reason` is always one of them. */
+const piecesOf = (cause: ServiceCause, link: CauseLink): Record<string, string> | null => {
+  if (link.split === undefined || link.split === '') { return { field: cause.field, reason: cause.reason } }
+  const cut = cause.field.split(link.split)
+  const names = link.parts ?? []
+  if (names.length === 0 || cut.length !== names.length) { return null }
+
+  return { ...Object.fromEntries(names.map((name, index) => [name, cut[index]])), reason: cause.reason }
 }
 
 /**
@@ -98,15 +110,8 @@ export interface CauseLink {
 export const causeLinkPath = (cause: ServiceCause, links: readonly CauseLink[] | undefined): string | null => {
   const link = links?.find((entry) => entry.reason === cause.reason)
   if (!link) { return null }
-  let pieces: Record<string, string>
-  if (link.split === undefined || link.split === '') {
-    pieces = { field: cause.field }
-  } else {
-    const cut = cause.field.split(link.split)
-    const names = link.parts ?? []
-    if (names.length === 0 || cut.length !== names.length) { return null }
-    pieces = Object.fromEntries(names.map((name, index) => [name, cut[index]]))
-  }
+  const pieces = piecesOf(cause, link)
+  if (pieces === null) { return null }
   let ok = true
   const path = link.path.replace(PLACEHOLDER, (_, name: string) => {
     const value = pieces[name.trim()]
@@ -120,4 +125,29 @@ export const causeLinkPath = (cause: ServiceCause, links: readonly CauseLink[] |
   })
 
   return ok && isPathOfThisApp(path) ? path : null
+}
+
+/**
+ * The sentence of its own an entry gives a cause (`label`, its placeholders filled from the cause as plain text), or null: no entry, no
+ * `label`, a `field` that does not cut as the entry says, or a placeholder with nothing to fill it. A null is today's text (the field, else the
+ * reason): never a sentence with a gap in it. The values are text and are drawn as text; a `${...}` inside a value is not read again.
+ */
+export const causeLabel = (cause: ServiceCause, links: readonly CauseLink[] | undefined): string | null => {
+  const link = links?.find((entry) => entry.reason === cause.reason)
+  if (!link || typeof link.label !== 'string' || link.label.trim() === '') { return null }
+  const pieces = piecesOf(cause, link)
+  if (pieces === null) { return null }
+  let ok = true
+  const text = link.label.replace(PLACEHOLDER, (_, name: string) => {
+    const value = Object.hasOwn(pieces, name.trim()) ? pieces[name.trim()] : undefined
+    if (value === undefined || value.trim() === '') {
+      ok = false
+
+      return ''
+    }
+
+    return value
+  })
+
+  return ok ? text : null
 }

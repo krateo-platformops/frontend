@@ -18,6 +18,7 @@
 // or Log out — so an expired token mid-session doesn't silently discard unsaved context.
 
 import { idpLogoutUrl, readIdpLogout } from './idpLogout'
+import { markSignedOut } from './signedOutMark'
 
 /**
  * Clear every client-side session store: localStorage, sessionStorage, cookies, the Cache
@@ -69,6 +70,8 @@ export const signOut = async (redirectTo = '/login', beforeLeave?: () => Promise
   const target = idpLogoutUrl(readIdpLogout(), window.location.origin, redirectTo) ?? redirectTo
   try {
     await clearClientSession()
+    // After the wipe, which would take it too: a return from the provider that this browser did not start must not sign the person back in.
+    markSignedOut()
     await beforeLeave?.()
   } catch (error) {
     console.error('Logout cleanup error', error)

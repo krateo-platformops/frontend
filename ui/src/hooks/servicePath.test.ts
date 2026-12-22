@@ -1,7 +1,7 @@
 /* eslint-disable no-template-curly-in-string -- `${name}` is the placeholder syntax under test */
 import { describe, expect, it } from 'vitest'
 
-import { causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
+import { causeLabel, causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
 
 describe('the path of a service action', () => {
   it('fills each placeholder as ONE segment, whatever the value holds', () => {
@@ -92,5 +92,42 @@ describe('the causes of a refusal and where they link', () => {
     expect(causeLinkPath(cause, [{ path: '//evil.example/${field}', reason: 'R' }])).toBeNull()
     expect(causeLinkPath(cause, [{ path: 'https://evil.example/${field}', reason: 'R' }])).toBeNull()
     expect(causeLinkPath(cause, [{ path: '/a\\${field}', reason: 'R' }])).toBeNull()
+  })
+
+  describe('the sentence of its own an entry gives a cause', () => {
+    const declared = { label: 'Declared by ${name} in ${namespace}', parts: ['namespace', 'name'], path: '/objects/${namespace}/${name}', reason: 'GroupMembership', split: '/' }
+    const cause = { field: 'orders/orders-readers', message: 'The service says this in English', reason: 'GroupMembership' }
+
+    it('fills the pieces of the field and the reason', () => {
+      expect(causeLabel(cause, [declared])).toBe('Declared by orders-readers in orders')
+      expect(causeLabel(cause, [{ ...declared, label: '${reason}: ${name}' }])).toBe('GroupMembership: orders-readers')
+      expect(causeLabel({ ...cause, field: '/org/team' }, [{ label: 'Group ${field}', path: '/g/${field}', reason: 'GroupMembership' }])).toBe('Group /org/team')
+    })
+
+    it('has none without an entry, without a label, or with a label of spaces', () => {
+      expect(causeLabel(cause, undefined)).toBeNull()
+      expect(causeLabel(cause, [])).toBeNull()
+      expect(causeLabel(cause, [{ ...declared, reason: 'Other' }])).toBeNull()
+      const { label: _label, ...bare } = declared
+      expect(causeLabel(cause, [bare])).toBeNull()
+      expect(causeLabel(cause, [{ ...declared, label: '  ' }])).toBeNull()
+    })
+
+    it('never gives a sentence with a gap: a field that does not cut, an empty piece, a placeholder nobody fills', () => {
+      expect(causeLabel({ ...cause, field: 'only-one' }, [declared])).toBeNull()
+      expect(causeLabel({ ...cause, field: 'a/b/c' }, [declared])).toBeNull()
+      expect(causeLabel({ ...cause, field: 'orders/' }, [declared])).toBeNull()
+      expect(causeLabel(cause, [{ ...declared, label: 'Declared by ${owner}' }])).toBeNull()
+      expect(causeLabel(cause, [{ ...declared, label: 'Declared by ${constructor}' }])).toBeNull()
+    })
+
+    it('draws a value as text: markup stays markup characters, and a placeholder inside a value is not read again', () => {
+      expect(causeLabel({ ...cause, field: '<b>x/${name}' }, [declared])).toBe('Declared by ${name} in <b>x')
+      expect(causeLabel({ ...cause, field: 'orders/<img src=x onerror=1>' }, [declared])).toBe('Declared by <img src=x onerror=1> in orders')
+    })
+
+    it('leaves the link to causeLinkPath alone', () => {
+      expect(causeLinkPath(cause, [declared])).toBe('/objects/orders/orders-readers')
+    })
   })
 })
