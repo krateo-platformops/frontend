@@ -7356,5 +7356,11 @@
   "app.agentiko.publish-stages.change-request.closed": "Chiusa senza essere unita.",
   "app.builder.host.publishing-stage": "Pubblicazione in corso: {stage}",
   "app.builder.host.publishing-stopped": "Pubblicazione interrotta a: {stage}",
-  "app.builder.host.publishing-unread": "Pubblicazione: in attesa dello stato dalla piattaforma"
+  "app.builder.host.publishing-unread": "Pubblicazione: in attesa dello stato dalla piattaforma",
+  "app.auth.callback.session-open.title": "{hasName, select, yes {Hai già effettuato l’accesso come {name}} other {Hai già effettuato l’accesso}}",
+  "app.auth.callback.session-open.text": "Questo link avrebbe avviato un nuovo accesso, quindi non è stato cambiato nulla: la tua sessione è ancora aperta.",
+  "app.auth.callback.session-open.back": "Torna al portale",
+  "app.auth.signed-in-as.text": "{hasName, select, yes {Hai effettuato l’accesso come {name}.} other {Hai effettuato l’accesso.}}",
+  "app.auth.signed-in-as.sign-out": "Non sei tu? Esci",
+  "app.auth.signed-in-as.dismiss": "Sono io"
 }

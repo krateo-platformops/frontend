@@ -7356,5 +7356,11 @@
   "app.agentiko.publish-stages.change-request.closed": "Closed without being merged.",
   "app.builder.host.publishing-stage": "Publishing: {stage}",
   "app.builder.host.publishing-stopped": "Publishing stopped at: {stage}",
-  "app.builder.host.publishing-unread": "Publishing: waiting for the platform’s status"
+  "app.builder.host.publishing-unread": "Publishing: waiting for the platform’s status",
+  "app.auth.callback.session-open.title": "{hasName, select, yes {You’re already signed in as {name}} other {You’re already signed in}}",
+  "app.auth.callback.session-open.text": "This link would have started a new sign-in, so nothing was changed: your session is still open.",
+  "app.auth.callback.session-open.back": "Back to the portal",
+  "app.auth.signed-in-as.text": "{hasName, select, yes {You’re signed in as {name}.} other {You’re signed in.}}",
+  "app.auth.signed-in-as.sign-out": "Not you? Sign out",
+  "app.auth.signed-in-as.dismiss": "That’s me"
 }

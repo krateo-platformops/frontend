@@ -4,6 +4,7 @@ import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { clearSignedOut } from '../../../utils/signedOutMark'
 import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType } from '../Login.types'
 
@@ -14,6 +15,15 @@ import styles from './SocialLogin.module.css'
  * Exported because that check is the other half of this contract and must not re-spell the key.
  */
 export const SOCIAL_LOGIN_STATE_KEY = 'KrateoSL'
+
+/**
+ * The mark of a sign-in that THIS PAGE started by itself (pages/Auth, for a return this browser had not
+ * started), as opposed to one the person started by pressing a button. It holds the new state, so it is
+ * bound to that one sign-in, and it is spent with it: takeSocialLoginAttempt removes both, on every path.
+ * The return of that sign-in finds its own state in the mark and knows it is the answer to the automatic
+ * attempt, so a second mismatch is shown as the message it is and does not start a third.
+ */
+export const SOCIAL_LOGIN_AUTO_KEY = 'KrateoSLAuto'
 
 /**
  * Where the PKCE `code_verifier` is kept between the redirect and the callback.
@@ -222,13 +232,99 @@ export const takeSocialLoginVerifier = (): string | null => {
  * Here rather than in Auth.tsx so the whole contract — the key, the value, writing it, taking it —
  * lives in one file, and so it can be tested without rendering the callback page.
  */
-export const takeSocialLoginState = (): string | null => {
-  const sent = localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
+/**
+ * The state we sent AND whether the sign-in it belongs to was started by the page itself, both spent. The
+ * mark counts only when it names the very state that was recorded: a mark left behind by an older attempt
+ * names another state, or none, and is not this one's.
+ */
+export const takeSocialLoginAttempt = (): { automatic: boolean; state: string | null } => {
+  const state = localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
+  const mark = localStorage.getItem(SOCIAL_LOGIN_AUTO_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_STATE_KEY)
-  return sent
+  localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
+  return { automatic: state !== null && mark === state, state }
 }
 
+/** The recorded state, left where it is: to tell whether a return matches before anything is spent. */
+export const peekSocialLoginState = (): string | null => localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
+
+export const takeSocialLoginState = (): string | null => takeSocialLoginAttempt().state
+
 export const newSocialLoginState = (): string => randomBase64Url(32)
+
+/**
+ * Whether to add PKCE to a flow of this kind, ASKED rather than assumed.
+ *
+ * authn forwards `X-Code-Verifier` to the token endpoint from `/oidc/login` and `/oidc/stepup`
+ * unconditionally, so oidc is always safe. `/oauth/login` only forwards it from authn 0.35.1
+ * (authn#85) — below that, a challenge reaches the IdP with no verifier behind it and EVERY login
+ * on that provider fails.
+ *
+ * So the oauth arm asks the cluster's own authn what version it is, rather than carrying a
+ * constant that is true-today. An IdP that does not implement PKCE ignores both parameters
+ * (RFC 7636 §5), so there is no provider to exclude — only the authn route that may not be able
+ * to carry the other half.
+ */
+const usesPkce = async (kind: string, authnBase: string): Promise<boolean> => {
+  if (kind === 'oidc') { return true }
+  if (kind !== 'oauth' || authnBase === '') { return false }
+  return authnForwardsOAuthVerifier(authnBase)
+}
+
+export interface SocialSignInStart {
+  /** The strategy's authorization address, as /strategies served it (`extensions.authCodeURL`). Never the page's own address. */
+  address: string
+  /** True when the page starts this by itself (a return it had not started), not the person pressing a button. */
+  automatic?: boolean
+  authnBase: string
+  kind: string
+}
+
+/**
+ * THE start of a social sign-in: a new verifier and challenge where the flow carries PKCE, a new state, both
+ * recorded, then the browser goes to `address`. The button and the callback page both start it here, so there
+ * is one way a sign-in begins.
+ *
+ * Returns false when it did not start (an OIDC sign-in whose challenge this browser cannot compute): nothing
+ * is recorded and the browser has not moved.
+ *
+ * A start by the person's own press clears the "signed out" mark; an automatic one does not, and records
+ * the new state in the automatic mark, which is how its return is told from an ordinary one.
+ */
+export const startSocialSignIn = async ({ address, authnBase, automatic = false, kind }: SocialSignInStart): Promise<boolean> => {
+  /*
+   * Drop any verifier from an earlier attempt BEFORE deciding, so the one thing that cannot
+   * happen is a verifier outliving the flow it belongs to. Without this, an abandoned OIDC
+   * attempt followed by an OAuth login would send that stale verifier on the OAuth callback,
+   * where no challenge was ever issued, and the exchange would be refused.
+   */
+  localStorage.removeItem(SOCIAL_LOGIN_VERIFIER_KEY)
+  localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
+
+  let codeChallenge: string | null = null
+  let verifier: string | null = null
+  if (await usesPkce(kind, authnBase)) {
+    verifier = newCodeVerifier()
+    codeChallenge = await codeChallengeOf(verifier)
+    // An OIDC sign-in requires the challenge: without one it is not started (the button is
+    // disabled for the same reason), rather than proceeding to fail at the callback.
+    if (codeChallenge === null && kind === 'oidc') { return false }
+  }
+  // Stash the verifier IFF the challenge will actually be sent — see socialLoginURL.
+  if (codeChallenge !== null && verifier !== null) { localStorage.setItem(SOCIAL_LOGIN_VERIFIER_KEY, verifier) }
+
+  // Replace `state` by PARSING the URL, never by cutting the string at '&state=' (see socialLoginURL). We always
+  // send our own state and always record it, which is what makes the check in Auth.tsx able to key off having sent one.
+  const state = newSocialLoginState()
+  localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, state)
+  if (automatic) {
+    localStorage.setItem(SOCIAL_LOGIN_AUTO_KEY, state)
+  } else {
+    clearSignedOut()
+  }
+  window.location.href = socialLoginURL(address, state, codeChallenge)
+  return true
+}
 
 type SocialLoginType = {
   method: AuthModeType
@@ -243,72 +339,13 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     return <></>
   }
 
-  const getRandomString = () => {
-    const rnd = newSocialLoginState()
-    localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, rnd)
-    return rnd
-  }
-
-  /**
-   * Whether to add PKCE to THIS flow, ASKED rather than assumed.
-   *
-   * authn forwards `X-Code-Verifier` to the token endpoint from `/oidc/login` and `/oidc/stepup`
-   * unconditionally, so oidc is always safe. `/oauth/login` only forwards it from authn 0.35.1
-   * (authn#85) — below that, a challenge reaches the IdP with no verifier behind it and EVERY login
-   * on that provider fails. demo's social login is GitHub OAuth, so getting this wrong takes
-   * demo's sign-in out entirely.
-   *
-   * So the oauth arm asks the cluster's own authn what version it is, rather than carrying a
-   * constant that is true-today. An IdP that does not implement PKCE ignores both parameters
-   * (RFC 7636 §5), so there is no provider to exclude — only the authn route that may not be able
-   * to carry the other half.
-   */
   const authnBase = config?.api.AUTHN_API_BASE_URL ?? ''
-
-  const usesPkce = async (): Promise<boolean> => {
-    if (method.kind === 'oidc') { return true }
-    if (method.kind !== 'oauth' || authnBase === '') { return false }
-    return authnForwardsOAuthVerifier(authnBase)
-  }
 
   const onSubmit = async () => {
     if (!method.extensions?.authCodeURL) {
       return
     }
-
-    /*
-     * Drop any verifier from an earlier attempt BEFORE deciding, so the one thing that cannot
-     * happen is a verifier outliving the flow it belongs to. Without this, an abandoned OIDC
-     * attempt followed by an OAuth login would send that stale verifier on the OAuth callback,
-     * where no challenge was ever issued, and the exchange would be refused.
-     */
-    localStorage.removeItem(SOCIAL_LOGIN_VERIFIER_KEY)
-
-    let codeChallenge: string | null = null
-    if (await usesPkce()) {
-      const verifier = newCodeVerifier()
-      codeChallenge = await codeChallengeOf(verifier)
-      // An OIDC sign-in requires the challenge: without one it is not started (the button is
-      // disabled for the same reason, see below), rather than proceeding to fail at the callback.
-      if (codeChallenge === null && method.kind === 'oidc') {
-        return
-      }
-      // Stash the verifier IFF the challenge will actually be sent — see socialLoginURL.
-      if (codeChallenge !== null) {
-        localStorage.setItem(SOCIAL_LOGIN_VERIFIER_KEY, verifier)
-      }
-    }
-    // Replace `state` by PARSING the URL, never by cutting the string at '&state='. The old code
-    // truncated at the first '&state=' and appended its own, so every parameter authn placed AFTER
-    // state was discarded — silently, because the redirect still succeeded and the IdP simply
-    // received a different request than authn built. It was latent only because of where state
-    // happens to sit in authn's URL, which is parameter ordering, not a contract.
-    //
-    // `searchParams.set` adds the parameter when absent and replaces it when present, so the two
-    // branches this replaces collapse into one: there is no longer a case where we forward authn's
-    // URL unchanged and store no state. We always send our own state and always record it, which is
-    // what makes the check in Auth.tsx able to key off having sent one.
-    window.location.href = socialLoginURL(method.extensions.authCodeURL, getRandomString(), codeChallenge)
+    await startSocialSignIn({ address: method.extensions.authCodeURL, authnBase, kind: method.kind })
   }
 
   const oidcUnavailable = method.kind === 'oidc' && !hasWebCrypto()
