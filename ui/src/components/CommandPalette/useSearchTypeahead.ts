@@ -76,7 +76,9 @@ export const extractHits = (widget: unknown, limit: number = TYPEAHEAD_MAX_RESUL
 /** How many rows of a resolved widget's `dataSource` look like search hits (a non-empty string `title`), UNCAPPED: the number the search page
  * lists, which the palette's "See all N results" says even when it draws only the first TYPEAHEAD_MAX_RESULTS. */
 export const countHits = (widget: unknown): number => {
-  const dataSource = ((widget as ResolvedWidget | null)?.status?.widgetData as { dataSource?: unknown } | undefined)?.dataSource
+  const status = (widget as ResolvedWidget | null)?.status
+  if (!status || typeof status !== 'object') { return 0 }
+  const dataSource = (status.widgetData as { dataSource?: unknown } | undefined)?.dataSource
   if (!Array.isArray(dataSource)) { return 0 }
   return (dataSource as Record<string, unknown>[]).filter((row) => row && typeof row === 'object' && typeof row.title === 'string' && row.title !== '').length
 }
