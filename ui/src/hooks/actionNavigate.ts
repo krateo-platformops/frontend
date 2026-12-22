@@ -110,7 +110,7 @@ export const titleFromRow = (title: string | undefined, row: unknown): string | 
   const { missing, text } = fillRowText(title, row)
   if (!missing) { return text }
   // Only the missing placeholders go: fill each one on its own, and tidy what is left around the gap.
-  const kept = title.replace(/\s*[·|:,–—-]?\s*\$\{([^}]+)\}/g, (whole, path: string) => (fillRowText('${' + path + '}', row).missing ? '' : whole))
+  const kept = title.replace(/\s*[·|:,–—-]?\s*\$\{([^}]+)\}/g, (whole, path: string) => (fillRowText(`\${${path}}`, row).missing ? '' : whole))
   return fillRowText(kept, row).text.replace(/^[\s·|:,–—-]+|[\s·|:,–—-]+$/g, '').replace(/\s{2,}/g, ' ')
 }
 
