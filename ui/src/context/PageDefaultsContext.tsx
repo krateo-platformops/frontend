@@ -12,7 +12,7 @@
  * Empty for every page with no defaulted Select, and then the extras string of every widget, which is
  * its react-query key and its L1 cache cell key, is byte-identical to what it was before this existed.
  */
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useRenderChain } from './RenderChainContext'
 
@@ -77,18 +77,32 @@ export const usePageDefaults = (endpoint?: string): PageDefaults => {
 }
 
 /**
- * Stand for `key=value` on this page while mounted, on behalf of the widget being rendered (the innermost
- * endpoint of the render chain), whose own read does not carry it. A `key` of undefined registers nothing,
- * and unregisters what an earlier render registered (the address gained the param, or the default went).
+ * Stand for `key=value` on this page, on behalf of the widget being rendered (the innermost endpoint of the
+ * render chain), whose own read does not carry it. A `key` of undefined registers nothing, and unregisters what
+ * an earlier render registered (the address gained the param, or the default went).
+ *
+ * THE DEFAULT OUTLIVES THE WIDGET'S MOUNT. The containers above the registrant read with the default too, so
+ * registering gives them a new key and, with no answer for it yet, they draw their loading state and unmount the
+ * registrant. If its unmount took the default back, the key would revert, the page would draw again, the widget
+ * would register again, and so on without end. The default stays while the page is open (the registry is the
+ * page root's, so it goes with the page) and leaves only when the address sets the param or the default changes.
  */
 export const useRegisterPageDefault = (key: string | undefined, value: string | undefined): void => {
   const registry = useContext(PageDefaultsContext)
   const owner = useRenderChain().at(-1)
   const register = registry?.register
   const unregister = registry?.unregister
+  const held = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (!register || !unregister || !key || value === undefined) { return undefined }
+    if (!register || !unregister) { return }
+    if (!key || value === undefined) {
+      if (held.current !== undefined) { unregister(held.current) }
+      held.current = undefined
+
+      return
+    }
+    if (held.current !== undefined && held.current !== key) { unregister(held.current) }
     register(key, value, owner)
-    return () => { unregister(key) }
+    held.current = key
   }, [register, unregister, key, value, owner])
 }

@@ -33,13 +33,20 @@ registerWidget(SelectModule as unknown as WidgetModule<unknown>)
 registerWidget(FlexModule as unknown as WidgetModule<unknown>)
 
 const PAGE = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=krateo-system'
+const FILTERS = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=showback-filters&namespace=krateo-system'
 const MONTH = '/call?resource=selects&apiVersion=widgets.templates.krateo.io/v1beta1&name=showback-month&namespace=krateo-system'
 
 const pageBody = {
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
   kind: 'Flex',
   metadata: { name: 'page-showback', namespace: 'krateo-system' },
-  status: { resourcesRefs: { items: [{ id: 'month', path: MONTH }] }, widgetData: { allowedResources: ['selects'], items: [{ resourceRefId: 'month' }], vertical: true } },
+  status: { resourcesRefs: { items: [{ id: 'filters', path: FILTERS }] }, widgetData: { allowedResources: ['flexes'], items: [{ resourceRefId: 'filters' }], vertical: true } },
+}
+const filtersBody = {
+  apiVersion: 'widgets.templates.krateo.io/v1beta1',
+  kind: 'Flex',
+  metadata: { name: 'showback-filters', namespace: 'krateo-system' },
+  status: { resourcesRefs: { items: [{ id: 'month', path: MONTH }] }, widgetData: { allowedResources: ['selects'], items: [{ resourceRefId: 'month' }], wrap: true } },
 }
 const monthBody = {
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
@@ -52,9 +59,11 @@ const monthBody = {
 }
 
 // A slow, abort-aware fetch, like the browser's: a read that loses its observer is cancelled and never settles.
+let answerAfter = 80
 const fetchMock = vi.fn((input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
-  const body = new URL(input).searchParams.get('name') === 'page-showback' ? pageBody : monthBody
-  const timer = setTimeout(() => { resolve(new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status: 200 })) }, 80)
+  const name = new URL(input).searchParams.get('name')
+  const body = name === 'page-showback' ? pageBody : name === 'showback-filters' ? filtersBody : monthBody
+  const timer = setTimeout(() => { resolve(new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status: 200 })) }, answerAfter)
   init?.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('aborted', 'AbortError')) })
 }))
 beforeEach(() => {
@@ -68,8 +77,12 @@ const reads = (name: string) => fetchMock.mock.calls
   .filter((url) => url.searchParams.get('name') === name)
   .map((url) => JSON.parse(url.searchParams.get('extras') ?? '{}') as Record<string, unknown>)
 
-describe('a defaulted Select under the page root', () => {
-  it('settles: the page is drawn, the root is read a bounded number of times', async () => {
+describe('a defaulted Select inside a container inside the page root', () => {
+  // Every widget above the Select (the root, the filters Flex) reads with the default the Select registers; a new key with no answer
+  // yet draws their loading state and unmounts the Select. It must settle whatever the speed of the answers: a bounded number of reads
+  // and the Select drawn. (Without the fix the page re-keys itself at every turn: the reads grow without bound.)
+  it.each([0, 50, 3000])('settles when every answer takes %i ms', async (ms) => {
+    answerAfter = ms
     const { container } = render(
       <MemoryRouter initialEntries={['/showback']}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
@@ -79,13 +92,13 @@ describe('a defaulted Select under the page root', () => {
         </QueryClientProvider>
       </MemoryRouter>,
     )
-    await waitFor(() => { expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026') }, { timeout: 3000 })
-    await new Promise((resolve) => { setTimeout(resolve, 1500) })
-    // Still drawn after the settling time (not stuck on the loading state of a root that keeps re-keying itself) ...
+    await waitFor(() => { expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026') }, { timeout: ms * 6 + 3000 })
+    await new Promise((resolve) => { setTimeout(resolve, ms * 2 + 1500) })
     expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026')
-    // ... and a bounded number of reads: the root once (without the default it learns from its own child), the Select once.
-    expect(reads('page-showback').length).toBeLessThanOrEqual(2)
+    // The root once (it takes no page default), the filters Flex at most twice (once without the default, once with it), the Select once.
+    expect(reads('page-showback').length).toBeLessThanOrEqual(1)
+    expect(reads('showback-filters').length).toBeLessThanOrEqual(2)
     expect(reads('showback-month').length).toBeLessThanOrEqual(2)
-    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(4)
-  })
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(5)
+  }, 40_000)
 })
