@@ -524,7 +524,7 @@ spec:
                               onErrorSetExtras:
                                 additionalProperties:
                                   type: string
-                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` (each op carries its own) or `fanOutPath`'
                                 maxProperties: 16
                                 type: object
                                 x-kubernetes-validations:
@@ -577,9 +577,54 @@ spec:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
                                   properties:
+                                    errorMessage:
+                                      description: a message that will be displayed inside a toast when this op fails, in place of the set's own sentence (which counts what was applied). The first failing op's message is shown and the ops after it are not sent; the toast still says whether anything was applied before it. Say what already succeeded in the message when it matters (what the person has to do next).
+                                      type: string
+                                    errorMessageCases:
+                                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change. On an op of an `ops` set: said when THIS op is the one that fails (the first failing op''s message is shown; the ops after it are not sent).'
+                                      items:
+                                        properties:
+                                          fallback:
+                                            description: the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+                                            type: string
+                                          key:
+                                            description: the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+                                            type: string
+                                          params:
+                                            additionalProperties:
+                                              x-kubernetes-int-or-string: true
+                                            description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                            type: object
+                                          status:
+                                            description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
+                                            type: string
+                                          when:
+                                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                            type: string
+                                        required:
+                                          - key
+                                        type: object
+                                      type: array
+                                    errorMessageKey:
+                                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                                      type: string
+                                    errorMessageParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                                      type: object
                                     fanOutPath:
                                       description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
                                       type: string
+                                    onErrorSetExtras:
+                                      additionalProperties:
+                                        type: string
+                                      description: 'the same as the action''s `onErrorSetExtras`, for THIS op when it is the one that fails: key -> a `${…}` jq expression over the error body as `.response` (and the submitted values as `.json`), or plain text. A transport failure with no answer sets nothing.'
+                                      maxProperties: 16
+                                      type: object
+                                      x-kubernetes-validations:
+                                        - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
+                                          rule: '!(''slice'' in self || ''error'' in self)'
                                     payload:
                                       description: static payload sent with this op's request
                                       type: object
@@ -739,6 +784,17 @@ spec:
                                 description: where a refusal's `details.causes[]` link to. A refusal can name what stands in the way, as the ordinary `{reason, field, message}` of a Kubernetes Status; for each cause whose `reason` has an entry here, the refusal shows it as a link to a page of the portal, with the cause's `message` as plain text beside it. A cause with no entry, or one that does not fit its entry, is shown as text. The action never guesses from the text.
                                 items:
                                   properties:
+                                    label:
+                                      description: 'the text the cause shows in place of its `field`, as a sentence of its own ("Declared by ${name} in ${namespace}"). Write the pieces as placeholders: `${reason}`, and each name in `parts` (or `${field}` when there is no `split`). They are filled from the cause as plain text, never as markup. If one cannot be filled (the `field` does not cut into `parts`, or a piece is empty) the cause is shown as it would be without a `label`: its `field`, else its `reason`. With a `label` the service''s own `message` is not repeated beside it. With `labelKey`, give `labelParams` the same placeholders (`{"name": "${name}"}`) for the catalog message''s arguments.'
+                                      type: string
+                                    labelKey:
+                                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                      type: string
+                                    labelParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                      type: object
                                     parts:
                                       description: the names of the pieces `field` is cut into, in order, for the placeholders of `path`. `field` must give exactly this many pieces, or the cause is shown as text.
                                       items:

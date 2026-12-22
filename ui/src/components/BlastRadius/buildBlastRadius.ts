@@ -22,6 +22,7 @@
 
 import type { BlastRadius, BlastRadiusDiff, BlastRadiusSet, Gvr, MutatingVerb } from '../../hooks/blastRadius.types'
 import { COLLECTION_POST_NAME } from '../../hooks/callPath'
+import type { RefusalCase } from '../../hooks/refusalCases'
 import { maskSecretMaterialForDisplay } from '../../utils/secretFields'
 
 /** The apiserver verbs the gate governs. GET (read) never produces a BlastRadius. */
@@ -224,6 +225,22 @@ export interface WriteOp {
    * message (toast, audit) is scrubbed of them, and the audit keeps only the status.
    */
   secretValues?: readonly string[]
+  /**
+   * What THIS op says when it is the one that fails (actions.schema.json, an `ops` entry's `errorMessage`,
+   * `errorMessageCases`, `onErrorSetExtras`). Never part of the confirm: it is read only after a refusal.
+   */
+  onError?: OpFailureWords
+}
+
+/** An op's own words for its failure, with what a `${…}` in them reads: the submitted values as `.json`. */
+export interface OpFailureWords {
+  errorMessage?: string
+  errorMessageCases?: readonly RefusalCase[]
+  onErrorSetExtras?: Readonly<Record<string, string>>
+  /** The request body as the templates see it (secret fields already left out): `.json`. */
+  json?: Record<string, unknown>
+  /** Paths in `json` that hold a secret form value, removed before any expression reads it. */
+  secretTargets?: readonly string[]
 }
 
 /**

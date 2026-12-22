@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Segmented as AntdSegmented } from 'antd'
 import { useSearchParams } from 'react-router'
 
+import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Segmented.module.css'
@@ -36,7 +37,10 @@ const labelOf = ({ icon, label, tooltip, value }: SegmentedOption) => {
  * For a choice that is a form field, Radio with `optionType: button` draws the same control.
  */
 const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
-  const { ariaLabel, block, defaultValue, disabled, options: given, queryParam, shape, size, vertical } = widgetData
+  const { ariaLabel, block, defaultValue, disabledOnTabs, disabledOnTabsReason, options: given, queryParam, shape, size, vertical } = widgetData
+  // Off while the open tab is a listed one (client-side, from the page's Tabs: no request), with the reason beside it.
+  const offOnTab = useDisabledOnTabs(disabledOnTabs)
+  const disabled = widgetData.disabled || offOnTab
   // The schema requires the list, which a CR can still leave out: no options draws no segments.
   const options: SegmentedOption[] = given ?? []
   const [searchParams, setSearchParams] = useSearchParams()
@@ -57,24 +61,26 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   }
 
   return (
-    <AntdSegmented<string>
-      aria-label={ariaLabel}
-      block={block}
-      className={block ? undefined : styles.fit}
-      disabled={disabled}
-      key={uid}
-      onChange={onChange}
-      options={options.map((option) => ({
-        disabled: option.disabled,
-        label: labelOf(option),
-        tooltip: option.tooltip,
-        value: option.value,
-      }))}
-      shape={shape}
-      size={size}
-      value={value}
-      vertical={vertical}
-    />
+    <TabDisabledNote off={offOnTab} reason={disabledOnTabsReason}>
+      <AntdSegmented<string>
+        aria-label={ariaLabel}
+        block={block}
+        className={block ? undefined : styles.fit}
+        disabled={disabled}
+        key={uid}
+        onChange={onChange}
+        options={options.map((option) => ({
+          disabled: option.disabled,
+          label: labelOf(option),
+          tooltip: option.tooltip,
+          value: option.value,
+        }))}
+        shape={shape}
+        size={size}
+        value={value}
+        vertical={vertical}
+      />
+    </TabDisabledNote>
   )
 }
 

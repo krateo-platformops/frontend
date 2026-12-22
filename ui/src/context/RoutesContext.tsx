@@ -38,12 +38,14 @@ export interface RoutesContextType {
   menuRoutes: AppRoute[]
   /** The pages the identity was refused, for the message that says so instead of "not found". */
   deniedRoutes: DeniedRoute[]
+  /** Where `/` opens when the navigation declares it (a page's `krateo.io/nav-home`), as the Menu reads it. */
+  landing?: string
   /** The whole route table, the shell's children included. The router is built once and serves the
    * shell's children from here (descendant routes, RoutesProvider.tsx), so a change re-matches the
    * page and remounts nothing above it. */
   routes: RouteObject[]
   isLoading: boolean
-  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[]) => void
+  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[], landing?: string) => void
   registerRoutes: (routes: RouteObject[]) => void
   reloadRoutes: () => Promise<void>
 }
