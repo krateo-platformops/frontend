@@ -461,3 +461,4 @@
 {"literal": "'You can’t open this resource'", "reason": "the notification row for a page the person cannot open now reads \"Can’t open this page: it is not available to you.\" (the approved shell wording; the old text is a retired key)"}
 {"literal": "'[class*=\"role\"]'", "reason": "the user menu shows a person's groups as pills in a labelled list, so the test asserts the pills instead of the absence of a role-classed element"}
 {"literal": "'a form on a page'", "reason": "it only chose the page variant of one case, because a drawer drew no secondary buttons (#1439); the case runs in both variants now"}
+{"literal": "'a second tab, after the first spent the keys, is refused without an exchange'", "reason": "the behaviour changed on purpose: after the first tab signed in, a second tab says that somebody is already signed in and leaves the session as it is; that no code is exchanged is still asserted, and the refusal without an open session has its own case"}
