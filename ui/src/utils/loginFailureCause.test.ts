@@ -402,7 +402,7 @@ describe('LOGIN_FAILURE_TITLE', () => {
 describe('a callback carrying a code the page will not exchange', () => {
   it('a state mismatch is a restart that blames nobody', () => {
     expect(CALLBACK_STATE_MISMATCH.action).toBe('restart')
-    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/does not belong to a sign-in started in this browser/i)
+    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/wasn’t started in this browser/i)
     expect(CALLBACK_STATE_MISMATCH.text).toMatch(/start the sign-in again/i)
     expect(CALLBACK_STATE_MISMATCH.text).not.toMatch(/platform|fault|administrator/i)
   })
@@ -472,5 +472,34 @@ describe('the password form\'s own failures', () => {
     expect(LOGIN_NO_ANSWER.action).toBe('escalate')
     expect(LOGIN_NO_ANSWER.text).toMatch(/could not check your credentials/i)
     expect(LOGIN_NO_ANSWER.text).toMatch(/retry shortly/i)
+  })
+})
+
+describe('a second factor at sign-in (authn#255)', () => {
+  it('SecondFactorRequired is one more step, on either flow, and not a credential problem', () => {
+    for (const flow of ['redirect', 'password'] as const) {
+      const cause = loginFailureCauseOf(403, body('SecondFactorRequired'), flow)
+      expect(cause.action).toBe('second-factor')
+      expect(cause.reason).toBe('SecondFactorRequired')
+      expect(cause.text).toMatch(/second factor/i)
+      expect(cause.text).not.toMatch(/credentials|password|check them/i)
+      expect(LOGIN_FAILURE_TITLE[cause.action]).toBe('One more step')
+    }
+  })
+
+  it('SignInMethodNotAllowed says the way of signing in cannot confirm one, and promises no retry', () => {
+    for (const flow of ['redirect', 'password'] as const) {
+      const cause = loginFailureCauseOf(403, body('SignInMethodNotAllowed'), flow)
+      expect(cause.action).toBe('method-not-allowed')
+      expect(LOGIN_FAILURE_TITLE[cause.action]).toMatch(/can’t confirm a second factor/i)
+      expect(cause.text).not.toMatch(/try again|retry|credentials/i)
+    }
+  })
+
+  it('neither says an account is locked', () => {
+    for (const reason of ['SecondFactorRequired', 'SignInMethodNotAllowed']) {
+      const cause = loginFailureCauseOf(403, body(reason), 'redirect')
+      expect(`${LOGIN_FAILURE_TITLE[cause.action]} ${cause.text}`).not.toMatch(/locked|blocked|suspended|too many/i)
+    }
   })
 })

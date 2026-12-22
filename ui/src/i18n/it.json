@@ -1417,7 +1417,7 @@
   "app.auth.failure.step-up.title": "Verifica aggiuntiva richiesta",
   "app.auth.login-failure.account-refused": "L’accesso è riuscito, ma questo account non può essere ammesso così com’è configurato: il nome utente, o un gruppo a cui appartiene, non è accettato dalla piattaforma. Non è un errore di digitazione e riprovare non serve: informa un amministratore, che deve modificare la configurazione dell’account.",
   "app.auth.login-failure.ambiguous-user": "Più di una voce della directory corrisponde a questo nome utente, quindi l’accesso non può stabilire quale sia quella corretta. Un amministratore deve risolvere il duplicato.",
-  "app.auth.login-failure.callback-state-mismatch": "Questa pagina non appartiene a un accesso avviato in questo browser: potrebbe provenire da una scheda precedente o da un link già usato, quindi non è stata completata. Avvia di nuovo l’accesso.",
+  "app.auth.login-failure.callback-state-mismatch": "Questo accesso non è stato avviato in questo browser, oppure il link è già stato usato.",
   "app.auth.login-failure.credentials-required": "Nome utente e password sono entrambi obbligatori.",
   "app.auth.login-failure.declined": "L’accesso è stato annullato o rifiutato dal provider di identità, quindi non è stato eseguito. Avvia di nuovo l’accesso per continuare. Se non l’hai annullato tu, il provider di identità ha rifiutato questo account: contatta un amministratore.",
   "app.auth.login-failure.idp-busy": "Il provider di identità non ha potuto completare l’accesso in questo momento. Non dipende da te: avvia di nuovo l’accesso tra un momento e, se il problema persiste, informa un amministratore.",
@@ -7362,5 +7362,14 @@
   "app.auth.callback.session-open.back": "Torna al portale",
   "app.auth.signed-in-as.text": "{hasName, select, yes {Hai effettuato l’accesso come {name}.} other {Hai effettuato l’accesso.}}",
   "app.auth.signed-in-as.sign-out": "Non sei tu? Esci",
-  "app.auth.signed-in-as.dismiss": "Sono io"
+  "app.auth.signed-in-as.dismiss": "Sono io",
+  "app.auth.second-factor.title": "Un ultimo passaggio",
+  "app.auth.second-factor.text": "Conferma ancora una volta il tuo secondo fattore. Se hai appena configurato l’app dei codici, attendi il suo codice successivo: può volerci fino a 30 secondi.",
+  "app.auth.second-factor.continue": "Continua",
+  "app.auth.second-factor.refused": "Ogni codice funziona una sola volta, quindi attendi il successivo: può volerci fino a 30 secondi. Controlla anche che l’orologio del telefono sia corretto. Se non funziona ancora, l’amministratore della piattaforma può controllare il secondo fattore di questo account.",
+  "app.auth.method-not-allowed.title": "Il modo in cui hai effettuato l’accesso non può confermare un secondo fattore",
+  "app.auth.method-not-allowed.none": "Accedi con un provider che può farlo. Chiedi a chi gestisce la piattaforma quale usare.",
+  "app.auth.method-not-allowed.with": "Accedi invece tramite {names}.",
+  "app.auth.method-not-allowed.or": "o",
+  "app.auth.method-not-allowed.sign-in-with": "Accedi con {name}"
 }

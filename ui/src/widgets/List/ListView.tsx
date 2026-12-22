@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
+import { IconTile } from '../../components/IconTile'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -357,7 +358,7 @@ export const ListView = ({
           // The glyph alone, in the row's colour, on the height of the text's first line: a check or a cross before a sentence.
           avatar = <span className={styles.inlineIcon} style={{ color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (itemTemplate.iconVariant === 'tile' && row.icon) {
-          avatar = <span className={styles.tile} style={{ backgroundColor: soft, color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
+          avatar = <IconTile className={styles.tile} color={row.color} icon={row.icon as IconProp} />
         } else if (row.icon) {
           // The glyph's ink is chosen per fill (white or the dark ink, whichever reads), not the
           // Avatar's own ink: a CR can name any palette colour, and no one ink suits them all.

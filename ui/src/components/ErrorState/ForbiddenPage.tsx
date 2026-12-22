@@ -1,4 +1,3 @@
-import { LockOutlined } from '@ant-design/icons'
 import { Button, Result } from 'antd'
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -9,6 +8,8 @@ import { useTranslation } from '../../i18n'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { buildSupportDetails } from '../../utils/supportDetails'
+
+import { IconTile } from '../IconTile'
 
 import CopyDetailsButton from './CopyDetailsButton'
 import styles from './ErrorState.module.css'
@@ -40,7 +41,7 @@ export const ForbiddenPage = () => {
             </Button>
           </div>
         )}
-        icon={<LockOutlined />}
+        icon={<IconTile color='info' icon={['fas', 'lock']} size='large' />}
         subTitle={title
           ? t('app.shell.errors.forbidden.body', { page: title, user: username ?? '' })
           : t('app.shell.errors.forbidden.body-untitled', { user: username ?? '' })}

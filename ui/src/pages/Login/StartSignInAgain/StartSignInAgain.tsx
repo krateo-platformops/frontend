@@ -1,5 +1,6 @@
+import { Button } from 'antd'
 import type { To } from 'react-router'
-import { Link } from 'react-router'
+import { Link, useHref, useNavigate } from 'react-router'
 
 import { useTranslation } from '../../../i18n'
 
@@ -10,6 +11,8 @@ type StartSignInAgainProps = {
    * the link mounts nothing new, and the failed attempt it shows has to be cleared here.
    */
   onClick?: () => void
+  /** The action as a primary button, as the sign-in outcome pages draw it, instead of a link. */
+  button?: boolean
   /** Where the sign-in starts over. Defaults to the login page. */
   to?: To
 }
@@ -20,8 +23,12 @@ type StartSignInAgainProps = {
  * and the login page (Login.tsx, when its sign-in call got no answer) offer the same action in the
  * same words.
  */
-const StartSignInAgain = ({ onClick, to = '/login' }: StartSignInAgainProps) => {
+const StartSignInAgain = ({ button = false, onClick, to = '/login' }: StartSignInAgainProps) => {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const href = useHref(to)
+  // Still an anchor (the role stays a link, and it opens where a link does); drawn as the primary button of the outcome pages.
+  if (button) { return <Button href={href} onClick={(event) => { event.preventDefault(); onClick?.(); void navigate(to) }} type='primary'>{t('app.auth.login.start-again')}</Button> }
   return <Link onClick={onClick} to={to}>{t('app.auth.login.start-again')}</Link>
 }
 

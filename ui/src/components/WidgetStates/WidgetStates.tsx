@@ -2,6 +2,7 @@ import { Button, Empty, Result, Skeleton, Typography } from 'antd'
 import type { ReactNode } from 'react'
 
 import { type AppMessageKey, useTranslation } from '../../i18n'
+import { IconTile } from '../IconTile'
 
 import styles from './WidgetStates.module.css'
 
@@ -84,6 +85,7 @@ export const WidgetForbidden = ({ subtitle }: { subtitle?: string }) => {
   return (
     <div className={styles.timeout} data-testid='widget-forbidden'>
       <Result
+        icon={<IconTile color='info' icon={['fas', 'lock']} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.forbidden.subtitle')}
         title={t('app.common.widget-states.forbidden.title')}
@@ -101,6 +103,7 @@ export const WidgetNotFound = ({ subtitle }: { subtitle?: string }) => {
   return (
     <div className={styles.timeout} data-testid='widget-notfound'>
       <Result
+        icon={<IconTile color='info' icon={['fas', 'magnifying-glass']} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.not-found.subtitle')}
         title={t('app.common.widget-states.not-found.title')}

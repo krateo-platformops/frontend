@@ -1,0 +1,20 @@
+/* The icon tile of the portal's rows and cards: a soft tint of the colour with the glyph in the colour itself, no border.
+   The size is a multiple of the one measure: --icon-tile-size (32px) times the step, and the glyph follows the same multiple. */
+.tile {
+  --icon-tile-size: 32px;
+  align-items: center;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--krateo-text-body);
+  height: var(--icon-tile-size);
+  justify-content: center;
+  width: var(--icon-tile-size);
+}
+
+/* The whole page of a result (a sign-in outcome, a page that is not there): twice the tile of a row. */
+.large {
+  font-size: calc(var(--krateo-text-body) * 2);
+  height: calc(var(--icon-tile-size) * 2);
+  width: calc(var(--icon-tile-size) * 2);
+}
