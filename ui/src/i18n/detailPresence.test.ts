@@ -14,12 +14,11 @@ const say = async (lang: 'en' | 'it', key: string, params: MessageParams = {}) =
 describe('the detail pages’ refused, gone and not-known texts', () => {
   afterEach(async () => { await setLocale('en') })
 
-  it.each(['compositions', 'alerts', 'incidents', 'blueprints'])('%s: three different sentences, none empty, none the key', async (area) => {
-    for (const lang of ['en', 'it'] as const) {
-      const out = await Promise.all(['gone', 'refused', 'not-known'].map((s) => say(lang, `app.${area}.detail.${s}`)))
-      expect(new Set(out).size).toBe(3)
-      for (const text of out) { expect(text).not.toMatch(/^app\./) }
-    }
+  const areas = ['compositions', 'alerts', 'incidents', 'blueprints']
+  it.each(areas.flatMap((area) => [[area, 'en'], [area, 'it']] as [string, 'en' | 'it'][]))('%s (%s): three different sentences, none empty, none the key', async (area, lang) => {
+    const out = await Promise.all(['gone', 'refused', 'not-known'].map((state) => say(lang, `app.${area}.detail.${state}`)))
+    expect(new Set(out).size).toBe(3)
+    for (const text of out) { expect(text).not.toMatch(/^app\./) }
   })
 
   it('the composition sentences, English and Italian', async () => {
@@ -44,9 +43,9 @@ describe('the detail pages’ refused, gone and not-known texts', () => {
   })
 
   it('the being-deleted notice names the time and what holds it', async () => {
-    const p = { since: '{moment:2026-12-22T10:39:38Z}', finalizers: 'composition.krateo.io/finalizer' }
-    expect(await say('en', 'app.compositions.detail.deleting.description', p)).toContain('held by composition.krateo.io/finalizer')
-    expect(await say('it', 'app.compositions.detail.deleting.description', p)).toContain('trattenuta da composition.krateo.io/finalizer')
-    expect(await say('en', 'app.compositions.detail.deleting.description-plain', p)).toBe('Deletion was requested {moment:2026-12-22T10:39:38Z}. It is going away.')
+    const held = { finalizers: 'composition.krateo.io/finalizer', since: '{moment:2026-12-22T10:39:38Z}' }
+    expect(await say('en', 'app.compositions.detail.deleting.description', held)).toContain('held by composition.krateo.io/finalizer')
+    expect(await say('it', 'app.compositions.detail.deleting.description', held)).toContain('trattenuta da composition.krateo.io/finalizer')
+    expect(await say('en', 'app.compositions.detail.deleting.description-plain', held)).toBe('Deletion was requested {moment:2026-12-22T10:39:38Z}. It is going away.')
   })
 })

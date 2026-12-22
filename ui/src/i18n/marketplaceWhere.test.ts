@@ -38,10 +38,8 @@ describe('the Marketplace Where texts, in both languages', () => {
     expect(await say('it', ROW, params)).toBe(it)
   })
 
-  it('CONTROL: a key the catalog does not have falls back to the text the chart wrote, in both languages', async () => {
-    for (const lang of ['en', 'it'] as const) {
-      await setLocale(lang)
-      expect(resolveMessage('app.marketplace.where.mars-cloud', { literal: 'v1.2.0 · AWS', params: {}, source: 'app' })).toBe('v1.2.0 · AWS')
-    }
+  it.each(['en', 'it'] as const)('CONTROL (%s): a key the catalog does not have falls back to the text the chart wrote', async (lang) => {
+    await setLocale(lang)
+    expect(resolveMessage('app.marketplace.where.mars-cloud', { literal: 'v1.2.0 · AWS', params: {}, source: 'app' })).toBe('v1.2.0 · AWS')
   })
 })
