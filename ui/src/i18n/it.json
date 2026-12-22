@@ -2880,6 +2880,7 @@
   "app.common.actions.written.description": "{verb, select, deleted {Eliminato} created {Creato} other {Aggiornato}} {name} in {namespace} con successo",
   "app.common.actions.written.title": "{verb, select, deleted {Eliminato} created {Creato} other {Aggiornato}} con successo",
   "app.common.actions.jq-failed.navigate": "Non è stato possibile preparare l’indirizzo di questo passaggio, quindi non sei stato portato lì.",
+  "app.common.app-link.page-unavailable": "Questa pagina non è disponibile per te",
   "app.common.actions.jq-failed.title": "Non è stato inviato nulla",
   "app.common.actions.missing-ref": "La definizione del widget non include un riferimento alla risorsa (ID: {id})",
   "app.common.actions.navigate.no-path": "Un’azione navigate deve specificare un `path` (la rotta verso cui navigare).",
