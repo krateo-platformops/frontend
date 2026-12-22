@@ -5,8 +5,10 @@
 import type { ReactNode } from 'react'
 import { Link, useInRouterContext } from 'react-router'
 
+import { isPathOfThisApp } from '../../transport/sameOriginPath'
+
 /** A path of this app (`/login`, `/blueprints/…`), not `//host` or `/\host`. */
-export const isAppPath = (href: string | undefined): href is string => !!href && /^\/(?![/\\])/.test(href)
+export const isAppPath = (href: string | undefined): href is string => isPathOfThisApp(href)
 
 /**
  * A link to a page of this app (`/login`, `/compositions/…`): same tab, through the app's router,
