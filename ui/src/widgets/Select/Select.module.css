@@ -313,3 +313,12 @@
 .plainPanel .pinned .optionCount {
   font-size: var(--krateo-text-label-sm);
 }
+
+/* The group heading itself stays in the panel's mono capitals; its note, under it, is in the normal font (the heading element is mono, so the note must not inherit it). */
+.plainPanel :global(.ant-select-item-group) {
+  font-family: inherit;
+}
+
+.plainPanel .groupHead > span:first-child {
+  font-family: var(--font-mono);
+}
