@@ -31,7 +31,6 @@ vi.mock('../Agentiko', () => ({
   AgentikoToggle: () => <button type='button'>Agentiko</button>,
 }))
 
-
 const { HeaderChrome } = await import('./Shell')
 
 let headerWidth = 0

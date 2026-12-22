@@ -6,6 +6,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setViewportWidth } from '../../test/viewportWidth'
 import { HeaderIconsProvider } from '../Shell/ShellSlots'
 
 vi.mock('./AgentikoProvider', () => ({ useAgentiko: vi.fn() }))
@@ -13,7 +14,10 @@ vi.mock('./AgentikoProvider', () => ({ useAgentiko: vi.fn() }))
 import { useAgentiko } from './AgentikoProvider'
 import AgentikoToggle from './AgentikoToggle'
 
-const state = (extra: object) => vi.mocked(useAgentiko).mockReturnValue({ availability: undefined, checking: false, licensed: true, open: false, reachable: true, streaming: false, toggle: vi.fn(), ...extra } as never)
+const state = (extra: object) => {
+  setViewportWidth(1240)
+  vi.mocked(useAgentiko).mockReturnValue({ availability: undefined, checking: false, licensed: true, open: false, reachable: true, streaming: false, toggle: vi.fn(), ...extra } as never)
+}
 
 afterEach(() => { cleanup() })
 
