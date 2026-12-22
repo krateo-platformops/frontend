@@ -236,6 +236,7 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
       if (items.length > 0) { items.push({ type: 'divider' }) }
       items.push({
         children: actions.slice(index, end).map((rowAction) => entry(rowAction, headingId, false)),
+        className: styles.reasonGroup,
         key: `${idPrefix}-group-${groupNumber}`,
         label: <span id={headingId}>{reason}</span>,
         type: 'group',
