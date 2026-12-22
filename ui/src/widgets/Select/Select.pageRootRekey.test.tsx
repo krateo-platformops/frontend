@@ -121,11 +121,11 @@ describe('a defaulted Select inside a container inside the page root', () => {
  * back, the root's old key is cached again, and the next turn is shorter than one answer. Settles = a bounded number of reads and the page drawn.
  * The chart and the table of the page load their code on demand and join later: they are not part of what starts the loop and not drawn here.
  */
-const REF = (id: string, resource: string, name: string) => ({ id, path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=tenant-acme` })
+const REF = (id: string, resource: string, name: string) => ({ id, path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=tenant-a` })
 const widget = (kind: string, name: string, widgetData: Record<string, unknown>, refs: Array<ReturnType<typeof REF>> = []) => ({
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
   kind,
-  metadata: { name, namespace: 'tenant-acme' },
+  metadata: { name, namespace: 'tenant-a' },
   status: { resourcesRefs: { items: refs }, widgetData },
 })
 const REAL: Record<string, unknown> = {
@@ -150,7 +150,7 @@ const REAL: Record<string, unknown> = {
   'showback-ai-cost': widget('Statistic', 'showback-ai-cost', { title: 'AI cost', value: '12.40' }),
   'showback-not-billed': widget('Statistic', 'showback-not-billed', { suffix: 'not billed', title: 'Measured, not billed', value: '3' }),
 }
-const PAGE_REAL = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=tenant-acme'
+const PAGE_REAL = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=tenant-a'
 
 describe('the Cost showback page of a tenant (the objects of the platform), answers after 180 ms', () => {
   it('settles: the page is drawn and the reads are bounded (it was 50 a second without end)', async () => {
