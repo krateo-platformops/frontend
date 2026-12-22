@@ -93,6 +93,7 @@ const BY_PLURAL: Readonly<Record<string, ComponentType>> = {
   dividers: MinusOutlined,
   // The overflow menu: the same ellipsis its trigger draws.
   dropdowns: EllipsisOutlined,
+  fileinputs: UploadOutlined,
   filters: FilterOutlined,
   flexes: LayoutOutlined,
   flowcharts: PartitionOutlined,
