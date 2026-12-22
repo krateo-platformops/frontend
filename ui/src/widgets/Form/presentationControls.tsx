@@ -1,5 +1,6 @@
 import { Input, Select, type SelectProps } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
+import { useEffect } from 'react'
 
 import { t } from '../../i18n'
 
@@ -26,6 +27,20 @@ export const textInputFor = (node: JSONSchema4): React.ReactNode => <Input {...t
 const reasonOption: SelectProps['optionRender'] = (option) => {
   const { reason } = option.data as LabelledOption
   return reason ? <span className={styles.optionChoice}>{option.label}<span className={styles.optionReason}>{reason}</span></span> : option.label
+}
+
+/**
+ * A closed choice with exactly one option, and that one can be chosen, is not asked: it is said as text (its name, and under it its
+ * `description`), and the field holds its value. Nothing is left to open, and nothing can be changed.
+ */
+const OnlyChoice = ({ onChange, option, value }: { onChange?: (value: string) => void; option: LabelledOption; value?: unknown }): React.ReactNode => {
+  useEffect(() => { if (value !== option.value) { onChange?.(option.value) } }, [onChange, option.value, value])
+  return (
+    <span className={styles.optionChoice}>
+      <span>{option.label}</span>
+      {option.description ? <span className={styles.optionReason}>{option.description}</span> : null}
+    </span>
+  )
 }
 
 /**
@@ -60,6 +75,7 @@ const WarningSelect = ({ labelled, ...rest }: SelectProps & { labelled: Labelled
 export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
   const { placeholder } = inputOf(node)
   const labelled = labelledOptionsOf(node)
+  if (labelled?.length === 1 && !labelled[0].disabled) { return <OnlyChoice option={labelled[0]} /> }
   if (labelled) {
     const warned = labelled.some((option) => option.warning)
     // An option that cannot be chosen says why, under its name in the list (`disabledReason`).
