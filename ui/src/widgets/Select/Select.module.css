@@ -192,6 +192,8 @@
 
 .allScope {
   display: block;
+  /* room for the descenders of y and g: with overflow hidden a tight line box cuts them */
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -279,12 +281,15 @@
 }
 
 .pinnedRow {
+  /* the wrapper is inset like the rule above it; the row itself lines up with the list's rows */
   margin-bottom: 0;
+  margin-inline: calc(-1 * var(--spacing-xxs));
+  width: calc(100% + 2 * var(--spacing-xxs));
 }
 
 /* The panel never wider than the screen, so on a phone it stays inside it (the field's width is 460 at most). */
 .checkPopup {
-  max-width: calc(100vw - var(--spacing-md));
+  max-width: calc(100vw - 2 * var(--spacing-md, 16px));
 }
 
 .panelSearch {
@@ -296,4 +301,15 @@
 .checkPopup :global(.ant-select-item).hiddenOption {
   /* antd sets the row's display with a selector of its own: the second form is the one that wins over it */
   display: none;
+}
+
+/* A panel that names a class of options (a `standalone` entry or a group note) reads in the panel's normal font: the names, the note and
+ * the pinned entry with its description. Only the small technical text at the right of a row (the namespace) stays monospace. */
+.plainPanel .checkOptionLabel,
+.plainPanel .pinned .optionCount {
+  font-family: inherit;
+}
+
+.plainPanel .pinned .optionCount {
+  font-size: var(--krateo-text-label-sm);
 }

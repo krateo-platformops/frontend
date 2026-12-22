@@ -118,6 +118,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   // The search field of a long list's panel (from `searchFrom` options on). Matching rows stay; a picked row the search
   // hides stays too, out of sight, so the closed control keeps naming it.
   const [query, setQuery] = useState('')
+  const plainPanel = options.some((option) => option.standalone || option.groupNote)
   const listedCount = options.filter((option) => !option.standalone).length
   const searchable = searchFrom !== undefined && listedCount >= searchFrom
   const needle = query.trim().toLowerCase()
@@ -403,7 +404,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         // ("All projects", or the picked projects): what is selected, not what the control selects.
         aria-label={label ?? placeholder ?? name}
         className={isAll || summary ? `${styles.checkSelect} ${styles.checkSelectAll}` : styles.checkSelect}
-        classNames={{ popup: { root: styles.checkPopup } }}
+        classNames={{ popup: { root: plainPanel ? `${styles.checkPopup} ${styles.plainPanel}` : styles.checkPopup } }}
         disabled={disabled}
         key={uid}
         // With a `summary`, the picked values read as one line ("3 namespaces", or the one's label) and are
