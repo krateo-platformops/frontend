@@ -38,7 +38,7 @@ import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPa
 import { closeHost } from './closeHost'
 import { refusalNotice } from './refusalTitle'
 import { refusalSentence } from './refusalToast'
-import { causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
+import { causeLabel, causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { carriesBody } from './writeContentType'
@@ -261,7 +261,12 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
     ctx.message.destroy()
     // What stands in the way, with the link the action says each one has. The service's own words are never in it.
-    const causes: FailureCause[] = causesOfRefusal(answer).map((cause) => ({ label: cause.field || cause.reason, message: cause.message, path: causeLinkPath(cause, action.causeLinks) }))
+    const causes: FailureCause[] = causesOfRefusal(answer).map((cause) => {
+      // An entry's own sentence replaces the field, and then the service's English message is not repeated beside it.
+      const own = causeLabel(cause, action.causeLinks)
+
+      return { label: own ?? (cause.field || cause.reason), message: own === null ? cause.message : '', path: causeLinkPath(cause, action.causeLinks) }
+    })
     const failure = httpFailure(res.status, {}, scrub, sentence, res.headers)
     if (runtime.onFailed?.(failure.kind === 'http' ? { ...failure, saysWhenToRetry: true, ...(causes.length > 0 ? { causes } : {}) } : failure)) { return }
     ctx.notification.error({
