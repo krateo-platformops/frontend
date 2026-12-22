@@ -481,7 +481,8 @@ const AgentikoRail = () => {
               {fullWidth ? <ShrinkIcon /> : <ExpandIcon />}
             </button>
           )}
-          <span aria-hidden='true' className={styles.apDivider} />
+          {/* On a phone the width button is not there, and the two dividers around it would stand side by side. */}
+          {phone ? null : <span aria-hidden='true' className={styles.apDivider} />}
           {sheet ? (
             <button aria-label={t('app.agentiko.rail.close')} className={styles.apIc} onClick={collapse} title={t('app.agentiko.rail.close')} type='button'>
               <CloseIcon />

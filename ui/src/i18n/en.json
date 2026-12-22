@@ -237,6 +237,7 @@
   "app.agentiko.claim.navigate.missing": "no page was opened",
   "app.agentiko.claim.navigate.said": "opened that page",
   "app.agentiko.claim.navigate.unsuccessful": "the portal did not open the page",
+  "app.agentiko.history.row-meta-messages": "{time} · {count, plural, one {# message} other {# messages}}",
   "app.agentiko.locked-rail.admin-only": "Only a platform administrator can switch the licence on. Send them the note below.",
   "app.agentiko.locked-rail.ask-admin.button": "Ask your administrator",
   "app.agentiko.locked-rail.ask-admin.copied": "Note copied",

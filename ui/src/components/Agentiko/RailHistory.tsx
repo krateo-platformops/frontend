@@ -168,7 +168,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
         <div className={rowClass} key={row.sessionId}>
           <button className={styles.apHistoryMain} onClick={() => onSwitch(row.sessionId)} tabIndex={tab} type='button'>
             <span className={styles.apHistoryTitle}>{row.title}</span>
-            <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
+            <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta-messages', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
           </button>
           <span className={styles.apHistoryActions}>
             <Tooltip title={t('app.agentiko.history.rename')}>

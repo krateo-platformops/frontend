@@ -56,6 +56,7 @@ const RETIRED_KEYS = new Set([
   // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its composer placeholder were reworded under new keys.
   'app.agentiko.rail.chat-input.note',
   'app.agentiko.rail.chat-input.placeholder',
+  'app.agentiko.history.row-meta',
   'app.agentiko.rail.credit.text.renewed',
   'app.agentiko.rail.empty.text',
   'app.agentiko.rail.starter.first-resource',
