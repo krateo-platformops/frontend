@@ -348,7 +348,17 @@ export const NotificationsDrawer = () => {
       // would be the worse error.
       return scope.kind === 'none'
         ? <Empty description={t('app.shell.notifications.empty-out-of-scope')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        : <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        : (
+          <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+            {/* The footer, and so its Incidents link, is not drawn with no events: an empty drawer was a dead end. Incidents is where
+                the platform's own findings are, and it is offered only to a person who may open it, as in the footer. */}
+            {incidentsOpenable && (
+              <Button onClick={() => { setOpen(false); void navigate(carryScopeParams(INCIDENTS_PATH)) }} type='link'>
+                {t('app.shell.notifications.open-incidents')}
+              </Button>
+            )}
+          </Empty>
+        )
     }
     const renderGroup = (rows: DedupedEvent[], label: string) => (rows.length === 0 ? null : (
       <section aria-label={label} key={label}>

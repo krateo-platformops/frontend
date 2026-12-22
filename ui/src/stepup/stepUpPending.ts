@@ -11,6 +11,8 @@
  */
 import { useSyncExternalStore } from 'react'
 
+import { isPathOfThisApp } from '../transport/sameOriginPath'
+
 export const STEP_UP_PENDING_KEY = 'KrateoStepUp'
 
 /** The `state` of every step-up authorization request starts with this, so the callback can tell a step-up return from a login one. */
@@ -47,6 +49,8 @@ export interface PendingStepUp {
   acr: string
   /** This trip is the one redo a `StaleAuthentication` earns; a second Stale from it is the administrator's, not another redo. */
   redone?: boolean
+  /** This trip is the one more round a `SecondFactorRequired` earns; a second one from it is told the service did not report a second factor, and offers no more rounds by itself. */
+  secondRound?: boolean
   /** Epoch ms. */
   at: number
 }
@@ -120,7 +124,7 @@ export const isRedirectTripState = (state: string | null): boolean => {
 
 /** A same-site path only: the saved return must never become an open redirect. */
 export const safeReturnPath = (path: string): string =>
-  (path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : '/')
+  (isPathOfThisApp(path) ? path : '/')
 
 // ---- the reopen request, in memory ----
 

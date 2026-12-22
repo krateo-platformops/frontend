@@ -109,6 +109,10 @@ export interface Menu {
          */
         home?: boolean
         /**
+         * the address (a `path` of another item) of the page that replaces this one (a page's krateo.io/nav-superseded-by). The entry is left out of the sidebar only when the viewer's own sidebar, after every right has been applied, draws that address: so nobody is left without a way to the page. If that address is not in the viewer's sidebar, or is this item's own, or the replacements lead round a circle back to this item, the entry stays. A chain (A names B, B names C) leaves out every entry that has a replacement further on. The page itself stays reachable by its address
+         */
+        supersededBy?: string
+        /**
          * the entry is a link to a path another entry's route serves (a page's krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId
          */
         linkOnly?: boolean

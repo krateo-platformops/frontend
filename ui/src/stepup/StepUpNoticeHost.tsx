@@ -22,6 +22,10 @@ const copyOf = (notice: Notice, t: ReturnType<typeof useTranslation>['t']): { ti
       return { text: t('app.stepup.cannot-reach.description'), title: t('app.stepup.cannot-reach.title') }
     case 'stale':
       return { text: t('app.stepup.stale.description'), title: t('app.stepup.stale.title') }
+    case 'second-factor':
+      return { text: t('app.stepup.second-factor.text'), title: t('app.stepup.second-factor.title') }
+    case 'second-factor-refused':
+      return { text: t('app.stepup.second-factor.refused-text'), title: t('app.stepup.second-factor.refused-title') }
     case 'failed':
       return { text: notice.text ?? '', title: notice.title ?? '' }
     case 'not-used':
@@ -46,7 +50,7 @@ const StepUpNoticeHost = () => {
 
   if (notice === null || notice.kind === 'not-used') { return null }
   const { text, title } = copyOf(notice, t)
-  const retry = notice.kind === 'stale' ? notice.retry : undefined
+  const retry = notice.kind === 'stale' || notice.kind === 'second-factor' || notice.kind === 'second-factor-refused' ? notice.retry : undefined
 
   const verifyAgain = async () => {
     dismissStepUpNotice()
@@ -61,7 +65,7 @@ const StepUpNoticeHost = () => {
       cancelText={t('app.common.action.cancel')}
       closable={false}
       maskClosable={false}
-      okText={retry ? t('app.stepup.stale.verify-again') : t('app.stepup.notice.close')}
+      okText={retry ? t(notice.kind === 'stale' ? 'app.stepup.stale.verify-again' : 'app.stepup.second-factor.continue') : t('app.stepup.notice.close')}
       onCancel={dismissStepUpNotice}
       onOk={retry ? () => { void verifyAgain() } : dismissStepUpNotice}
       open

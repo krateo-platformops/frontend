@@ -16,9 +16,29 @@ import { refusalNotice, refusalTitle } from './refusalTitle'
 /** Re-exported so the dispatcher takes the whole refusal surface from one place. */
 export { refusalNotice }
 
-/** The sentence for a refusal that the action did not word itself: no permission, or anything else. */
-export const refusalSentence = (httpStatus: number): string =>
-  (httpStatus === 401 || httpStatus === 403 ? t('app.common.actions.refused.forbidden') : t('app.common.actions.refused.generic'))
+/**
+ * What the refused write was aimed at, when the dispatcher knows it (the confirm's blast radius): the
+ * resource as the apiserver names it (`deployments`), its namespace ('' for a cluster-scoped one) and the verb.
+ */
+export interface RefusalTarget {
+  namespace?: string | undefined
+  resource?: string | undefined
+  verb?: string | undefined
+}
+
+/**
+ * The sentence for a refusal that the action did not word itself: no permission, or anything else. A
+ * permission refusal names what was refused when the target is known ("You do not have permission to change
+ * deployments in krateo-system."); without a resource it is the generic sentence it always was.
+ */
+export const refusalSentence = (httpStatus: number, target?: RefusalTarget): string => {
+  if (httpStatus !== 401 && httpStatus !== 403) { return t('app.common.actions.refused.generic') }
+  const resource = target?.resource?.trim()
+  if (!resource) { return t('app.common.actions.refused.forbidden') }
+  const namespace = target?.namespace?.trim() ?? ''
+
+  return t('app.common.actions.refused.forbidden-target', { hasNamespace: namespace ? 'yes' : 'no', namespace, resource, verb: target?.verb?.toUpperCase() ?? '' })
+}
 
 const RefusalDescription = ({ details, sentence }: { details: string; sentence: string }) => (
   <div data-testid='plain-refusal'>
@@ -41,11 +61,12 @@ export const refusalToast = (
   scrub: (text: string) => string,
   errorMessage: string | undefined,
   refusal: { description: string; message: string },
+  target?: RefusalTarget,
 ): { description: ReactNode; message: string } => {
   const server = scrub(typeof body.message === 'string' ? body.message : '')
 
   return {
-    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus)} />,
+    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus, target)} />,
     message: t('app.common.actions.refused.title'),
   }
 }

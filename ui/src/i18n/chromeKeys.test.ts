@@ -53,6 +53,10 @@ const RETIRED_KEYS = new Set([
   // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
   'app.shell.notifications.type-unknown',
   'app.shell.notifications.row-unavailable',
+  // The sign-in page's first wordings: released, so their text stays for a chart or an older frontend that names them; the code uses the new keys.
+  'app.auth.login.need-access',
+  'app.auth.login.request-account',
+  'app.auth.second-factor.refused',
 ])
 
 /**
@@ -101,7 +105,10 @@ const CHART_KEY_PREFIXES = [
   'app.marketplace.',
   'app.portal.',
   // The showback pages' navigation label, named by the page chart's nav annotation.
+  // The rest of the showback texts (the admin and tenant pages, their forms and tables) come from a chart from another repository, named by its widgets.
   'app.showback.',
+  // The announcements notices (display slot and the form that writes them), a chart from another repository: the code never spells these keys.
+  'app.announcements.',
   // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
   'app.capabilities.',
   // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),

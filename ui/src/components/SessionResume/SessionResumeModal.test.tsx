@@ -161,6 +161,8 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     // The pre-expiry session: the token cache is warm with the STALE token.
     localStorage.setItem('K_user', JSON.stringify({ ...FRESH_LOGIN, accessToken: 'stale-token' }))
     expect(getAccessToken()).toBe('stale-token')
+    // The note of whose session an earlier automatic sign-in opened: this sign-in may be somebody else's, so it goes.
+    sessionStorage.setItem('KrateoSignedInNote', JSON.stringify({ name: 'Somebody Else' }))
 
     renderModal()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -180,6 +182,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     expect(stored.accessToken).toBe('fresh-token')
     // …and the module-level token cache was invalidated (no stale-token replay).
     expect(getAccessToken()).toBe('fresh-token')
+    expect(sessionStorage.getItem('KrateoSignedInNote')).toBeNull()
     // The coalesced 401 raisers are resolved as resumed (no logout, no navigation)…
     await expect(outcome).resolves.toBe('resumed')
     expect(forceLogout).not.toHaveBeenCalled()

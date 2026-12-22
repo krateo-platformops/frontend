@@ -85,6 +85,15 @@ const renderCallback = (entry = '/auth?code=the-code&state=the-state&kind=oidc')
   return queryClient
 }
 
+/**
+ * A return that is refused with the message, as these cases are about: right after a sign-out the page
+ * does not begin a fresh sign-in by itself (that behaviour has its own file, Auth.freshSignIn.test.tsx).
+ */
+const renderRefused = (entry: string) => {
+  localStorage.setItem('KrateoSignedOut', '1')
+  return renderCallback(entry)
+}
+
 beforeEach(() => {
   catchError.mockClear()
   localStorage.clear()
@@ -334,10 +343,10 @@ describe('Auth callback failures', () => {
     const fetchMock = installFetchMock(200, '{}')
     localStorage.setItem('KrateoSL', 'the-state-this-browser-sent')
     localStorage.setItem('KrateoSLV', 'the-verifier')
-    renderCallback('/auth?code=the-code&state=some-other-state&kind=oidc')
+    renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+    expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(localStorage.getItem('KrateoSL')).toBeNull()
@@ -358,7 +367,7 @@ describe('Auth callback failures', () => {
     const exchanged = (fetchMock: ReturnType<typeof install>) => fetchMock.mock.calls.some(([input]) => toUrl(input).includes(path))
     const expectRefused = async (fetchMock: ReturnType<typeof install>) => {
       await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-      expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+      expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
       expect(catchError).not.toHaveBeenCalled()
       expect(localStorage.getItem('KrateoSL')).toBeNull()
       expect(localStorage.getItem('KrateoSLV')).toBeNull()
@@ -381,37 +390,43 @@ describe('Auth callback failures', () => {
     it('a reloaded callback (nothing recorded) is refused without an exchange', async () => {
       const fetchMock = install()
       localStorage.clear()
-      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&state=the-state&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
-    it('a second tab, after the first spent the keys, is refused without an exchange', async () => {
+    it('a second tab, after the first spent the keys and signed in, leaves that session alone and exchanges nothing', async () => {
+      // The first tab's exchange is the CONTROL: the same spy saw the code go out once, so "nothing" below is not a blind spy.
       const fetchMock = install()
       localStorage.setItem('KrateoSLV', 'the-verifier')
       renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
       await waitFor(() => expect(exchanged(fetchMock)).toBe(true))
       cleanup()
       fetchMock.mockClear()
-      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
-      await expectRefused(fetchMock)
+      // What this case used to say, a refusal, now depends on whether a session is open: it is (the first tab's), so the
+      // page says so and changes nothing. The refusal itself, with no session, is the case above.
+      renderRefused(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      await waitFor(() => expect(screen.getByText(/already signed in/i)).toBeTruthy())
+      expect(exchanged(fetchMock)).toBe(false)
+      expect(localStorage.getItem('K_user')).not.toBeNull()
+      expect(catchError).not.toHaveBeenCalled()
     })
 
     it('a callback with no state parameter is refused without an exchange', async () => {
       const fetchMock = install()
-      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
     it('a callback with no state parameter and nothing recorded is refused without an exchange', async () => {
       const fetchMock = install()
       localStorage.clear()
-      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
     it('a mismatched state is refused without an exchange', async () => {
       const fetchMock = install()
-      renderCallback(`/auth?code=the-code&state=another-state&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&state=another-state&kind=${kind}`)
       await expectRefused(fetchMock)
     })
   })
@@ -423,7 +438,8 @@ describe('Auth callback failures', () => {
     // exchange the very code it just refused.
     const fetchMock = installFetchMock(200, '{}')
     localStorage.setItem('KrateoSL', 'the-state-this-browser-sent')
-    const queryClient = renderCallback('/auth?code=the-code&state=some-other-state&kind=oidc')
+    // Right after a sign-out, so the mismatch is a message and not a fresh sign-in (the fresh one has its own case in Auth.freshSignIn.test.tsx).
+    const queryClient = renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
     fetchMock.mockImplementation((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')

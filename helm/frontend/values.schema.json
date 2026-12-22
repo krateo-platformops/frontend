@@ -516,6 +516,15 @@
         }
       }
     },
+    "frameAncestors": {
+      "type": "array",
+      "title": "Origins that may show the portal in a frame",
+      "description": "The origins allowed to embed the portal in a frame (the Content-Security-Policy frame-ancestors list). Empty or unset: nobody may, and the portal answers with frame-ancestors 'none' and X-Frame-Options: DENY. With origins listed, X-Frame-Options is left out, because it cannot express a list. Each is an origin: https://host or https://host:port, optionally https://*.host; a value that is not one stops the container at start.",
+      "items": {
+        "type": "string",
+        "pattern": "^https?://(\\*\\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$"
+      }
+    },
     "agentName": {
       "type": "string",
       "title": "Agent name",
@@ -818,7 +827,7 @@
           "type": "string",
           "minLength": 1,
           "title": "Request-account URL",
-          "description": "Target of the login screen's \"Request access\" link, which is shown only when this is set: an absolute https URL, or a same-origin path starting with '/'.",
+          "description": "Target of the login screen's \"Request an account\" link, which is shown only when this is set: an absolute https URL, or a same-origin path starting with '/'.",
           "pattern": "^(https://[^/\\\\\\s?#]+([/?#]\\S*)?|/([^/\\\\\\s]\\S*)?)$"
         },
         "logoUrl": {

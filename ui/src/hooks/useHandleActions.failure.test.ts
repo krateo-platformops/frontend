@@ -122,6 +122,14 @@ describe('everything but a Form submit is unchanged: it still toasts', () => {
     expect(JSON.stringify(toast.description)).toContain(`${code} - ${answer.reason}`)
   })
 
+  it('a 403 on a write whose target is known names the resource and the namespace', async () => {
+    refuseWith(403, body(403, 'Forbidden'))
+    const ref = { ...postRef, path: '/call?resource=deployments&apiVersion=apps/v1&namespace=krateo-system', verb: 'PATCH' as const }
+    const ctx = await dispatch({ resourcesRefs: { items: [ref] } })
+    const [[toast]] = vi.mocked(ctx.notification.error).mock.calls
+    expect(JSON.stringify(toast.description)).toContain('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+  })
+
   it('a Button on a lost connection', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
     const ctx = await dispatch({ resourcesRefs: { items: [postRef] } })

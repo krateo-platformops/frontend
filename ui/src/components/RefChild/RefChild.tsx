@@ -43,6 +43,8 @@ export type RefChildProps = {
   label?: string
   resourceRefId: string
   resourcesRefs: ResourcesRefs
+  /** `false`: nothing is drawn for the child while its own answer is awaited (the item's `skeleton: false`); a failed read still shows. */
+  skeleton?: boolean
 }
 
 /**
@@ -65,13 +67,13 @@ export const refChildState = (
   return deniedRefIds?.includes(resourceRefId) ? 'denied' : 'dangling'
 }
 
-const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resourceRefId, resourcesRefs }: RefChildProps) => {
+const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resourceRefId, resourcesRefs, skeleton }: RefChildProps) => {
   const { t } = useTranslation()
   const noun = label ?? t('app.common.ref-child.default-label')
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
 
   if (endpoint) {
-    return <WidgetRenderer widgetEndpoint={endpoint} />
+    return <WidgetRenderer skeleton={skeleton} widgetEndpoint={endpoint} />
   }
 
   // snowplow could not load it (a failure, not a denial): say so in the slot.

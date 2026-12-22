@@ -17,6 +17,12 @@ import type { Payload, RestApiResponse } from '../utils/types'
  */
 /** In an override's literal value: replaced by the moment the action is fired (an ISO 8601 UTC timestamp). */
 export const NOW_TOKEN = '{now}'
+/**
+ * In an override's literal value: replaced by the same moment as whole unix seconds, for a name the click makes unique
+ * (`<incident>-apply-{unix}`). A value a widgetDataTemplate computed with jq's `now` is the moment snowplow resolved the widget,
+ * and that answer is stored until an object behind it changes: two clicks would send the same name.
+ */
+export const UNIX_TOKEN = '{unix}'
 
 type ResolveJq = (expression: string, values: Record<string, unknown>) => Promise<unknown>
 
@@ -46,12 +52,19 @@ export const buildPayloadDetailed = async (
     if (typeof own === 'string' && own.length > 0) { set(finalPayload, ['metadata', key], own) }
   }
 
-  // `{now}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
-  // built (a rendered widget is cached, so a time in it would be the same on every click). It needs no
-  // form, so it is applied whether or not there are submitted values.
-  const stampedAt = new Date().toISOString()
+  // `{now}` and `{unix}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
+  // built (a rendered widget is cached, so a time in it would be the same on every click). Both name the SAME instant, so a
+  // name and a reference built from them in one send agree. It needs no form, so it is applied whether or not there are submitted values.
+  const stampedAt = new Date()
+  const stampedIso = stampedAt.toISOString()
+  const stampedUnix = String(Math.floor(stampedAt.getTime() / 1000))
+  const stamp = (text: string) => text
+    .split(NOW_TOKEN)
+    .join(stampedIso)
+    .split(UNIX_TOKEN)
+    .join(stampedUnix)
   const stamped = (payloadToOverride ?? []).map(({ name, value }) => (
-    typeof value === 'string' && !value.startsWith('${') && value.includes(NOW_TOKEN) ? { name, value: value.split(NOW_TOKEN).join(stampedAt) } : { name, value }
+    typeof value === 'string' && !value.startsWith('${') && (value.includes(NOW_TOKEN) || value.includes(UNIX_TOKEN)) ? { name, value: stamp(value) } : { name, value }
   ))
   for (const [index, entry] of stamped.entries()) {
     if (entry.value !== payloadToOverride?.[index].value) { set(finalPayload, entry.name, entry.value) }
