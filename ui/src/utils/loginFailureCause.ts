@@ -470,6 +470,18 @@ const ACCOUNT_REFUSED: AppMessageKey = 'app.auth.login-failure.account-refused'
  * refusal until an administrator enables it, so the copy says so and offers no retry.
  */
 const USER_DISABLED: AppMessageKey = 'app.auth.login-failure.user-disabled'
+/*
+ * 403 AccountBlocked (authn, next release) — the account is blocked, at every sign-in and every step-up exchange. Like
+ * UserDisabled: the credential may be right, retrying returns the same refusal, so the copy offers no retry and no other
+ * sign-in method (the page offers only Sign out). Read by its cause and its status: any other 403 stays as it was.
+ */
+const ACCOUNT_BLOCKED: AppMessageKey = 'app.auth.login-failure.account-blocked'
+/*
+ * 401 SessionEnded (authn, next release; snowplow#1934 sends it on resource requests too, see authFailureCause.ts) — the
+ * sign-in was ended on the server, also in the middle of signing in. It is a `restart`: the one thing to do is to sign in
+ * again, by the person's own click on "Start the sign-in again". Nothing here retries by itself, and nothing loops.
+ */
+const SESSION_ENDED: AppMessageKey = 'app.auth.login-failure.session-ended'
 const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
 const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
 const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
@@ -527,6 +539,12 @@ export const loginFailureCauseOf = (
   }
   if (status === 403 && reason === 'UserDisabled') {
     return { action: 'escalate', reason, text: t(USER_DISABLED) }
+  }
+  if (status === 403 && reason === 'AccountBlocked') {
+    return { action: 'escalate', reason, text: t(ACCOUNT_BLOCKED) }
+  }
+  if (status === 401 && reason === 'SessionEnded') {
+    return { action: 'restart', reason, text: t(SESSION_ENDED) }
   }
   if (reason !== null && RESTART_REASONS.has(reason)) {
     return { action: 'restart', reason, text: t(RESTART) }

@@ -157,6 +157,30 @@ describe('loginFailureCauseOf', () => {
     }
   })
 
+  it('AccountBlocked (403) says the account is blocked and offers no retry, on both flows', () => {
+    for (const flow of ['password', 'redirect'] as const) {
+      const cause = loginFailureCauseOf(403, body('AccountBlocked'), flow)
+      expect(cause).toEqual({ action: 'escalate', reason: 'AccountBlocked', text: 'This account is blocked. Please contact your administrator.' })
+      expect(cause.text).not.toMatch(/check them|try again|retry/i)
+    }
+  })
+
+  it('a 403 with another cause is read as before: unknown on the password form is retype, on a redirect a fault of the platform', () => {
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'password').action).toBe('retype')
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'redirect').action).toBe('escalate')
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'redirect').text).not.toMatch(/blocked/i)
+    // The cause belongs to its status: a 401 AccountBlocked is not this refusal, and a 403 SessionEnded is not that one.
+    expect(loginFailureCauseOf(401, body('AccountBlocked'), 'password').text).not.toMatch(/blocked/i)
+    expect(loginFailureCauseOf(403, body('SessionEnded'), 'password').action).not.toBe('restart')
+  })
+
+  it('SessionEnded (401), also in the middle of signing in, says to sign in again: a restart the person starts, never a retry by itself', () => {
+    for (const flow of ['password', 'redirect'] as const) {
+      const cause = loginFailureCauseOf(401, body('SessionEnded'), flow)
+      expect(cause).toEqual({ action: 'restart', reason: 'SessionEnded', text: 'Your sign-in was ended. Please sign in again.' })
+    }
+  })
+
   // authn's NAME GUARD (0.41.0, 0.42.0): "Refusals every login shares", all "Tell an administrator".
 
   /*

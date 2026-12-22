@@ -6,6 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { __resetSessionResume, registerSessionResumeSurface, SESSION_RESUME_EVENT } from '../utils/sessionResume'
+
 import { openVerifyPopup, type PopupDeps, resetPopupForTests, STEP_UP_MESSAGE, STEP_UP_POPUP_NAME } from './popupVerify'
 import { clearStepUpCredentials, credentialStatus } from './stepUpCredential'
 import type { StepUpOffer } from './stepUpFlow'
@@ -268,6 +270,34 @@ describe('the code step in a popup', () => {
     await sent(downPopup)
     message({ data: { code: 'c', state: stateOf(downPopup), type: STEP_UP_MESSAGE } })
     expect(await down?.done).toEqual({ kind: 'failed', reason: 'unreachable' })
+  })
+
+  it('a blocked account and an ended sign-in are told apart from "refused": no Verify again for either, and the ended sign-in raises the sign-in surface', async () => {
+    const blocked = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'AccountBlocked' }] }, kind: 'Status' })))
+    const blockedSession = openVerifyPopup(offer, 'gold', AUTHN, depsFor(blocked))
+    await sent(blocked)
+    message({ data: { code: 'c', state: stateOf(blocked), type: STEP_UP_MESSAGE } })
+    expect(await blockedSession?.done).toEqual({ kind: 'failed', reason: 'blocked' })
+
+    resetPopupForTests()
+    const raised: unknown[] = []
+    const listener = (event: Event) => { raised.push((event as CustomEvent).detail) }
+    window.addEventListener(SESSION_RESUME_EVENT, listener)
+    const unregister = registerSessionResumeSurface()
+    try {
+      const ended = fakePopup()
+      vi.stubGlobal('fetch', vi.fn(() => json(401, { details: { causes: [{ reason: 'SessionEnded' }] }, kind: 'Status' })))
+      const endedSession = openVerifyPopup(offer, 'gold', AUTHN, depsFor(ended))
+      await sent(ended)
+      message({ data: { code: 'c', state: stateOf(ended), type: STEP_UP_MESSAGE } })
+      expect(await endedSession?.done).toEqual({ kind: 'failed', reason: 'session-ended' })
+      expect(raised).toEqual([{ action: 'reauthenticate', reason: 'SessionEnded' }])
+    } finally {
+      window.removeEventListener(SESSION_RESUME_EVENT, listener)
+      unregister()
+      __resetSessionResume()
+    }
   })
 
   it('a callback that carries no code (the provider refused) ends as refused, without an exchange', async () => {

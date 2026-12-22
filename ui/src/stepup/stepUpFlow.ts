@@ -17,6 +17,7 @@ import { newCodeVerifier, codeChallengeOf, newSocialLoginState, socialLoginURL }
 import { accountCannotReachLevel, AUTH_FAILURE_REASONS, authFailureCauseOf } from '../utils/authFailureCause'
 import { getUserInfo } from '../utils/getUserInfo'
 import { LOGIN_FAILURE_TITLE, loginFailureCauseOf, strategiesFailureOf } from '../utils/loginFailureCause'
+import { raiseSessionExpired } from '../utils/sessionResume'
 import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
 
 import { holdCredential, STEP_UP_GROUP, stepUpClaimsOf } from './stepUpCredential'
@@ -128,7 +129,7 @@ const noticeForExchangeFailure = (
 }
 
 /** Why a code could not be turned into a held credential. */
-export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
+export type ExchangeFailure = 'unreachable' | 'refused' | 'blocked' | 'session-ended' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
 
 export type ExchangeResult =
   | { ok: true }
@@ -170,6 +171,15 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
 
   if (!response.ok) {
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
+    // Two causes that no second verification can change, said once and never offered again: the account is blocked (403
+    // AccountBlocked), or the sign-in itself was ended (401 SessionEnded). The second goes to the sign-in surface the portal
+    // already has for a session that is gone, and nothing is retried by itself.
+    const refusal = loginFailureCauseOf(response.status, body, 'redirect').reason
+    if (response.status === 403 && refusal === 'AccountBlocked') { return { notice, ok: false, reason: 'blocked' } }
+    if (response.status === 401 && refusal === 'SessionEnded') {
+      void raiseSessionExpired({ action: 'reauthenticate', reason: refusal })
+      return { notice, ok: false, reason: 'session-ended' }
+    }
     // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not
     // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
     // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
@@ -235,7 +245,8 @@ export const handleStepUpReturn = async (
   const exchanged = await exchangeStepUpCode({
     acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, secondRound: pending.secondRound, sessionUsername, verifier: pending.verifier,
   })
-  if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
+  // The sign-in surface for an ended session is already up (exchangeStepUpCode raised it): a second dialog would say the same twice.
+  if (!exchanged.ok) { return exchanged.reason === 'session-ended' ? { returnTo } : { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
   return { returnTo }
 }

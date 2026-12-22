@@ -38,6 +38,12 @@ export const AUTH_FAILURE_REASONS = {
   keyNotPublished: 'KeyNotPublished',
   /** authn: a second factor (a one-time code) is still to be confirmed; at the step-up exchange as at sign-in. */
   secondFactorRequired: 'SecondFactorRequired',
+  /**
+   * authn (next release) and snowplow (snowplow#1934): the sign-in was ENDED on the server (a logout elsewhere, an
+   * administrator ending it). 401, on any request and in the middle of signing in. ABSOLUTE like `SessionCredentialMissing`:
+   * whichever token carried it, the session behind it is gone, so only a fresh sign-in helps, never a step-up.
+   */
+  sessionEnded: 'SessionEnded',
   /** snowplow: the session credential itself is absent — the ordinary expired-session 401. */
   sessionCredentialMissing: 'SessionCredentialMissing',
   /** authn: authentication is too old for the resource's freshness requirement. */
@@ -117,6 +123,9 @@ const BY_REASON: Record<string, AuthFailureAction> = {
   // saying "sign in again" would hide a server fault as though it were their session.
   [AUTH_FAILURE_REASONS.issuanceFailed]: 'server-fault',
   [AUTH_FAILURE_REASONS.sessionCredentialMissing]: 'reauthenticate',
+  // In this table (not in TOKEN_STATE_REASONS) on purpose: a request that carried the step-up token and got SessionEnded must
+  // still sign in again, because the session behind the step-up credential is what ended.
+  [AUTH_FAILURE_REASONS.sessionEnded]: 'reauthenticate',
   // Stale authentication is fixed by authenticating again, which is the same gesture as a
   // step-up prompt from the person's side, but the honest word for it is re-authenticate.
   [AUTH_FAILURE_REASONS.staleAuthentication]: 'reauthenticate',
