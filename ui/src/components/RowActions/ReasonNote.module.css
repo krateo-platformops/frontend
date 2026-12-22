@@ -18,3 +18,13 @@
 .reasonGroup :global(.ant-menu-item-group-list) {
   margin: 0;
 }
+
+/* The reason of a grouped entry, read by a screen reader with the entry's name and drawn nowhere (the heading shows it once). */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

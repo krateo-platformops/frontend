@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * A row menu whose neighbouring entries are disabled for the same reason says it once, ABOVE them, as the heading of a group between two dividers
- * (nothing is greyed out without its reason in view); each entry points at it for a screen reader. Another reason or an enabled entry breaks the run.
+ * (nothing is greyed out without its reason in view); each entry carries it as hidden text for a screen reader. Another reason or an enabled entry breaks the run.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App } from 'antd'
@@ -34,7 +34,8 @@ describe('RowActionControls menu: one sentence above a run of the same reason', 
     const entries = ['Restart', 'Scale', 'Scale to zero'].map((l) => screen.getByText(l, { exact: true }).closest('li')!)
     for (const li of entries) {
       expect(heading.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(li.getAttribute('aria-describedby')).toBe(heading.id)
+      // read with the entry's own name by a screen reader; drawn nowhere
+      expect(li.textContent).toContain('Turn it on first')
     }
   })
 

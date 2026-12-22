@@ -188,19 +188,16 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
  * taller control would make it taller (see Table.tsx).
  */
 type MenuLook = ReturnType<typeof agentikoLook>
-// The menu does not hand an item's own attributes to its <li>, so the entry names its group's heading from inside its label: the <li>
-// (the menuitem a screen reader announces) gets aria-describedby.
-const describe = (node: HTMLElement | null, headingId: string) => { node?.closest('li')?.setAttribute('aria-describedby', headingId) }
 type ItemType = NonNullable<MenuProps['items']>[number]
 
 /**
  * The entries of a row menu. A disabled entry says why. When two or more NEIGHBOURING entries are disabled for the same reason, that
  * reason stands once, ABOVE them, as the heading of a group set off by a divider before and after it (nothing is greyed out without
- * its reason in view); each entry still names the reason for a screen reader (aria-describedby points at the heading). A single
+ * its reason in view); each entry still carries the reason for a screen reader as text hidden inside its own label (nothing depends on antd's <li>, which does not take an item's attributes). A single
  * entry keeps its reason under its own label. An Agentiko-licence entry keeps its own reason and never joins a group.
  */
 export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => MenuLook, idPrefix: string): ItemType[] => {
-  const entry = (rowAction: RowAction, describedBy?: string, showReason = true): ItemType => {
+  const entry = (rowAction: RowAction, hiddenReason?: string, showReason = true): ItemType => {
     const l = look(rowAction)
     const reason = l.agentiko ? l.reason : rowAction.disabledReason
     let icon: ReactNode
@@ -217,7 +214,7 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
       // A menu item is not a tab stop while disabled, so its reason is written where everyone reads it: under its label, or once above its group.
       label: (rowAction.disabled || l.agentiko) && reason && showReason
         ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
-        : describedBy === undefined ? rowAction.label : <span ref={(node) => { describe(node, describedBy) }}>{rowAction.label}</span>,
+        : hiddenReason === undefined ? rowAction.label : <>{rowAction.label}<span className={styles.srOnly}>{`: ${hiddenReason}`}</span></>,
     } as ItemType
   }
   const sharedReason = (rowAction: RowAction) => (rowAction.disabled === true && !look(rowAction).agentiko && rowAction.disabledReason ? rowAction.disabledReason : undefined)
@@ -231,14 +228,13 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
       while (end < actions.length && sharedReason(actions[end]) === reason) { end += 1 }
     }
     if (reason !== undefined && end - index >= 2) {
-      const headingId = `${idPrefix}-reason-${groupNumber}`
       groupNumber += 1
       if (items.length > 0) { items.push({ type: 'divider' }) }
       items.push({
-        children: actions.slice(index, end).map((rowAction) => entry(rowAction, headingId, false)),
+        children: actions.slice(index, end).map((rowAction) => entry(rowAction, reason, false)),
         className: styles.reasonGroup,
         key: `${idPrefix}-group-${groupNumber}`,
-        label: <span id={headingId}>{reason}</span>,
+        label: <span>{reason}</span>,
         type: 'group',
       } as ItemType)
       if (end < actions.length) { items.push({ type: 'divider' }) }
