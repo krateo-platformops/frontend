@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import Markdown from '../../widgets/Markdown/Markdown'
 import { MessageBubble } from '../Agentiko/RailTranscript'
 
-import { isOwnImage } from './SafeMarkdown'
+import { isOwnImage, ownOriginPath } from './SafeMarkdown'
 
 afterEach(cleanup)
 
@@ -50,6 +50,38 @@ describe.each(places)('%s', (_name, draw) => {
     expect(container.textContent).not.toContain('(fine.example)')
     const bold = draw('[**docs.example.com**](https://evil.example/login)')
     expect(bold.textContent).toContain('docs.example.com (evil.example)')
+  })
+})
+
+const ORIGIN = window.location.origin
+describe.each(places)('%s: an absolute address of this origin', (_name, draw) => {
+  it('is a page of this app: same tab, through the router, query and hash kept', () => {
+    draw(`[the composition](${ORIGIN}/compositions/demo/vm-1?tab=events#top)`)
+    const link = screen.getByRole('link', { name: 'the composition' })
+    expect(link.getAttribute('href')).toBe('/compositions/demo/vm-1?tab=events#top')
+    expect(link.getAttribute('target')).toBeNull()
+  })
+
+  it.each([
+    ['our host as a prefix of another', `${ORIGIN}.evil.example/x`],
+    ['our host as the user name of another address', `${ORIGIN.replace(/^(https?:\/\/)/, '$1')}@evil.example/x`],
+    ['the same host on another port', `${ORIGIN}9/x`],
+    ['the same host on another scheme', `${ORIGIN.startsWith('https') ? 'http' : 'https'}://${window.location.host}/x`],
+  ])('is NOT ours: %s opens in a new tab', (_case, address) => {
+    draw(`[look-alike](${address})`)
+    const link = screen.getByRole('link', { name: 'look-alike' })
+    expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer'])
+  })
+})
+
+describe('ownOriginPath', () => {
+  it('reads the path of an address of exactly this origin and nothing else', () => {
+    expect(ownOriginPath('https://app.example/a/b?c=1#d', 'https://app.example')).toBe('/a/b?c=1#d')
+    expect(ownOriginPath('https://app.example.evil/a', 'https://app.example')).toBeUndefined()
+    expect(ownOriginPath('https://app.example@evil/a', 'https://app.example')).toBeUndefined()
+    expect(ownOriginPath('ftp://app.example/a', 'ftp://app.example')).toBeUndefined()
+    expect(ownOriginPath('/already/a/path', 'https://app.example')).toBeUndefined()
+    expect(ownOriginPath(undefined)).toBeUndefined()
   })
 })
 
