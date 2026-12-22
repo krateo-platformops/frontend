@@ -26,9 +26,13 @@ import type { StepUpCredential } from '../stepup/stepUpCredential'
 import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
+import type { RestApiResponse } from '../utils/types'
 import { countNoun } from '../utils/utils'
 
+import { handExtrasToPage } from './actionExtras'
+import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
+import { refusalNotice } from './refusalTitle'
 import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
@@ -116,7 +120,7 @@ export interface WriteOpResult {
 export type RunRestSetContext = Pick<
   ActionContext,
   'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'stepUp' | 'supportsCallProvenance'
->
+> & Partial<Pick<ActionContext, 'resolveJq' | 'setActionExtras'>>
 
 /** Human identity of one op for the failure toast (e.g. "DELETE fireworksapps/my-app"). */
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
@@ -132,7 +136,7 @@ const dispatchOp = async (
   ctx: RunRestSetContext,
   provenanceHeader: Record<string, string>,
   credential?: StepUpCredential,
-): Promise<{ result: WriteOpResult; refusal: ReturnType<typeof refusalOfOp> }> => {
+): Promise<{ body: RestApiResponse | null; result: WriteOpResult; refusal: ReturnType<typeof refusalOfOp> }> => {
   try {
     const res = await fetchWithTimeout(ctx.apiBaseUrl + op.path, {
       // Same body rule as runRest: only POST/PUT/PATCH carry one — and with it its Content-Type
@@ -152,13 +156,38 @@ const dispatchOp = async (
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
     const uid = res.ok ? body.metadata?.uid : undefined
     return {
+      body,
       refusal: res.ok ? null : refusalOfOp(ctx, res.status, body, credential),
       result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) },
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return { refusal: null, result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: false, status: 0 } }
+    return { body: null, refusal: null, result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: false, status: 0 } }
   }
+}
+
+/**
+ * What the op that failed says of its own failure: its `errorMessage` / `errorMessageCases` chosen from the refusal (the
+ * same rules as a single write, hooks/refusalTitle.ts), and a hand-over of its `onErrorSetExtras` to the page. An op with
+ * no words of its own, or a failure with no answer to read (the request never got one), says nothing here, and the set's
+ * own sentence is shown.
+ */
+const opFailureWords = async (
+  op: WriteOp,
+  failed: WriteOpResult,
+  body: RestApiResponse | null,
+  ctx: RunRestSetContext,
+): Promise<{ extras?: () => Promise<void>; own?: string }> => {
+  const words = op.onError
+  const { resolveJq } = ctx
+  if (!words || !resolveJq || body === null || failed.status === 0) { return {} }
+  const evaluate = (expression: string): Promise<unknown> => resolveJq(expression, templateJqInput(words.json ?? {}, words.secretTargets ?? [], body, {}, op.secretValues))
+  const scrub = (text: string): string => (op.secretValues ? redactSecretValues(text, op.secretValues) : text)
+  const extras = words.onErrorSetExtras ? () => handExtrasToPage(words.onErrorSetExtras, evaluate, ctx.setActionExtras) : undefined
+  if (!words.errorMessage && !words.errorMessageCases?.length) { return { extras } }
+  const notice = await refusalNotice(failed.status, { message: body.message, reason: body.reason }, scrub, words.errorMessage, evaluate, words.errorMessageCases)
+
+  return { extras, ...(notice.own ? { own: notice.description } : {}) }
 }
 
 /**
@@ -212,6 +241,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // Never rejects; on the first write of a session it waits on the one /capabilities read.
   const provenance = await beginWriteProvenance(ctx, origin, radius, { confirmed: !sandboxConfined, requestedAt })
   const results: WriteOpResult[] = []
+  let failedBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
   try {
     for (const [index, op] of ops.entries()) {
@@ -221,6 +251,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       results.push(result)
       if (!result.ok) {
         refusal = sent.refusal
+        failedBody = sent.body
         break
       }
     }
@@ -246,12 +277,22 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
   // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
   const askedToVerify = failed !== undefined && refusal?.kind === 'require'
+  const { extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { extras: undefined, own: undefined }
+  if (extras) { await extras() }
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
     if (!failed) {
       ctx.notification.success({
         description: t('app.common.actions.set.all-applied', { count: ops.length }),
         message: t('app.common.actions.set.applied'),
+        placement: 'bottomLeft',
+      })
+    } else if (own) {
+      // The failing op's own words (its `errorMessage` / `errorMessageCases`). The title still says whether anything was
+      // applied before it: the writes already made are not rolled back, and the words say what to do about them.
+      ctx.notification.error({
+        description: own,
+        message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
     } else {
