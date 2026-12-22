@@ -67,7 +67,7 @@ describe('Input pattern', () => {
     render(inForm({ pattern: HTTPS }))
     type('ftp://x')
     send()
-    expect((await screen.findByText(/Logo address/)).textContent).toContain(HTTPS)
+    expect((await screen.findByText((content) => content.includes(HTTPS))).textContent).toContain('Logo address')
   })
 
   it('the Unicode flag is on: a letter outside ASCII is one character for a property escape', async () => {
