@@ -2,6 +2,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import { Button, Result, Typography } from 'antd'
 import { useLocation, useNavigate } from 'react-router'
 
+import { homeRoute } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
@@ -37,8 +38,8 @@ const Page404 = () => {
   const { pathname } = useLocation()
   // `/` opens the navigation's first page (the Menu redirects there), so the button names that page,
   // by the label the sidebar gives it: "Go to Dashboard". "Home page" is a name nothing else uses.
-  const { menuRoutes } = useRoutesContext()
-  const home = menuRoutes[0]?.title?.trim()
+  const { deniedRoutes, landing, menuRoutes } = useRoutesContext()
+  const home = homeRoute(menuRoutes, deniedRoutes, landing)?.title?.trim()
   const term = lastPathSegment(pathname)
   return (
     <div className={styles.result}>

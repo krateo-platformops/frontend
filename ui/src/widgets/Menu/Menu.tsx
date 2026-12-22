@@ -117,12 +117,12 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   useEffect(() => {
     if (routes.length > 0) {
       localStorage.setItem('routes', JSON.stringify(routes))
-      updateMenuRoutes(routes, denied)
+      updateMenuRoutes(routes, denied, landing)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.
       registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     }
-  }, [routes, denied, updateMenuRoutes, registerRoutes])
+  }, [routes, denied, landing, updateMenuRoutes, registerRoutes])
 
   useEffect(() => {
     if (location.pathname === '/' && menuRoutes.length > 0) {
