@@ -120,6 +120,16 @@ OPTIONAL = {
         "is set, the header's live/streaming pill is hidden. Unset, empty or blank: no label, and the "
         "rail is unchanged."
     ),
+    "SERVICE_ACTIONS": (
+        "The services a widget's service action (actions.service[]) may change with the person's token: a JSON "
+        "object as a string, {\"<service>\": {\"prefix\": \"/groups/api/v1\", \"acr\": \"...\", "
+        "\"maxAgeSeconds\": 300, \"audience\": \"...\"}}. prefix is required: the one same-origin path prefix every "
+        "request of the service goes under. acr and maxAgeSeconds come together (the second factor the service asks "
+        "for, and the oldest verification it accepts); audience needs both, and is the audience the sign-in service "
+        "makes the token for. An entry that is complete or invalid, never partly used: an invalid entry is logged in "
+        "the browser console and its actions are drawn disabled. Unset: no service is listed, and every service "
+        "action is drawn disabled. Not defaulted."
+    ),
 }
 
 properties = {}

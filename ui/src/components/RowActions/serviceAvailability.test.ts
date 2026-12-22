@@ -11,8 +11,8 @@ const actions = { rest: [rest], service: [service] } as never
 
 describe('a service action that cannot be used is drawn disabled, with the reason', () => {
   it('names the reason for a service the install does not list, and for no service call at all', () => {
-    expect(serviceUnavailableReason(service, (name) => name !== 'groups')).toMatch(/isn’t set up on this platform/)
-    expect(serviceUnavailableReason(service, undefined)).toMatch(/isn’t set up/)
+    expect(serviceUnavailableReason(service, (name) => name !== 'groups')).toMatch(/aren’t set up on this installation/)
+    expect(serviceUnavailableReason(service, undefined)).toMatch(/aren’t set up/)
   })
 
   it('has none for a listed service, or for any other kind of action', () => {
@@ -25,7 +25,7 @@ describe('a service action that cannot be used is drawn disabled, with the reaso
     const unavailable = (action?: WidgetAction) => serviceUnavailableReason(action, () => false)
     const out = visibleRowActions([{ actionId: 'del', label: 'Delete' }, { actionId: 'r', label: 'Other' }], () => undefined, actions, unavailable)
     expect(out[0]).toMatchObject({ disabled: true })
-    expect(out[0].disabledReason).toMatch(/isn’t set up/)
+    expect(out[0].disabledReason).toMatch(/aren’t set up/)
     expect(out[1].disabled).toBeUndefined()
   })
 

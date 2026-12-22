@@ -33,26 +33,32 @@ actions:
 
 ## What may receive the token
 
-Config `SERVICE_ACTIONS` (a JSON object, no default) maps each service name to one path prefix on this origin:
+Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each service name to one path prefix on this origin:
 
 ```json
-{ "groups": { "prefix": "/groups/api/v1", "audience": "groups-service", "acr": "gold", "maxAgeSeconds": 300 } }
+{ "groups": { "prefix": "/identity/v1/groups", "acr": "gold", "maxAgeSeconds": 300, "audience": "groups" } }
 ```
 
-- A service that is not listed: the action is drawn disabled, with a reason, and nothing is ever sent.
-- The address the browser would really request (after `..` and encoded dots are resolved) must stay under the prefix.
-  Another origin, whitespace, backslashes and control characters are refused. The check happens BEFORE the token is
-  asked for.
+- A service that is not listed, or whose entry is invalid: the action is drawn disabled ("Changes to this aren’t set up
+  on this installation.") and nothing is ever sent. The console says which entry is invalid and why.
+- The address the browser would really request must be EXACTLY the one that was built (a `..` or an encoded dot is
+  refused even when it would land inside), under the prefix. Another origin, whitespace, backslashes and control
+  characters are refused. The check happens BEFORE any token is asked for. `path` is optional: without it the request
+  goes to the prefix itself, with no trailing slash added.
 - Separate from `PUBLIC_POST_PATHS` (whose requests carry no token). A public page has no way to make this call; the
   action is drawn disabled there.
-- The token goes in `Authorization` only, never in a cookie.
-- `audience`: before the change the portal exchanges the session's token for one made for that audience and sends only
-  that one, for this one request, never stored. The session's token never reaches such a service. A failed exchange
-  sends nothing and says so.
-- `acr` and `maxAgeSeconds`: the existing step-up flow asks for that level before anything is sent, and again when
-  the held verification is older than `maxAgeSeconds` (read from the token's `iat`; a token with none counts as too
-  old). A refusal carrying `krateo:step-up-required acr=...` starts the same flow. After verification the person
-  clicks once more; nothing is sent by itself.
+- The token goes in `Authorization` only, never in a cookie. `redirect: 'error'`: a redirect never carries it on.
+- `acr` and `maxAgeSeconds` come together: the existing step-up flow asks for that level before anything is sent, and
+  again when the held verification is older than `maxAgeSeconds` (measured from `auth_time` in the step-up token; a token
+  with none counts as too old). An entry with only one of them is invalid.
+- `audience` needs both. The person's verified step-up token goes to the sign-in service (`POST /exchange`, body
+  `{"audience": …}`, nothing else) and the token it answers with is the only one the service receives, for this one
+  request, never stored. The session's token never reaches such a service, and there is no fallback to it.
+  The sign-in service's refusals are read from `details.causes[0].reason`: `stepup_missing` and `stepup_stale` ask for
+  the code; `audience_not_allowed` says changes are not set up on this installation; `token_invalid` is the session
+  resume; anything else says the permission could not be had, and nothing is sent.
+- A refusal from the service carrying `krateo:step-up-required acr=… capability=…;` starts the same flow. After
+  verification the person clicks once more; nothing is sent by itself.
 
 ## What the person sees
 

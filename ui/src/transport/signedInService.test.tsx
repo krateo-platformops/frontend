@@ -52,6 +52,7 @@ describe('the signed-in transport’s service call', () => {
     expect(url).toBe('/groups/api/v1/groups/7?people=5')
     expect(init).toMatchObject({ credentials: 'omit', method: 'DELETE' })
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer SYNTHETIC-TOKEN')
+    expect(init?.redirect).toBe('error')
   })
 
   it('an install that lists no service refuses every call, and sends nothing', async () => {
@@ -65,12 +66,14 @@ describe('the signed-in transport’s service call', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('an entry with an audience sends the session’s token to the exchange only, then the exchanged one to the service', async () => {
-    mockApi.api = { AUTHN_API_BASE_URL: 'https://authn.test', SERVICE_ACTIONS: { groups: { audience: 'groups', prefix: '/groups/api/v1' } } }
-    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ accessToken: 'EXCHANGED' }))))
-    await signedIn().service!('groups', { method: 'POST', path: '/x' })
+  it('an entry with an audience sends the STEP-UP token to the exchange only (never the session’s), then the exchanged one to the service', async () => {
+    mockApi.api = { AUTHN_API_BASE_URL: 'https://authn.test', SERVICE_ACTIONS: { groups: { acr: 'gold', audience: 'groups', maxAgeSeconds: 300, prefix: '/groups/api/v1' } } }
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ access_token: 'EXCHANGED', token_type: 'Bearer' }))))
+    await signedIn().service!('groups', { method: 'POST', path: '/x', stepUpToken: 'STEPUP' })
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://authn.test/exchange', '/groups/api/v1/x'])
-    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer SYNTHETIC-TOKEN')
+    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer STEPUP')
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('SYNTHETIC-TOKEN')
+    expect(fetchMock.mock.calls.every(([, init]) => init?.redirect === 'error' && init?.credentials === 'omit')).toBe(true)
     expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>).Authorization).toBe('Bearer EXCHANGED')
   })
 })

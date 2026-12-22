@@ -62,10 +62,15 @@ describe('a path outside the prefix never receives the token', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('a path that climbs out and comes back in is judged where it lands', () => {
-    const inside = buildServiceUrl(ENTRY, '/a/../b', undefined, ORIGIN)
-    expect(inside).toEqual({ ok: true, url: '/svc/api/v1/b' })
+  it('a path the browser would rewrite is refused even when it lands inside: the address must be what was built', () => {
+    expect(buildServiceUrl(ENTRY, '/a/../b', undefined, ORIGIN).ok).toBe(false)
+    expect(buildServiceUrl(ENTRY, '/a/%2e%2e/b', undefined, ORIGIN).ok).toBe(false)
     expect(buildServiceUrl(ENTRY, '/../v2/b', undefined, ORIGIN).ok).toBe(false)
+  })
+
+  it('no path goes to the prefix itself, and a trailing slash is never added', () => {
+    expect(buildServiceUrl({ prefix: '/identity/v1/groups' }, undefined, undefined, ORIGIN)).toEqual({ ok: true, url: '/identity/v1/groups' })
+    expect(buildServiceUrl({ prefix: '/identity/v1/groups' }, '', { a: '1' }, ORIGIN)).toEqual({ ok: true, url: '/identity/v1/groups?a=1' })
   })
 })
 
@@ -174,7 +179,35 @@ describe('config SERVICE_ACTIONS', () => {
     expect(parseServiceActions('')).toEqual({})
   })
 
-  it('keeps only usable optional fields', () => {
-    expect(parseServiceActions({ s: { acr: '', audience: 3, maxAgeSeconds: -1, prefix: '/s' } })).toEqual({ s: { prefix: '/s' } })
+  it('keeps a complete entry, and says which entry is not used and why, for each way of being invalid', () => {
+    const problems: [string, string][] = []
+    const parsed = parseServiceActions({
+      badPrefix: { prefix: 'svc' },
+      dots: { prefix: '/a/../b' },
+      fine: { prefix: '/s' },
+      full: { acr: 'gold', audience: 'a', maxAgeSeconds: 300, prefix: '/f' },
+      gate: { acr: 'gold', maxAgeSeconds: 300, prefix: '/g' },
+      noAge: { acr: 'gold', prefix: '/n' },
+      noGate: { audience: 'a', prefix: '/ng' },
+      onlyAge: { maxAgeSeconds: 300, prefix: '/o' },
+      unknownField: { extra: 1, prefix: '/u' },
+      weakAge: { acr: 'gold', maxAgeSeconds: -1, prefix: '/w' },
+    }, (entry, reason) => problems.push([entry, reason]))
+    expect(Object.keys(parsed).sort()).toEqual(['fine', 'full', 'gate'])
+    expect(problems.map(([entry]) => entry).sort()).toEqual(['badPrefix', 'dots', 'noAge', 'noGate', 'onlyAge', 'unknownField', 'weakAge'])
+    expect(problems.every(([, reason]) => reason.length > 10)).toBe(true)
+  })
+
+  it('an unreadable setting is reported and gives no entries', () => {
+    const problems: string[] = []
+    expect(parseServiceActions('{nope', (entry) => problems.push(entry))).toEqual({})
+    expect(problems).toEqual(['SERVICE_ACTIONS'])
+  })
+
+  it('a redirect from the service is an error, not a hop that carries the token', async () => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(new Response('{}')))
+    await createServiceCall({ s: { prefix: '/s' } }, { tokenFor: () => Promise.resolve('T') }, fetchImpl)('s', { method: 'POST' })
+    expect(fetchImpl.mock.calls[0][1]?.redirect).toBe('error')
+    expect(fetchImpl.mock.calls[0][0]).toBe('/s')
   })
 })

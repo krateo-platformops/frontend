@@ -1124,9 +1124,9 @@ export interface Collapse {
            */
           method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
           /**
-           * where the change goes, relative to the service's path prefix, starting with `/`, e.g. `/groups/${id}/members`. A `${name}` placeholder takes a value from the row (a row action), the form's values (a Form submit) or the page's parameters, the row first and then the form and then the page, and is encoded as ONE path segment (a value that would become `.` or `..` is refused). A placeholder with no plain value (missing, empty, a list) means the action is not drawn on that row, and if it is fired anyway nothing is sent: a change is never sent to a half-built address. The path is a template: a whole path computed by an expression is not accepted, because the check on where the person's token may go has to see its fixed part. It carries no `?` or `#` (use `query`).
+           * where the change goes, relative to the service's path prefix, starting with `/`, e.g. `/groups/${id}/members`. Optional: without it the request goes to the prefix itself (no trailing slash is added: that is another address). A `${name}` placeholder takes a value from the row (a row action), the form's values (a Form submit) or the page's parameters, the row or form first and then the page, and is encoded as ONE path segment (a value that would become `.` or `..` is refused); text next to a placeholder is kept as written (`/resources/${namespace}/apps/v1/deployments/${name}`). A placeholder with no plain value (missing, empty, a list) sends nothing and tells the person: a change is never sent to a half-built address. The path is a template: a whole path computed by an expression is not accepted, because the check on where the person's token may go has to see its fixed part. It carries no `?` or `#` (use `query`), and a `..` or an encoded dot is refused.
            */
-          path: string
+          path?: string
           /**
            * the query parameters of the request: name -> text. Names are written as is. A value may carry `${name}` placeholders (the same three sources as `path`) and is encoded as ONE value, so a deletion can send the number a person confirmed (`{"people": "${people}"}` gives `DELETE …/{id}?people=5`). A value with no plain value means nothing is sent.
            */

@@ -133,6 +133,29 @@ const confirmService = async (ctx: ActionContext, action: ServiceAction, runtime
   return ctx.confirm(undefined, action.confirmation, runtime.triggerDanger)
 }
 
+/** The sign-in service would not make the token: nothing was sent. What the person is told depends on why (its own reasons). */
+const exchangeRefused = async (failure: ServiceExchangeFailed, action: ServiceAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  const { acr } = ctx.service?.requirement(action.service) ?? {}
+  if ((failure.reason === 'stepup_missing' || failure.reason === 'stepup_stale') && ctx.stepUp && acr) {
+    // The code is needed (again): the existing window, and ONE click afterwards. Nothing is sent by itself.
+    ctx.setLoading(false)
+    ctx.message.destroy()
+    await ctx.stepUp.require({ acr, action: await reopenableOf(action, runtime) })
+
+    return
+  }
+  if (failure.reason === 'audience_not_allowed') { return refuse(ctx, t('app.common.actions.service.unavailable')) }
+  if (failure.reason === 'token_invalid' && ctx.onUnauthorized) {
+    ctx.setLoading(false)
+    ctx.message.destroy()
+    ctx.onUnauthorized({})
+
+    return
+  }
+
+  return refuse(ctx, t('app.common.actions.service.exchange-failed'))
+}
+
 const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
   // The success redirect is skipped if the person has moved on from here by then (successRedirect.ts).
   const startedAt = addressNow()
@@ -151,7 +174,7 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
   }
 
   const source = placeholderSource(ctx.pageParams, customPayload)
-  const path = fillPath(action.path, source)
+  const path = fillPath(action.path ?? '', source)
   const query = fillQuery(action.query, source)
   if (path === null || query === null) { return refuse(ctx, t('app.common.actions.service.unbuildable')) }
 
@@ -184,7 +207,7 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
 
   let res: Response
   try {
-    res = await ctx.service(action.service, { body: payload, method, path, ...(query ? { query } : {}), signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS) })
+    res = await ctx.service(action.service, { body: payload, method, ...(path === '' ? {} : { path }), ...(query ? { query } : {}), signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS), stepUpToken: stepped.credential?.token })
   } catch (thrown) {
     if (thrown instanceof ServiceOutcomeUnknown) {
       // Sent, or maybe sent: unknown. Reread so the page shows the truth; never send again.
@@ -195,8 +218,8 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
 
       return
     }
-    if (thrown instanceof ServiceExchangeFailed) { return refuse(ctx, t('app.common.actions.service.exchange-failed')) }
-    if (thrown instanceof ServiceCallRefused) { return refuse(ctx, t('app.common.actions.service.not-listed')) }
+    if (thrown instanceof ServiceExchangeFailed) { return exchangeRefused(thrown, action, runtime, ctx) }
+    if (thrown instanceof ServiceCallRefused) { return refuse(ctx, t('app.common.actions.service.unavailable')) }
     throw thrown
   }
 

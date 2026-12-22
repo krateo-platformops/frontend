@@ -28,6 +28,11 @@ describe('the path of a service action', () => {
     expect(fillPath('/o/${org}/g/${id}', source)).toBe('/o/acme/g/row')
   })
 
+  it('keeps the literals next to placeholders, as the generic resource path needs', () => {
+    expect(fillPath('/resources/${namespace}/rbac.authorization.k8s.io/v1/rolebindings/${name}', { name: 'orders-readers', namespace: 'orders' }))
+      .toBe('/resources/orders/rbac.authorization.k8s.io/v1/rolebindings/orders-readers')
+  })
+
   it('a path with no placeholder is as written', () => {
     expect(fillPath('/groups', {})).toBe('/groups')
   })

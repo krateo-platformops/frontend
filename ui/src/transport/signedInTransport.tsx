@@ -74,7 +74,10 @@ export const SignedInTransportProvider = ({ children }: { children: ReactNode })
       post: createAllowlistedPost(parsePublicPostPaths(allowlist)),
       // Changes to the services the install lists, with a token (transport/serviceCall.ts). An install that lists none
       // refuses every one of them.
-      service: createServiceCall(parseServiceActions(services), createServiceCredential(getAccessToken, createExchangeToken(authnBaseUrl))),
+      service: createServiceCall(
+        // An entry that is not valid is not used, and the console says which and why (the action on it is drawn disabled).
+        parseServiceActions(services, (entry, reason) => { console.error(`SERVICE_ACTIONS: the entry "${entry}" is not used: ${reason}`) }), createServiceCredential(getAccessToken, createExchangeToken(authnBaseUrl)),
+      ),
     }),
     [allowlist, services, authnBaseUrl],
   )

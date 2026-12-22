@@ -42,7 +42,7 @@ const table = {
       allowedResources: [],
       columns: [{ title: 'Group', valueKey: 'id' }, { title: 'People', valueKey: 'people' }],
       dataSource: [row('orders-readers', '5'), row('payments', '2')],
-      rowActions: [{ actionId: 'delete', label: 'Delete' }, { actionId: 'audit', disabledReason: 'Auditing is not set up on this platform.', label: 'Audit' }],
+      rowActions: [{ actionId: 'delete', label: 'Delete' }, { actionId: 'audit', disabledReason: 'Auditing is not set up on this installation.', label: 'Audit' }],
       rowActionsDisplay: 'buttons',
     },
   },

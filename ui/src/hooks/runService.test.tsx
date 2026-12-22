@@ -10,6 +10,7 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createServiceCall } from '../transport/serviceCall'
+import { createServiceCredential } from '../transport/serviceCredential'
 import type { ResourcesRefs, WidgetAction } from '../types/Widget'
 
 import { dispatchAction, type ActionContext } from './useHandleActions'
@@ -153,7 +154,7 @@ describe('what must not be sent', () => {
     const ctx = makeCtx({}, fetchMock)
     await go({ ...del, service: 'other' }, ctx, { id: 'ops', people: 5 })
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(shown(errorTitle(ctx)?.description)).toMatch(/isn’t set up on this platform/)
+    expect(shown(errorTitle(ctx)?.description)).toMatch(/aren’t set up on this installation/)
   })
 
   it('a path that would leave the prefix sends nothing', async () => {
@@ -261,7 +262,7 @@ describe('a connection that breaks after sending', () => {
 })
 
 const NOW_S = Math.floor(Date.now() / 1000)
-const jwt = (iat: number) => `h.${btoa(JSON.stringify({ iat })).replace(/=+$/, '')}.s`
+const jwt = (iat: number) => `h.${btoa(JSON.stringify({ auth_time: iat })).replace(/=+$/, '')}.s`
 const stepUpCtx = (entry: { acr?: string; maxAgeSeconds?: number }, held: { token: string } | null, fetchImpl: typeof fetch) => {
   const needed = { acr: 'gold', kind: 'needed' as const }
   const decision = held ? { acr: 'gold', credential: { ...held, acr: 'gold', expiresAt: Date.now() + 600_000, username: 'u' }, kind: 'held' as const } : needed
@@ -313,6 +314,102 @@ describe('a service that asks for a second factor', () => {
     await go(del, ctx, { id: 'ops', people: 5 })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(stepUp.require).not.toHaveBeenCalled()
+  })
+})
+
+describe('a service that names an audience', () => {
+  const entry = { acr: 'gold', audience: 'groups', maxAgeSeconds: 300 }
+  const withExchange = (exchange: (audience: string, token: string) => Promise<string>, fetchImpl: typeof fetch, held: { token: string } | null = { token: jwt(NOW_S - 10) }) => {
+    const made = stepUpCtx(entry, held, fetchImpl)
+    made.ctx.service = createServiceCall({ groups: { ...ENTRY, ...entry } }, createServiceCredential(() => 'SESSION', exchange), fetchImpl)
+
+    return made
+  }
+  const refused = (reason: string) => Promise.reject(Object.assign(new Error('x'), { reason }))
+
+  it('sends the exchanged token, made from the verified step-up token, and never the session’s', async () => {
+    const fetchMock = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(answer(204)))
+    const exchange = vi.fn((_audience: string, _token: string) => Promise.resolve('AUD-TOKEN'))
+    const held = { token: jwt(NOW_S - 10) }
+    const { ctx } = withExchange(exchange, fetchMock, held)
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(exchange).toHaveBeenCalledOnce()
+    expect(exchange).toHaveBeenCalledWith('groups', held.token)
+    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer AUD-TOKEN')
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('SESSION')
+  })
+
+  it('with no verification held it asks for the code first: no exchange, no request', async () => {
+    const fetchMock = vi.fn()
+    const exchange = vi.fn()
+    const { ctx, stepUp } = withExchange(exchange, fetchMock, null)
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(exchange).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(stepUp.require).toHaveBeenCalledOnce()
+  })
+
+  it.each(['stepup_missing', 'stepup_stale'])('an exchange refused as %s asks for the code and sends nothing', async (reason) => {
+    const fetchMock = vi.fn()
+    const { ctx, stepUp } = withExchange(() => refused(reason), fetchMock)
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(stepUp.require).toHaveBeenCalledOnce()
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+  })
+
+  it('audience_not_allowed says changes are not set up on this installation, and sends nothing', async () => {
+    const fetchMock = vi.fn()
+    const { ctx } = withExchange(() => refused('audience_not_allowed'), fetchMock)
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(shown(errorTitle(ctx)?.description)).toBe('Changes to this aren’t set up on this installation.')
+  })
+
+  it('token_invalid is the session resume, not a toast', async () => {
+    const onUnauthorized = vi.fn()
+    const fetchMock = vi.fn()
+    const { ctx } = withExchange(() => refused('token_invalid'), fetchMock)
+    ctx.onUnauthorized = onUnauthorized
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(onUnauthorized).toHaveBeenCalledOnce()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('any other failed exchange sends nothing and says so', async () => {
+    const fetchMock = vi.fn()
+    const { ctx } = withExchange(() => refused('other'), fetchMock)
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(shown(errorTitle(ctx)?.description)).toMatch(/Couldn’t get permission/)
+  })
+
+  it('a verification older than the maximum age is asked for again BEFORE the exchange is called', async () => {
+    const fetchMock = vi.fn()
+    const exchange = vi.fn()
+    const { ctx, stepUp } = withExchange(exchange, fetchMock, { token: jwt(NOW_S - 3600) })
+    await go(del, ctx, { id: 'ops', people: 5 })
+    expect(exchange).not.toHaveBeenCalled()
+    expect(stepUp.require).toHaveBeenCalledOnce()
+  })
+
+  it('the exchanged token is not kept: a second click exchanges again', async () => {
+    const fetchMock = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(answer(204)))
+    const issued = ['A1', 'A2']
+    const exchange = vi.fn((_audience: string, _token: string) => Promise.resolve(issued.shift() ?? ''))
+    const { ctx } = withExchange(exchange, fetchMock)
+    await go(del, ctx, { id: 'a', people: 1 })
+    await go(del, ctx, { id: 'b', people: 1 })
+    expect(fetchMock.mock.calls.map(([, init]) => (init?.headers as Record<string, string>).Authorization)).toEqual(['Bearer A1', 'Bearer A2'])
+  })
+})
+
+describe('a path is optional', () => {
+  it('without one the request goes to the prefix itself, with no trailing slash', async () => {
+    const fetchMock = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(answer(201, {})))
+    const { path: _omitted, ...noPath } = create as WidgetAction & { path?: string }
+    await go(noPath, makeCtx({}, fetchMock), { name: 'ops' })
+    expect(fetchMock.mock.calls[0][0]).toBe('/groups/api/v1')
   })
 })
 
