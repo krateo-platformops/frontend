@@ -21,3 +21,27 @@ for (const id of ['plain', 'in-card']) {
     expect(measured.titleRight).toBeGreaterThanOrEqual(0)
   })
 }
+
+/**
+ * The title is drawn like a page title: the same face (the display face, really loaded at the weight in use), the same weight and tracking.
+ * A fallback face would make the wrap test above prove nothing, since the display face is wider.
+ */
+test('a result title is drawn in the same face, weight and tracking as a page title, and that face is loaded', async ({ page }) => {
+  const look = (selector: string) => page.locator(selector).first().evaluate((element) => {
+    const style = getComputedStyle(element)
+    const family = style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '')
+    const loaded = [...document.fonts].some((face) => face.family.replace(/^["']|["']$/g, '') === family && face.weight === style.fontWeight && face.status === 'loaded')
+    return { family, letterSpacing: style.letterSpacing, loaded, weight: style.fontWeight }
+  })
+  await page.goto('/visual/index.html?fixture=page-header&mode=light')
+  await page.locator('h1').first().waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const pageTitle = await look('h1')
+  await page.goto('/visual/index.html?fixture=result-title&width=390&mode=light')
+  await page.locator('.ant-result-title').first().waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const resultTitle = await look('.ant-result-title')
+  expect(pageTitle.family).toBe('Syne')
+  expect(resultTitle).toEqual(pageTitle)
+  expect(resultTitle.loaded).toBe(true)
+})

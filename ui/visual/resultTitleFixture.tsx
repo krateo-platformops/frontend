@@ -7,7 +7,7 @@ import { type Fixtures } from './harness'
  * result and a widget's state sit), in a column of the given width. resultTitle.spec.ts measures that neither goes wider than its column.
  */
 const LONG = 'Composition acme-feedback-controller-configuration-eu-west-1 could not be created'
-const result = () => <Result extra={<Button type='primary'>Back</Button>} status='success' subTitle='Nothing else to do.' title={LONG} />
+const result = () => <Result extra={<Button type='primary'>Back</Button>} status='error' subTitle='Nothing else to do.' title={LONG} />
 
 export const fixtures: Fixtures = {
   'result-title': (params) => (

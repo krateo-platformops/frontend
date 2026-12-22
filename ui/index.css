@@ -24,6 +24,9 @@ body {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
 
+  /* The weight of a page title (the theme's bold step, which the page title's own Typography.Title takes from antd's strong weight). */
+  font-weight: var(--font-weight-bold);
+
   /* The wider face and a long title (a resource's name) must wrap inside a card on a phone, never push it wider. */
   overflow-wrap: anywhere;
 }
