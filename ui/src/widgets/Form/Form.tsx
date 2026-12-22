@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
-import type { ActionFailure } from '../../hooks/actionFailure'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -187,8 +186,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
   const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer)
-  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
-  const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
   const refused = useRefusal({ applyErrors: attention.applyErrors, busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
@@ -359,6 +356,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   )
   const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
+  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline, and the wait is over.
+  const submitFailure = useSubmitFailure(() => { setAwaitingEvent(false) })
   const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
@@ -401,12 +400,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       return reviewVerbOf(verb) === 'update' ? 'update' : 'create'
     },
   })
-
-  // A failed submit, the awaited event that did not come among them, is said inline; the wait is over.
-  const onFailed = (failure: ActionFailure) => {
-    setAwaitingEvent(false)
-    return submitFailure.show(failure)
-  }
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
     if (blockedByTyping) { return }
@@ -456,7 +449,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(onFailed), undefined, cooldown.wrapSucceeded(accepted(drafts.succeeded)))
+    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(accepted(drafts.succeeded)))
     setTyped('')
   }
 
