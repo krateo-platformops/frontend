@@ -7,6 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
+
   /* Never wider than the screen it opens on (320 wide phones included). */
   max-width: min(300px, calc(100vw - var(--spacing-xl)));
   min-width: min(200px, calc(100vw - var(--spacing-xl)));
@@ -48,6 +49,7 @@
        BELOW the icon, exactly where the fixed height clips it, so the row showed only the globe and the
        chevron. A flex row puts the label beside the icon, and the height may grow for the reason line
        under it; with no reason the row is the height every other item has. */
+
     /* A label wraps instead of being cut at the right edge, and a badge beside it (the notifications dot)
        is not clipped by the row's own overflow. */
     :global(.ant-menu-title-content) {
