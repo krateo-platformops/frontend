@@ -19,6 +19,12 @@ body {
 /* Stat value: tight, tabular numerals so columns of telemetry align. A stat is data, so it is in the
    body face (Inter), not the display role: Syne's figures read "42" as "4²". The weight, tracking
    and tabular figures carry the treatment. */
+/* A result's title (a sign-in outcome, a page that is not there, a form's result) is a heading: the display face, as every page title. */
+.ant-result-title {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+}
+
 .ant-statistic-content-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

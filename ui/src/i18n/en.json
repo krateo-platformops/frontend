@@ -6095,7 +6095,7 @@
   "app.shell.errors.forbidden.body-untitled": "Your account ({user}) is not allowed to read this page. If you need it, ask your platform administrator and send them the details below.",
   "app.shell.errors.forbidden.title": "This page isn’t available to you",
   "app.shell.errors.not-found.body": "The address may be mistyped, or the page was removed. The error code is 404 and the address was {address}.",
-  "app.shell.errors.not-found.search": "Search for \"{term}\"",
+  "app.shell.errors.not-found.search": "Search for “{term}”",
   "app.shell.errors.not-found.title": "We can’t find that page",
   "app.shell.errors.render.copy": "Copy details",
   "app.shell.errors.render.reload": "Reload page",
