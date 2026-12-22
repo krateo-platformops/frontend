@@ -15,8 +15,8 @@ import { createAnonymousTransport } from '../../public/anonymousTransport'
 import { WidgetTransportProvider } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
 import FlexModule from '../../widgets/Flex'
-import RowModule from '../../widgets/Row'
 import { registerWidget } from '../../widgets/registry'
+import RowModule from '../../widgets/Row'
 import type { WidgetModule } from '../../widgets/widget-module'
 import RefChild from '../RefChild'
 
@@ -100,9 +100,9 @@ describe('skeleton: false on an item', () => {
 
 describe('hidden on a Flex and on a Row', () => {
   it.each(['Flex', 'Row'])('%s with hidden true draws nothing', (kind) => {
-    const w = flex({ allowedResources: [], hidden: true, items: [{ resourceRefId: 'x' }], role: 'status' })
-    ;(w as unknown as { kind: string }).kind = kind
-    state.data = w
+    const widget = flex({ allowedResources: [], hidden: true, items: [{ resourceRefId: 'x' }], role: 'status' })
+    ;(widget as unknown as { kind: string }).kind = kind
+    state.data = widget
     expect(drawn(shell(<WidgetRenderer widgetEndpoint={ENDPOINT} />).container)).toBe('')
   })
 

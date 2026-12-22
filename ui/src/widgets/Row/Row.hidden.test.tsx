@@ -45,26 +45,26 @@ const css = readFileSync(join(process.cwd(), 'src/widgets/Row/Row.module.css'), 
 describe('a hidden child in a Row', () => {
   it('alone: its column is empty, so the stylesheet can take it out', () => {
     const { container } = render(<Row resourcesRefs={refs(['hid-a'])} uid='r' widgetData={rowOf([{ resourceRefId: 'hid-a', size: 24 }])} />)
-    expect(cols(container).map((c) => c.childNodes.length)).toEqual([0])
-    expect(cols(container).every((c) => c.matches(':empty'))).toBe(true)
+    expect(cols(container).map((column) => column.childNodes.length)).toEqual([0])
+    expect(cols(container).every((column) => column.matches(':empty'))).toBe(true)
   })
 
   it('beside a visible one: the visible column keeps the span it declares, the hidden one is the only empty column', () => {
     const { container } = render(<Row resourcesRefs={refs(['hid-a', 'b'])} uid='r' widgetData={rowOf([{ resourceRefId: 'hid-a', size: 8 }, { resourceRefId: 'b', size: 16 }])} />)
     const all = cols(container)
-    expect(all.map((c) => c.matches(':empty'))).toEqual([true, false])
+    expect(all.map((column) => column.matches(':empty'))).toEqual([true, false])
     expect(all[1].className).toContain('ant-col-16')
     expect(container.querySelectorAll('[data-testid="rendered"]')).toHaveLength(1)
   })
 
   it('CONTROL: with no hidden child no column is empty', () => {
     const { container } = render(<Row resourcesRefs={refs(['a', 'b'])} uid='r' widgetData={rowOf([{ resourceRefId: 'a', size: 8 }, { resourceRefId: 'b', size: 16 }])} />)
-    expect(cols(container).filter((c) => c.matches(':empty'))).toHaveLength(0)
+    expect(cols(container).filter((column) => column.matches(':empty'))).toHaveLength(0)
   })
 
   it('a column whose child is still loading, or has failed, is NOT empty: it keeps its place and says so', () => {
     const { container } = render(<Row resourcesRefs={refs(['load-a', 'fail-b', 'hid-c'])} uid='r' widgetData={rowOf([{ resourceRefId: 'load-a', size: 8 }, { resourceRefId: 'fail-b', size: 8 }, { resourceRefId: 'hid-c', size: 8 }])} />)
-    expect(cols(container).map((c) => c.matches(':empty'))).toEqual([false, false, true])
+    expect(cols(container).map((column) => column.matches(':empty'))).toEqual([false, false, true])
   })
 
   it('the stylesheet removes an empty column and a row of only empty columns from the layout', () => {
