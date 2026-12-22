@@ -5983,6 +5983,7 @@
   "app.shell.language-switch.label": "Language",
   "app.shell.notifications.page-gone": "This page is no longer available to you.",
   "app.widgets.form.fieldless-title": "Nothing to fill in yet",
+  "app.widgets.read-loop.stopped": "This part of the page kept changing what it asks for, so it stopped. What you see is its last good content.",
   "app.widgets.theme-preview.contrast-card": "Text on card background",
   "app.widgets.theme-preview.contrast-page": "Text on page background",
   "app.widgets.theme-preview.contrast-pass": "{pair}: contrast {ratio} : 1, passes AA.",

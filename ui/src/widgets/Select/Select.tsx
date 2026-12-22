@@ -131,7 +131,9 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   // shows it, and registers it as a default extra of the page, so every widget reads `<queryParam>=<default>`
   // as if the address carried it (context/PageDefaultsContext). Nothing is written to the address.
   const standsForDefault = !!queryParam && mode !== 'multiple' && mode !== 'tags' && defaultValue !== undefined && defaultValue !== '' && !searchParams.has(queryParam)
-  useRegisterPageDefault(standsForDefault ? queryParam : undefined, defaultValue)
+  // A URL-bound single Select always names its parameter: with no default to stand for (the address carries it, or the
+  // answer has none) that takes back what it registered before (context/PageDefaultsContext).
+  useRegisterPageDefault(queryParam && mode !== 'multiple' && mode !== 'tags' ? queryParam : undefined, standsForDefault ? defaultValue : undefined)
   useEffect(() => {
     if (!open) {
       setStaged(urlRaw ? urlRaw.split(',') : [])

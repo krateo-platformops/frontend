@@ -5983,6 +5983,7 @@
   "app.shell.language-switch.label": "Lingua",
   "app.shell.notifications.page-gone": "Questa pagina non è più disponibile per te.",
   "app.widgets.form.fieldless-title": "Non c’è ancora nulla da compilare",
+  "app.widgets.read-loop.stopped": "Questa parte della pagina continuava a cambiare ciò che richiede, quindi si è fermata. Quello che vedi è il suo ultimo contenuto valido.",
   "app.widgets.theme-preview.contrast-card": "Testo sullo sfondo della scheda",
   "app.widgets.theme-preview.contrast-page": "Testo sullo sfondo della pagina",
   "app.widgets.theme-preview.contrast-pass": "{pair}: contrasto {ratio} : 1, supera AA.",
