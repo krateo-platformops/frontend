@@ -670,12 +670,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   const held: InteractionHeld = {}
   if (displaysLoading) { ctx.setLoading(true) }
 
-  if (action.type === 'navigate' || action.type === 'copy' || action.type === 'dismiss') {
-    if (action.type === 'dismiss') {
-      runDismiss(ctx)
-    } else {
-      await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
-    }
+  if (action.type === 'dismiss') { return runDismiss(ctx) }
+  if (action.type === 'navigate' || action.type === 'copy') {
+    await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
     ctx.setLoading(false)
 
     return
