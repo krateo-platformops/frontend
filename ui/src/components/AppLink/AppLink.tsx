@@ -13,9 +13,8 @@ import { Link, useInRouterContext, type RouteObject } from 'react-router'
 import { offerableRoutes } from '../../context/routePath'
 import { isNavigationRoute, RoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
-import { canOpenPath } from '../Notifications/notificationsModel'
-
 import { isPathOfThisApp } from '../../transport/sameOriginPath'
+import { canOpenPath } from '../Notifications/notificationsModel'
 
 /** A path of this app (`/login`, `/blueprints/…`), not `//host` or `/\host`. */
 export const isAppPath = (href: string | undefined): href is string => isPathOfThisApp(href)
