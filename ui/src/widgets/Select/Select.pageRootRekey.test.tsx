@@ -16,7 +16,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import WidgetRenderer from '../../components/WidgetRenderer/WidgetRenderer'
 import { PageRootProvider } from '../../context/PageRootContext'
+import CardModule from '../Card'
 import FlexModule from '../Flex'
+import PageHeaderModule from '../PageHeader'
+import ParagraphModule from '../Paragraph'
+import RowModule from '../Row'
+import StatisticModule from '../Statistic'
 import { registerWidget } from '../registry'
 import type { WidgetModule } from '../widget-module'
 
@@ -31,6 +36,11 @@ vi.stubGlobal('matchMedia', (query: string) => ({ addEventListener: vi.fn(), add
 
 registerWidget(SelectModule as unknown as WidgetModule<unknown>)
 registerWidget(FlexModule as unknown as WidgetModule<unknown>)
+registerWidget(CardModule as unknown as WidgetModule<unknown>)
+registerWidget(PageHeaderModule as unknown as WidgetModule<unknown>)
+registerWidget(ParagraphModule as unknown as WidgetModule<unknown>)
+registerWidget(RowModule as unknown as WidgetModule<unknown>)
+registerWidget(StatisticModule as unknown as WidgetModule<unknown>)
 
 const PAGE = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=krateo-system'
 const FILTERS = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=showback-filters&namespace=krateo-system'
@@ -101,4 +111,69 @@ describe('a defaulted Select inside a container inside the page root', () => {
     expect(reads('showback-month').length).toBeLessThanOrEqual(2)
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(5)
   }, 40_000)
+})
+
+/**
+ * THE REAL PAGE. The Cost showback page of a tenant, as the objects it was served from (the page root, its filters Flex with the month Select,
+ * the two tiles: a Row of two Cards, each with a Statistic, and the headings), answers after 180 ms. On the platform it ran at 50 requests a
+ * second without end (8,248 in 90 s: the log of the session): the root without month, drawn from the browser cache, draws the Select at once, the
+ * Select registers month=<default>, the root and the tiles ask with month and draw a skeleton, everything unmounts, the Select takes the default
+ * back, the root's old key is cached again, and the next turn is shorter than one answer. Settles = a bounded number of reads and the page drawn.
+ * The chart and the table of the page load their code on demand and join later: they are not part of what starts the loop and not drawn here.
+ */
+const REF = (id: string, resource: string, name: string) => ({ id, path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=tenant-acme` })
+const widget = (kind: string, name: string, widgetData: Record<string, unknown>, refs: Array<ReturnType<typeof REF>> = []) => ({
+  apiVersion: 'widgets.templates.krateo.io/v1beta1',
+  kind,
+  metadata: { name, namespace: 'tenant-acme' },
+  status: { resourcesRefs: { items: refs }, widgetData },
+})
+const REAL: Record<string, unknown> = {
+  'page-showback': widget('Flex', 'page-showback', {
+    allowedResources: ['pageheaders', 'flexes', 'paragraphs', 'rows'],
+    items: [{ resourceRefId: 'header' }, { resourceRefId: 'filters' }, { resourceRefId: 'hm' }, { resourceRefId: 'tiles' }, { resourceRefId: 'hc' }, { resourceRefId: 'hu' }],
+    vertical: true,
+  }, [REF('header', 'pageheaders', 'showback-header'), REF('filters', 'flexes', 'showback-filters'), REF('hm', 'paragraphs', 'showback-heading-month'),
+    REF('tiles', 'rows', 'showback-tiles'), REF('hc', 'paragraphs', 'showback-heading-chart'), REF('hu', 'paragraphs', 'showback-heading-usage')]),
+  'showback-header': widget('PageHeader', 'showback-header', { subtitle: 'What each tenant and blueprint used and what it cost, by month.', title: 'Cost showback' }),
+  'showback-filters': widget('Flex', 'showback-filters', { allowedResources: ['selects'], gap: 'middle', items: [{ resourceRefId: 'month' }], wrap: true }, [REF('month', 'selects', 'showback-month')]),
+  'showback-month': widget('Select', 'showback-month', {
+    defaultValue: '2026-12', name: 'month', options: [{ label: 'December 2026', value: '2026-12' }, { label: 'November 2026', value: '2026-11' }], placeholder: 'This month', prefix: 'Month', queryParam: 'month', size: 'middle',
+  }),
+  'showback-heading-month': widget('Paragraph', 'showback-heading-month', { level: 4, text: 'This month' }),
+  'showback-heading-chart': widget('Paragraph', 'showback-heading-chart', { level: 4, text: 'Cost by blueprint per day, USD' }),
+  'showback-heading-usage': widget('Paragraph', 'showback-heading-usage', { level: 4, text: 'Usage and cost' }),
+  'showback-tiles': widget('Row', 'showback-tiles', { allowedResources: ['cards'], items: [{ resourceRefId: 'ai-cost', size: 12 }, { resourceRefId: 'not-billed', size: 12 }] },
+    [REF('ai-cost', 'cards', 'showback-card-ai-cost'), REF('not-billed', 'cards', 'showback-card-not-billed')]),
+  'showback-card-ai-cost': widget('Card', 'showback-card-ai-cost', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-ai-cost')]),
+  'showback-card-not-billed': widget('Card', 'showback-card-not-billed', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-not-billed')]),
+  'showback-ai-cost': widget('Statistic', 'showback-ai-cost', { title: 'AI cost', value: '12.40' }),
+  'showback-not-billed': widget('Statistic', 'showback-not-billed', { suffix: 'not billed', title: 'Measured, not billed', value: '3' }),
+}
+const PAGE_REAL = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=tenant-acme'
+
+describe('the Cost showback page of a tenant (the objects of the platform), answers after 180 ms', () => {
+  it('settles: the page is drawn and the reads are bounded (it was 50 a second without end)', async () => {
+    fetchMock.mockImplementation((input: string, init?: RequestInit) => new Promise((resolve, reject) => {
+      const body = REAL[new URL(input).searchParams.get('name') ?? '']
+      const timer = setTimeout(() => { resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 })) }, 180)
+      init?.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('aborted', 'AbortError')) })
+    }))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/showback']}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
+          <PageRootProvider endpoint={PAGE_REAL}>
+            <WidgetRenderer widgetEndpoint={PAGE_REAL} />
+          </PageRootProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => { expect(container.textContent).toContain('Measured, not billed') }, { timeout: 5000 })
+    await new Promise((resolve) => { setTimeout(resolve, 5000) })
+    expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026')
+    expect(container.textContent).toContain('AI cost')
+    // The twelve widgets of the page are read once, and the ones that stand for the month (not the Select, not the root) a second time with it.
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(30)
+    expect(reads('page-showback').length).toBe(1)
+  }, 30_000)
 })
