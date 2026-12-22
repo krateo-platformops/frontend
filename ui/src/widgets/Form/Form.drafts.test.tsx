@@ -8,6 +8,7 @@
  * The router is the real one (a memory data router), so Cancel and the blocker are the app's own.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { createMemoryRouter, Link, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -269,5 +270,80 @@ describe('a form in a drawer', () => {
     fireEvent.click(screen.getByText('Elsewhere'))
     await waitFor(() => { expect(router.state.location.pathname).toBe('/elsewhere') })
     expect(dialog()).toBeNull()
+  })
+})
+
+/**
+ * After a write was accepted the form starts again: the next answer re-seeds its starting values (useOpenedWrite). That
+ * re-seed is not the person's edit, and what was just sent is nothing that could be lost. The page that installs a
+ * blueprint asked "Leave without creating?" right after it had created it, because the re-seeded (empty) fields were
+ * compared with the values that were sent.
+ */
+describe('after a write was accepted and the form starts again', () => {
+  // The widget's answer is read again, with the form's starting values as the next answer has them (the fields empty again).
+  const Host = ({ later }: { later: FormWidgetData }) => {
+    const [data, setData] = useState(widgetData({ initialValues: { __owner: 'me__ns__orders', size: 'small' } }))
+    return <><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /><button onClick={() => { setData(later) }} type='button'>Read again</button></>
+  }
+  const mountAgain = () => {
+    const later = widgetData({ initialValues: { __owner: 'me__ns__orders', size: '' } })
+    const router = createMemoryRouter([
+      { element: <><Host later={later} /><Link to='/elsewhere'>Elsewhere</Link><LeaveGuard /></>, path: '/new' },
+      { element: <p>Elsewhere page</p>, path: '/elsewhere' },
+    ], { initialEntries: ['/new'] })
+    const view = render(<RouterProvider router={router} />)
+    return { ...view, router }
+  }
+  const send = async (container: HTMLElement) => {
+    handleAction.mockImplementationOnce(acceptWrite)
+    type(container, 'size', 'large')
+    fireEvent.click(screen.getByText('Submit'))
+    await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    fireEvent.click(screen.getByText('Read again'))
+    await waitFor(() => { expect(input(container, 'size').value).toBe('') })
+  }
+
+  it('does not ask on leaving', async () => {
+    const { container, router } = mountAgain()
+    await send(container)
+    fireEvent.click(screen.getByText('Elsewhere'))
+    await waitFor(() => { expect(router.state.location.pathname).toBe('/elsewhere') })
+    expect(dialog()).toBeNull()
+  })
+
+  it('does not arm the browser prompt for closing the tab', async () => {
+    const { container } = mountAgain()
+    await send(container)
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('asks again, for the one value changed, once the person types', async () => {
+    const { container } = mountAgain()
+    await send(container)
+    type(container, 'size', 'medium')
+    fireEvent.click(screen.getByText('Elsewhere'))
+    await waitFor(() => { expect(dialog()).not.toBeNull() })
+    expect(dialog()?.textContent).toContain('changed 1 value')
+  })
+
+  it('CONTROL: a write that failed keeps what was typed, and leaving asks', async () => {
+    const { container } = mountAgain()
+    type(container, 'size', 'large')
+    fireEvent.click(screen.getByText('Submit'))
+    await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    fireEvent.click(screen.getByText('Elsewhere'))
+    await waitFor(() => { expect(dialog()).not.toBeNull() })
+  })
+
+  it('in a drawer: closing is not asked about either', async () => {
+    insideDrawer = true
+    const { container } = mountAgain()
+    await send(container)
+    const close = vi.fn()
+    let asked = true
+    act(() => { asked = askToLeave('drawer', close) })
+    expect(asked).toBe(false)
   })
 })
