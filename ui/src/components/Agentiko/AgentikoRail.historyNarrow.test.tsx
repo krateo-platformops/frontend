@@ -154,3 +154,22 @@ describe('Rename and Delete on a row', () => {
     expect(block).toMatch(/min-width: 32px/)
   })
 })
+
+describe('the panel\'s header and rows', () => {
+  const dividers = () => document.querySelectorAll('[class*="apDivider"]').length
+  it('on a phone the two dividers around the missing width button are one, not two side by side', () => {
+    setViewportWidth(390)
+    vi.mocked(useAgentiko).mockReturnValue(value(true))
+    const phone = render(<AgentikoRail />)
+    const onPhone = dividers()
+    phone.unmount()
+    setViewportWidth(1440)
+    render(<AgentikoRail />)
+    expect([onPhone, dividers()]).toEqual([1, 2])
+  })
+  it('a row says messages in full, with the plural', () => {
+    archiveThread({ contextId: undefined, messages: [{ createdAt: 1, id: 'u1', role: 'user', text: 'one' }], sessionId: 's-1', title: 'One message', updatedAt: 20 })
+    openAt(1440)
+    expect(screen.getByText(/ · 1 message$/)).toBeTruthy()
+  })
+})
