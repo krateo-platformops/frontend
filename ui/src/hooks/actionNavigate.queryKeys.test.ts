@@ -137,7 +137,7 @@ describe('queryMessageValues', () => {
 
   it('the encoded value is cut with an ellipsis within the limit, at a whole character', () => {
     const out = withQueryKeys('/x', { subject: PLAIN }, { subject: { name: 'é'.repeat(5000) } }, page)
-    const value = out.split('subject=')[1]
+    const [, value] = out.split('subject=')
     expect(value.length).toBeLessThanOrEqual(MAX_ENCODED_VALUE)
     expect(decodeURIComponent(value).endsWith('…')).toBe(true)
     expect(decodeURIComponent(value)).not.toContain('\uFFFD')
