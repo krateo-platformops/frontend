@@ -35,8 +35,9 @@ describe('a pattern that names letters by property', () => {
 
 describe('a pattern that is not valid in Unicode mode', () => {
   it('compiles as it always did (an identity escape outside a class)', () => {
-    expect(() => new RegExp('^a\\-b$', 'u')).toThrow()
-    const rx = compilePattern('^a\\-b$')!
+    const source = '^a\\-b$' // built from a variable on purpose: this is the pattern that is invalid with the u flag
+    expect(() => new RegExp(source, 'u')).toThrow()
+    const rx = compilePattern(source)!
     expect(rx.test('a-b')).toBe(true)
     expect(rx.test('ab')).toBe(false)
   })
