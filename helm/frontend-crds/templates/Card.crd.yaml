@@ -510,6 +510,23 @@ spec:
                               - type
                             type: object
                           type: array
+                        dismiss:
+                          description: 'dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error.'
+                          items:
+                            properties:
+                              id:
+                                description: unique identifier for the action
+                                type: string
+                              type:
+                                description: type of dismiss action
+                                enum:
+                                  - dismiss
+                                type: string
+                            required:
+                              - id
+                              - type
+                            type: object
+                          type: array
                         navigate:
                           description: client-side navigation actions
                           items:

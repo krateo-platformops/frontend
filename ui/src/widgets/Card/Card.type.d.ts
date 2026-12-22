@@ -1077,6 +1077,19 @@ export interface Card {
           }
         }[]
         /**
+         * dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error.
+         */
+        dismiss?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of dismiss action
+           */
+          type: 'dismiss'
+        }[]
+        /**
          * client-side navigation actions
          */
         navigate?: {

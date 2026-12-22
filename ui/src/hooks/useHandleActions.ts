@@ -25,7 +25,7 @@ import type { EventData } from './actionEvents'
 import { handExtrasToPage } from './actionExtras'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
+import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
@@ -670,8 +670,8 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   const held: InteractionHeld = {}
   if (displaysLoading) { ctx.setLoading(true) }
 
-  if (action.type === 'navigate' || action.type === 'copy') {
-    await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
+  if (action.type === 'navigate' || action.type === 'copy' || action.type === 'dismiss') {
+    if (action.type === 'dismiss') { runDismiss(ctx) } else { await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx)) }
     ctx.setLoading(false)
 
     return

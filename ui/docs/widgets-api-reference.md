@@ -382,6 +382,9 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| actions.dismiss[].id | yes | unique identifier for the action | string |
+| actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -729,6 +732,9 @@ Card is a container to display information
 | widgetActions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | widgetActions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | widgetActions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| widgetActions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| widgetActions.dismiss[].id | yes | unique identifier for the action | string |
+| widgetActions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | widgetActions.navigate | no | client-side navigation actions | array |
 | widgetActions.navigate[].id | yes | unique identifier for the action | string |
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1178,6 +1184,9 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| actions.dismiss[].id | yes | unique identifier for the action | string |
+| actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1732,6 +1741,9 @@ name of the k8s Custom Resource
 | actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| actions.dismiss[].id | yes | unique identifier for the action | string |
+| actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -2734,6 +2746,9 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| actions.dismiss[].id | yes | unique identifier for the action | string |
+| actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -3761,6 +3776,9 @@ Table displays structured data with customizable columns and pagination
 | actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
 | actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
+| actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
+| actions.dismiss[].id | yes | unique identifier for the action | string |
+| actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |

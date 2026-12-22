@@ -1265,6 +1265,31 @@
                     ]
                   }
                 },
+                "dismiss": {
+                  "type": "array",
+                  "description": "dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "unique identifier for the action"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "dismiss"
+                        ],
+                        "description": "type of dismiss action"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ]
+                  }
+                },
                 "navigate": {
                   "type": "array",
                   "description": "client-side navigation actions",
