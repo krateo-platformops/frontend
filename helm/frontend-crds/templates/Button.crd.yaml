@@ -1062,6 +1062,22 @@ spec:
                     disabled:
                       description: antd Button disabled
                       type: boolean
+                    disabledOnTabs:
+                      description: 'the tab keys of the page''s Tabs widget on which this control is disabled: while the open tab is one of them (matched by its stable `key`, else its label, case-insensitive) the control is drawn disabled, and enabled on every other tab. Client-side: the open tab is read from the page, so switching tabs changes nothing in the data and refetches nothing. Use it for a control that sits above the Tabs and has no effect on some of them (a time range over a tab that shows the current state). Say why with `disabledOnTabsReason`.'
+                      items:
+                        type: string
+                      type: array
+                    disabledOnTabsReason:
+                      description: why the control is disabled on a tab listed in `disabledOnTabs`, one plain sentence ("The range does not apply to Components"). Drawn on hover and focus beside the control while it is disabled that way.
+                      type: string
+                    disabledOnTabsReasonKey:
+                      description: the i18n message key for `disabledOnTabsReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledOnTabsReason` is shown, so keep writing it.
+                      type: string
+                    disabledOnTabsReasonParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `disabledOnTabsReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledOnTabsReasonKey`; if the message needs a value that is not here, `disabledOnTabsReason` is shown.'
+                      type: object
                     disabledReason:
                       description: 'why the button cannot be used, one plain sentence ("You need edit access to scale this"). Shown only while `disabled` is true: it is drawn on hover and focus beside the button, read as the button''s description (a disabled button is a tab stop for that), and takes the place of `tooltip` meanwhile. Build `disabled` and this from data (widgetDataTemplate) so a person who may not act sees the control and the reason instead of a refusal after the click.'
                       type: string
