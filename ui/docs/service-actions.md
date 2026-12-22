@@ -75,8 +75,7 @@ Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each servi
   - a 502 or 504 with no Status in the body (something in between gave up; the service may have done it).
   An `errorMessageCases` entry may still give its own sentence, but the title stays. A 503 (or 502/504) with a Status and
   any other reason still means nothing changed ("Not done").
-- (The first of those three, in detail:) A connection that breaks after the request was sent reads as "not sure this was done": the page rereads and nothing
-  is sent again. One click is one request, and nothing is retried automatically.
+- One click is one request, and nothing is retried automatically.
 - An expired session is the in-place sign-in, as everywhere else.
 
 ## A Form that submits through a service action
