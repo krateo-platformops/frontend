@@ -2348,7 +2348,7 @@
   "app.builder.host.previewing": "Generazione dell’anteprima…",
   "app.builder.host.publish": "Pubblica",
   "app.builder.host.published": "Pubblicazione completata: la richiesta di modifica è aperta per la revisione.",
-  "app.builder.host.publishing": "Pubblicazione in corso: {stage}",
+  "app.builder.host.publishing": "Pubblicazione…",
   "app.builder.host.refused-fallback-label": "Il builder",
   "app.builder.host.refused-title": "{label} non può essere mostrato da questo frontend.",
   "app.builder.host.reread-failed": "Impossibile rileggere i Builder dal cluster: {error} Continuano a essere usati quelli letti in precedenza.",
@@ -7263,6 +7263,7 @@
   "app.agentiko.publish-stages.change-request.opened": "Aperta. Seguila dal link qui sopra.",
   "app.agentiko.publish-stages.change-request.merged": "Unita.",
   "app.agentiko.publish-stages.change-request.closed": "Chiusa senza essere unita.",
+  "app.builder.host.publishing-stage": "Pubblicazione in corso: {stage}",
   "app.builder.host.publishing-stopped": "Pubblicazione interrotta a: {stage}",
   "app.builder.host.publishing-unread": "Pubblicazione: in attesa dello stato dalla piattaforma"
 }

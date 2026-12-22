@@ -2348,7 +2348,7 @@
   "app.builder.host.previewing": "Previewing…",
   "app.builder.host.publish": "Publish",
   "app.builder.host.published": "Published — the change request is open for review.",
-  "app.builder.host.publishing": "Publishing: {stage}",
+  "app.builder.host.publishing": "Publishing…",
   "app.builder.host.refused-fallback-label": "builder",
   "app.builder.host.refused-title": "The {label} cannot be shown by this frontend.",
   "app.builder.host.reread-failed": "The Builders could not be read again from the cluster: {error} The ones read earlier are still in use.",
@@ -7263,6 +7263,7 @@
   "app.agentiko.publish-stages.change-request.opened": "Opened. Follow it from the link above.",
   "app.agentiko.publish-stages.change-request.merged": "Merged.",
   "app.agentiko.publish-stages.change-request.closed": "Closed without being merged.",
+  "app.builder.host.publishing-stage": "Publishing: {stage}",
   "app.builder.host.publishing-stopped": "Publishing stopped at: {stage}",
   "app.builder.host.publishing-unread": "Publishing: waiting for the platform’s status"
 }

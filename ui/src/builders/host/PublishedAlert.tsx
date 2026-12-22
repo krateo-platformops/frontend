@@ -44,7 +44,7 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
   const titles = {
     merged: t('app.builder.host.published-merged'),
     open: t('app.builder.host.published'),
-    running: t('app.builder.host.publishing', { stage }),
+    running: t('app.builder.host.publishing-stage', { stage }),
     stopped: t('app.builder.host.publishing-stopped', { stage }),
     unread: t('app.builder.host.publishing-unread'),
   }

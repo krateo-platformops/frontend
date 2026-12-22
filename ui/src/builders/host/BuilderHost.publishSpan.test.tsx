@@ -312,7 +312,10 @@ describe('krateo.page.publish starts at the final confirm, not at Publish', () =
     act(() => { write.answer?.(201) })
     await settle()
 
-    expect(screen.getByText('Published — the change request is open for review.')).toBeTruthy()
+    // The claim is written, but nothing serves its status here, so the page says what it cannot yet read and does not claim "Published"
+    // (PublishedAlert.stages.test gives the reads for each stage, and for Published itself).
+    expect(screen.getByText('Publishing: waiting for the platform’s status')).toBeTruthy()
+    expect(screen.queryByText('Published — the change request is open for review.')).toBeNull()
     expect(claimWrites).toHaveLength(1)
     const [span] = publishes()
     expect(publishes()).toHaveLength(1)
