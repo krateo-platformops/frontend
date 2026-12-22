@@ -225,7 +225,7 @@ describe('the registry is scoped', () => {
       </MemoryRouter>,
     )
     await new Promise((resolve) => { setTimeout(resolve, 300) })
-    expect(extrasOf('usage').at(-1)).toMatchObject({ month: '2026-12' })
+    expect(extrasOf('usage').at(-1)).toHaveProperty('month', '2026-12')
   })
 })
 

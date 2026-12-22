@@ -23,13 +23,15 @@ describe('useReadKeyGuard', () => {
 
   it('in a test a loop THROWS: a page under test must not hide it', () => {
     const client = new QueryClient()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // React reports a render that throws on the console itself; keep the run quiet.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { rerender } = renderHook(({ key }) => useReadKeyGuard(ENDPOINT, key), { initialProps: { key: LOOP[0] }, wrapper: withClient(client) })
     const loop = () => {
       for (const key of LOOP.slice(1)) { rerender({ key }) }
     }
     expect(loop).toThrow(/kept changing its read key without anybody acting/)
-    expect(error).toHaveBeenCalled()
+    // and it keeps throwing: a render after the first throw (React renders again at once) must not find the page fine
+    expect(() => { rerender({ key: LOOP[1] }) }).toThrow(/kept changing its read key without anybody acting/)
   })
 
   it('in the app it stops: the last key with content is read, the browser log names widget, page and keys, once', () => {
