@@ -2,7 +2,7 @@ import { Button, Empty, Result, Skeleton, Typography } from 'antd'
 import { type ReactNode, useContext, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { RoutesContext } from '../../context/RoutesContext'
+import { RoutesContext } from '../../context/routesContextObject'
 import { type AppMessageKey, useTranslation } from '../../i18n'
 import { isPublicPath } from '../../public/publicPath'
 import { carryScopeParams } from '../../utils/navigation'
