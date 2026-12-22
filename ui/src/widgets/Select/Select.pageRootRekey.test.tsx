@@ -20,9 +20,9 @@ import CardModule from '../Card'
 import FlexModule from '../Flex'
 import PageHeaderModule from '../PageHeader'
 import ParagraphModule from '../Paragraph'
+import { registerWidget } from '../registry'
 import RowModule from '../Row'
 import StatisticModule from '../Statistic'
-import { registerWidget } from '../registry'
 import type { WidgetModule } from '../widget-module'
 
 import SelectModule from './index'
@@ -69,13 +69,18 @@ const monthBody = {
 }
 
 // A slow, abort-aware fetch, like the browser's: a read that loses its observer is cancelled and never settles.
+const answerFrom = (bodies: Record<string, unknown>, after: () => number) => (input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
+  const body = bodies[new URL(input).searchParams.get('name') ?? '']
+  const timer = setTimeout(() => {
+    resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 }))
+  }, after())
+  init?.signal?.addEventListener('abort', () => {
+    clearTimeout(timer)
+    reject(new DOMException('aborted', 'AbortError'))
+  })
+})
 let answerAfter = 80
-const fetchMock = vi.fn((input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
-  const name = new URL(input).searchParams.get('name')
-  const body = name === 'page-showback' ? pageBody : name === 'showback-filters' ? filtersBody : monthBody
-  const timer = setTimeout(() => { resolve(new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status: 200 })) }, answerAfter)
-  init?.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('aborted', 'AbortError')) })
-}))
+const fetchMock = vi.fn(answerFrom({ 'page-showback': pageBody, 'showback-filters': filtersBody, 'showback-month': monthBody }, () => answerAfter))
 beforeEach(() => {
   fetchMock.mockClear()
   vi.stubGlobal('fetch', fetchMock)
@@ -154,11 +159,7 @@ const PAGE_REAL = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/
 
 describe('the Cost showback page of a tenant (the objects of the platform), answers after 180 ms', () => {
   it('settles: the page is drawn and the reads are bounded (it was 50 a second without end)', async () => {
-    fetchMock.mockImplementation((input: string, init?: RequestInit) => new Promise((resolve, reject) => {
-      const body = REAL[new URL(input).searchParams.get('name') ?? '']
-      const timer = setTimeout(() => { resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 })) }, 180)
-      init?.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('aborted', 'AbortError')) })
-    }))
+    fetchMock.mockImplementation(answerFrom(REAL, () => 180))
     const { container } = render(
       <MemoryRouter initialEntries={['/showback']}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
