@@ -514,6 +514,15 @@
 
 /* At-a-glance status glyph pinned top-right of the card (e.g. a blueprint's Ready condition).
    flex-shrink:0 + margin-left:auto keep it hugging the right edge as the title column flexes. */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .cardStatus:focus-visible {
   border-radius: 2px;
   outline: 2px solid var(--primary-color);

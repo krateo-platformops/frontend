@@ -60,13 +60,13 @@ describe('card status glyph with a tooltip reason', () => {
 
   it('is focusable and named by its reason', () => {
     show(card('{why}'), items)
-    const glyph = screen.getByRole('img', { name: 'Ready: all checks pass' })
+    const glyph = screen.getByText('Ready: all checks pass').parentElement as HTMLElement
     expect(glyph.getAttribute('tabindex')).toBe('0')
   })
 
   it('control: a glyph with no reason is plain decoration, not a tab stop', () => {
     show(card(''), items)
-    expect(screen.queryByRole('img')).toBeNull()
+    expect(document.querySelector('[tabindex]')).toBeNull()
     expect(document.querySelector(`.${styles.cardStatus}`)?.getAttribute('tabindex')).toBeNull()
   })
 })
