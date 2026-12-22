@@ -2,6 +2,7 @@
    The size is a multiple of the one measure: --icon-tile-size (32px) times the step, and the glyph follows the same multiple. */
 .tile {
   --icon-tile-size: 32px;
+
   align-items: center;
   border-radius: var(--radius-md);
   display: inline-flex;

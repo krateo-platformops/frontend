@@ -79,7 +79,7 @@ describe('Page404', () => {
 
   it('offers a search seeded with the last segment of the address', () => {
     renderAt('/compositions/shop/old-name')
-    fireEvent.click(screen.getByRole('button', { name: /Search for “old-name”/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Search for (?:"old-name"|“old-name”)/ }))
     expect(screen.getByTestId('where').textContent).toBe('/search?q=old-name')
   })
 

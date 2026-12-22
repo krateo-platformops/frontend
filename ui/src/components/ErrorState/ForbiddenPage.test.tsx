@@ -68,7 +68,7 @@ describe('ForbiddenPage', () => {
     expect(screen.getByRole('button', { name: /Copied/ })).toBeTruthy()
   })
 
-  it('goes to the first page inside the app, at that page’s own address', () => {
+  it('goes to the first page inside the app', () => {
     renderAt('/audit', routes)
     fireEvent.click(screen.getByRole('button', { name: 'Go to Dashboard' }))
     expect(screen.getByTestId('where').textContent).toBe('/dashboard')
