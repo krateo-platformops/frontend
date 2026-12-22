@@ -38,14 +38,14 @@ export const AUTH_FAILURE_REASONS = {
   keyNotPublished: 'KeyNotPublished',
   /** authn: a second factor (a one-time code) is still to be confirmed; at the step-up exchange as at sign-in. */
   secondFactorRequired: 'SecondFactorRequired',
+  /** snowplow: the session credential itself is absent — the ordinary expired-session 401. */
+  sessionCredentialMissing: 'SessionCredentialMissing',
   /**
    * authn (next release) and snowplow (snowplow#1934): the sign-in was ENDED on the server (a logout elsewhere, an
    * administrator ending it). 401, on any request and in the middle of signing in. ABSOLUTE like `SessionCredentialMissing`:
    * whichever token carried it, the session behind it is gone, so only a fresh sign-in helps, never a step-up.
    */
   sessionEnded: 'SessionEnded',
-  /** snowplow: the session credential itself is absent — the ordinary expired-session 401. */
-  sessionCredentialMissing: 'SessionCredentialMissing',
   /** authn: authentication is too old for the resource's freshness requirement. */
   staleAuthentication: 'StaleAuthentication',
   /** authn: step-up is configured, but wrongly. NOT user-fixable. */
