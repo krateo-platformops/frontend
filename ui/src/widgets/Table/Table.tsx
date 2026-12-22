@@ -40,6 +40,7 @@ import { tableRowValues } from './tableRowValues'
 import { withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { stackedParts, stackHostOf } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
@@ -151,16 +152,22 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const { t } = useTranslation()
   const locale = useLocale()
   const { bordered, columns: allColumns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
+  // The table's own width, which the text columns of a truncating table share (columnLayout).
+  const { ref: measureRef, width: containerWidth } = useMeasuredWidth<HTMLDivElement>()
   // `exportOnly` columns are for the export alone: the table draws, measures and sizes the others.
-  const columns = allColumns.filter(({ exportOnly }) => !exportOnly)
+  // A column with `stackBelow` leaves the table's own columns while the table is narrower than that many px (a width not yet measured
+  // stacks nothing): its value moves under the first text column of each row, behind the column's title and a colon, so a phone sees
+  // every fact in the row instead of scrolling sideways to it.
+  const stacked = (column: { stackBelow?: number }) => column.stackBelow !== undefined && containerWidth > 0 && containerWidth < column.stackBelow
+  const stackedColumns = allColumns.filter((column) => !column.exportOnly && stacked(column))
+  const columns = allColumns.filter((column) => !column.exportOnly && !stacked(column))
+  const stackHost = stackedColumns.length > 0 ? stackHostOf(columns, dataSource?.[0]) : undefined
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
   const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
   const navigate = useNavigate()
   const { token } = theme.useToken()
-  // The table's own width, which the text columns of a truncating table share (columnLayout).
-  const { ref: measureRef, width: containerWidth } = useMeasuredWidth<HTMLDivElement>()
   const tableElement = useRef<HTMLDivElement | null>(null)
   const tableRef = useCallback((table: TableRef | null) => {
     tableElement.current = table?.nativeElement ?? null
@@ -546,7 +553,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
-          render: dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
             const cell = row.find((cell) => cell.valueKey === valueKey)
 
             if (!cell) {
@@ -736,7 +743,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 console.error('Table rendering error: unknown kind')
                 return <span>{EMPTY_CELL}</span>
             }
-          })),
+          })), utcColumns),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
