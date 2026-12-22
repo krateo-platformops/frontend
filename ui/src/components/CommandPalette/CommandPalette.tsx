@@ -243,10 +243,15 @@ const CommandPalette = () => {
           <div aria-label={t('app.shell.search.results-aria')} className={styles.results} ref={listRef} role='listbox'>
             {SECTION_ORDER.map((kind) => {
               const section = rows.filter((row) => row.kind === kind)
-              if (section.length === 0) { return null }
+              // Typed text that matches pages or resources but no action says so under the Actions heading, where the person
+              // looks for it. Actions are the shell's own, held here, so this needs no search to have finished. When nothing at all
+              // matches, the one line below the list says so for pages and actions together.
+              const noActionHere = kind === 'action' && query && section.length === 0 && rows.some((row) => row.kind !== 'seeAll')
+              if (section.length === 0 && !noActionHere) { return null }
               return (
                 <div aria-labelledby={`palette-${kind}`} key={kind} role='group'>
                   <div className={styles.sectionLabel} id={`palette-${kind}`}>{t(SECTION_KEY[kind])}</div>
+                  {noActionHere ? <div className={styles.noMatches}>{t('app.shell.palette.no-action-here', { term: query })}</div> : null}
                   {section.map((row) => renderRow(row))}
                 </div>
               )

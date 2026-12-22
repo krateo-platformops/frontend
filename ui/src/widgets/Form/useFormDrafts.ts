@@ -58,8 +58,13 @@ export const useFormDrafts = ({ draftOffered, form, owner, schema, secretPaths, 
       setBaseline(current)
     }
   }, [edits, form])
+  // The write was accepted and no field has been touched since: the form holds nothing that could be lost, whatever its store
+  // holds now. The form starts again after a write (the next answer re-seeds its starting values, useOpenedWrite), and that
+  // re-seed is not an edit: a comparison of values would count it, against the values that were sent, as the person's changes.
+  // A field touched afterwards makes the form measurable again.
+  const sentRef = useRef(false)
   // `edits` and `baseline` are what re-render on a change; the count itself is read from the store.
-  const changedNow = () => (sent ? 0 : changedValues(snapshot(), baselineRef.current))
+  const changedNow = () => (sent || (sentRef.current && !form.isFieldsTouched()) ? 0 : changedValues(snapshot(), baselineRef.current))
   const changed = useMemo(changedNow, [edits, baseline, sent])
 
   useEffect(() => {
@@ -99,7 +104,12 @@ export const useFormDrafts = ({ draftOffered, form, owner, schema, secretPaths, 
       setSavedAt(undefined)
     },
     /** A field changed. */
-    edited: () => { setEdits((count) => count + 1) },
+    edited: () => {
+      if (sentRef.current && form.isFieldsTouched()) { sentRef.current = false }
+      setEdits((count) => count + 1)
+    },
+    /** The form's starting values were replaced by a new answer while no field is touched: what it holds is the new baseline. */
+    rebase: () => { if (!form.isFieldsTouched()) { adopt(snapshot()) } },
     /** The draft the form opened with, announced above the fields until it is discarded or sent. */
     restored: !discarded && !submitted && Object.keys(stored.values).length > 0 ? stored : undefined,
     save,
@@ -112,6 +122,7 @@ export const useFormDrafts = ({ draftOffered, form, owner, schema, secretPaths, 
       if (owner) { removeDraft(owner) }
       setSubmitted(true)
       setSavedAt(undefined)
+      sentRef.current = true
       adopt(snapshot())
     },
   }

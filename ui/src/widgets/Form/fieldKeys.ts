@@ -16,10 +16,11 @@ export const CHECK_KEY = '__krateoCheck'
 export const HELP_KEY = '__krateoHelp'
 export const TEXTAREA_KEY = '__krateoTextarea'
 export const REQUIRED_MESSAGE_KEY = '__krateoRequiredMessage'
+export const PATTERN_MESSAGE_KEY = '__krateoPatternMessage'
 export const INPUT_KEY = '__krateoInput'
 export const LAYOUT_KEY = '__krateoLayoutRow'
 
-export const INTERNAL_KEYS = [OPTIONS_KEY, VISIBLE_WHEN_KEY, ROW_TITLE_KEY, LIST_ROWS_KEY, SUGGESTIONS_KEY, CHECKBOX_KEY, CHECK_KEY, HELP_KEY, TEXTAREA_KEY, REQUIRED_MESSAGE_KEY, INPUT_KEY, LAYOUT_KEY]
+export const INTERNAL_KEYS = [OPTIONS_KEY, VISIBLE_WHEN_KEY, ROW_TITLE_KEY, LIST_ROWS_KEY, SUGGESTIONS_KEY, CHECKBOX_KEY, CHECK_KEY, HELP_KEY, TEXTAREA_KEY, REQUIRED_MESSAGE_KEY, PATTERN_MESSAGE_KEY, INPUT_KEY, LAYOUT_KEY]
 
 /**
  * A key the portal adds to a form itself, named with double underscores on both sides

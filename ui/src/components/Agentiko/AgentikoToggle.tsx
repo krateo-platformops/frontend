@@ -17,7 +17,7 @@
  *
  * Sits in HeaderChrome's right slot. */
 
-import { Grid } from 'antd'
+import { Grid, Tooltip } from 'antd'
 import { useId } from 'react'
 
 import { useTranslation } from '../../i18n'
@@ -41,20 +41,23 @@ const AgentikoToggle = () => {
   const reasonId = useId()
 
   if (!licensed) {
+    // The lock says why in words, on hover and on keyboard focus (antd's Tooltip opens on both). The click is unchanged: it opens
+    // the panel that says what the agent does and where to get it (the lock never blocks it).
     return (
-      <button
-        aria-label={t('app.agentiko.toggle.locked-aria')}
-        aria-pressed={open}
-        className={`${styles.apToggle} ${styles.locked} ${open ? styles.active : ''}`}
-        data-testid='agentiko-toggle-locked'
-        onClick={toggle}
-        ref={railOpenerRef}
-        title={iconOnly ? t('app.agentiko.brand.name') : undefined}
-        type='button'
-      >
-        <LockIcon size={13} />
-        <span className={styles.label}>{t('app.agentiko.brand.name')}</span>
-      </button>
+      <Tooltip title={t('app.agentiko.availability.not-enabled')}>
+        <button
+          aria-label={t('app.agentiko.toggle.locked-aria')}
+          aria-pressed={open}
+          className={`${styles.apToggle} ${styles.locked} ${open ? styles.active : ''}`}
+          data-testid='agentiko-toggle-locked'
+          onClick={toggle}
+          ref={railOpenerRef}
+          type='button'
+        >
+          <LockIcon size={13} />
+          <span className={styles.label}>{t('app.agentiko.brand.name')}</span>
+        </button>
+      </Tooltip>
     )
   }
 

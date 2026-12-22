@@ -115,7 +115,7 @@ describe('a second factor is asked for', () => {
     installFetchMock('SecondFactorRequired', [KEYCLOAK])
     renderCallback('oidc', 'keycloak')
 
-    await waitFor(() => expect(screen.getByText(/didn’t report a second factor/i)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/each code works only once/i)).toBeTruthy())
     expect(screen.getByText('Sign-in not completed')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()

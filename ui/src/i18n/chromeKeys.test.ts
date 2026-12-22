@@ -57,6 +57,10 @@ const RETIRED_KEYS = new Set([
   // its tooltip text (switch-to-dark / switch-to-light), so neither of these is read any more.
   'app.shell.search.placeholder',
   'app.shell.theme-toggle.aria',
+  // The sign-in page's first wordings: released, so their text stays for a chart or an older frontend that names them; the code uses the new keys.
+  'app.auth.login.need-access',
+  'app.auth.login.request-account',
+  'app.auth.second-factor.refused',
 ])
 
 /**

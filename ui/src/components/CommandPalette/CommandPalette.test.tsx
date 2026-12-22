@@ -191,7 +191,10 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getAllByRole('option').filter((row) => row.textContent?.endsWith('Page'))).toHaveLength(4)
     fireEvent.change(input, { target: { value: 'fox' } })
     expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
-    expect(screen.queryByText(/matches “fox”/)).toBeNull()
+    // Typing finds the page; the one line that says nothing matched at all is not drawn. The only line with the term is the one
+    // under the Actions heading, which says no ACTION matches (the approved canvas), while the page does.
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+    expect(screen.getAllByText(/matches “fox”/).map((line) => line.textContent)).toEqual(['No action matches “fox”.'])
   })
 
   it('does not offer a page the identity was refused, as a page or as the action that opens it; an unchecked page stays', () => {
@@ -264,6 +267,28 @@ describe('CommandPalette — typed input', () => {
     expect(rows[0]).toBe('AuditPage')
     expect(rows).toContain('paymentsteam-aComposition')
     expect(rows[rows.length - 1]).toBe('See all 1 result for “au”')
+  })
+
+  it('says under Actions that no action matches when pages and resources do (and nowhere else)', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/audit', resourceRefId: 'a', title: 'Audit' }]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'au' } })
+    await screen.findByRole('option', { name: /payments/ })
+    const actions = screen.getByRole('group', { name: 'Actions' })
+    expect(actions.textContent).toContain('No action matches “au”.')
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+    // the pages and the resources are not under it
+    expect(screen.getByRole('group', { name: 'Pages' }).textContent).not.toContain('No action matches')
+  })
+
+  it('control: an action that matches is listed, with no such line', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/signed', resourceRefId: 'a', title: 'Signed' }]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'sign' } })
+    await screen.findByRole('option', { name: /Sign out/ })
+    expect(screen.getByRole('group', { name: 'Actions' }).textContent).not.toContain('No action matches')
   })
 
   it('more hits than the list draws: the see-all row still says how many the search holds', async () => {
