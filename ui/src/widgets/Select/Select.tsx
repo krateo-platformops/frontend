@@ -1,5 +1,5 @@
 import { Button, Form, Input, Select as AntdSelect, type RefSelectProps } from 'antd'
-import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import { createRef, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
@@ -26,10 +26,6 @@ const ALL_SCOPE = '*'
 type SelectOption = SelectWidgetData['options'][number]
 interface OptionGroup { label: ReactNode; options: SelectOption[]; title: string }
 
-/** The group key of the options that are set apart: a group of their own, below a line, with no heading. */
-const APART = '\u0000apart'
-const groupOf = (option: SelectOption): string => (option.setApart ? APART : (option.group ?? ''))
-
 const hasCount = (option: SelectOption): option is SelectOption & { count: number } => typeof option.count === 'number'
 
 /** A count and a hint are part of what a screen reader announces, not only drawn beside the label. */
@@ -46,17 +42,20 @@ const spoken = (option: SelectOption): SelectOption => {
  * aria-*, data-* and role attributes of an option to the DOM. Groups are antd's own (nested options).
  */
 const toAntdOptions = (options: SelectOption[] | undefined): SelectOption[] | undefined => {
-  if (!options?.some((option) => hasCount(option) || option.hint || option.group || option.setApart)) { return options }
-  // Groups in the order they first appear, those set apart last.
-  const groups = [...new Set(options.map(groupOf))].sort((first, second) => Number(first === APART) - Number(second === APART))
-  if (groups.length === 1 && groups[0] === '') { return options.map(spoken) }
+  if (!options?.some((option) => hasCount(option) || option.hint || option.group || option.standalone)) { return options }
+  // A `standalone` option is drawn by the panel itself, pinned below the list: here it is only kept, out of sight, so antd still
+  // names the value (the closed control, the tags) from the option.
+  const pinned = options.filter((option) => option.standalone).map((option) => ({ ...spoken(option), className: styles.hiddenOption }) as SelectOption)
+  const listed = options.filter((option) => !option.standalone)
+  const groups = [...new Set(listed.map(({ group }) => group ?? ''))]
+  if (groups.length === 1 && groups[0] === '') { return [...listed.map(spoken), ...pinned] }
   const entries = groups.flatMap((group): (OptionGroup | SelectOption)[] => {
-    const members = options.filter((option) => groupOf(option) === group).map(spoken)
-    if (group === APART) { return [{ label: <span className={styles.apartRule} />, options: members, title: '' }] }
+    const members = listed.filter((option) => (option.group ?? '') === group).map(spoken)
     // A heading may carry a note, drawn under it in the normal font: the first option of the group that sets one supplies it.
     const note = members.find((option) => option.groupNote)?.groupNote
     return group ? [{ label: note ? <span className={styles.groupHead}><span>{group}</span><span className={styles.groupNote}>{note}</span></span> : group, options: members, title: group }] : members
   })
+  entries.push(...pinned)
   // antd takes a group as an entry of the same list; its types infer the list's from optionRender's leaf.
   return entries as SelectOption[]
 }
@@ -108,7 +107,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const masterRef = useRef<HTMLButtonElement>(null)
   const clearRef = useRef<HTMLButtonElement>(null)
   const applyRef = useRef<HTMLButtonElement>(null)
-  const panelStops: RefObject<{ focus: () => void } | null>[] = [masterRef, selectRef, clearRef, applyRef]
+  const pinnedRefs = useRef<RefObject<HTMLButtonElement | null>[]>([])
 
   // STAGED multi-select: toggles do NOT apply. `staged` is a working copy the user edits while the
   // popup is open; Apply commits it to `?<queryParam>=`, closing without Apply discards it. While the
@@ -208,6 +207,12 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       selectRef.current?.focus()
     }
 
+    const pinnedOptions = options.filter((option) => option.standalone)
+    // The pinned rows are buttons in the panel's Tab ring, between the list and Clear.
+    while (pinnedRefs.current.length < pinnedOptions.length) { pinnedRefs.current.push(createRef<HTMLButtonElement>()) }
+    const pinnedStops = pinnedRefs.current.slice(0, pinnedOptions.length)
+    const panelStops: RefObject<{ focus: () => void } | null>[] = [masterRef, selectRef, ...pinnedStops, clearRef, applyRef]
+
     // Tab / Shift+Tab from panel stop `index` moves to the next / previous stop of the ring.
     const tabFrom = (index: number, event: KeyboardEvent) => {
       event.preventDefault()
@@ -300,16 +305,18 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     // press keeps focus on the list rather than moving it into the panel.
     const keepListFocus = (event: { preventDefault: () => void }) => { event.preventDefault() }
     // The closed control's one line: the picked value's own label, or how many.
-    const standaloneValues = new Set(options.filter((option) => option.standalone).map((option) => option.value))
-        const countText = (count: number): string => (summary ?? '').replaceAll('{count}', String(count))
+    const standaloneValues = new Set(pinnedOptions.map((option) => option.value))
+    const nameOf = (entry: { label?: ReactNode; value?: number | string | null }): string => (typeof entry.label === 'string' ? entry.label : String(entry.value ?? ''))
+    const countText = (count: number): string => (summary ?? '').replaceAll('{count}', String(count))
     const summaryText = (picked: { label?: ReactNode; value?: number | string | null }[]): ReactNode => {
       const named = picked.filter((entry) => standaloneValues.has(String(entry.value)))
       const rest = picked.filter((entry) => !standaloneValues.has(String(entry.value)))
-      const restText = rest.length === 1 ? String(rest[0].label ?? rest[0].value) : countText(rest.length)
-      const namedText = named.map((entry) => String(entry.label ?? entry.value)).join(', ')
       if (!named.length || !summaryWith) { return picked.length === 1 ? (picked[0].label ?? String(picked[0].value)) : countText(picked.length) }
+      const restText = rest.length === 1 ? nameOf(rest[0]) : countText(rest.length)
+      const namedText = named.map(nameOf).join(', ')
       return rest.length ? summaryWith.replaceAll('{standalone}', namedText).replaceAll('{rest}', restText) : namedText
     }
+    const togglePinned = (value: string) => { setStaged((current) => (current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value])) }
     const renderPanel = (menu: ReactNode) => (
       <div>
         {panelHeading !== false && <div className={styles.panelHead}>{label ?? placeholder ?? name}</div>}
@@ -324,7 +331,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
           <span className={`${styles.checkBox} ${isAll ? styles.checkBoxOn : ''}`}>{isAll ? '✓' : ''}</span>
           <span className={styles.checkOptionLabel} title={allLabel}>{allLabel}</span>
           {/* With a `standalone` option "all" is more than the listed options, so no figure is drawn. */}
-          {standaloneValues.size === 0 && <span className={styles.optionCount}>{masterCount}</span>}
+          {pinnedOptions.length === 0 && <span className={styles.optionCount}>{masterCount}</span>}
         </button>
         <div className={styles.panelHr} />
         {searchable && (
@@ -341,6 +348,30 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
           </div>
         )}
         {menu}
+        {pinnedOptions.length > 0 && (
+          <div className={styles.pinned}>
+            {pinnedOptions.map((option, index) => {
+              const on = staged.includes(String(option.value))
+
+              return (
+                <button
+                  aria-pressed={on}
+                  className={`${styles.masterRow} ${styles.pinnedRow} ${on ? styles.masterOn : ''}`}
+                  key={option.value}
+                  onClick={() => togglePinned(String(option.value))}
+                  onKeyDown={onPanelButtonKeyDown}
+                  onMouseDown={keepListFocus}
+                  ref={pinnedStops[index]}
+                  type='button'
+                >
+                  <span className={`${styles.checkBox} ${on ? styles.checkBoxOn : ''}`}>{on ? '✓' : ''}</span>
+                  <span className={styles.checkOptionLabel} title={nameOf(option)}>{option.label ?? option.value}</span>
+                  {option.hint && <span className={styles.optionCount}>{option.hint}</span>}
+                </button>
+              )
+            })}
+          </div>
+        )}
         <div className={styles.panelApply}>
           {/* Clear stages "all" (setStaged([])) but keeps the popup OPEN so the user can keep
               picking. Apply is "done": it COMMITS the staged selection to the URL and closes the
@@ -400,7 +431,6 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         // takes focus and keyboard input). The `.checkSelect` class above hides only its caret
         // (Select.module.css); the input must stay rendered or the picker leaves the Tab order.
         showSearch={false}
-        virtual={!needle}
         size={size}
         // #86 §0.2: was a fixed `minWidth: 170` that pinned the switcher to its content width so it
         // couldn't shrink with the header (colliding with the search box at narrow widths). Now a
@@ -424,6 +454,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
           </span>
         ))}
         value={value}
+        virtual={!needle && pinnedOptions.length === 0}
       />
     )
   }

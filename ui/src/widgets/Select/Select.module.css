@@ -271,16 +271,20 @@
   white-space: normal;
 }
 
-/* An option set apart: a group of its own below a line, no heading. */
-.apartRule {
-  background-color: var(--border-color);
-  display: block;
-  height: 1px;
+/* The pinned options (`standalone`): below the scrolling list, behind a line, always in view. Each row is the master row's own shape. */
+.pinned {
+  border-top: 1px solid var(--border-color);
+  margin: var(--spacing-xs) var(--spacing-xxs) 0;
+  padding-top: var(--spacing-xs);
 }
 
-.checkPopup :global(.ant-select-item-group):has(.apartRule) {
-  min-height: 0;
-  padding-block: var(--spacing-xs);
+.pinnedRow {
+  margin-bottom: 0;
+}
+
+/* The panel never wider than the screen, so on a phone it stays inside it (the field's width is 460 at most). */
+.checkPopup {
+  max-width: calc(100vw - var(--spacing-md));
 }
 
 .panelSearch {

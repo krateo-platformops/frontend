@@ -145,11 +145,7 @@ export interface Select {
          */
         groupNoteKey?: string
         /**
-         * draws this option as a group of its own below a line, without a heading, after the headed groups (a tenant picker: the platform's own entry)
-         */
-        setApart?: boolean
-        /**
-         * this option stands for a whole class of things ("Platform"), not for one of a kind. In the closed control it is named by itself, and the other picked values follow in `summaryWith`; with such an option the master row shows no figure, since "all" is then more than the options listed
+         * this option stands for a whole class of things ("Platform"), not for one of a kind. In the multi-select panel it is drawn below the scrolling list, behind a line, always in view; in the closed control it is named by itself and the other picked values follow in `summaryWith`; and with such an option the master row shows no figure, since "all" is then more than the options listed
          */
         standalone?: boolean
         /**

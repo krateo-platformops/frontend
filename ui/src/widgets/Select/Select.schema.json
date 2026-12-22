@@ -211,13 +211,9 @@
                     "type": "string",
                     "description": "the i18n message key for `groupNote`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `groupNote` is shown, so keep writing it."
                   },
-                  "setApart": {
-                    "type": "boolean",
-                    "description": "draws this option as a group of its own below a line, without a heading, after the headed groups (a tenant picker: the platform's own entry)"
-                  },
                   "standalone": {
                     "type": "boolean",
-                    "description": "this option stands for a whole class of things (\"Platform\"), not for one of a kind. In the closed control it is named by itself, and the other picked values follow in `summaryWith`; with such an option the master row shows no figure, since \"all\" is then more than the options listed"
+                    "description": "this option stands for a whole class of things (\"Platform\"), not for one of a kind. In the multi-select panel it is drawn below the scrolling list, behind a line, always in view; in the closed control it is named by itself and the other picked values follow in `summaryWith`; and with such an option the master row shows no figure, since \"all\" is then more than the options listed"
                   },
                   "count": {
                     "type": "integer",
