@@ -20,6 +20,9 @@ import { getAccessToken, onAccessTokenInvalidated } from '../utils/getAccessToke
 import { isSessionResumePending, raiseSessionExpired } from '../utils/sessionResume'
 
 import { createAllowlistedGet, createAllowlistedPost, parsePublicPostPaths } from './allowlistedPost'
+import { createExchangeToken } from './exchangeToken'
+import { createServiceCall, parseServiceActions } from './serviceCall'
+import { createServiceCredential } from './serviceCredential'
 import { type TransportInit, type WidgetTransport, WidgetTransportProvider } from './widgetTransport'
 
 export const signedInTransport: WidgetTransport = {
@@ -62,9 +65,21 @@ export const SignedInTransportProvider = ({ children }: { children: ReactNode })
   useEffect(() => { dropOnSessionChange(onAccessTokenInvalidated) }, [])
   const { config } = useConfigContext()
   const allowlist = config?.api.PUBLIC_POST_PATHS
+  const services = config?.api.SERVICE_ACTIONS
+  const authnBaseUrl = config?.api.AUTHN_API_BASE_URL ?? ''
   const transport = useMemo<WidgetTransport>(
-    () => ({ ...signedInTransport, get: createAllowlistedGet(parsePublicPostPaths(allowlist)), post: createAllowlistedPost(parsePublicPostPaths(allowlist)) }),
-    [allowlist],
+    () => ({
+      ...signedInTransport,
+      get: createAllowlistedGet(parsePublicPostPaths(allowlist)),
+      post: createAllowlistedPost(parsePublicPostPaths(allowlist)),
+      // Changes to the services the install lists, with a token (transport/serviceCall.ts). An install that lists none
+      // refuses every one of them.
+      service: createServiceCall(
+        // An entry that is not valid is not used, and the console says which and why (the action on it is drawn disabled).
+        parseServiceActions(services, (entry, reason) => { console.error(`SERVICE_ACTIONS: the entry "${entry}" is not used: ${reason}`) }), createServiceCredential(getAccessToken, createExchangeToken(authnBaseUrl)),
+      ),
+    }),
+    [allowlist, services, authnBaseUrl],
   )
   return <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
 }

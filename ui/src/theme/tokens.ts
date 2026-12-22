@@ -211,9 +211,8 @@ export const typography = {
   // sidebar labels and table columns paid for it. Inter is the face the layout was tuned on.
   family: 'Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", system-ui, sans-serif',
   // The display role, and only it: page titles (PageHeader, ScreenHeader, a heading Paragraph), the
-  // sign-in heading, the agent's own titles. Inter is its first fallback, so a blocked font CDN
-  // degrades to the body face. Faces load from the @import at the top of ui/index.css; the visual
-  // harness loads the same three from @fontsource.
+  // sign-in heading, the agent's own titles. Inter is its first fallback. The faces are bundled
+  // (src/theme/fonts.ts); the visual harness loads the same module.
   display: 'Syne, Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", system-ui, sans-serif',
   mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace',
   // No `size` here any more. The legacy 6-step `--font-size-*` scale (12/14/16/18/24/30) shipped

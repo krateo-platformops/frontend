@@ -152,6 +152,8 @@ spec:
                               - value
                           - required:
                               - lines
+                          - required:
+                              - tags
                         properties:
                           foldAfter:
                             description: 'with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold.'
@@ -227,6 +229,15 @@ spec:
                           span:
                             description: how many columns this item spans (antd Descriptions item `span`)
                             type: integer
+                          tagColor:
+                            description: 'with `tags`: the colour of every tag, a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode. Absent: the tags are neutral.'
+                            type: string
+                          tags:
+                            description: 'the value as tags, one antd Tag per string, in the order given, wrapping onto more lines where the cell is narrow (a list of names, labels or capabilities). Replaces `value` when present, and is shown before `lines`. Each is plain text, data and not translated: never HTML or markdown.'
+                            items:
+                              type: string
+                            minItems: 1
+                            type: array
                           value:
                             description: 'the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given. For a value a RESTAction builds that has words in it ("Fires when …", "Opens incidents: Yes"), write the English sentence here and name its catalog message in `valueKey`, with `valueParams` for its placeholders: the viewer reads it in their language and this literal is the fallback. `valueKey` is read only beside a `value` that is a string.'
                             type: string
@@ -248,6 +259,15 @@ spec:
                           - label
                         type: object
                       type: array
+                    labelColumn:
+                      description: 'true draws the labels as a column of their own and the values as another, every label starting at the same place and every value starting beside the widest label (antd Descriptions'' own cell layout, `bordered`, without its frame): a two-column label/value list. Unset or false: each label sits directly before its own value, as it always did. With `column` above 1 the label/value pairs repeat across the row, each pair in its own two columns. Ignored with `variant: form` (which stacks the label over the value) and when `bordered` is set (the frame already aligns them).'
+                      type: boolean
+                    labelLayout:
+                      description: '`variant: form` only: where a field''s label sits. above (default): over its value, on the connector rail. inline: on the value''s own row, the labels one aligned column (as wide as the widest) and the values the next, quiet (muted label at body weight, no rail, no shaded cell). Used with one column (`column` 1 or absent); with more, the label stays above. It is also above where the container is too narrow for it: inline holds while the label column (the widest label''s own width, at most 40% of the container) plus a value of at least 160px fit, so a 376px column goes inline for short labels.'
+                      enum:
+                        - above
+                        - inline
+                      type: string
                     publicSource:
                       description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
                       properties:

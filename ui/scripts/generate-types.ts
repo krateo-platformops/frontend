@@ -15,7 +15,9 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { compileFromFile } from 'json-schema-to-typescript'
+import { compile } from 'json-schema-to-typescript'
+
+import { withoutRequiredOnlyUnions } from './typeSchema'
 
 // For __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url)
@@ -71,7 +73,8 @@ async function generateTypes() {
   await Promise.all(targets.map(async ({ input, output }) => {
     let next: string
     try {
-      next = await compileFromFile(input, compileOptions)
+      const schema = withoutRequiredOnlyUnions(JSON.parse(await fs.readFile(input, 'utf8')) as Parameters<typeof withoutRequiredOnlyUnions>[0])
+      next = await compile(schema as Parameters<typeof compile>[0], path.basename(input).replace(/\.[^.]*$/, ''), { ...compileOptions, cwd: path.dirname(input) })
     } catch (err) {
       console.error(`Failed to compile ${relative(input)}:`, err)
       failed.push(relative(input))

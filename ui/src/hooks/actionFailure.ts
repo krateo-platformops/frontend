@@ -18,6 +18,10 @@ export type ActionFailure =
     message: string
     /** what the action itself says in its place (`errorMessage`), when the author wrote one */
     note?: string
+    /** what stands in the way, from a service's refusal (`details.causes`); shown under the sentence */
+    causes?: FailureCause[]
+    /** a `service` action's refusal: the `retryAfter` wait, when there is one, is said under the sentence */
+    saysWhenToRetry?: boolean
     reason: string
     /** the seconds a `Retry-After` header asks to wait (a whole number above zero), when the answer has one */
     retryAfter?: number
@@ -33,6 +37,14 @@ export type ActionFailure =
     reason: string
     seconds: number
   }
+
+/** One thing that stands in the way of a change (a `service` action's refusal): the cause's field, its message, and where it links, if the action says so. */
+export interface FailureCause {
+  label: string
+  message: string
+  /** A path of this portal, or null when the cause is shown as text. */
+  path: string | null
+}
 
 /** Errors thrown by the request itself (no response), as opposed to anything thrown after it. */
 const transportErrors = new WeakSet<object>()

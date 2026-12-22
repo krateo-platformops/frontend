@@ -23,6 +23,8 @@ interface ActionLike {
 export const mayRunOnMount = (action: ActionLike, resourcesRefs: ResourcesRefs): boolean => {
   // A copy needs a person's gesture (the browser refuses the clipboard otherwise) and calls nothing.
   if (action.type === 'copy') { return false }
+  // A change to a service never runs on mount, whatever it says: nobody pressed anything, and it carries the person's token.
+  if (action.type === 'service') { return false }
   const ref = resourcesRefs?.items?.find(({ id }) => id === action.resourceRefId)
   return ref?.verb === 'GET' && !action.requireConfirmation
 }

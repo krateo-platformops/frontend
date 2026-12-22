@@ -1,6 +1,7 @@
 import { Checkbox as AntdCheckbox, Form } from 'antd'
 
 import type { WidgetProps } from '../../types/Widget'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import type { Checkbox as WidgetType } from './Checkbox.type'
 
@@ -9,6 +10,7 @@ export type CheckboxWidgetData = WidgetType['spec']['widgetData']
 /** Faithful wrapper of antd `Checkbox.Group` as a multi-select form control (Form.Item name binding). */
 const Checkbox = ({ uid, widgetData }: WidgetProps<CheckboxWidgetData>) => {
   const { defaultValue, disabled, label, name, options = [], required } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
 
   return (
     <Form.Item

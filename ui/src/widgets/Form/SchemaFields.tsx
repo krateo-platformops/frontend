@@ -33,7 +33,7 @@ import { type GridColumn, ObjectGrid } from './ObjectGrid'
 import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
-import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
+import { presentationControlFor, selectPlaceholderFor, textareaOf, textInputFor } from './presentationControls'
 import { isReadOnlyScalar, readOnlyItem } from './readOnlyField'
 import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
@@ -585,7 +585,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   const why = revealNote(node, root?.schema, scopePath, registry)
   const item: FormItemProps = {
     children: leafControl(node, scope, isRequired, framed),
-    className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : ''].filter(Boolean).join(' '),
+    className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : '', textareaOf(node)?.fill === true ? styles.fillField : ''].filter(Boolean).join(' '),
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
     label: fieldHeader(key, node, isRequired, marks, framed ? { atDefault: !defaultSitsInInput(node), scope } : undefined),

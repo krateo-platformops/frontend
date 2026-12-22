@@ -892,3 +892,90 @@
   height: 0;
   overflow: hidden;
 }
+
+/* `tileTitleVariant: eyebrow`: the title of a statistic tile as a small uppercase mono label, as the Table's column heads are. */
+.statEyebrow :global(.ant-statistic .ant-statistic-title) {
+  color: var(--ant-color-text-description);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* `tileSize: compact`: a smaller number and tighter padding than the tile's default. */
+.statCompact :global(.ant-statistic .ant-statistic-content) {
+  font-size: var(--krateo-text-h3);
+}
+
+.statCompact :global(.ant-card-body) {
+  padding: var(--spacing-sm);
+}
+
+/* `tileDividers`: a thin vertical rule between neighbouring tiles of the strip (the strip's gap is the space either side of it).
+   A tile that starts a row of a wrapped strip has no neighbour on its left, so it draws none: the phone's two columns put it on
+   every odd tile. */
+.statList .statDivided + .statDivided {
+  border-inline-start: 1px solid var(--line-color);
+  padding-inline-start: var(--spacing-md);
+}
+
+@media (width <= 480px) {
+  .statList .statDivided:nth-child(odd) {
+    border-inline-start: none;
+    padding-inline-start: 0;
+  }
+}
+
+/* A link in a statistic tile's caption is the caption's own size and weight, above the tile's cover link. */
+.statCaption .sideLink {
+  font-size: inherit;
+  font-weight: inherit;
+  position: relative;
+  z-index: 1;
+}
+
+/* A caption word that runs an action (`subPrimaryTextLinks[].actionId`): a button drawn as the caption's link. */
+.statCaption .actionWord {
+  background: none;
+  border: 0;
+  color: var(--ant-color-link);
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  white-space: normal;
+}
+
+.statCaption .actionWord:hover {
+  text-decoration: underline;
+}
+
+/* `subPrimaryPlacement: inline`: the joined part reads after the title's dot in the muted ink and at the weight of body text, not of the title. */
+.joiner {
+  color: var(--ant-color-text-description);
+  font-weight: normal;
+  white-space: pre;
+}
+
+/* `trailingText`: the end text and the trailing note on one line, the note after the text. */
+.endLine {
+  align-items: baseline;
+  display: inline-flex;
+  gap: var(--spacing-sm);
+  justify-content: flex-end;
+}
+
+/* `trailingText`: a short mono note at the row's end (a version), the width of its text. */
+.trailing {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  white-space: nowrap;
+}
+
+/* `cardInstalled`: the installed version, and the one on offer, on a line above the card's footer. */
+.cardInstalled {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  margin-top: var(--spacing-xs);
+}

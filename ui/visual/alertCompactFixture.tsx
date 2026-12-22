@@ -18,6 +18,8 @@ export const fixtures: Fixtures = {
     <div style={{ display: 'grid', gap: 8, width: Number(params.get('width') ?? 800) }}>
       {alertOf('short', { description: 'Rolled back.', title: 'Deploy failed', type: 'error' })}
       {alertOf('long', { description: 'The migration has been waiting on the same lock for more than an hour and nothing else will move until it is released by hand.', title: 'Upgrade is stuck', type: 'warning' })}
+      {alertOf('longtitle', { title: 'Registry outage: new compositions cannot pull chart', type: 'error' })}
+      {alertOf('fold', { rows: ['alpha', 'beta'], rowsFold: { label: 'Show 2 fields' }, title: 'Parts need attention', type: 'warning' })}
       {alertOf('closable', { closable: true, description: 'Applies to everyone on the platform.', title: 'Maintenance on Friday', type: 'info' })}
     </div>
   ),

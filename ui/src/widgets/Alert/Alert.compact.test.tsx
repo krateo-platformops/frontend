@@ -51,9 +51,20 @@ describe('Alert compact', () => {
     expect(container.querySelectorAll('[class*="compactDescription"]')).toHaveLength(0)
   })
 
-  it('keeps rows and details under the line, in the description slot', () => {
+  it('keeps rows and details under the row, in the same slot: the box stays the compact one', () => {
     const container = draw({ compact: true, description: 'Two parts.', details: 'The full message.', rows: ['alpha', 'beta'], title: 'Parts', type: 'warning' })
-    expect(container.querySelector('.ant-alert-description')?.textContent).toContain('alpha')
-    expect(container.querySelector('.ant-alert-title')?.textContent).toContain('Two parts.')
+    const title = container.querySelector('.ant-alert-title')
+    expect(title?.textContent).toContain('Two parts.')
+    expect(title?.textContent).toContain('alpha')
+    expect(container.querySelector('.ant-alert-description')).toBeNull()
+    expect(container.querySelector('.ant-alert-with-description')).toBeNull()
+  })
+
+  it('applies to an alert whose rows are folded: the disclosure button is in the title slot, no tall alert', () => {
+    const container = draw({ compact: true, rows: ['alpha', 'beta'], rowsFold: { label: 'Show 2 fields' }, title: 'Registry outage', type: 'error' })
+    expect(container.querySelector('.ant-alert-with-description')).toBeNull()
+    const toggle = container.querySelector('.ant-alert-title button[aria-expanded]')
+    expect(toggle?.textContent).toContain('Show 2 fields')
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
   })
 })

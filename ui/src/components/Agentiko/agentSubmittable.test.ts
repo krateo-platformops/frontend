@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { SUBMIT_REFUSED, mayAgentDispatch } from './actionBridge'
+import type { WidgetAction } from '../../types/Widget'
+
+import { agentDispatchOf, mayAgentDispatch, SUBMIT_REFUSED } from './actionBridge'
 
 /**
  * "The agent must never submit anything" (owner, 2026-09-15).
@@ -54,5 +56,32 @@ describe('a refused submit is reported as a REFUSAL, not as a missing control', 
     // instead sends the person hunting for a control that is right in front of them.
     expect(SUBMIT_REFUSED).not.toBeNull()
     expect(typeof SUBMIT_REFUSED).toBe('string')
+  })
+})
+
+describe('the agent and a service action: a change, never sent without the person confirming it', () => {
+  const refs = { items: [] }
+  const service = { id: 'delete-group', method: 'DELETE', path: '/groups/x', service: 'groups', type: 'service' } as unknown as WidgetAction
+  const rest = { id: 'r', resourceRefId: 'ref', type: 'rest' } as unknown as WidgetAction
+
+  it('is a change with the verb it names, dispatched with its confirmation required', () => {
+    const { mutating, toDispatch, verb } = agentDispatchOf(service, refs)
+    expect(verb).toBe('DELETE')
+    expect(mutating).toBe(true)
+    expect((toDispatch as { requireConfirmation?: boolean }).requireConfirmation).toBe(true)
+  })
+
+  it('also when the chart says it needs none', () => {
+    const { toDispatch } = agentDispatchOf({ ...service, requireConfirmation: false } as WidgetAction, refs)
+    expect((toDispatch as { requireConfirmation?: boolean }).requireConfirmation).toBe(true)
+  })
+
+  it('a service action that is a form submit is refused like any other submit', () => {
+    expect(mayAgentDispatch(widget({ submitActionId: 'create-group' }), 'create-group')).toBe(false)
+  })
+
+  it('leaves the rest write as it was, and a read untouched', () => {
+    expect(agentDispatchOf(rest, { items: [{ allowed: true, id: 'ref', path: '/x', verb: 'PATCH' }] } as never).mutating).toBe(true)
+    expect(agentDispatchOf({ id: 'n', type: 'navigate' } as unknown as WidgetAction, refs).mutating).toBe(false)
   })
 })

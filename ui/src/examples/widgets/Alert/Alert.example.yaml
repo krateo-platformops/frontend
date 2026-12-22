@@ -82,3 +82,30 @@ spec:
       - "image.tag: form \"latest\" · chart \"0.4.2\""
       - "service.type: form \"ClusterIP\" · chart \"LoadBalancer\""
       - "+11 more"
+---
+# An alert with a button, in a narrow column — `actionsPlacement`
+# Target: an update notice in a side column or a drawer. `auto` (the default) keeps the button at the end beside the text and, in a
+# container narrower than about 480px, puts it on its own row under the description; `end` and `below` force either.
+# Expected behavior: the description keeps its width, the button sits under it, left-aligned.
+kind: Alert
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-alert-actions-below
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: "A new version is available"
+    description: "Version 1.4.0 of this blueprint is out. Updating re-renders the composition with the new chart."
+    type: "info"
+    showIcon: true
+    actionsPlacement: below
+    actions:
+      - resourceRefId: update-button
+  resourcesRefs:
+    items:
+      - id: update-button
+        apiVersion: widgets.templates.krateo.io/v1beta1
+        resource: buttons
+        name: example-button
+        namespace: krateo-system
+        verb: GET

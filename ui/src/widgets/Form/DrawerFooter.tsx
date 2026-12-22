@@ -4,6 +4,7 @@ import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import ReasonNote from '../../components/RowActions/ReasonNote'
 import { t, useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
@@ -36,16 +37,19 @@ interface DrawerFooterProps {
   reviewable: boolean
   /** the Review's save button (reviewing); `submitDisabled` is the edit step's primary */
   saveDisabled?: boolean
+  /** the form's `secondaryActions` ("Test connection"): they run with the current values, so they stay while it is edited */
+  secondaryActions?: React.ReactNode
   submitDisabled: boolean
+  submitDisabledReason?: string | undefined
 }
 
 /**
  * The actions of a form in a drawer, under its fields (mockup "Editing in a drawer"): how many values
- * have changed on the left, Cancel and the primary on the right. Over the Review the buttons are Back and
+ * have changed on the left, Cancel and the primary on the right, with the form's `secondaryActions` before them (they wrap under each other when the drawer is narrow). Over the Review the buttons are Back and
  * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
  * `navigateTo`, hidden), and with none of those leaves the drawer.
  */
-export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, saveDisabled = false, submitDisabled }: DrawerFooterProps): React.ReactNode => {
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, saveDisabled = false, secondaryActions, submitDisabled, submitDisabledReason }: DrawerFooterProps): React.ReactNode => {
   useTranslation()
   const navigate = useNavigate()
   const secondary = buttonConfig?.secondary
@@ -101,8 +105,9 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
     if (reviewable) { submitLabel = buttonConfig?.review?.label || t('app.widgets.form.drawer-review') }
     buttons = (
       <>
+        {secondaryActions}
         {cancel}
-        <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button>
+        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined}><Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button></ReasonNote>
       </>
     )
   }
@@ -113,7 +118,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
         {attention}
         {left}
       </div>
-      <Space>{buttons}</Space>
+      <Space className={styles.drawerButtons} wrap>{buttons}</Space>
     </div>
   )
 }

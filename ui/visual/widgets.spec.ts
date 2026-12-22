@@ -31,6 +31,7 @@ const CASES: Record<string, number[]> = {
   InputNumber: [0],
   List: [0],
   Markdown: [5],
+  PageHeader: [0],
   Paragraph: [3, 6],
   Progress: [0, 1],
   QRCode: [0],
@@ -128,6 +129,11 @@ test('an EXCLUDED reason that delegates to unit tests has unit tests to delegate
 // real clock a baseline would change on its own: every new year, or every minute for an ago.
 const FIXED_NOW = new Date('2026-11-25T21:00:00Z')
 
+// A virtual list (the fixed-height Tree) shows its scrollbar when it mounts and hides it one second later, on a
+// real timer that `setFixedTime` leaves running: whether the bar was in the picture depended on how fast the
+// runner was. It is always drawn, as in the baselines.
+const SCROLLBAR_ALWAYS_DRAWN = '[class*="-scrollbar-vertical"], [class*="-scrollbar-horizontal"] { visibility: visible !important; }'
+
 for (const [kind, docs] of Object.entries(CASES)) {
   for (const doc of docs) {
     for (const mode of ['light', 'dark'] as const) {
@@ -143,6 +149,7 @@ for (const [kind, docs] of Object.entries(CASES)) {
         await expect(page.getByTestId('missing')).toHaveCount(0)
         await page.waitForLoadState('networkidle')
         await page.evaluate(() => document.fonts.ready)
+        await page.addStyleTag({ content: SCROLLBAR_ALWAYS_DRAWN })
 
         // A widget that throws while rendering its own example is a defect, not a picture.
         expect(errors).toEqual([])

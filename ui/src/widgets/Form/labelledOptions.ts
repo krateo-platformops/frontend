@@ -20,7 +20,15 @@ import { getLocale } from '../../i18n/locale'
  * `format: "iso3166-alpha2"`, below); any other `oneOf` (a union of
  * object shapes, say) is left as it always was.
  */
-export interface LabelledOption { label: string; value: string; description?: string; disabled?: boolean; warning?: string }
+export interface LabelledOption {
+  label: string
+  value: string
+  description?: string
+  /** The option is listed but cannot be chosen; `reason` says why. */
+  disabled?: boolean
+  reason?: string
+  warning?: string
+}
 
 /** The `format` a string field declares to say its values are ISO 3166-1 alpha-2 country codes. */
 export const COUNTRY_CODE_FORMAT = 'iso3166-alpha2'
@@ -74,11 +82,13 @@ const plainOptionsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
   }
   const items = node.oneOf as unknown[]
   if (!items.every((item) => !!item && typeof item === 'object' && typeof (item as { const?: unknown }).const === 'string')) { return undefined }
-  return (items as Array<{ const: string; description?: unknown; title?: unknown; warning?: unknown }>).map((item) => ({
+  return (items as Array<{ const: string; description?: unknown; disabled?: unknown; disabledReason?: unknown; title?: unknown; warning?: unknown }>).map((item) => ({
     label: typeof item.title === 'string' && item.title ? item.title : item.const,
     value: item.const,
     ...(typeof item.description === 'string' && item.description.trim() ? { description: item.description.trim() } : {}),
     ...(typeof item.warning === 'string' && item.warning.trim() ? { warning: item.warning.trim() } : {}),
+    ...(item.disabled === true ? { disabled: true } : {}),
+    ...(item.disabled === true && typeof item.disabledReason === 'string' && item.disabledReason.trim() ? { reason: item.disabledReason.trim() } : {}),
   }))
 }
 

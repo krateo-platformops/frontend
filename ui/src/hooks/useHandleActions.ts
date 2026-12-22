@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
-import { buildBlastRadius, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
+import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
@@ -21,6 +22,7 @@ import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
 import type { EventData } from './actionEvents'
+import { handExtrasToPage } from './actionExtras'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, reportEventTimeout } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
@@ -43,6 +45,7 @@ import { refOfTarget, refuseUnbuildableTarget, withRowTarget } from './rowTarget
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
+import { dispatchService, type ServiceContext, serviceContext } from './runService'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
 import { addressNow, stillAt } from './successRedirect'
@@ -138,7 +141,7 @@ export interface ActionRuntime {
  * tested with a mocked context (no RTL/jsdom) and turns the per-type cases into a
  * small registry.
  */
-export interface ActionContext extends ModalHost {
+export interface ActionContext extends ModalHost, ServiceContext {
   apiBaseUrl: string
   eventsBaseUrl: string
   navigate: (path: string) => void | Promise<void>
@@ -160,6 +163,8 @@ export interface ActionContext extends ModalHost {
   resolveJq: (expression: string, values: Record<string, unknown>) => Promise<unknown>
   setLoading: (loading: boolean) => void
   invalidateQueries: () => Promise<unknown>
+  /** Hand the page's other widgets values from an answer (`on{Success,Error}SetExtras`), in page memory only; absent: no page to hand them to. */
+  setActionExtras?: (values: Readonly<Record<string, unknown>>) => void
   reloadRoutes: () => void | Promise<void>
   getAccessToken: () => string
   /**
@@ -202,7 +207,7 @@ const runRest = async (
   // span whatever threw. Shared rather than returned because `runRest` has many exits.
   held: InteractionHeld = {}
 ): Promise<void> => {
-  const { errorMessage, headers = [], onEventNavigateTo, onSuccessNavigateTo, successMessage } = action
+  const { errorMessage, headers = [], onErrorSetExtras, onEventNavigateTo, onSuccessNavigateTo, onSuccessSetExtras, successMessage } = action
   // The success redirect below is skipped if the person has moved on from here by then (successRedirect.ts).
   const startedAt = addressNow()
   const { customPayload } = runtime
@@ -285,7 +290,7 @@ const runRest = async (
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: writeTarget(resourceRef.path), payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path: writeTarget(resourceRef.path), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
@@ -518,9 +523,12 @@ const runRest = async (
   // never awaited): it can never block, delay, or fail the primary write.
   provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
 
+  const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets))
+
   if (!res.ok) {
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
     if (await stepUpOnRefusal(ctx, { body: jsonResponse, status: res.status }, sendWith.credential, action, runtime)) { return held.span?.failed('the platform asked for a step-up') }
+    await handExtrasToPage(onErrorSetExtras, evaluate, ctx.setActionExtras)
     // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
     if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {
       ctx.message.destroy()
@@ -528,7 +536,6 @@ const runRest = async (
 
       return
     }
-    const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets))
     const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
@@ -546,7 +553,7 @@ const runRest = async (
 
   // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
   // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
-  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)))
+  const verifyFailed = await warnIfNotVerified(action, ctx, held, evaluate)
 
   if (!verifyFailed) { runtime.onSucceeded?.() }
 
@@ -562,20 +569,7 @@ const runRest = async (
   if (!onEventNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
-    const actionName = (() => {
-      switch (verb) {
-        case 'DELETE':
-          return 'deleted'
-        case 'POST':
-          return 'created'
-        case 'PUT':
-          return 'updated'
-        case 'PATCH':
-          return 'updated'
-        default:
-          return 'updated'
-      }
-    })()
+    const actionName = ({ DELETE: 'deleted', POST: 'created' } as Record<string, string | undefined>)[verb] ?? 'updated'
 
     // Empty responses (e.g. DELETE 204) carry no metadata — fall back to the request payload's.
     const resourceName = jsonResponse.metadata?.name ?? payload?.metadata?.name
@@ -615,6 +609,8 @@ const runRest = async (
     // up with a write the user has already been told about.
     held.span?.ok()
   }
+
+  if (!verifyFailed) { await handExtrasToPage(onSuccessSetExtras, evaluate, ctx.setActionExtras) }
 
   await ctx.invalidateQueries()
 
@@ -679,6 +675,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     return
   }
 
+  // A change to a service: no ref to resolve, no Kubernetes write (runService.tsx).
+  if (action.type === 'service') { return dispatchService(action, runtime, ctx) }
+
   const declaredRef = 'resourceRefId' in action && action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : refOfTarget(action)
   // A target built from the row (rowTarget.ts): nothing is sent to one that cannot be built.
   const resourceRef = declaredRef && withRowTarget(action, declaredRef, runtime.customPayload)
@@ -736,7 +735,8 @@ export const useHandleAction = () => {
   // The transport owns the credential (transport/widgetTransport.ts). Signed in, its session's
   // token getter is the same `getAccessToken` this hook used to import; anonymous, there is no
   // session, writes are refused in dispatchAction, and the getter only throws.
-  const { session, writes } = useWidgetTransport()
+  const { onUnauthorized, service, session, writes } = useWidgetTransport()
+  const pageParams = useParams()
   const getAccessToken = session?.getAccessToken ?? noSession
   const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
@@ -748,6 +748,7 @@ export const useHandleAction = () => {
   const [isActionLoading, setIsActionLoading] = useState<boolean>(false)
   const resolveJq = useResolveJqExpression()
   const modalHost = useModalHost()
+  const { set: setActionExtras } = usePageActionExtrasWriter()
 
   // Teardowns for in-flight actions (e.g. open SSE streams) — run on unmount so a
   // pending action doesn't leak its connection past the component's lifetime.
@@ -836,11 +837,13 @@ export const useHandleAction = () => {
     registerCleanup: (cleanup: () => void) => { cleanupsRef.current.add(cleanup) },
     reloadRoutes,
     resolveJq,
+    setActionExtras,
     setLoading: setIsActionLoading,
     stepUp: writes && session ? stepUpGate : undefined,
     subscribeSse,
     supportsCallProvenance: () => snowplowReadsCallProvenance(config?.api.SNOWPLOW_API_BASE_URL ?? '', getAccessToken),
     writes: writes && !!session,
+    ...serviceContext({ onUnauthorized, service }, pageParams, writes && !!session),
   })
 
   const handleAction = async (

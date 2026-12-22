@@ -20,3 +20,31 @@
   font-size: var(--krateo-text-label-sm);
   margin-top: var(--spacing-xxs);
 }
+
+/* `segments`: one rounded track, each part filling its share in its colour, and the legend left-aligned under it (the widget
+   centres a circle gauge; a legend is read from its start). The track is antd's line height and its track colour. */
+.segments {
+  text-align: start;
+}
+
+.track {
+  background: var(--ant-color-fill-secondary);
+  border-radius: var(--radius-md);
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+}
+
+.segment {
+  flex: none;
+  height: 100%;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-md);
+  list-style: none;
+  margin: var(--spacing-xs) 0 0;
+  padding: 0;
+}
