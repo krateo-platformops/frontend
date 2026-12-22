@@ -213,6 +213,9 @@ spec:
                           - uploads
                           - yamlviewers
                       type: array
+                    hidden:
+                      description: 'true: the widget is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the widget itself reads (`widgetDataTemplate`), so a page can list the widget and have it say that it has nothing to show. In a Row its column is taken out of the layout too. Unset or false: drawn as before'
+                      type: boolean
                     items:
                       description: the items of the row
                       items:
@@ -248,6 +251,9 @@ spec:
                             maximum: 24
                             minimum: 0
                             type: integer
+                          skeleton:
+                            description: 'false: until this item''s own answer is there, nothing is drawn for it (no skeleton). For an item that is usually hidden (`hidden`), so it does not flash a placeholder and vanish. It says how to wait, `hidden` says whether to draw: a failed read is still shown. Unset or true: the skeleton is shown while waiting'
+                            type: boolean
                           sm:
                             description: antd Col sm span
                             maximum: 24

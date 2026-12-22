@@ -127,7 +127,7 @@ export type AgentikoApiConfig = { [K in keyof AgentikoConfigValues as `AGENTIKO_
  * @deprecated The pre-rename names, `AUTOPILOT_<KEY>`. Still read as the fallback for a key whose
  * `AGENTIKO_` name is absent, because every deployed cluster sets only these today.
  *
- * Remove this type, and the fallback in agentikoConfig.ts, once every cluster (the demo cluster, demo, alpitour)
+ * Remove this type, and the fallback in agentikoConfig.ts, once every cluster (the demo cluster, demo, and one other)
  * runs an installer that sets the `AGENTIKO_` names.
  */
 export type AutopilotApiConfig = { [K in keyof AgentikoConfigValues as `AUTOPILOT_${K}`]: AgentikoConfigValues[K] }
@@ -285,7 +285,7 @@ export interface Config {
     headline?: string
     subtitle?: string
     highlights?: string[]
-    /** Optional "Request access" link target (e.g. an internal access-request
+    /** Optional "Request an account" link target (e.g. an internal access-request
      * form or mailto). Krateo has no self-signup, so the link only renders when an
      * install sets this — no dead link by default. */
     requestAccountUrl?: string

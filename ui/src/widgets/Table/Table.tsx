@@ -150,7 +150,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const serviceUnavailable = useServiceUnavailable()
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns: allColumns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
+  // `exportOnly` columns are for the export alone: the table draws, measures and sizes the others.
+  const columns = allColumns.filter(({ exportOnly }) => !exportOnly)
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
@@ -302,9 +304,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // It sits in the header of the row-actions column when there is one, else in a pinned trailing header cell of its own (tableExportColumn), not
   // on a line above the table (a bar holding only the download icon was a whole empty-looking line) and not at the end of the last data column,
   // where it scrolled away with that column.
-  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(allColumns, 'csv') === null
     ? null
-    : <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+    : <TableExportControl columns={allColumns} exportRequestFor={exportRequestFor} />
 
   // `rowActions` (#700) — only when the widget has a way to fire them (the Table wrapper below), so
   // a Table without them lays out, and renders, exactly as it did.
