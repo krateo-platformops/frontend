@@ -8,13 +8,6 @@
  */
 export const SIGNED_IN_NOTE_KEY = 'KrateoSignedInNote'
 
-/**
- * A sign-in that came back this quickly from the provider went through without a person at its page, which
- * is the case the note is for. A longer one means the provider showed something (a password was typed: the
- * person knows who they are). It is only a reading of that, so the limit is generous: in doubt the note is shown.
- */
-export const UNATTENDED_WITHIN_MS = 20 * 1000
-
 export interface SignedInNote { name: string | null }
 
 export const writeSignedInNote = (note: SignedInNote): void => {

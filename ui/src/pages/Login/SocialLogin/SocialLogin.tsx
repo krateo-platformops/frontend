@@ -18,7 +18,7 @@ export const SOCIAL_LOGIN_STATE_KEY = 'KrateoSL'
 
 /**
  * The mark of a sign-in that THIS PAGE started by itself (pages/Auth, for a return this browser had not
- * started), as opposed to one the person started by pressing a button. It holds the new state and the time it started (`state@ms`), so it is
+ * started), as opposed to one the person started by pressing a button. It holds the new state, so it is
  * bound to that one sign-in, and it is spent with it: takeSocialLoginAttempt removes both, on every path.
  * The return of that sign-in finds its own state in the mark and knows it is the answer to the automatic
  * attempt, so a second mismatch is shown as the message it is and does not start a third.
@@ -237,14 +237,12 @@ export const takeSocialLoginVerifier = (): string | null => {
  * mark counts only when it names the very state that was recorded: a mark left behind by an older attempt
  * names another state, or none, and is not this one's.
  */
-export const takeSocialLoginAttempt = (): { automatic: boolean; startedAt: number | null; state: string | null } => {
+export const takeSocialLoginAttempt = (): { automatic: boolean; state: string | null } => {
   const state = localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
   const mark = localStorage.getItem(SOCIAL_LOGIN_AUTO_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_STATE_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
-  const [markState, markAt] = (mark ?? '').split('@')
-  const automatic = state !== null && markState === state
-  return { automatic, startedAt: automatic && markAt !== undefined && Number.isFinite(Number(markAt)) ? Number(markAt) : null, state }
+  return { automatic: state !== null && mark === state, state }
 }
 
 /** The recorded state, left where it is: to tell whether a return matches before anything is spent. */
@@ -320,7 +318,7 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
   const state = newSocialLoginState()
   localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, state)
   if (automatic) {
-    localStorage.setItem(SOCIAL_LOGIN_AUTO_KEY, `${state}@${Date.now()}`)
+    localStorage.setItem(SOCIAL_LOGIN_AUTO_KEY, state)
   } else {
     clearSignedOut()
   }

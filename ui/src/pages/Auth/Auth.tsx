@@ -28,7 +28,7 @@ import {
 import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
-import { UNATTENDED_WITHIN_MS, writeSignedInNote } from '../../utils/signedInNote'
+import { writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
@@ -331,7 +331,7 @@ const SocialAuthCallback = () => {
       } else if (hold === 'session') {
         setSessionKept(true)
       } else {
-        const { automatic: startedByThisPage, startedAt, state: sentState } = takeSocialLoginAttempt()
+        const { automatic: startedByThisPage, state: sentState } = takeSocialLoginAttempt()
         /*
          * Taken HERE, beside the state, and on every path — including the mismatch path below that
          * never reaches the exchange. One login, one verifier: a verifier left behind stays valid and
@@ -387,7 +387,7 @@ const SocialAuthCallback = () => {
           }, 'notification')
           setShowError(true)
         } else {
-          void socialAuth(code, methodData, sentVerifier, startedByThisPage && (startedAt === null || Date.now() - startedAt < UNATTENDED_WITHIN_MS))
+          void socialAuth(code, methodData, sentVerifier, startedByThisPage)
         }
       }
     }

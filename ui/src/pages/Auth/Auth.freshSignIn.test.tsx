@@ -103,7 +103,7 @@ describe('a return this browser did not start', () => {
     expect(target.searchParams.get('code_challenge')).toBeTruthy()
     // Recorded, with the verifier, and marked as started by the page, bound to that state.
     expect(localStorage.getItem('KrateoSL')).toBe(fresh)
-    expect(localStorage.getItem('KrateoSLAuto')).toMatch(new RegExp(`^${fresh}@\\d+$`))
+    expect(localStorage.getItem('KrateoSLAuto')).toBe(fresh)
     expect(localStorage.getItem('KrateoSLV')).toBeTruthy()
     // The page to return to is kept.
     expect(localStorage.getItem('K_sessionResumeNext')).toBe('/compositions')
@@ -128,7 +128,7 @@ describe('a return this browser did not start', () => {
   it('a second mismatch, the return of that very attempt, is the message and starts nothing', async () => {
     // What the first case left behind: the fresh state, and the mark bound to it.
     localStorage.setItem('KrateoSL', 'fresh-state')
-    localStorage.setItem('KrateoSLAuto', `fresh-state@${Date.now()}`)
+    localStorage.setItem('KrateoSLAuto', 'fresh-state')
     localStorage.setItem('KrateoSLV', 'fresh-verifier')
     const fetchMock = install()
     renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=not-the-fresh-state`)
@@ -144,7 +144,7 @@ describe('a return this browser did not start', () => {
 
   it('a mark left by an older attempt, naming another state, does not count as this one\'s', async () => {
     localStorage.setItem('KrateoSL', 'recorded')
-    localStorage.setItem('KrateoSLAuto', `an-older-state@${Date.now()}`)
+    localStorage.setItem('KrateoSLAuto', 'an-older-state')
     install()
     renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=other`)
     await waitFor(() => expect(sentTo()).not.toBeNull())
@@ -291,9 +291,9 @@ describe('what the page leaves alone, and what it says', () => {
   })
 
   describe('who is signed in', () => {
-    const answer = (recordedAgo: number | null) => {
+    const answer = (automatic: boolean) => {
       localStorage.setItem('KrateoSL', 'fresh')
-      if (recordedAgo !== null) { localStorage.setItem('KrateoSLAuto', `fresh@${Date.now() - recordedAgo}`) }
+      if (automatic) { localStorage.setItem('KrateoSLAuto', 'fresh') }
       localStorage.setItem('KrateoSLV', 'verifier')
       const fetchMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')
         ? new Response(JSON.stringify([OIDC]), { status: 200 })
@@ -304,19 +304,13 @@ describe('what the page leaves alone, and what it says', () => {
     }
 
     it('the answer to the page\'s own sign-in leaves a note with the name, for the shell to show', async () => {
-      answer(2000)
+      answer(true)
       await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
       expect(JSON.parse(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)!)).toEqual({ name: 'Ada Lovelace' })
     })
 
     it('CONTROL: a sign-in the person started leaves none', async () => {
-      answer(null)
-      await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
-      expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()
-    })
-
-    it('one that took long enough for a person to have been at the provider\'s page leaves none', async () => {
-      answer(60 * 1000)
+      answer(false)
       await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
       expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()
     })
