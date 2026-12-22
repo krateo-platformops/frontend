@@ -81,8 +81,9 @@ type NavigateAction = NonNullable<WidgetActions['navigate']>[number]
 type OpenDrawerAction = NonNullable<WidgetActions['openDrawer']>[number]
 type OpenModalAction = NonNullable<WidgetActions['openModal']>[number]
 type CopyAction = NonNullable<WidgetActions['copy']>[number]
+type ServiceAction = NonNullable<WidgetActions['service']>[number]
 
-export type WidgetAction = RestAction | NavigateAction | OpenDrawerAction | OpenModalAction | CopyAction
+export type WidgetAction = RestAction | NavigateAction | OpenDrawerAction | OpenModalAction | CopyAction | ServiceAction
 
 /** A rest action's own words for the write confirmation (actions.schema.json `confirmation`). */
 export type RestActionConfirmation = NonNullable<RestAction['confirmation']>

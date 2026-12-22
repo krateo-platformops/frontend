@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -173,6 +173,7 @@ export const ListView = ({
   actions, bordered, deniedRefIds, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout = 'horizontal', itemTemplate, items, loading, pagination, renderChild, resourcesRefs, rowKey, size, split, widget,
 }: ListViewProps) => {
   useTranslation()
+  const serviceUnavailable = useServiceUnavailable()
   const navigate = useNavigate()
   const { ref: measureRef, width: listWidth } = useMeasuredWidth<HTMLDivElement>()
   const listRoot = useRef<HTMLDivElement | null>(null)
@@ -190,7 +191,7 @@ export const ListView = ({
   const liveRows = { loaded: !loading, rows: () => items as Record<string, unknown>[], version: items }
   const fireRowAction = useFireRowAction({ actions, deniedRefIds, liveRows, noun: 'list', resourcesRefs, widget })
   const go = (path: string) => { navigateOrExternal(navigate, path) }
-  const widestActions = widestActionSet(itemTemplate, items, (item, key) => rowField(item, key), actions)
+  const widestActions = widestActionSet(itemTemplate, items, (item, key) => rowField(item, key), actions, serviceUnavailable)
   // A row's text as its link when the row navigates; the text as it is when it does not (or has none:
   // a link with no words has no name, so a row with nothing to say is not made a link).
   const linked = (to: string | undefined, content: ReactNode, className?: string) => (
@@ -475,7 +476,7 @@ export const ListView = ({
         // with a kebab. Whole-card click still navigates when the row carries `navigateTo`.
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
-          const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+          const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions, serviceUnavailable)
           const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRowAction(actionId, item) })
           // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
           // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
@@ -544,7 +545,7 @@ export const ListView = ({
           )
         }
 
-        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions, serviceUnavailable)
         // `subSecondaryPlacement: left` draws the line under `subPrimaryText`; unset or `right`, at the end of the row.
         // `subPrimaryPlacement: inline` puts `subPrimaryText` on the title's line ("Name · Met").
         const inlineSub = itemTemplate.subPrimaryPlacement === 'inline' && row.subPrimaryText !== ''

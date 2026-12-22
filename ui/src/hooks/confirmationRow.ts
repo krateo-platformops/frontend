@@ -92,7 +92,7 @@ export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: u
 
 /** The action with its confirmation filled from the row, or `null` when its typed-name gate cannot be built. */
 export const withRowConfirmation = (action: WidgetAction, row: unknown): WidgetAction | null => {
-  if (action.type !== 'rest' || !action.confirmation) { return action }
+  if ((action.type !== 'rest' && action.type !== 'service') || !action.confirmation) { return action }
   const confirmation = fillConfirmationRow(action.confirmation, row)
 
   return confirmation === null ? null : { ...action, confirmation }

@@ -4,6 +4,7 @@ import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import ReasonNote from '../../components/RowActions/ReasonNote'
 import { t, useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
@@ -35,6 +36,7 @@ interface DrawerFooterProps {
   /** the form has a Review step to go to */
   reviewable: boolean
   submitDisabled: boolean
+  submitDisabledReason?: string | undefined
 }
 
 /**
@@ -43,7 +45,7 @@ interface DrawerFooterProps {
  * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
  * `navigateTo`, hidden), and with none of those leaves the drawer.
  */
-export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, submitDisabled }: DrawerFooterProps): React.ReactNode => {
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, submitDisabled, submitDisabledReason }: DrawerFooterProps): React.ReactNode => {
   useTranslation()
   const navigate = useNavigate()
   const secondary = buttonConfig?.secondary
@@ -100,7 +102,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
     buttons = (
       <>
         {cancel}
-        <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button>
+        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined}><Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button></ReasonNote>
       </>
     )
   }

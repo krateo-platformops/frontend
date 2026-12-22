@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
@@ -45,6 +45,7 @@ import { refOfTarget, refuseUnbuildableTarget, withRowTarget } from './rowTarget
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
+import { dispatchService, type ServiceContext, serviceContext } from './runService'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
 import { addressNow, stillAt } from './successRedirect'
@@ -140,7 +141,7 @@ export interface ActionRuntime {
  * tested with a mocked context (no RTL/jsdom) and turns the per-type cases into a
  * small registry.
  */
-export interface ActionContext extends ModalHost {
+export interface ActionContext extends ModalHost, ServiceContext {
   apiBaseUrl: string
   eventsBaseUrl: string
   navigate: (path: string) => void | Promise<void>
@@ -676,6 +677,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     return
   }
 
+  // A change to a service: no ref to resolve, no Kubernetes write (runService.tsx).
+  if (action.type === 'service') { return dispatchService(action, runtime, ctx) }
+
   const declaredRef = 'resourceRefId' in action && action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : refOfTarget(action)
   // A target built from the row (rowTarget.ts): nothing is sent to one that cannot be built.
   const resourceRef = declaredRef && withRowTarget(action, declaredRef, runtime.customPayload)
@@ -733,7 +737,8 @@ export const useHandleAction = () => {
   // The transport owns the credential (transport/widgetTransport.ts). Signed in, its session's
   // token getter is the same `getAccessToken` this hook used to import; anonymous, there is no
   // session, writes are refused in dispatchAction, and the getter only throws.
-  const { session, writes } = useWidgetTransport()
+  const { onUnauthorized, service, session, writes } = useWidgetTransport()
+  const pageParams = useParams()
   const getAccessToken = session?.getAccessToken ?? noSession
   const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
@@ -840,6 +845,7 @@ export const useHandleAction = () => {
     subscribeSse,
     supportsCallProvenance: () => snowplowReadsCallProvenance(config?.api.SNOWPLOW_API_BASE_URL ?? '', getAccessToken),
     writes: writes && !!session,
+    ...serviceContext({ onUnauthorized, service }, pageParams, writes && !!session),
   })
 
   const handleAction = async (
