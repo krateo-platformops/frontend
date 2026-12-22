@@ -304,7 +304,7 @@ const handleKagentPayload = (
   // the status stream was empty). Tool parts still surface as tool frames.
   const artifact = asRecord(result.artifact)
   if (artifact && Array.isArray(artifact.parts)) {
-    const sendArtifact = (text: string) => handlers.onFrame({ delta: text, kind: 'text', replace: true })
+    const sendArtifact = (text: string) => handlers.onFrame({ artifact: true, delta: text, kind: 'text' })
     const artifactText = emitParts(artifact.parts, handlers, sendArtifact)
     if (artifactText) {
       sendArtifact(artifactText)

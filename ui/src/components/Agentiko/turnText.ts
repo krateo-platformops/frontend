@@ -1,14 +1,14 @@
 import type { AgentikoFrame } from './types'
 
 /**
- * The text of one turn. A turn is text pieces separated by tool calls: the model says something, calls a tool, says more. A text frame
- * that REPLACES (a message the model has finished, or the turn's artifact) replaces only the piece being written, the one since the last
- * tool call; the pieces before it stay, one paragraph apart. Replacing everything collected in the turn dropped the answer whenever a
- * closing line came after a tool call (suggestFollowups, navigate).
- *
- * The artifact is the turn's definitive output, so one that already holds the pieces before the current one (it is the whole turn)
- * replaces the whole turn instead, and nothing is said twice; one that is only the current piece replaces just that; with nothing
- * collected before it, it is the answer.
+ * The text of one turn. A turn is text pieces separated by tool calls: the model says something, calls a tool, says more; a new piece
+ * starts with the first text after a tool call, and every piece stays, in order, one paragraph apart. The rules, none of them by length or
+ * wording (a short text can be the real answer):
+ *  - a text that appends goes on the piece being written;
+ *  - a text that REPLACES (a message the model has finished) replaces only that piece, never an earlier one;
+ *  - the artifact, the turn's definitive output, is compared with what is there, ignoring differences in whitespace: equal to the piece or
+ *    to all the pieces together, or only a part of what is there, changes nothing; holding the pieces and more, it replaces them all;
+ *    with no text yet it is the answer; anything else is a piece of its own.
  */
 export interface TurnText {
   /** The pieces a tool call has ended. */
@@ -22,16 +22,31 @@ export const emptyTurnText = (): TurnText => ({ ended: [], piece: '' })
 /** What the turn has said so far, the pieces one paragraph apart. */
 export const turnTextOf = (turn: TurnText): string => [...turn.ended, turn.piece].filter((piece) => piece.trim() !== '').join('\n\n')
 
-/** A text frame: appended to the piece being written, or replacing it (or, for a text that holds the earlier pieces, the whole turn). */
-export const withText = (turn: TurnText, delta: string, replace: boolean): TurnText => {
-  if (!replace) {
-    return { ended: turn.ended, piece: turn.piece + delta }
-  }
-  const earlier = turn.ended.filter((piece) => piece.trim() !== '')
-  if (earlier.length > 0 && earlier.every((piece) => delta.includes(piece.trim()))) {
+const squash = (value: string): string => value.replace(/\s+/g, ' ').trim()
+
+/** The artifact against the pieces already there. */
+const withArtifact = (turn: TurnText, delta: string): TurnText => {
+  const pieces = [...turn.ended, turn.piece].filter((piece) => piece.trim() !== '')
+  if (pieces.length === 0) {
     return { ended: [], piece: delta }
   }
-  return { ended: turn.ended, piece: delta }
+  const artifact = squash(delta)
+  const all = squash(pieces.join(' '))
+  if (artifact === '' || artifact === squash(turn.piece) || artifact === all || all.includes(artifact)) {
+    return turn
+  }
+  if (pieces.every((piece) => artifact.includes(squash(piece)))) {
+    return { ended: [], piece: delta }
+  }
+  return { ended: pieces, piece: delta }
+}
+
+/** A text frame: appended to the piece being written, replacing it, or the artifact. */
+export const withText = (turn: TurnText, delta: string, replace: boolean, artifact = false): TurnText => {
+  if (artifact) {
+    return withArtifact(turn, delta)
+  }
+  return { ended: turn.ended, piece: replace ? delta : turn.piece + delta }
 }
 
 /** A tool call: the piece being written is ended, the next text is a new piece. */
@@ -40,7 +55,7 @@ export const withToolCall = (turn: TurnText): TurnText => (turn.piece.trim() ===
 /** One frame of the turn's stream applied: text frames and tool calls move the pieces, every other frame leaves them. */
 export const withFrame = (turn: TurnText, frame: AgentikoFrame): TurnText => {
   if (frame.kind === 'text') {
-    return withText(turn, frame.delta, frame.replace === true)
+    return withText(turn, frame.delta, frame.replace === true, frame.artifact === true)
   }
   return frame.kind === 'tool_call' ? withToolCall(turn) : turn
 }

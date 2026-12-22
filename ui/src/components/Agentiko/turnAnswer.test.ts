@@ -77,10 +77,10 @@ describe('an answer, a tool call, a closing line', () => {
 })
 
 describe('the turn\'s artifact, which is its definitive output', () => {
-  it('an answer that comes only as an artifact is the answer (an empty stream)', async () => {
+  it('an answer that comes only as an artifact is the answer (no text before it)', async () => {
     expect(await answerOf([artifact([text(ANSWER)])])).toBe(ANSWER)
   })
-  it('an artifact that is only the last piece replaces that piece and nothing before it', async () => {
+  it('an artifact that equals the last piece changes nothing', async () => {
     expect(await answerOf([
       message([text(ANSWER), call('suggestFollowups')]),
       message([text(CLOSING)]),
@@ -94,8 +94,29 @@ describe('the turn\'s artifact, which is its definitive output', () => {
       artifact([text(`${ANSWER}\n\n${CLOSING}`)]),
     ])).toBe(`${ANSWER}\n\n${CLOSING}`)
   })
-  it('an artifact that equals the piece being written, with no tool call, replaces it', async () => {
-    expect(await answerOf([message([text('Draft')], true), artifact([text('Final')])])).toBe('Final')
+  it('an artifact that is only a part of what is there changes nothing', async () => {
+    expect(await answerOf([
+      message([text(ANSWER), call('suggestFollowups')]),
+      message([text(CLOSING)]),
+      artifact([text('Two incidents are open.')]),
+    ])).toBe(`${ANSWER}\n\n${CLOSING}`)
+  })
+  it('an artifact that holds the pieces and more replaces them all', async () => {
+    expect(await answerOf([
+      message([text(ANSWER), call('suggestFollowups')]),
+      message([text(CLOSING)]),
+      artifact([text(`${ANSWER}\n\n${CLOSING}\n\nAnd one more thing.`)]),
+    ])).toBe(`${ANSWER}\n\n${CLOSING}\n\nAnd one more thing.`)
+  })
+  it('an artifact that is something entirely new is a piece of its own', async () => {
+    expect(await answerOf([message([text('Draft')], true), artifact([text('Something else')])])).toBe('Draft\n\nSomething else')
+  })
+  it('the same text with other whitespace is the same text', async () => {
+    expect(await answerOf([
+      message([text(ANSWER), call('suggestFollowups')]),
+      message([text(CLOSING)]),
+      artifact([text(`${ANSWER}\n${CLOSING}`.replace(/\n+/g, '\n  '))]),
+    ])).toBe(`${ANSWER}\n\n${CLOSING}`)
   })
 })
 
