@@ -532,6 +532,11 @@ spec:
                               pathValueKey:
                                 description: 'the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.'
                                 type: string
+                              queryKeys:
+                                additionalProperties:
+                                  type: string
+                                description: 'query parameters added to the address when the person clicks: parameter name -> a message key of the catalog. Each value is the catalog text in the viewer''s language, URL-encoded. A key the catalog does not have adds nothing to the address (the key''s name is never shown as text). A parameter the `path` already carries keeps the `path`''s value. For an action that only names the words to hand on, such as a subject; not for data.'
+                                type: object
                               requireConfirmation:
                                 description: whether user confirmation is required before navigating
                                 type: boolean
