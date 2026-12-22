@@ -42,6 +42,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'okLabel',
   'panelFooter',
   'partialLabel',
+  'patternMessage',
   'placeholder',
   'prefix',
   'prompt',

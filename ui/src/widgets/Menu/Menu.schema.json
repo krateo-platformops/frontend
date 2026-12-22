@@ -159,6 +159,10 @@
                     "type": "boolean",
                     "description": "the page `/` opens, when it is allowed to the viewer (a page's krateo.io/nav-home). THE LANDING RULE, over this one resolved Menu: take the items that register a route (a `path`, and not `linkOnly`) in `order` (a stable sort, as the routes are registered), and call one ALLOWED when it has no resourceRefId, or its resourceRefId names a ref that is present in the resolved resourcesRefs (a ref snowplow answered `allowed: false` is dropped before the Menu sees it), or snowplow reported the ref failed (`failedRefs`: not checked, so not denied); and when no ref was checked or denied at all, every item is allowed. `/` opens the first allowed item with `home: true`; if there is none, the first allowed route item; if no route item is allowed, the first route item. Label-less (route-only) items count like any other route item. Several items with `home: true` are not an error: the first in order wins"
                   },
+                  "supersededBy": {
+                    "type": "string",
+                    "description": "the address (a `path` of another item) of the page that replaces this one (a page's krateo.io/nav-superseded-by). The entry is left out of the sidebar only when the viewer's own sidebar, after every right has been applied, draws that address: so nobody is left without a way to the page. If that address is not in the viewer's sidebar, or is this item's own, or the replacements lead round a circle back to this item, the entry stays. A chain (A names B, B names C) leaves out every entry that has a replacement further on. The page itself stays reachable by its address"
+                  },
                   "linkOnly": {
                     "type": "boolean",
                     "description": "the entry is a link to a path another entry's route serves (a page's krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId"

@@ -344,8 +344,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
     lastSeededInitialsRef.current = effectiveInitialValues
     if (edited()) { return }
-    form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value })))
-  }, [effectiveInitialValues, form, edited])
+    form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value }))); drafts.rebase()
+  }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
   const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })

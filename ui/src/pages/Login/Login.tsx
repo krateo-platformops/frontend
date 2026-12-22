@@ -331,7 +331,7 @@ const Login = () => {
             // not move when the link appears.
             <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>
               {requestAccountShown
-                ? tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })
+                ? tRich('app.auth.login.need-account', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-an-account')}</a> })
                 : null}
             </p>
           )}

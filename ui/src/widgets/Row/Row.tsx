@@ -63,7 +63,7 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
         wrap
       >
         {visibleItems
-          .map(({ index, item: { alignment, lg, md, resourceRefId, size, sm, xl, xs, xxl } }) => {
+          .map(({ index, item: { alignment, lg, md, resourceRefId, size, skeleton, sm, xl, xs, xxl } }) => {
             return (
               // `size` is the base span; the optional xs/sm/md/lg/xl/xxl overrides let a row reflow
               // responsively (e.g. when the Agentiko rail narrows the content column).
@@ -87,6 +87,7 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
                   label={t('app.widgets.noun.column')}
                   resourceRefId={resourceRefId}
                   resourcesRefs={resourcesRefs}
+                  skeleton={skeleton}
                 />
               </AntdColumn>
             )
