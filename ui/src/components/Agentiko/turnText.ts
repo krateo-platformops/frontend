@@ -59,3 +59,19 @@ export const withFrame = (turn: TurnText, frame: AgentikoFrame): TurnText => {
   }
   return frame.kind === 'tool_call' ? withToolCall(turn) : turn
 }
+
+/** The turns being written, by message id: what the provider keeps instead of one string per turn. */
+export const createTurnTexts = () => {
+  const turns = new Map<string, TurnText>()
+  return {
+    /** A frame of the turn applied; the text the turn has now. */
+    apply: (id: string, frame: AgentikoFrame): string => {
+      const turn = withFrame(turns.get(id) ?? emptyTurnText(), frame)
+      turns.set(id, turn)
+      return turnTextOf(turn)
+    },
+    clear: () => turns.clear(),
+    delete: (id: string) => turns.delete(id),
+    text: (id: string): string => turnTextOf(turns.get(id) ?? emptyTurnText()),
+  }
+}

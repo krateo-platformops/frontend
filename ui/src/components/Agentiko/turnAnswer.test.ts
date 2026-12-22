@@ -141,7 +141,7 @@ describe('streamed chunks', () => {
 })
 
 describe('recorded turns (DeepSeek and Qwen): every step with its text and its tool calls', () => {
-  const turns = JSON.parse(readFileSync(join(process.cwd(), 'src/components/Agentiko/fixtures/answer-before-tool-call-turns.json'), 'utf8')) as Record<string, { text: string, tool_calls: { name: string }[] }[]>
+  const turns = JSON.parse(readFileSync(join(process.cwd(), 'src/components/Agentiko/fixtures/answer-before-tool-call-turns.json'), 'utf8')) as Record<string, { text: string; tool_calls: { name: string }[] }[]>
   for (const [name, steps] of Object.entries(turns)) {
     it(`${name}: every step's text is on screen, in order`, async () => {
       const events = steps.flatMap((step) => [
