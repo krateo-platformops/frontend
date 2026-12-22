@@ -3,8 +3,6 @@
  * A closed choice with exactly one option that can be chosen is not asked: it is said as text, with its description under it, and the field holds the
  * value, which is what is posted. Two options, or one that is disabled, stay the Select they were.
  */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { JSONSchema4 } from 'json-schema'

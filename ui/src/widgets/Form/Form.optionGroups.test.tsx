@@ -3,8 +3,6 @@
  * `group` on an option (`optionLabels`, or a schema `oneOf` item): the Select's open list draws the options under their headings, so a
  * choice with two kinds of entries ("Tenants", "Platform") reads as two lists. Without any group the list is flat, as before.
  */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { JSONSchema4 } from 'json-schema'
