@@ -875,6 +875,12 @@ export interface Button {
            */
           pathValueKey?: string
           /**
+           * query parameters added to the address when the person clicks: parameter name -> a message key of the catalog. Each value is the catalog text in the viewer's language, URL-encoded. A key the catalog does not have adds nothing to the address (the key's name is never shown as text). A parameter the `path` already carries keeps the `path`'s value. For an action that only names the words to hand on, such as a subject; not for data.
+           */
+          queryKeys?: {
+            [k: string]: string
+          }
+          /**
            * the identifier of the k8s custom resource that should be represented
            */
           resourceRefId?: string
