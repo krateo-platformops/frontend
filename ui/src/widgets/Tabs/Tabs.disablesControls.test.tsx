@@ -47,7 +47,7 @@ const REASON_KEY = 'app.shell.user-menu.language-unavailable'
 const reasonOf = <T extends object>(data: T): T => resolveMessageKeys({ ...data, disabledOnTabs: ['components'], disabledOnTabsReasonKey: REASON_KEY })
 
 const SEGMENTED: SegmentedWidgetData = { options: [{ value: '1h' }, { value: '24h' }], queryParam: 'range' }
-const SELECT: SelectWidgetData = { options: [{ label: 'One', value: '1' }], placeholder: 'Pick' }
+const SELECT: SelectWidgetData = { name: 'pick', options: [{ label: 'One', value: '1' }], placeholder: 'Pick' }
 const BUTTON: ButtonWidgetData = { actions: { navigate: [{ id: 'go', path: '/x', type: 'navigate' }] }, clickActionId: 'go', label: 'Go' }
 
 const page = (extra: { button?: ButtonWidgetData; segmented?: SegmentedWidgetData; select?: SelectWidgetData } = {}) => render(
