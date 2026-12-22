@@ -394,15 +394,21 @@ describe('Auth callback failures', () => {
       await expectRefused(fetchMock)
     })
 
-    it('a second tab, after the first spent the keys, is refused without an exchange', async () => {
+    it('a second tab, after the first spent the keys and signed in, leaves that session alone and exchanges nothing', async () => {
+      // The first tab's exchange is the CONTROL: the same spy saw the code go out once, so "nothing" below is not a blind spy.
       const fetchMock = install()
       localStorage.setItem('KrateoSLV', 'the-verifier')
       renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
       await waitFor(() => expect(exchanged(fetchMock)).toBe(true))
       cleanup()
       fetchMock.mockClear()
+      // What this case used to say, a refusal, now depends on whether a session is open: it is (the first tab's), so the
+      // page says so and changes nothing. The refusal itself, with no session, is the case above.
       renderRefused(`/auth?code=the-code&state=the-state&kind=${kind}`)
-      await expectRefused(fetchMock)
+      await waitFor(() => expect(screen.getByText(/already signed in/i)).toBeTruthy())
+      expect(exchanged(fetchMock)).toBe(false)
+      expect(localStorage.getItem('K_user')).not.toBeNull()
+      expect(catchError).not.toHaveBeenCalled()
     })
 
     it('a callback with no state parameter is refused without an exchange', async () => {
@@ -432,7 +438,8 @@ describe('Auth callback failures', () => {
     // exchange the very code it just refused.
     const fetchMock = installFetchMock(200, '{}')
     localStorage.setItem('KrateoSL', 'the-state-this-browser-sent')
-    const queryClient = renderCallback('/auth?code=the-code&state=some-other-state&kind=oidc')
+    // Right after a sign-out, so the mismatch is a message and not a fresh sign-in (the fresh one has its own case in Auth.freshSignIn.test.tsx).
+    const queryClient = renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
     fetchMock.mockImplementation((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')

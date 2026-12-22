@@ -142,6 +142,30 @@ describe('a return this browser did not start', () => {
     expect(carriesCode(fetchMock, FOREIGN)).toBe(false)
   })
 
+  it('the effect running again (a /strategies refetch) neither starts a second sign-in nor sends the foreign code', async () => {
+    // Once: the first run spends the recorded state and starts the fresh sign-in; a re-run finds no state and must not go round again.
+    const fetchMock = install()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <MemoryRouter initialEntries={[`/auth?kind=oidc&code=${FOREIGN}&state=whatever`]}>
+        <QueryClientProvider client={queryClient}>
+          <Auth />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(sentTo()).not.toBeNull())
+    const first = { state: localStorage.getItem('KrateoSL'), target: location.href, verifier: localStorage.getItem('KrateoSLV') }
+    expect(first.state).toBeTruthy()
+    fetchMock.mockImplementation((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')
+      ? new Response(JSON.stringify([{ ...OIDC, extensions: { ...OIDC.extensions, authCodeURL: 'https://idp.test/authorize?client_id=x&state=changed' } }]), { status: 200 })
+      : new Response('{}', { status: 200 })))
+    await queryClient.refetchQueries()
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(fetchMock.mock.calls.filter(([input]) => toUrl(input).endsWith('/strategies')).length).toBeGreaterThan(1)
+    expect({ state: localStorage.getItem('KrateoSL'), target: location.href, verifier: localStorage.getItem('KrateoSLV') }).toEqual(first)
+    expect(carriesCode(fetchMock, FOREIGN)).toBe(false)
+  })
+
   it('a mark left by an older attempt, naming another state, does not count as this one\'s', async () => {
     localStorage.setItem('KrateoSL', 'recorded')
     localStorage.setItem('KrateoSLAuto', 'an-older-state')
