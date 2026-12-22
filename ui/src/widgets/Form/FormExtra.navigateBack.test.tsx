@@ -102,6 +102,14 @@ describe('Cancel with navigateBack', () => {
     expect(screen.getByRole('button', { name: 'Cancel' }).getAttribute('type')).toBe('reset')
   })
 
+  it('opened directly with nowhere to go back to (a public page): Cancel stays on the page and only resets the form', () => {
+    window.history.replaceState(null, '', '/form')
+    open({ navigateBack: true })
+    expect(appHistorySteps()).toBe(0)
+    cancel()
+    expect(at()).toBe('/form')
+  })
+
   it('is absent by default: navigateTo goes to the path even when there is history behind it', () => {
     window.history.replaceState(null, '', '/dashboard')
     open({ navigateTo: FALLBACK })
