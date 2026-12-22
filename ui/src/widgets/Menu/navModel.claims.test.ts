@@ -179,3 +179,11 @@ describe('an entry a replacement makes redundant (supersededBy)', () => {
     expect(keys([page('/a', { supersededBy: '/b' }), page('/b', { order: 20, supersededBy: '/gone' })])).toEqual(['/b'])
   })
 })
+
+describe('a page description', () => {
+  it('rides on the route, for the palette; an item with none leaves the route as it was', () => {
+    const { routes } = buildNavModel([{ description: 'What it is.', label: 'A', path: '/a' }, { label: 'B', path: '/b' }], { items: [] })
+    expect(routes[0].description).toBe('What it is.')
+    expect('description' in routes[1]).toBe(false)
+  })
+})

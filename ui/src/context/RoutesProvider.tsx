@@ -156,6 +156,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // The title is the page's name in the viewer's language: a language change re-labels the same routes.
           && route.title === newRoutes[index].title
           && route.group === newRoutes[index].group
+          && route.description === newRoutes[index].description
           // The address can change under the same path: a ref snowplow could not check carries none, and
           // resolves once a retry succeeds (frontend#533).
           && route.endpoint === newRoutes[index].endpoint && route.resourceRef?.path === newRoutes[index].resourceRef?.path)
