@@ -123,9 +123,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
             await page.waitForTimeout(80)
           }
         } else {
-          // One jump from outside the chart, as a quick pointer arrives: the tooltip is drawn for the first time.
-          await page.mouse.move(box.x + box.width / 2, box.y - 40)
-          await page.mouse.move(x, y, { steps: 8 })
+          // One jump from outside the chart, as a quick pointer arrives: the tooltip is drawn for the first time. The canvas exists a
+          // moment before G2 listens to the pointer (the chart code no longer waits behind a 300 ms placeholder throttle), so the
+          // arrival is repeated until the chart answers.
+          await expect(async () => {
+            await page.mouse.move(box.x + box.width / 2, box.y - 40)
+            await page.mouse.move(x, y, { steps: 8 })
+            await expect(page.locator('.g2-tooltip').first()).toBeVisible({ timeout: 1000 })
+          }).toPass({ timeout: 10_000 })
         }
         const tooltip = page.locator('.g2-tooltip').first()
         // G2 slides the tooltip to its place (a CSS transition): measure it where it comes to rest.
