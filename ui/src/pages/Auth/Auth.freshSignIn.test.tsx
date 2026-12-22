@@ -15,6 +15,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signOut } from '../../utils/logout'
+import { SIGNED_IN_NOTE_KEY } from '../../utils/signedInNote'
 import { SIGNED_OUT_KEY, wasSignedOut } from '../../utils/signedOutMark'
 
 import Auth from './Auth'
@@ -49,7 +50,7 @@ const install = (strategies: unknown[] = [OIDC]) => {
 const carriesCode = (fetchMock: ReturnType<typeof install>, code: string) => fetchMock.mock.calls
   .some(([input, init]) => toUrl(input).includes(code) || JSON.stringify(init ?? {}).includes(code))
 
-const location = { href: 'http://localhost/auth', origin: 'http://localhost', pathname: '/auth', protocol: 'http:', replace: vi.fn(), search: '' }
+const location = { hash: '', href: 'http://localhost/auth', origin: 'http://localhost', pathname: '/auth', protocol: 'http:', replace: vi.fn(), search: '' }
 const original = window.location
 
 const renderReturn = (entry: string) => {
@@ -68,6 +69,8 @@ const sentTo = (): URL | null => (location.href === 'http://localhost/auth' ? nu
 beforeEach(() => {
   localStorage.clear()
   location.href = 'http://localhost/auth'
+  location.search = ''
+  sessionStorage.clear()
   location.replace.mockClear()
   Object.defineProperty(window, 'location', { configurable: true, value: location })
 })
@@ -100,7 +103,7 @@ describe('a return this browser did not start', () => {
     expect(target.searchParams.get('code_challenge')).toBeTruthy()
     // Recorded, with the verifier, and marked as started by the page, bound to that state.
     expect(localStorage.getItem('KrateoSL')).toBe(fresh)
-    expect(localStorage.getItem('KrateoSLAuto')).toBe(fresh)
+    expect(localStorage.getItem('KrateoSLAuto')).toMatch(new RegExp(`^${fresh}@\\d+$`))
     expect(localStorage.getItem('KrateoSLV')).toBeTruthy()
     // The page to return to is kept.
     expect(localStorage.getItem('K_sessionResumeNext')).toBe('/compositions')
@@ -125,7 +128,7 @@ describe('a return this browser did not start', () => {
   it('a second mismatch, the return of that very attempt, is the message and starts nothing', async () => {
     // What the first case left behind: the fresh state, and the mark bound to it.
     localStorage.setItem('KrateoSL', 'fresh-state')
-    localStorage.setItem('KrateoSLAuto', 'fresh-state')
+    localStorage.setItem('KrateoSLAuto', `fresh-state@${Date.now()}`)
     localStorage.setItem('KrateoSLV', 'fresh-verifier')
     const fetchMock = install()
     renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=not-the-fresh-state`)
@@ -141,7 +144,7 @@ describe('a return this browser did not start', () => {
 
   it('a mark left by an older attempt, naming another state, does not count as this one\'s', async () => {
     localStorage.setItem('KrateoSL', 'recorded')
-    localStorage.setItem('KrateoSLAuto', 'an-older-state')
+    localStorage.setItem('KrateoSLAuto', `an-older-state@${Date.now()}`)
     install()
     renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=other`)
     await waitFor(() => expect(sentTo()).not.toBeNull())
@@ -200,5 +203,122 @@ describe('a return this browser did not start', () => {
     renderReturn('/auth?kind=oidc&state=whatever')
     await waitFor(() => expect(screen.getByText(/no sign-in to finish here/i)).toBeTruthy())
     expect(sentTo()).toBeNull()
+  })
+})
+
+const SESSION = JSON.stringify({ accessToken: 'opaque-token', user: { displayName: 'Ada Lovelace', username: 'ada' } })
+const jwtExpiring = (exp: number) => `h.${btoa(JSON.stringify({ exp })).replace(/=+$/, '')}.s`
+
+describe('what the page leaves alone, and what it says', () => {
+  it('an open session is never replaced: nothing started, nothing spent, a short page leads back', async () => {
+    localStorage.setItem('K_user', SESSION)
+    localStorage.setItem('KrateoSL', 'recorded')
+    localStorage.setItem('KrateoSLV', 'verifier')
+    const fetchMock = install()
+    renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+
+    await waitFor(() => expect(screen.getByText('You’re already signed in')).toBeTruthy())
+    expect(screen.getByRole('link', { name: 'Back to the portal' }).getAttribute('href')).toBe('/')
+    expect(sentTo()).toBeNull()
+    expect(localStorage.getItem('K_user')).toBe(SESSION)
+    expect(localStorage.getItem('KrateoSL')).toBe('recorded')
+    expect(localStorage.getItem('KrateoSLV')).toBe('verifier')
+    expect(carriesCode(fetchMock, FOREIGN)).toBe(false)
+  })
+
+  it('CONTROL: a session whose token has expired is not one to keep, so the fresh sign-in begins', async () => {
+    localStorage.setItem('K_user', JSON.stringify({ accessToken: jwtExpiring(Math.floor(Date.now() / 1000) - 60) }))
+    install()
+    renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+    await waitFor(() => expect(sentTo()).not.toBeNull())
+  })
+
+  it('a second verification waiting in another tab keeps its state: not overwritten, not spent, today\'s message', async () => {
+    localStorage.setItem('KrateoSL', 'stepup.pending-state')
+    localStorage.setItem('KrateoSLV', 'its-verifier')
+    const fetchMock = install()
+    renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+
+    await waitFor(() => expect(screen.getByText(MISMATCH_TEXT)).toBeTruthy())
+    expect(sentTo()).toBeNull()
+    expect(localStorage.getItem('KrateoSL')).toBe('stepup.pending-state')
+    expect(localStorage.getItem('KrateoSLV')).toBe('its-verifier')
+    expect(carriesCode(fetchMock, FOREIGN)).toBe(false)
+  })
+
+  it('the code leaves the address before any request is made', async () => {
+    location.search = `?kind=oidc&code=${FOREIGN}&state=whatever`
+    const replace = vi.spyOn(window.history, 'replaceState')
+    const fetchMock = install()
+    renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+
+    expect(replace).toHaveBeenCalled()
+    const address = String(replace.mock.calls[0][2])
+    expect(address).not.toContain(FOREIGN)
+    expect(address).toContain('kind=oidc')
+    expect(replace.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0])
+    replace.mockRestore()
+  })
+
+  it('inside a frame it starts nothing', async () => {
+    const top = Object.getOwnPropertyDescriptor(window, 'top')
+    Object.defineProperty(window, 'top', { configurable: true, value: {} })
+    try {
+      const fetchMock = install()
+      renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+      await waitFor(() => expect(screen.getByText(MISMATCH_TEXT)).toBeTruthy())
+      expect(sentTo()).toBeNull()
+      expect(carriesCode(fetchMock, FOREIGN)).toBe(false)
+    } finally {
+      if (top) { Object.defineProperty(window, 'top', top) }
+    }
+  })
+
+  it('the signed-out mark has no timer: it still holds long after the sign-out', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      localStorage.setItem(SIGNED_OUT_KEY, '1')
+      vi.setSystemTime(new Date('2026-12-31T00:00:00Z'))
+      install()
+      renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
+      await waitFor(() => expect(screen.getByText(MISMATCH_TEXT)).toBeTruthy())
+      expect(sentTo()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  describe('who is signed in', () => {
+    const answer = (recordedAgo: number | null) => {
+      localStorage.setItem('KrateoSL', 'fresh')
+      if (recordedAgo !== null) { localStorage.setItem('KrateoSLAuto', `fresh@${Date.now() - recordedAgo}`) }
+      localStorage.setItem('KrateoSLV', 'verifier')
+      const fetchMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')
+        ? new Response(JSON.stringify([OIDC]), { status: 200 })
+        : new Response(JSON.stringify({ accessToken: 't', user: { displayName: 'Ada Lovelace', username: 'ada' } }), { status: 200 })))
+      vi.stubGlobal('fetch', fetchMock)
+      renderReturn('/auth?kind=oidc&code=the-code&state=fresh')
+      return fetchMock
+    }
+
+    it('the answer to the page\'s own sign-in leaves a note with the name, for the shell to show', async () => {
+      answer(2000)
+      await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
+      expect(JSON.parse(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)!)).toEqual({ name: 'Ada Lovelace' })
+    })
+
+    it('CONTROL: a sign-in the person started leaves none', async () => {
+      answer(null)
+      await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
+      expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()
+    })
+
+    it('one that took long enough for a person to have been at the provider\'s page leaves none', async () => {
+      answer(60 * 1000)
+      await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
+      expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()
+    })
   })
 })

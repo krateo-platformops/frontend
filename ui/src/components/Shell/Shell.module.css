@@ -178,3 +178,8 @@
   font-size: var(--krateo-text-caption);
   white-space: nowrap;
 }
+
+/* The note that says whose session an automatic sign-in opened: above the page, never over it. */
+.signedInNote {
+  margin-bottom: var(--spacing-md);
+}
