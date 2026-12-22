@@ -28,3 +28,10 @@ export const deniedRouteAt = <T extends { path: string }>(denied: readonly T[], 
  */
 export const offerableRoutes = <T extends { path: string }>(routes: readonly T[], denied: readonly { path: string }[]): T[] =>
   (denied.length === 0 ? [...routes] : routes.filter((route) => !deniedRouteAt(denied, route.path)))
+
+/**
+ * The page `/` opens, which "Go to {page}" names: the declared landing when the navigation has one, else the first page not
+ * known to be refused (the Menu's own rule, the same two steps), else the first. Undefined while there is no navigation yet.
+ */
+export const homeRoute = <T extends { path: string }>(routes: readonly T[], denied: readonly { path: string }[], landing?: string): T | undefined =>
+  (landing ? routes.find((route) => route.path === landing) : undefined) ?? offerableRoutes(routes, denied)[0] ?? routes[0]
