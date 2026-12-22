@@ -1,0 +1,149 @@
+/**
+ * THE READ-LOOP GUARD: no page may keep a widget reading for ever without anybody doing anything.
+ *
+ * A widget's read key (endpoint + the extras it is read with) changes for reasons that are the page's own: a Select
+ * registers its default, the address gains a parameter, a route param arrives. Each change is one read. A page whose
+ * widgets change each other's keys in turn (A, B, A, B, ...) never settles, and nothing in it is a person acting: it
+ * froze a browser tab and sent 12,505 /call a minute to the platform.
+ *
+ * What is counted is per widget (its endpoint), within one stretch of the page's life that begins at each ACTION OF THE
+ * PERSON (click, key, input, change, back/forward): the changes of its read key, and how many of them went BACK to a key
+ * the widget already had in that stretch. There is no clock and no fixed rate: a stretch ends when the person acts.
+ *
+ *   - A first load that settles walks forward: no default, then the first default, then the second. Every key new. It
+ *     takes one change per defaulted control on the page, and none of them is a return.
+ *   - A loop returns: the key it left is the key it comes back to. `RETURNS_TO_STOP` returns stop it, which is two full
+ *     rounds of the cycle and a third key back: nothing a page that settles does.
+ *   - A key that never repeats and never settles (a counter in it) is stopped by `CHANGES_TO_STOP`, far above any page
+ *     counted below.
+ * Typing in a search box is an action per keystroke, so it starts a new stretch each time: it never counts.
+ *
+ * Stopped, the widget keeps the key it last had content for, so it reads no more and shows what it showed; a new action
+ * of the person lifts the stop (the page then has to loop again to be stopped again), and so does "Try again".
+ *
+ * In a test the guard THROWS instead of stopping: a loop in a page under test is a fault to fix, never to hide.
+ */
+
+/** Returns to an already seen key, within one stretch, that stop a widget. A page that settles has none. */
+export const RETURNS_TO_STOP = 3
+/** Changes of one widget's key within one stretch that stop it whatever they are. The deployed pages are at 2 to 4. */
+export const CHANGES_TO_STOP = 25
+/** The keys a stopped widget remembers to find its last good one in. */
+const REMEMBERED = 12
+
+interface Track {
+  /** The action stretch this track counts in. */
+  stretch: number
+  readonly seen: Set<string>
+  readonly recent: string[]
+  last: string | undefined
+  returns: number
+  changes: number
+  /** The stretch the widget was stopped in, if it is. */
+  stoppedIn: number | undefined
+  /** The key a stopped widget holds: the last one that had content when it was stopped. */
+  held: string | undefined
+}
+
+export interface ReadLoopReport {
+  readonly widget: string
+  readonly page: string
+  readonly changes: number
+  readonly returns: number
+  /** The keys it alternated between, oldest first. */
+  readonly keys: readonly string[]
+}
+
+let stretch = 0
+/** One set of tracks per query cache (the app has one; each test has its own, so a test never counts another's renders). */
+interface Scope { readonly tracks: Map<string, Track>; readonly reported: Set<string> }
+const scopes = new WeakMap<object, Scope>()
+const scopeOf = (owner: object): Scope => {
+  const existing = scopes.get(owner)
+  if (existing) { return existing }
+  const fresh: Scope = { reported: new Set(), tracks: new Map() }
+  scopes.set(owner, fresh)
+  return fresh
+}
+let installed = false
+
+/** The person did something: every widget's count starts again, and a stopped widget reads again. */
+export const markPersonAction = (): void => { stretch += 1 }
+
+/** Listen for the person's actions, once. Capture phase, so a handler that stops propagation still counts. */
+export const installActionListeners = (): void => {
+  if (installed || typeof window === 'undefined') { return }
+  installed = true
+  for (const type of ['click', 'keydown', 'input', 'change', 'pointerdown', 'popstate']) {
+    window.addEventListener(type, markPersonAction, { capture: true, passive: true })
+  }
+}
+
+const trackOf = ({ tracks }: Scope, widget: string): Track => {
+  const existing = tracks.get(widget)
+  if (existing) { return existing }
+  const fresh: Track = { changes: 0, held: undefined, last: undefined, recent: [], returns: 0, seen: new Set(), stoppedIn: undefined, stretch }
+  tracks.set(widget, fresh)
+  return fresh
+}
+
+export interface Observation {
+  readonly stopped: boolean
+  /** The stopped widget's last key with content, per `hasContent`; undefined when not stopped or none has. */
+  readonly holdKey: string | undefined
+  readonly report: ReadLoopReport | undefined
+}
+
+/**
+ * One render of `widget` with the key it is read with now. Idempotent for the same key (a render that happens twice,
+ * StrictMode's, counts once). `hasContent` says whether a key has an answer in the cache.
+ */
+export const observeReadKey = (owner: object, widget: string, key: string, hasContent: (key: string) => boolean, page: string): Observation => {
+  const track = trackOf(scopeOf(owner), widget)
+  if (track.stretch !== stretch) {
+    track.stretch = stretch
+    track.seen.clear()
+    if (track.last !== undefined) { track.seen.add(track.last) }
+    track.returns = 0
+    track.changes = 0
+    track.stoppedIn = undefined
+    track.held = undefined
+  }
+  let report: ReadLoopReport | undefined
+  if (key !== track.last) {
+    if (track.last !== undefined) {
+      track.changes += 1
+      if (track.seen.has(key)) { track.returns += 1 }
+    }
+    track.seen.add(key)
+    track.last = key
+    track.recent.push(key)
+    if (track.recent.length > REMEMBERED) { track.recent.shift() }
+    if (track.stoppedIn === undefined && (track.returns >= RETURNS_TO_STOP || track.changes >= CHANGES_TO_STOP)) {
+      track.stoppedIn = track.stretch
+      // Newest first: the last key that has content, so what stays on screen is what was last good.
+      track.held = [...track.recent].reverse().find(hasContent) ?? key
+      report = { changes: track.changes, keys: [...track.recent], page, returns: track.returns, widget }
+    }
+  }
+  if (track.stoppedIn === undefined) { return { holdKey: undefined, report, stopped: false } }
+  return { holdKey: track.held, report, stopped: true }
+}
+
+/** "Try again": the widget counts afresh and follows its key again. */
+export const retryReadKey = (owner: object, widget: string): void => {
+  const { reported, tracks } = scopeOf(owner)
+  tracks.delete(widget)
+  reported.delete(widget)
+}
+
+/** The reports already made, so one stopped widget is logged once. */
+export const firstReport = (owner: object, report: ReadLoopReport): boolean => {
+  const { reported } = scopeOf(owner)
+  if (reported.has(report.widget)) { return false }
+  reported.add(report.widget)
+  return true
+}
+
+/** For tests: the person's actions start counting from nothing. */
+export const resetReadKeyGuard = (): void => { stretch = 0 }

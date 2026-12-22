@@ -1,0 +1,34 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useState } from 'react'
+
+import { firstReport, installActionListeners, observeReadKey, type ReadLoopReport, retryReadKey } from '../utils/readKeyGuard'
+
+import { canonicalWidgetEndpoint } from './widgetRequest'
+
+const describe = (report: ReadLoopReport): string =>
+  `A widget kept changing its read key without anybody acting, and was stopped: ${report.widget} on ${report.page} (${report.changes} changes, ${report.returns} back to a key it had). Keys it alternated between: ${report.keys.join(' | ')}`
+
+/**
+ * The guard of one widget's read key (utils/readKeyGuard). Give it the key the widget would read with; it gives back the
+ * key to read with: the same one, or, once the widget is stopped, the last key that had content. In a test it throws.
+ */
+export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { extrasParam: string; stopped: boolean; retry: () => void } => {
+  installActionListeners()
+  const queryClient = useQueryClient()
+  const [, setRetried] = useState(0)
+  const widget = canonicalWidgetEndpoint(widgetEndpoint)
+  const hasContent = (key: string): boolean => queryClient.getQueryCache().findAll({ queryKey: ['widgets', widget, key] }).some((query) => query.state.data !== undefined)
+  const observation = observeReadKey(queryClient, widget, extrasParam, hasContent, typeof window === 'undefined' ? '' : window.location.pathname)
+  const { report } = observation
+  useEffect(() => {
+    if (!report || !firstReport(queryClient, report)) { return }
+    // The browser's log: widget, page and the keys that alternated.
+    console.error(describe(report))
+  }, [queryClient, report])
+  if (report && import.meta.env.MODE === 'test') {
+    // A loop in a page under test is a fault to fix, never to hide.
+    throw new Error(describe(report))
+  }
+  const retry = useCallback(() => { retryReadKey(queryClient, widget); setRetried((count) => count + 1) }, [queryClient, widget])
+  return { extrasParam: observation.stopped ? (observation.holdKey ?? extrasParam) : extrasParam, retry, stopped: observation.stopped }
+}
