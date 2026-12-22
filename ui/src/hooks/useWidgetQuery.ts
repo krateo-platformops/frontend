@@ -259,20 +259,17 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // and is the page anyone sees, so the identity an earlier sign-in left in storage must not ride on
   // its reads either — it would also tell the RESTActions who is looking.
   const injectIdentity = shouldInjectIdentity(config, transport)
-  // The PAGE ROOT is read before any widget below it has registered a default, and a default registered later must not re-key it:
-  // that would draw the root's loading state, unmount the page (the registrant with it), unregister the default, and so on without
-  // end. A page default is a value the page's widgets stand for, taken from the page's own answer, so the root's own read already
-  // answers for it (the RESTAction computes the same value when the address lacks the param).
-  const pageRoot = usePageRoot()
-  const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
   // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
   const pageDefaults = usePageDefaults(widgetEndpoint)
-  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' || isPageRoot ? EMPTY_PAGE_DEFAULTS : pageDefaults)
+  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
   // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the
   // children prefetch must read them with those, not with the root's (none: the root is read before
-  // its declaration is known). Every other widget hands its own on unchanged (`isPageRoot` is decided above).
+  // its declaration is known). Every other widget hands its own on unchanged.
+  const pageRoot = usePageRoot()
+  const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
+
   const widgetFullUrl = `${config!.api.SNOWPLOW_API_BASE_URL}${widgetEndpoint}`
   // The widget's `/call` query, for its export (`exportRequestFor`); null when it is not a /call read.
   const exportReadQuery = getCallReadQuery(widgetEndpoint)

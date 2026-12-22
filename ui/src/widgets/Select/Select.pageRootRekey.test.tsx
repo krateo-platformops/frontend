@@ -14,7 +14,8 @@ import { cleanup, render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import WidgetRenderer from '../../components/WidgetRenderer/WidgetRenderer'
+// By the folder, as the app does: imported by its file, the cycle WidgetRenderer > RefChild > WidgetRenderer leaves RefChild without it.
+import WidgetRenderer from '../../components/WidgetRenderer'
 import { PageRootProvider } from '../../context/PageRootContext'
 import CardModule from '../Card'
 import FlexModule from '../Flex'
@@ -30,6 +31,7 @@ import SelectModule from './index'
 vi.mock('../../context/ConfigContext', () => ({
   useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } }, isLoading: false, refetch: () => Promise.resolve() }),
 }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ routes: [], setRoutes: vi.fn() }) }))
 vi.mock('../../components/FiltesProvider/FiltersProvider', () => ({ useFilter: () => ({ isWidgetFilteredByProps: () => false }) }))
 vi.stubGlobal('ResizeObserver', class { disconnect = vi.fn(); observe = vi.fn(); unobserve = vi.fn() })
 vi.stubGlobal('matchMedia', (query: string) => ({ addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query, onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn() }))
@@ -50,13 +52,13 @@ const pageBody = {
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
   kind: 'Flex',
   metadata: { name: 'page-showback', namespace: 'krateo-system' },
-  status: { resourcesRefs: { items: [{ id: 'filters', path: FILTERS }] }, widgetData: { allowedResources: ['flexes'], items: [{ resourceRefId: 'filters' }], vertical: true } },
+  status: { resourcesRefs: { items: [{ allowed: true, id: 'filters', path: FILTERS, verb: 'GET' }] }, widgetData: { allowedResources: ['flexes'], items: [{ resourceRefId: 'filters' }], vertical: true } },
 }
 const filtersBody = {
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
   kind: 'Flex',
   metadata: { name: 'showback-filters', namespace: 'krateo-system' },
-  status: { resourcesRefs: { items: [{ id: 'month', path: MONTH }] }, widgetData: { allowedResources: ['selects'], items: [{ resourceRefId: 'month' }], wrap: true } },
+  status: { resourcesRefs: { items: [{ allowed: true, id: 'month', path: MONTH, verb: 'GET' }] }, widgetData: { allowedResources: ['selects'], items: [{ resourceRefId: 'month' }], wrap: true } },
 }
 const monthBody = {
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
@@ -93,9 +95,9 @@ const reads = (name: string) => fetchMock.mock.calls
   .map((url) => JSON.parse(url.searchParams.get('extras') ?? '{}') as Record<string, unknown>)
 
 describe('a defaulted Select inside a container inside the page root', () => {
-  // Every widget above the Select (the root, the filters Flex) reads with the default the Select registers; a new key with no answer
-  // yet draws their loading state and unmounts the Select. It must settle whatever the speed of the answers: a bounded number of reads
-  // and the Select drawn. (Without the fix the page re-keys itself at every turn: the reads grow without bound.)
+  // The widgets above the Select (the root, the filters Flex) must not read with the default the Select registers: a new key with no
+  // answer yet would draw their loading state and unmount the Select, which takes the default back, and so on without end. The page
+  // settles whatever the speed of the answers: the Select is drawn and every widget is read once.
   it.each([0, 50, 3000])('settles when every answer takes %i ms', async (ms) => {
     answerAfter = ms
     const { container } = render(
@@ -110,12 +112,54 @@ describe('a defaulted Select inside a container inside the page root', () => {
     await waitFor(() => { expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026') }, { timeout: ms * 6 + 3000 })
     await new Promise((resolve) => { setTimeout(resolve, ms * 2 + 1500) })
     expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026')
-    // The root once (it takes no page default), the filters Flex at most twice (once without the default, once with it), the Select once.
-    expect(reads('page-showback').length).toBeLessThanOrEqual(1)
-    expect(reads('showback-filters').length).toBeLessThanOrEqual(2)
-    expect(reads('showback-month').length).toBeLessThanOrEqual(2)
-    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(5)
+    expect({ filters: reads('showback-filters').length, month: reads('showback-month').length, root: reads('page-showback').length }).toEqual({ filters: 1, month: 1, root: 1 })
   }, 40_000)
+})
+
+describe('two defaulted Selects in sibling containers', () => {
+  // Each container must leave out the OTHER Select's default too, or the two unmount each other in turn.
+  const call = (resource: string, name: string) => `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=krateo-system`
+  const flex = (name: string, children: Array<[resource: string, name: string]>) => ({
+    apiVersion: 'widgets.templates.krateo.io/v1beta1',
+    kind: 'Flex',
+    metadata: { name, namespace: 'krateo-system' },
+    status: {
+      resourcesRefs: { items: children.map(([resource, id]) => ({ allowed: true, id, path: call(resource, id), verb: 'GET' })) },
+      widgetData: { allowedResources: ['flexes', 'selects'], items: children.map(([, id]) => ({ resourceRefId: id })) },
+    },
+  })
+  const select = (queryParam: string, value: string, label: string) => ({
+    apiVersion: 'widgets.templates.krateo.io/v1beta1',
+    kind: 'Select',
+    metadata: { name: queryParam, namespace: 'krateo-system' },
+    status: { resourcesRefs: { items: [] }, widgetData: { defaultValue: value, name: queryParam, options: [{ label, value }], queryParam } },
+  })
+  const bodies = {
+    left: flex('left', [['selects', 'month']]),
+    month: select('month', '2026-12', 'December 2026'),
+    region: select('region', 'eu', 'Europe'),
+    right: flex('right', [['selects', 'region']]),
+    'two-root': flex('two-root', [['flexes', 'left'], ['flexes', 'right']]),
+  }
+
+  it.each([0, 50, 700])('settles when every answer takes %i ms', async (ms) => {
+    fetchMock.mockImplementation(answerFrom(bodies, () => ms))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/two']}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
+          <PageRootProvider endpoint={call('flexes', 'two-root')}>
+            <WidgetRenderer widgetEndpoint={call('flexes', 'two-root')} />
+          </PageRootProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    const shown = () => [...container.querySelectorAll('.ant-select-content')].map((node) => node.textContent)
+    await waitFor(() => { expect(shown()).toEqual(['December 2026', 'Europe']) }, { timeout: ms * 8 + 3000 })
+    await new Promise((resolve) => { setTimeout(resolve, ms * 3 + 1000) })
+    expect(shown()).toEqual(['December 2026', 'Europe'])
+    expect(reads('two-root')).toHaveLength(1)
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(12)
+  }, 30_000)
 })
 
 /**
@@ -126,7 +170,7 @@ describe('a defaulted Select inside a container inside the page root', () => {
  * back, the root's old key is cached again, and the next turn is shorter than one answer. Settles = a bounded number of reads and the page drawn.
  * The chart and the table of the page load their code on demand and join later: they are not part of what starts the loop and not drawn here.
  */
-const REF = (id: string, resource: string, name: string) => ({ id, path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=tenant-a` })
+const REF = (id: string, resource: string, name: string) => ({ allowed: true, id, path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=tenant-a`, verb: 'GET' })
 const widget = (kind: string, name: string, widgetData: Record<string, unknown>, refs: Array<ReturnType<typeof REF>> = []) => ({
   apiVersion: 'widgets.templates.krateo.io/v1beta1',
   kind,
@@ -173,8 +217,10 @@ describe('the Cost showback page of a tenant (the objects of the platform), answ
     await new Promise((resolve) => { setTimeout(resolve, 5000) })
     expect(container.querySelector('.ant-select-content')?.textContent).toBe('December 2026')
     expect(container.textContent).toContain('AI cost')
-    // The twelve widgets of the page are read once, and the ones that stand for the month (not the Select, not the root) a second time with it.
+    // The page root, the filters and the month Select are read once. The others may be read a second time, with the month.
+    expect({ filters: reads('showback-filters').length, month: reads('showback-month').length, root: reads('page-showback').length }).toEqual({ filters: 1, month: 1, root: 1 })
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(30)
-    expect(reads('page-showback').length).toBe(1)
+    // CONTROL: the default does reach the widgets that are not above the Select.
+    expect(reads('showback-ai-cost').at(-1)).toMatchObject({ month: '2026-12' })
   }, 30_000)
 })
