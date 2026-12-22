@@ -49,7 +49,7 @@ const flex = (name: string, children: Array<[resource: string, name: string]>) =
   metadata: { name, namespace: 'tenant-a' },
   status: {
     resourcesRefs: { items: children.map(([resource, id]) => ({ allowed: true, id, path: call(resource, id), verb: 'GET' })) },
-    widgetData: { allowedResources: ['flexes', 'selects'], items: children.map(([, id]) => ({ resourceRefId: id })), wrap: true },
+    widgetData: { allowedResources: ['flexes', 'paragraphs', 'selects'], items: children.map(([, id]) => ({ resourceRefId: id })), wrap: true },
   },
 })
 const select = (queryParam: string, value: string, label: string) => ({
@@ -155,5 +155,43 @@ describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TW
     expect(readsOf('month')).toBeLessThanOrEqual(3)
     expect(readsOf('range')).toBeLessThanOrEqual(3)
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(12)
+  }, 40_000)
+})
+
+describe('a default goes when its container answers without the widget', () => {
+  // A note beside the filters reads with the page's defaults (its own read is the instrument). With both Selects in the filters its read
+  // carries month and range; when the filters' answer no longer lists the month Select, the month default is withdrawn and the note
+  // reads again with the range only.
+  const note = { apiVersion: 'widgets.templates.krateo.io/v1beta1', kind: 'Paragraph', metadata: { name: 'note', namespace: 'tenant-a' }, status: { resourcesRefs: { items: [] }, widgetData: { text: 'note' } } }
+  const bodies: Record<string, Body> = {
+    ...SELECTS,
+    filters: flex('filters', [['selects', 'month'], ['selects', 'range']]),
+    note,
+    page: flex('page', [['flexes', 'filters'], ['paragraphs', 'note']]),
+  }
+  const lastNoteExtras = () => {
+    const urls = fetchMock.mock.calls.map(([input]) => new URL(input as string)).filter((url) => url.searchParams.get('name') === 'note')
+    return extrasOf(urls.at(-1)?.toString() ?? '')
+  }
+
+  it('withdraws the month default once the filters answer without the month Select', async () => {
+    fetchMock.mockImplementation(answerFrom(bodies, () => 0))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    render(
+      <MemoryRouter initialEntries={['/costs']}>
+        <QueryClientProvider client={client}>
+          <PageRootProvider endpoint={call('flexes', 'page')}>
+            <WidgetRenderer widgetEndpoint={call('flexes', 'page')} />
+          </PageRootProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => { expect(lastNoteExtras()).toMatchObject({ month: '2026-12', range: '1d' }) })
+    bodies.filters = flex('filters', [['selects', 'range']])
+    await client.invalidateQueries()
+    await waitFor(() => {
+      expect(lastNoteExtras()).toMatchObject({ range: '1d' })
+      expect(lastNoteExtras()).not.toHaveProperty('month')
+    }, { timeout: 5000 })
   }, 40_000)
 })
