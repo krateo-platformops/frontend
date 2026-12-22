@@ -58,7 +58,7 @@ export const withQueryKeys = (
   address: string,
   queryKeys: Readonly<Record<string, string>> | undefined,
   queryMessageValues?: Readonly<Record<string, Readonly<Record<string, string | number>>>>,
-  pageAddress: string = openPageAddress(),
+  pageAddress?: string,
 ): string => {
   if (!queryKeys) { return address }
   const hashAt = address.indexOf('#')
@@ -78,7 +78,7 @@ export const withQueryKeys = (
     .filter(([name, key]) => name !== '' && !present.has(name) && typeof key === 'string' && hasMessage(key))
     .map(([name, key]) => {
       // The built-in value is last: whatever the chart sent under that name is not the page's address.
-      const params: MessageParams = { ...scalarParams(queryMessageValues?.[name]), [PAGE_ADDRESS_PARAM]: pageAddress }
+      const params: MessageParams = { ...scalarParams(queryMessageValues?.[name]), [PAGE_ADDRESS_PARAM]: pageAddress ?? openPageAddress() }
       // `literal: ''`: a message that needs a value it was not given answers empty, and an empty text adds nothing (never the key).
       return [name, resolveMessage(key, { literal: '', params })] as const
     })
