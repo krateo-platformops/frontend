@@ -30,7 +30,7 @@ vi.mock('./NotificationsContext', () => ({
     setOpen: () => undefined,
   }),
 }))
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: [] }) }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: [] }) }))
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useNavigate: () => () => undefined,

@@ -2,8 +2,6 @@ import { SearchOutlined } from '@ant-design/icons'
 import { Button, Result, Typography } from 'antd'
 import { useLocation, useNavigate } from 'react-router'
 
-import ForbiddenPage from '../../components/ErrorState/ForbiddenPage'
-import { deniedRouteAt } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
@@ -28,10 +26,10 @@ export const lastPathSegment = (pathname: string): string => {
  * address are in the body, for a person who writes to support. Both ways forward stay inside the app:
  * Go to {first page} is a client-side navigation, not a reload, and the search opens with the last piece of
  * the address already typed.
- *
- * A page that exists but is not in this person's navigation lands here too, and says "not available to you"
- * when the route source knows the identity was refused its root (`deniedRoutes`: snowplow answered `allowed: false`,
- * never a page that could not be checked). A page nobody told us about stays "not found": nothing is claimed.
+
+ * A page the identity was refused is not decided here: it stays a registered route, and the page's own read
+ * answers 403, which draws ForbiddenPage. The server decides at every opening, so a person just given access is
+ * never locked out by an older menu.
  */
 const Page404 = () => {
   const { t, tRich } = useTranslation()
@@ -39,11 +37,9 @@ const Page404 = () => {
   const { pathname } = useLocation()
   // `/` opens the navigation's first page (the Menu redirects there), so the button names that page,
   // by the label the sidebar gives it: "Go to Dashboard". "Home page" is a name nothing else uses.
-  const { deniedRoutes, menuRoutes } = useRoutesContext()
+  const { menuRoutes } = useRoutesContext()
   const home = menuRoutes[0]?.title?.trim()
   const term = lastPathSegment(pathname)
-  // A page the identity was refused is not a page that is missing: say so, and what to send to an administrator.
-  if (deniedRouteAt(deniedRoutes, pathname)) { return <ForbiddenPage /> }
   return (
     <div className={styles.result}>
       <Result

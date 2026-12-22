@@ -2,7 +2,7 @@
 /**
  * The refused page is named in the viewer's language. The nav's items carry `label` (English) beside `labelKey`;
  * the renderer resolves the key before the Menu sees the items, so the refused route's title is the translated label.
- * Here the real resolver and the real nav model feed the real page, for an Italian viewer.
+ * Here the real resolver and the real nav model feed the real page, for an Italian viewer. The page is reached through its own route (a refused page stays registered; its read answers 403), and a parameterised page is found by the router's matching.
  */
 import { cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -16,7 +16,7 @@ import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
 let mockDenied: Array<{ path: string; title: string }> = []
 vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: mockDenied, menuRoutes: [] }) }))
 
-const { default: Page404 } = await import('./Page404')
+const { ForbiddenPage } = await import('./ForbiddenPage')
 
 afterEach(async () => {
   cleanup()
@@ -41,7 +41,7 @@ describe('the refused page for an Italian viewer', () => {
     if (typeof status === 'string') { throw new Error('the menu has no status') }
     mockDenied = buildNavModel((status.widgetData as { items: InlineNavItem[] }).items, status.resourcesRefs ?? { items: [] }, 'ns', ['refused'], {}).denied
 
-    render(<MemoryRouter initialEntries={['/agents/one']}><Page404 /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/agents/one']}><ForbiddenPage /></MemoryRouter>)
     expect(document.body.textContent).toMatch(/Agenti/)
     expect(document.body.textContent).not.toMatch(/Agents/)
   })

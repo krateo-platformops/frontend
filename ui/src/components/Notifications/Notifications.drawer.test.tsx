@@ -29,7 +29,7 @@ vi.mock('./NotificationsContext', () => ({
     setOpen: harness.setOpen,
   }),
 }))
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: harness.routes }) }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: harness.routes }) }))
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://snowplow.test' } } }) }))
 vi.mock('../../utils/getAccessToken', () => ({ getAccessToken: () => 'tok' }))
 vi.mock('react-router', async (importOriginal) => ({

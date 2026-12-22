@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { t, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
@@ -284,7 +285,9 @@ export const NotificationsDrawer = () => {
   const { t } = useTranslation()
   const { isLoading, notifications, open, scope, setOpen } = useNotifications()
   const navigate = useNavigate()
-  const { menuRoutes } = useRoutesContext()
+  const { deniedRoutes, menuRoutes: allRoutes } = useRoutesContext()
+  // A page the identity was refused is not one an event can open: its row says so up front.
+  const menuRoutes = useMemo(() => offerableRoutes(allRoutes, deniedRoutes), [allRoutes, deniedRoutes])
   // When the person last looked, as of THIS opening: the rows newer than it carry a dot for as long as the
   // drawer stays open. Closing the drawer (or "Mark all as seen") moves the mark to now.
   const [seenAt, setSeenAt] = useState<number | null>(null)

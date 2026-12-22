@@ -295,11 +295,14 @@ const SessionResumeModal = () => {
               <span role='alert' style={{ clip: 'rect(0 0 0 0)', height: 1, overflow: 'hidden', position: 'absolute', whiteSpace: 'nowrap', width: 1 }}>
                 {t('app.shell.session-resume.unreachable-log-out')}
               </span>
-              {/* The code is said once, here, in plain words and with the time, for whoever the person tells. */}
-              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 'var(--spacing-sm)', marginTop: 0 }}>
+              {/* Both ways forward side by side (Try again is the main one), then the code said once, small, in plain words and with the time, for whoever the person tells. */}
+              <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>
+                <Button onClick={() => { setAttempt((count) => count + 1) }} type='primary'>{t('app.shell.session-resume.retry')}</Button>
+                <Button onClick={onLogout}>{t('app.shell.session-resume.log-out')}</Button>
+              </div>
+              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>
                 {t(strategiesError.status === null ? 'app.shell.session-resume.no-answer' : 'app.shell.session-resume.answered', { status: strategiesError.status ?? '', time: strategiesError.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
               </p>
-              <Button onClick={() => { setAttempt((count) => count + 1) }}>{t('app.shell.session-resume.retry')}</Button>
             </>
           )}
           {submitError && (
@@ -340,7 +343,7 @@ const SessionResumeModal = () => {
               {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
             </p>
           )}
-          {!nameRowShown && (
+          {!nameRowShown && !(presentation.showAuthForm && strategiesError) && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
               <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
             </div>
