@@ -4698,6 +4698,7 @@
   "app.marketplace.detail.row-notunderstood": "non compreso",
   "app.marketplace.detail.row-ready": "{count, plural, one {# pronto} other {# pronti}}",
   "app.marketplace.detail.row-unchecked": "non verificabile con i tuoi permessi",
+  "app.marketplace.detail.subtitle-published": "{info}{hasInfo, select, yes {  ·  } other {}}{hasAgo, select, yes {pubblicato {ago}} other {}}",
   "app.marketplace.detail.versions-note-single": "L’indice di questo registry elenca una sola versione per questo chart.",
   "app.marketplace.detail.versions-note-installed-unlisted": "Questo registry elenca una versione per chart, a meno che il suo indice ne contenga altre. {version} compare perché è installata qui.",
   "app.marketplace.detail.where-value": "{names, select, none {} other {{names}}}{any, select, true {{names, select, none {} other {, }}Qualsiasi cluster} other {}}",

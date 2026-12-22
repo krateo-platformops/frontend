@@ -4698,6 +4698,7 @@
   "app.marketplace.detail.row-notunderstood": "not understood",
   "app.marketplace.detail.row-ready": "{count, plural, one {# ready} other {# ready}}",
   "app.marketplace.detail.row-unchecked": "can not be checked with your access",
+  "app.marketplace.detail.subtitle-published": "{info}{hasInfo, select, yes {  ·  } other {}}{hasAgo, select, yes {published {ago}} other {}}",
   "app.marketplace.detail.versions-note-single": "This registry’s index lists a single version for this chart.",
   "app.marketplace.detail.versions-note-installed-unlisted": "This registry lists one version per chart unless its index carries more. {version} appears because it is installed here.",
   "app.marketplace.detail.where-value": "{names, select, none {} other {{names}}}{any, select, true {{names, select, none {} other {, }}Any cluster} other {}}",
