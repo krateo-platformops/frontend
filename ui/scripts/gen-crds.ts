@@ -243,7 +243,7 @@ async function normalizeAllowedResources(crdPath: string): Promise<boolean> {
  * Every retired widget plural we know of. They are in the vocabulary so that the enum refuses typos
  * and not history: a live CR naming one must stay writable.
  *
- * Read from the CRDs on krateo-demo-alpitour, an older portal generation, on 2026-11-05: every
+ * Read from the CRDs on an older installation (an older portal generation), on 2026-11-05: every
  * widget plural there that the current 44 do not have. Three of the ten (`navmenuitems`, `pages`,
  * `panels`) were also seen live in `allowedResources`; the other seven are listed because they are
  * known to have existed, which costs a few enum values and keeps a cluster we cannot reach writable.

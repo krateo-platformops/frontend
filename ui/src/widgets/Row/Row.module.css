@@ -19,6 +19,13 @@
     padding: 0 var(--spacing-sm) !important;
   }
 
+  /* A column whose widget drew nothing (a Card with `hidden: true`, known only once its own answer is in) is not there: it keeps neither its
+     share of the width, so the other columns keep the span they declare, nor the row gap a wrapped line would add. A column is empty when React
+     rendered no node into it. */
+  :global(.ant-row > .ant-col:empty) {
+    display: none;
+  }
+
   /* Sets same height to Row children */
   :global(.ant-row > div > *) {
     height: 100%;
@@ -37,4 +44,9 @@
   :global(.ant-row > div > [class*='freshnessWrap'] > .ant-card) {
     height: 100%;
   }
+}
+
+/* A row whose every column is empty is not there either: no empty box in the vertical gap of the page. */
+.row:not(:has(:global(.ant-row > .ant-col:not(:empty)))) {
+  display: none;
 }

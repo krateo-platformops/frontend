@@ -4,7 +4,7 @@ import { isSecretSchemaNode } from '../../utils/secretFields'
 
 import { ROW } from './fieldDependencies'
 import { fieldInputOf, passwordInputOf, takesFieldInput } from './fieldInputs'
-import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY, LIST_ROWS_KEY, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
+import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY, LIST_ROWS_KEY, OPTIONS_KEY, PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 
 /**
  * The field configuration of a schema form, as `widgetData` carries it — the format of the
@@ -312,6 +312,9 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     const node = at(entry.name)
     const requiredMessage = text(entry.requiredMessage)
     if (node && requiredMessage) { node[REQUIRED_MESSAGE_KEY] = requiredMessage }
+    // What a value that does not match the field's `pattern` is told, in words, in place of the expression itself.
+    const patternMessage = text(entry.patternMessage)
+    if (node && patternMessage) { node[PATTERN_MESSAGE_KEY] = patternMessage }
   }
 
   return root
