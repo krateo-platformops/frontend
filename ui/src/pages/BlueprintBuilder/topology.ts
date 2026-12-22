@@ -31,8 +31,8 @@
  * regenerateArchitecture). A file at that path WITHOUT the marker is the author's: it is never
  * overwritten, and the plan says so.
  */
-import { valuesTruthy } from './graphCompile'
 import { deriveStates, parseArchitecture, unwrapFromConfigMapTemplate, ARCHITECTURE_TEMPLATE_PATH, type ChartArchitecture, type ResourceNode } from './architecture'
+import { valuesTruthy } from './graphCompile'
 
 export const TOPOLOGY_TEMPLATE_PATH = 'templates/krateo-topology.yaml'
 

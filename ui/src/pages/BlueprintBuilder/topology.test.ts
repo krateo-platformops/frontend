@@ -21,7 +21,7 @@ const chartOf = (resources: ResourceNode[], annotated: string[], extra: Record<s
   return files
 }
 
-const chain = [node('c'), node('b', { dependsOn: [{ ref: 'c' }] }), node('a', { dependsOn: [{ ref: 'b', ready: true }] })]
+const chain = [node('c'), node('b', { dependsOn: [{ ref: 'c' }] }), node('a', { dependsOn: [{ ready: true, ref: 'b' }] })]
 
 describe('the topology file: what it declares', () => {
   it('declares every annotated node and an edge from the dependent to what it depends on, relation dependsOn', () => {

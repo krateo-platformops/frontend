@@ -3,8 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { ARCHITECTURE_TEMPLATE_PATH, serializeArchitecture, wrapAsConfigMapTemplate, type ResourceNode } from './architecture'
-import TopologyNotice from './TopologyNotice'
 import { annotationLine, TOPOLOGY_TEMPLATE_PATH } from './topology'
+import TopologyNotice from './TopologyNotice'
 
 beforeAll(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
