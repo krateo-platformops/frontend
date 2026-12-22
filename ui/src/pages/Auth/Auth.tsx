@@ -17,6 +17,7 @@ import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../util
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
+  CALLBACK_NO_ANSWER,
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
@@ -26,6 +27,7 @@ import {
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
 import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
@@ -134,37 +136,56 @@ const SocialAuthCallback = () => {
        * or reshaped the request: `a&b` asks authn for config `a`. Nothing here should depend on what
        * names happen to look like.
        */
-      const response = await fetch(`${config!.api.AUTHN_API_BASE_URL}${body.url}?name=${encodeURIComponent(body.name)}`, {
-        headers: {
-          'X-Auth-Code': body.code,
-          /*
-           * Sent IFF the authorization request carried a challenge — SocialLogin stashes the
-           * verifier only in that case. authn forwards this to the token endpoint as
-           * `code_verifier`; it holds nothing itself, which is why the verifier has to make the
-           * round trip through the browser that started the flow. That is also the whole protection:
-           * a code intercepted from the redirect is useless without a verifier that never left this
-           * browser, and authn WILL redeem any code posted to it with its own client secret.
-           */
-          ...(body.codeVerifier === undefined ? {} : { 'X-Code-Verifier': body.codeVerifier }),
-        },
-        method: 'GET',
-      })
-
       /*
-       * Read the body ONCE, as `unknown`, and only then decide what it is. It used to be parsed as
-       * AuthResponseType unconditionally — a cast that is a lie on the failure path, where authn
-       * sends a Kubernetes Status, not a token — and the failure branch then ignored it entirely
-       * and printed `Login error (${status}: ${statusText})`. That is verbatim the defect
-       * loginFailureCause exists to remove, left in place on this path because before authn 0.35.0
-       * these routes answered 417/500 with no cause and there was nothing to classify.
-       *
-       * `.catch(() => null)` because a proxy between us and authn may answer with something that is
-       * not JSON at all; the classifier takes `unknown` and never throws, so a failed parse still
-       * produces the right advice from the status code.
+       * LIMITED, and NEVER retried. The call and the body read both sit inside the limit: an authn that takes the
+       * connection and never answers used to leave this page on its spinner for as long as the browser waited.
+       * A code can be redeemed ONCE, so a call that was aborted may well have spent it; repeating it here would
+       * only fail, and which attempt to make next is the person's to choose. Without an answer in time the page
+       * shows the restart it has for an unfinished sign-in, whose link starts again from the login page.
        */
-      const parsed: unknown = await response.json().catch(() => null)
+      let answer: { ok: boolean; parsed: unknown; status: number }
+      try {
+        answer = await withLimit(async (signal) => {
+          const response = await fetch(`${config!.api.AUTHN_API_BASE_URL}${body.url}?name=${encodeURIComponent(body.name)}`, {
+            headers: {
+              'X-Auth-Code': body.code,
+              /*
+               * Sent IFF the authorization request carried a challenge — SocialLogin stashes the
+               * verifier only in that case. authn forwards this to the token endpoint as
+               * `code_verifier`; it holds nothing itself, which is why the verifier has to make the
+               * round trip through the browser that started the flow. That is also the whole protection:
+               * a code intercepted from the redirect is useless without a verifier that never left this
+               * browser, and authn WILL redeem any code posted to it with its own client secret.
+               */
+              ...(body.codeVerifier === undefined ? {} : { 'X-Code-Verifier': body.codeVerifier }),
+            },
+            method: 'GET',
+            signal,
+          })
 
-      if (response.ok) {
+          /*
+           * Read the body ONCE, as `unknown`, and only then decide what it is. It used to be parsed as
+           * AuthResponseType unconditionally — a cast that is a lie on the failure path, where authn
+           * sends a Kubernetes Status, not a token — and the failure branch then ignored it entirely
+           * and printed `Login error (${status}: ${statusText})`. That is verbatim the defect
+           * loginFailureCause exists to remove, left in place on this path because before authn 0.35.0
+           * these routes answered 417/500 with no cause and there was nothing to classify.
+           *
+           * `.catch(() => null)` because a proxy between us and authn may answer with something that is
+           * not JSON at all; the classifier takes `unknown` and never throws, so a failed parse still
+           * produces the right advice from the status code.
+           */
+          const parsed: unknown = await response.json().catch(() => null)
+          return { ok: response.ok, parsed, status: response.status }
+        })
+      } catch (thrown) {
+        // Only the limit is the no-answer case here; any other rejection keeps the path it always had.
+        if (thrown instanceof SignInTimedOut) { setFailure(CALLBACK_NO_ANSWER) }
+        throw thrown
+      }
+      const { ok, parsed, status } = answer
+
+      if (ok) {
         return parsed as AuthResponseType
       }
 
@@ -173,7 +194,7 @@ const SocialAuthCallback = () => {
        * an unrecognised 4xx — including every cause authn adds after this file — from telling the
        * person to check credentials on a page that has no password field.
        */
-      const cause = loginFailureCauseOf(response.status, parsed, 'redirect')
+      const cause = loginFailureCauseOf(status, parsed, 'redirect')
       setFailure(cause)
       /*
        * The notification says what the <Result> says: its title, then the classified text with
@@ -190,7 +211,7 @@ const SocialAuthCallback = () => {
         catchError({
           description: cause.text,
           message: LOGIN_FAILURE_TITLE[cause.action],
-          status: response.status,
+          status,
         }, 'notification')
       }
 
@@ -208,7 +229,7 @@ const SocialAuthCallback = () => {
        * The message is for a developer reading the console; everything the person sees comes from
        * `failure` above.
        */
-      throw new Error(`social login failed (${response.status}${cause.reason === null ? '' : `: ${cause.reason}`})`)
+      throw new Error(`social login failed (${status}${cause.reason === null ? '' : `: ${cause.reason}`})`)
     },
   })
 
@@ -328,6 +349,9 @@ const SocialAuthCallback = () => {
     }
   }, [catchError, code, hasCode, methods, isSocialAuthError, isMethodsError, isMethodSuccess, navigate, socialsAuthentication, state, kind])
 
+  // The callback waits on /strategies and on authn's exchange: after a few seconds it says so, and goes on waiting.
+  const slow = useSlowAnswer(!showError)
+
   return (
     showError
       ? (
@@ -359,6 +383,7 @@ const SocialAuthCallback = () => {
         >
           <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
           <Typography.Text>{t('app.auth.callback.in-progress')}</Typography.Text>
+          {slow && <Typography.Text role='status' type='secondary'>{t('app.auth.login.slow')}</Typography.Text>}
         </Space>
       )
   )

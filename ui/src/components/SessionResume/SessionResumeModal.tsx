@@ -41,6 +41,7 @@ import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFa
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
@@ -106,13 +107,16 @@ const SessionResumeModal = () => {
     let cancelled = false
     const discover = async () => {
       setStrategiesError(null)
+      // The HTTP status once there is one, so the dialog says "answered with HTTP 503" only when something answered.
+      let answered: number | null = null
       try {
-        const res = await fetch(`${authBaseUrl}/strategies`)
-        if (!res.ok) {
-          if (!cancelled) { setStrategiesError({ at: new Date(), status: res.status }) }
-          return
-        }
-        const list = await res.json() as AuthModeType[]
+        // Limited like every sign-in read (utils/signInLimit): no answer in time reads as unreachable, below.
+        const list = await withLimit(async (signal) => {
+          const res = await fetch(`${authBaseUrl}/strategies`, { signal })
+          answered = res.status
+          if (!res.ok) { throw new Error(`strategies ${res.status}`) }
+          return await res.json() as AuthModeType[]
+        })
         if (cancelled) { return }
         if (!Array.isArray(list) || list.length === 0) {
           // No way to authenticate → legacy fallback (forceLogout preserves the route via
@@ -126,7 +130,7 @@ const SessionResumeModal = () => {
         }
         setMethods(list)
       } catch {
-        if (!cancelled) { setStrategiesError({ at: new Date(), status: null }) }
+        if (!cancelled) { setStrategiesError({ at: new Date(), status: answered }) }
       }
     }
     void discover()
@@ -160,25 +164,32 @@ const SessionResumeModal = () => {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const res = await fetch(target.url, {
-        headers: {
-          Authorization: `Basic ${btoa(`${username}:${password}`)}`,
-        },
-        method: 'GET',
+      // Limited, and never retried here: an aborted call may have reached authn (utils/signInLimit).
+      const { body, ok, status } = await withLimit(async (signal) => {
+        const res = await fetch(target.url, {
+          headers: {
+            Authorization: `Basic ${btoa(`${username}:${password}`)}`,
+          },
+          method: 'GET',
+          signal,
+        })
+        return { body: await res.json().catch(() => null) as unknown, ok: res.ok, status: res.status }
       })
-      if (!res.ok) {
+      if (!ok) {
         // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
-        const refusal = res.status === 403 ? loginFailureCauseOf(403, await res.json().catch(() => null), 'password') : null
+        const refusal = status === 403 ? loginFailureCauseOf(403, body, 'password') : null
         if (refusal?.action === 'policy-refused') {
           setSubmitError(refusal.text)
           return
         }
-        setSubmitError(res.status === 401 || res.status === 403
+        setSubmitError(status === 401 || status === 403
           ? t('app.shell.session-resume.wrong-credentials')
           : t('app.shell.session-resume.sign-in-failed.plain'))
         return
       }
-      const data = await res.json() as AuthResponseType
+      // A 2xx that is not JSON is no session: the catch below reads it as no answer, as it always did.
+      if (body === null) { throw new Error('sign-in answered 2xx with a body that is not JSON') }
+      const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       localStorage.setItem('K_user', JSON.stringify(data))
       rememberIdpLogout(undefined)
@@ -197,6 +208,9 @@ const SessionResumeModal = () => {
       setSubmitting(false)
     }
   }, [authBaseUrl, queryClient, t])
+
+  // Checking the methods, or signing in: after a few seconds the surface says it is still waiting.
+  const slow = useSlowAnswer(open && ((methods === null && !strategiesError) || submitting))
 
   // The sign-in service could not be reached: the dialog says that, whatever the session's own state was; nothing is wrong with the account.
   const presentation = strategiesError && authFailurePresentation(cause).showAuthForm
@@ -306,6 +320,11 @@ const SessionResumeModal = () => {
               <Spin size='small' />
               <span>{t('app.shell.session-resume.loading-methods')}</span>
             </div>
+          )}
+          {slow && (
+            <p aria-live='polite' role='status' style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-md)', marginTop: 0 }}>
+              {t('app.auth.login.slow')}
+            </p>
           )}
           {presentation.showAuthForm && methods && (
             <AuthMethods

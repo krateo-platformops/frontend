@@ -1400,6 +1400,7 @@
   "app.auth.login.no-methods.title": "There are no authentication methods",
   "app.auth.login.or": "or",
   "app.auth.login.request-account": "Request access",
+  "app.auth.login.slow": "The sign-in service isn’t answering yet. Still waiting…",
   "app.auth.login.start-again": "Start the sign-in again",
   "app.auth.login.title": "Sign in",
   "app.auth.login.wrong-credentials.text": "Check both and try again.",
