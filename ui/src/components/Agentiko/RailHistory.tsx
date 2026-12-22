@@ -71,6 +71,11 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   }, [editing?.id, editing?.kind])
 
   const reload = () => setRows(sessions())
+  const confirmDelete = (id: string) => {
+    setEditing(null)
+    onDelete(id)
+    reload()
+  }
   const saveName = () => {
     if (editing?.kind !== 'rename') { return }
     if (onRename(editing.id, editing.name)) {
@@ -106,8 +111,15 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
               maxLength={MAX_THREAD_NAME}
               onChange={(event) => setEditing({ ...mine, name: event.target.value })}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') { event.preventDefault(); saveName() }
-                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(null) }
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  saveName()
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setEditing(null)
+                }
               }}
               ref={renameInput}
               tabIndex={tab}
@@ -127,7 +139,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
             <span className={styles.apHistoryTitle}>{row.title}</span>
             <span className={styles.apHistoryMeta} role='status'>{t('app.agentiko.history.delete-note')}</span>
             <span className={styles.apHistoryActions}>
-              <button className={`${styles.apHistoryAction} ${styles.apHistoryActionDanger}`} data-testid='agentiko-history-delete-confirm' onClick={() => { setEditing(null); onDelete(row.sessionId); reload() }} tabIndex={tab} type='button'>{t('app.agentiko.history.delete')}</button>
+              <button className={`${styles.apHistoryAction} ${styles.apHistoryActionDanger}`} data-testid='agentiko-history-delete-confirm' onClick={() => confirmDelete(row.sessionId)} tabIndex={tab} type='button'>{t('app.agentiko.history.delete')}</button>
               <button className={styles.apHistoryAction} onClick={() => setEditing(null)} tabIndex={tab} type='button'>{t('app.agentiko.history.keep')}</button>
             </span>
           </div>

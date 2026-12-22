@@ -406,21 +406,6 @@ const AgentikoRail = () => {
       ref={railRef}
       style={open ? { width: fill ? '100%' : `${dockedWidth}px` } : undefined}
     >
-      {open && !fill ? (
-        <div
-          aria-label={t('app.agentiko.rail.resize')}
-          aria-orientation='vertical'
-          aria-valuemax={RAIL_MAX_WIDTH}
-          aria-valuemin={RAIL_MIN_WIDTH}
-          aria-valuenow={railWidth}
-          className={styles.apResizeHandle}
-          data-testid='agentiko-resize-handle'
-          onKeyDown={onResizeKey}
-          onPointerDown={onResizeStart}
-          role='separator'
-          tabIndex={0}
-        />
-      ) : null}
       <div className={styles.apRailInner}>
         <div className={styles.apHead}>
           <span className={styles.apTitle}><AgentikoMark className={styles.apSpark} gradient size={20} />{t('app.agentiko.brand.name')}</span>
@@ -600,6 +585,23 @@ const AgentikoRail = () => {
           </div>
         </div>
       </div>
+      {/* Last in the tab order, so a focus trap wraps from it to the header; it is drawn at the left edge by CSS. */}
+      {open && !fill ? (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a focusable separator is the window-splitter pattern: it takes the arrow keys
+        <div
+          aria-label={t('app.agentiko.rail.resize')}
+          aria-orientation='vertical'
+          aria-valuemax={RAIL_MAX_WIDTH}
+          aria-valuemin={RAIL_MIN_WIDTH}
+          aria-valuenow={railWidth}
+          className={styles.apResizeHandle}
+          data-testid='agentiko-resize-handle'
+          onKeyDown={onResizeKey}
+          onPointerDown={onResizeStart}
+          role='separator'
+          tabIndex={0}
+        />
+      ) : null}
     </aside>
   )
 }

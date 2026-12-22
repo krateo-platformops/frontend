@@ -135,10 +135,13 @@ describe('the words of the empty rail', () => {
   })
 })
 
-describe('starters from the page\'s own Agentiko buttons', () => {
-  const askButton = { kind: 'Button', status: { widgetData: { actions: { navigate: [{ id: 'ask', path: '/x?ask=Why%20is%20this%20list%20empty%3F', type: 'navigate' }] }, intent: 'agentiko' } } }
-  const Widget = () => { useQuery({ queryFn: () => Promise.resolve(askButton), queryKey: ['widgets', '/widgets/ask'] }); return null }
+const askButton = () => ({ kind: 'Button', status: { widgetData: { actions: { navigate: [{ id: 'ask', path: '/x?ask=Why%20is%20this%20list%20empty%3F', type: 'navigate' }] }, intent: 'agentiko' } } })
+const Widget = () => {
+  useQuery({ queryFn: () => Promise.resolve(askButton()), queryKey: ['widgets', '/widgets/ask'] })
+  return null
+}
 
+describe('starters from the page\'s own Agentiko buttons', () => {
   it('offers the page\'s prompt first, keeps three in all, and sending it is the person\'s click', async () => {
     at(1440)
     render(<QueryClientProvider client={new QueryClient()}><Widget /><AgentikoRail /></QueryClientProvider>)

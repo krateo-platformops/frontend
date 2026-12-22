@@ -503,13 +503,13 @@
   text-decoration: underline;
 }
 
-.apHistoryAction:hover:not(:disabled) {
-  color: var(--dark-color);
-}
-
 .apHistoryAction:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+.apHistoryAction:hover:not(:disabled) {
+  color: var(--dark-color);
 }
 
 .apHistoryActionDanger {

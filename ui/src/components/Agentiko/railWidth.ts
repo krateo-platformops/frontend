@@ -25,21 +25,6 @@ const RAIL_DEFAULT_WIDTH = 384
 // byte-identical to the old fixed-width behavior.
 export const HISTORY_EXTRA_WIDTH = 256
 
-/** One arrow press moves the rail's left edge by this much (Shift: the larger step). The rail sits at the right, so Left widens it and Right narrows it. */
-export const RAIL_KEY_STEP = 24
-export const RAIL_KEY_STEP_LARGE = 96
-
-/**
- * The width a key on the resize handle asks for, or null when the key is not one of its keys. The same clamps as the drag:
- * the persisted-width range, and the viewport's room once the history split's extra is taken out. Home and End go to the ends.
- */
-export const widthAfterKey = (current: number, key: string, shift: boolean, extra: number, viewportWidth: number): number | null => {
-  const step = shift ? RAIL_KEY_STEP_LARGE : RAIL_KEY_STEP
-  const room = Math.max(200, maxDockableWidth(viewportWidth) - extra)
-  const next = key === 'ArrowLeft' ? current + step : key === 'ArrowRight' ? current - step : key === 'Home' ? RAIL_MIN_WIDTH : key === 'End' ? RAIL_MAX_WIDTH : null
-  return next === null ? null : Math.min(clampRailWidth(next), room)
-}
-
 export const clampRailWidth = (value: number) => Math.min(RAIL_MAX_WIDTH, Math.max(RAIL_MIN_WIDTH, value))
 
 // Responsive guard: on a narrow viewport, a persisted-wide `railWidth` (dragged on a bigger
@@ -56,4 +41,20 @@ export const maxDockableWidth = (viewportWidth: number) => Math.max(ABSOLUTE_MIN
 export const getStoredRailWidth = (): number => {
   const stored = Number(localStorage.getItem(RAIL_WIDTH_STORAGE_KEY))
   return Number.isFinite(stored) && stored > 0 ? clampRailWidth(stored) : RAIL_DEFAULT_WIDTH
+}
+
+/** One arrow press moves the rail's left edge by this much (Shift: the larger step). The rail sits at the right, so Left widens it and Right narrows it. */
+export const RAIL_KEY_STEP = 24
+export const RAIL_KEY_STEP_LARGE = 96
+
+/**
+ * The width a key on the resize handle asks for, or null when the key is not one of its keys. The same clamps as the drag:
+ * the persisted-width range, and the viewport's room once the history split's extra is taken out. Home and End go to the ends.
+ */
+export const widthAfterKey = (current: number, key: string, shift: boolean, extra: number, viewportWidth: number): number | null => {
+  const step = shift ? RAIL_KEY_STEP_LARGE : RAIL_KEY_STEP
+  const room = Math.max(200, maxDockableWidth(viewportWidth) - extra)
+  const asked: Record<string, number> = { ArrowLeft: current + step, ArrowRight: current - step, End: RAIL_MAX_WIDTH, Home: RAIL_MIN_WIDTH }
+  const next = Object.hasOwn(asked, key) ? asked[key] : null
+  return next === null ? null : Math.min(clampRailWidth(next), room)
 }

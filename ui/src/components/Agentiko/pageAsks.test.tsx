@@ -62,7 +62,10 @@ describe('usePageAsks: follows the widgets on screen', () => {
   })
   it('shows the prompt of a mounted button widget and drops it when the widget goes', async () => {
     const client = new QueryClient()
-    const Widget = () => { useQuery({ queryFn: () => Promise.resolve(button('/x?ask=Why%20is%20this%20slow%3F')), queryKey: ['widgets', '/widgets/btn'] }); return null }
+    const Widget = () => {
+      useQuery({ queryFn: () => Promise.resolve(button('/x?ask=Why%20is%20this%20slow%3F')), queryKey: ['widgets', '/widgets/btn'] })
+      return null
+    }
     const tree = (withWidget: boolean) => <QueryClientProvider client={client}><Probe />{withWidget ? <Widget /> : null}</QueryClientProvider>
     const { getByTestId, rerender } = render(tree(false))
     expect(getByTestId('asks').textContent).toBe('[]')

@@ -53,6 +53,11 @@ const RETIRED_KEYS = new Set([
   // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
   'app.shell.notifications.type-unknown',
   'app.shell.notifications.row-unavailable',
+  // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence were reworded under new keys.
+  'app.agentiko.rail.chat-input.note',
+  'app.agentiko.rail.credit.text.renewed',
+  'app.agentiko.rail.empty.text',
+  'app.agentiko.rail.starter.first-resource',
 ])
 
 /**

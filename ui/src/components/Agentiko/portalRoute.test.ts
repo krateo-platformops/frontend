@@ -1,3 +1,4 @@
+/* eslint-disable no-script-url -- the scripting addresses ARE the hostile inputs under test */
 import { describe, expect, it } from 'vitest'
 
 import { portalRoute } from './portalRoute'
@@ -21,10 +22,10 @@ describe('portalRoute: which links are the portal\'s own pages', () => {
     ]).toEqual([null, null, null, null, null, null])
   })
   it('an address the origin answers with something that is not a page stays a new tab', () => {
-    expect(['/agentiko/sessions/1', '/autopilot/x', '/assets/app.js', '/api/v1/x', '/apis/g/v/r', '/call?resource=x', '/call'].map((p) => portalRoute(`${ORIGIN}${p}`, ORIGIN))).toEqual(Array(7).fill(null))
+    expect(['/agentiko/sessions/1', '/autopilot/x', '/assets/app.js', '/api/v1/x', '/apis/g/v/r', '/call?resource=x', '/call'].map((path) => portalRoute(`${ORIGIN}${path}`, ORIGIN))).toEqual(Array(7).fill(null))
   })
   it('CONTROL: a page whose name only STARTS like one of those is still a page', () => {
-    expect(['/callers', '/apiary', '/assets-report', '/agentiko-notes'].map((p) => portalRoute(`${ORIGIN}${p}`, ORIGIN))).toEqual(['/callers', '/apiary', '/assets-report', '/agentiko-notes'])
+    expect(['/callers', '/apiary', '/assets-report', '/agentiko-notes'].map((path) => portalRoute(`${ORIGIN}${path}`, ORIGIN))).toEqual(['/callers', '/apiary', '/assets-report', '/agentiko-notes'])
   })
 })
 
@@ -50,4 +51,3 @@ describe('portalRoute: a link in an answer is text from a model', () => {
     expect(portalRoute('/compositions', ORIGIN)).toBe('/compositions')
   })
 })
-
