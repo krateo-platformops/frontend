@@ -189,6 +189,7 @@
   "app.agentiko.approval-link.nothing-pending": "Nothing is waiting for a decision in this conversation any more: the task was already decided, or it has finished.",
   "app.agentiko.approval-link.other-agent": "This approval belongs to {agent}, not to Agentiko in this portal.",
   "app.agentiko.approval-link.waiting": "A task you started from your own agent is waiting for your decision.",
+  "app.agentiko.availability.not-enabled": "Agentiko is not enabled on this platform",
   "app.agentiko.availability.unavailable-now": "Agentiko isn’t available right now",
   "app.agentiko.brand.name": "Agentiko",
   "app.agentiko.claim.apply.declined": "the change was not confirmed, so nothing was applied",

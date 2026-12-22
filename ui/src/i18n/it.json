@@ -189,6 +189,7 @@
   "app.agentiko.approval-link.nothing-pending": "In questa conversazione non c’è più nulla in attesa di una decisione: l’attività è già stata decisa oppure è terminata.",
   "app.agentiko.approval-link.other-agent": "Questa approvazione appartiene a {agent}, non ad Agentiko in questo portale.",
   "app.agentiko.approval-link.waiting": "Un’attività avviata dal tuo agente è in attesa della tua decisione.",
+  "app.agentiko.availability.not-enabled": "Agentiko non è abilitato su questa piattaforma",
   "app.agentiko.availability.unavailable-now": "Agentiko non è disponibile in questo momento",
   "app.agentiko.brand.name": "Agentiko",
   "app.agentiko.claim.apply.declined": "la modifica non è stata confermata, quindi non è stato applicato nulla",
