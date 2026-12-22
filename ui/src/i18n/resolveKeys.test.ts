@@ -351,3 +351,17 @@ describe('resolveMessageKeys: a Descriptions item\'s `valueKey` and `valueParams
     expect(resolveMessageKeys({ x: odd }).x).toBe(odd)
   })
 })
+
+describe('a causeLinks entry\'s label by key, in Italian', () => {
+  afterEach(() => { setLocale('en') })
+
+  it('is the catalog text with the placeholders left for the refusal to fill', () => {
+    i18n.addResources('it', BUNDLE, { 'test.cause.declared': 'Dichiarato da {name} in {namespace}' })
+    setLocale('it')
+    const entry = { label: 'Declared by ${name} in ${namespace}', labelKey: 'test.cause.declared', labelParams: { name: '${name}', namespace: '${namespace}' }, parts: ['namespace', 'name'], path: '/o/${namespace}/${name}', reason: 'K', split: '/' }
+    const out = resolveMessageKeys({ causeLinks: [entry] })
+    expect(out.causeLinks[0].label).toBe('Dichiarato da ${name} in ${namespace}')
+    expect(out.causeLinks[0]).not.toHaveProperty('labelKey')
+    i18n.removeResourceBundle('it', BUNDLE)
+  })
+})
