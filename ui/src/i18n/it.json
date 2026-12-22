@@ -1787,6 +1787,7 @@
   "app.blueprint-onboarding.sandbox.alert-failed": "{what} non ha superato il test in sandbox. Il namespace del sandbox è stato eliminato quando il risultato è stato scritto.",
   "app.blueprint-onboarding.sandbox.alert-failed-late": "{what} non ha superato il test in sandbox. L’esecuzione non è terminata entro il limite di {minutes} min ({seconds} s). Il namespace del sandbox è stato eliminato quando il risultato è stato scritto.",
   "app.blueprint-onboarding.sandbox.alert-expired": "Per questa esecuzione non è stato registrato alcun risultato. La richiesta è scaduta (il limite di {ttl} l’ha rimossa) e l’ultimo test del blueprint non la nomina. Non si sa se sia passata. Esegui di nuovo per ottenere un risultato.",
+  "app.blueprint-onboarding.sandbox.alert-running-since": "{stage, select, installing {Installazione} testing {Test} other {Esecuzione}} da {since}. Si ferma al più tardi entro {until}.",
   "app.blueprint-onboarding.sandbox.alert-unread": "Non è stato possibile leggere il risultato del test in sandbox. Riprova tra un attimo.",
   "app.blueprint-onboarding.sandbox.alert-unavailable": "Il test in sandbox non è utilizzabile qui: il componente blueprint-rollout non è installato.",
   "app.blueprint-onboarding.sandbox.alert-values-changed": "{what} ha superato il test sandbox, ma i valori del test sono stati cambiati o cancellati dopo. Il risultato non conta più. Esegui di nuovo per testare con i valori attuali.",

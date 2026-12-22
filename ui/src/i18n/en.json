@@ -1787,6 +1787,7 @@
   "app.blueprint-onboarding.sandbox.alert-failed": "{what} failed its sandbox test. The sandbox namespace was deleted when the result was written.",
   "app.blueprint-onboarding.sandbox.alert-failed-late": "{what} failed its sandbox test. The run did not finish within its {minutes} min ({seconds} s) deadline. The sandbox namespace was deleted when the result was written.",
   "app.blueprint-onboarding.sandbox.alert-expired": "No result was recorded for this run. The request has expired (the {ttl} limit removed it) and the blueprint’s last-test does not name it. Nothing is known about whether it passed. Run again to get a result.",
+  "app.blueprint-onboarding.sandbox.alert-running-since": "{stage, select, installing {Installing} testing {Testing} other {Running}} for {since}. It stops by {until} at the latest.",
   "app.blueprint-onboarding.sandbox.alert-unread": "The sandbox test result could not be read. Check again in a moment.",
   "app.blueprint-onboarding.sandbox.alert-unavailable": "The sandbox test can’t be used here: the blueprint-rollout component isn’t installed.",
   "app.blueprint-onboarding.sandbox.alert-values-changed": "{what} passed its sandbox test, but the test values were changed or deleted after it. The pass no longer counts. Run again to test with the current values.",
