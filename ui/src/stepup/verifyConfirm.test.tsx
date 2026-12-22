@@ -231,7 +231,7 @@ describe('the action dialog, verifying in place', () => {
     expect(hoisted.open).toHaveBeenCalledTimes(2)
   })
 
-  it('a second factor still to confirm is ONE more round from the button, in the same dialog; a second one from it says each code works once, and its button starts again', async () => {
+  it('a second factor still to confirm is ONE more round from the button, in the same dialog; a second one from it says the service reported no second factor, and its button starts again', async () => {
     const one = fakeSession()
     const two = fakeSession()
     const three = fakeSession()
