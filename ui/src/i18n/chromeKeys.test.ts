@@ -101,7 +101,10 @@ const CHART_KEY_PREFIXES = [
   'app.marketplace.',
   'app.portal.',
   // The showback pages' navigation label, named by the page chart's nav annotation.
+  // The rest of the showback texts (the admin and tenant pages, their forms and tables) come from a chart from another repository, named by its widgets.
   'app.showback.',
+  // The announcements notices (display slot and the form that writes them), a chart from another repository: the code never spells these keys.
+  'app.announcements.',
   // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
   'app.capabilities.',
   // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),

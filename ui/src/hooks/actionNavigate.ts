@@ -7,6 +7,7 @@ import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
+import { withQueryKeys } from './actionQueryKeys'
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
@@ -79,6 +80,8 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
   } else if (runtime.customPayload) {
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
+
+  updatedUrl = withQueryKeys(updatedUrl, action.queryKeys)
 
   if (!action.requireConfirmation || await ctx.confirm()) {
     await ctx.navigate(updatedUrl)

@@ -131,4 +131,12 @@ describe('the card\'s stylesheet: how the name line is set', () => {
     const name = declared('.name', ".card[data-density='compact'] .name")
     expect(name).toMatchObject({ '-webkit-line-clamp': '2', overflow: 'hidden', 'overflow-wrap': 'anywhere', 'white-space': 'normal' })
   })
+
+  it('a node whose health cannot be judged has a dashed outline besides the muted ink; the others stay solid', () => {
+    const border = (state: string) => declared(`.card[data-state='${state}']`)['border-style']
+    expect(['unknown', 'withheld'].map(border)).toEqual(['dashed', 'dashed'])
+    // CONTROL: the states that are not "nothing to judge" keep the card's solid outline.
+    expect(['waiting', 'unreadable', 'unavailable', 'done'].map(border)).toEqual([undefined, undefined, undefined, undefined])
+    expect(declared('.card')['border']).toBe('1px solid var(--border-color)')
+  })
 })

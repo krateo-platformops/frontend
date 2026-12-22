@@ -1,0 +1,15 @@
+/* The whole page of a sign-in outcome: the result centred on the screen, its sentence kept to a readable width. */
+.page {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.page > :global(.ant-result) {
+  box-sizing: border-box;
+  max-width: 560px;
+  min-width: 0;
+}

@@ -6,51 +6,16 @@
  * the app root imports; keeping them here put the whole signed-in shell (Agentiko, Notifications, the
  * Builders, each reading the stored token) on every widget's import graph.
  */
-import { createContext, useContext } from 'react'
-import { useParams, type RouteObject } from 'react-router'
+import { useContext } from 'react'
+import { useParams } from 'react-router'
 
 import WidgetPage from '../components/WidgetPage'
-import type { ResourceRef } from '../types/Widget'
 
 import { normalizeRouteParameters } from './routePath'
+import { RoutesContext } from './routesContextObject'
 
-export interface AppRoute {
-  path: string
-  resourceRefId: string
-  resourceRef?: ResourceRef
-  /** Resolved content endpoint — legacy resourceRef path or the convention
-   * `flexes/page-<slug>` (see navModel.resolveContentEndpoint). Drives the
-   * param-capable registered React-Router route. */
-  endpoint?: string
-  /** Browser-tab title for this route (e.g. the nav label); set via useDocumentTitle. */
-  title?: string
-  /** The sidebar section the entry sits under (`krateo.io/nav-group`); the palette says it under the page's name. */
-  group?: string
-}
-
-/** A page that exists but whose root this identity may not read: its address (a template, `{name}` for a parameter) and its label. */
-export interface DeniedRoute {
-  path: string
-  title: string
-}
-
-export interface RoutesContextType {
-  menuRoutes: AppRoute[]
-  /** The pages the identity was refused, for the message that says so instead of "not found". */
-  deniedRoutes: DeniedRoute[]
-  /** Where `/` opens when the navigation declares it (a page's `krateo.io/nav-home`), as the Menu reads it. */
-  landing?: string
-  /** The whole route table, the shell's children included. The router is built once and serves the
-   * shell's children from here (descendant routes, RoutesProvider.tsx), so a change re-matches the
-   * page and remounts nothing above it. */
-  routes: RouteObject[]
-  isLoading: boolean
-  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[], landing?: string) => void
-  registerRoutes: (routes: RouteObject[]) => void
-  reloadRoutes: () => Promise<void>
-}
-
-export const RoutesContext = createContext<RoutesContextType | undefined>(undefined)
+export { RoutesContext } from './routesContextObject'
+export type { AppRoute, DeniedRoute, RoutesContextType } from './routesContextObject'
 
 /**
  * Substitutes template parameters in an endpoint string with actual values
@@ -77,10 +42,18 @@ const substituteEndpointParams = (endpoint: string, routerParams: Record<string,
   }
 }
 
+/** The route objects `createRoute` made: the navigation's pages, as opposed to the pages the app
+ * serves itself (sign-in, profile, public pages, Builders). Registered navigation routes are never
+ * removed from the table, so whether such a page is still the person's is read from `menuRoutes`. */
+const navigationRoutes = new WeakSet<object>()
+
+/** Whether a route of the table is a navigation page (made by `createRoute`). */
+export const isNavigationRoute = (route: object): boolean => navigationRoutes.has(route)
+
 export function createRoute({ endpoint, path }: { endpoint: string; path: string }) {
   const reactRouterPath = normalizeRouteParameters(path)
 
-  return {
+  const route = {
     Component: () => {
       const routerParams = useParams()
       const widgetEndpoint = substituteEndpointParams(endpoint, routerParams as Record<string, string>)
@@ -88,6 +61,8 @@ export function createRoute({ endpoint, path }: { endpoint: string; path: string
     },
     path: reactRouterPath,
   }
+  navigationRoutes.add(route)
+  return route
 }
 
 export const useRoutesContext = () => {

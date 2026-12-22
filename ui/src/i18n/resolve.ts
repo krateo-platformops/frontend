@@ -26,6 +26,9 @@ export const resetMissingKeyWarnings = (): void => {
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 
+/** Whether the catalog (the current language, else English) has an entry for `key`: a caller that must add nothing for a missing one asks first. */
+export const hasMessage = (key: string, locale: Locale = getLocale()): boolean => has(locale, key) || (locale !== DEFAULT_LOCALE && has(DEFAULT_LOCALE, key))
+
 /**
  * The params without i18next's own option names (reservedParams.ts): `{ns}` would be read as the namespace option
  * and the message would show as its raw key. They are dropped, with ONE warning per name, so the message falls to its

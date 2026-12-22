@@ -226,6 +226,27 @@ describe('what a refusal says', () => {
     expect(ctx.navigate).toHaveBeenCalledWith('/rolebindings/orders/orders-readers')
   })
 
+  it('shows a cause as the entry\'s own sentence, linked, without the service\'s message beside it; a cause that does not fit is today\'s text', async () => {
+    const action = { ...del, causeLinks: [{ label: 'Declared by ${name} in ${namespace}', parts: ['namespace', 'name'], path: '/objects/${namespace}/${name}', reason: 'GroupMembership', split: '/' }] } as WidgetAction
+    const body = { details: { causes: [
+      { field: 'orders/orders-readers', message: 'English from the service', reason: 'GroupMembership' },
+      { field: 'no-slash', message: 'does not cut', reason: 'GroupMembership' },
+      { field: 'x/<b>y', message: 'markup', reason: 'GroupMembership' },
+    ] },
+    message: 'from_installation_settings: x' }
+    const ctx = await refuse(403, body, action)
+    render(<div>{errorTitle(ctx)?.description}</div>)
+    const link = screen.getByRole('link', { name: 'Declared by orders-readers in orders' })
+    expect(link.getAttribute('href')).toBe('/objects/orders/orders-readers')
+    expect(document.body.textContent).not.toContain('English from the service')
+    // control: a cause the entry cannot cut is the field and the service's message, as before
+    expect(document.body.textContent).toContain('no-slash: does not cut')
+    expect(screen.queryByRole('link', { name: 'no-slash' })).toBeNull()
+    // a value is text: no element is made from it
+    expect(document.body.querySelector('b')).toBeNull()
+    expect(document.body.textContent).toContain('Declared by <b>y in x')
+  })
+
   it('a refusal with no causes closes by itself, like any other', async () => {
     const ctx = await refuse(409, { message: 'in_use: x' })
     expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('duration')
