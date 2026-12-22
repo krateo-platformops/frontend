@@ -182,7 +182,9 @@ describe('a required field of an optional object', () => {
 
 describe('a failed submit shows where it failed', () => {
   it('opens the section holding the error', async () => {
-    const container = renderForm(group, { interval: '5m', source: { region: 'eu' } })
+    // a third section (`network`), so the form is framed and has a rail (sections.ts isFramed)
+    const framed = { ...group, properties: { ...group.properties, network: { properties: { port: { type: 'string' } }, type: 'object' } } }
+    const container = renderForm(framed, { interval: '5m', source: { region: 'eu' } })
     const sourceSection = () => screen.getByText('Name is required').closest<HTMLElement>('[data-form-section]')
     submit()
     await screen.findByText('Name is required')

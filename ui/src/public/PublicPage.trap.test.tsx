@@ -450,7 +450,7 @@ describe('a public page holding a changed form', () => {
     fireEvent.change(note, { target: { value: 'half written' } })
 
     const proceed = vi.fn()
-    await act(async () => { askToLeave('page', proceed) })
+    act(() => { askToLeave('page', proceed) })
 
     await screen.findByRole('dialog')
     expect(proceed).not.toHaveBeenCalled()

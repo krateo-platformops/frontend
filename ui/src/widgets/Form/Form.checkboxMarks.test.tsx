@@ -259,6 +259,8 @@ describe('requiredMark: optional', () => {
         __composition_name__: { title: 'Name', type: 'string' },
         __composition_namespace__: { title: 'Namespace', type: 'string' },
         imagePullSecrets: { title: 'Pull secrets', type: 'string' },
+        // a group of its own: three sections are framed whatever their size (sections.ts isFramed)
+        network: { properties: { port: { type: 'string' } }, type: 'object' },
       },
       required: ['__composition_name__', '__composition_namespace__', 'imagePullSecrets'],
       type: 'object',

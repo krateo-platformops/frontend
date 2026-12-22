@@ -56,13 +56,19 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup() })
 
+/**
+ * Optional fields that make the two-section form big enough to be framed with a rail (sections.ts isFramed: two sections
+ * carry a rail only above eight fields). They are never required, so no count or label below changes.
+ */
+const spare = (prefix: string, count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`${prefix}${index}`, { title: `${prefix} ${index}`, type: 'string' }]))
+
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the section and field order */
 const SCHEMA = {
   type: 'object',
   required: ['account', 'storage'],
   properties: {
-    account: { title: 'Account', type: 'object', required: ['owner', 'team'], properties: { owner: { title: 'Owner', type: 'string' }, team: { title: 'Team', type: 'string' } } },
-    storage: { title: 'Storage', type: 'object', required: ['size'], properties: { size: { title: 'Storage size', type: 'string' } } },
+    account: { title: 'Account', type: 'object', required: ['owner', 'team'], properties: { owner: { title: 'Owner', type: 'string' }, team: { title: 'Team', type: 'string' }, ...spare('note', 4) } },
+    storage: { title: 'Storage', type: 'object', required: ['size'], properties: { size: { title: 'Storage size', type: 'string' }, ...spare('tier', 3) } },
   },
 }
 /* eslint-enable sort-keys/sort-keys-fix */

@@ -97,13 +97,13 @@ describe('the outline states', () => {
 
 describe('when a form is framed (sections.ts isFramed)', () => {
   const text = { type: 'string' } as const
-  // `n` loose fields besides name and namespace: two sections (Name and location, General) for any n >= 1
-  const withFields = (n: number): Record<string, JSONSchema4> => ({
+  // `count` loose fields besides name and namespace: two sections (Name and location, General) for any count >= 1
+  const withFields = (count: number): Record<string, JSONSchema4> => ({
     name: text,
     namespace: text,
-    ...Object.fromEntries(Array.from({ length: n }, (_, index) => [`field${index}`, text])),
+    ...Object.fromEntries(Array.from({ length: count }, (_, index) => [`field${index}`, text])),
   })
-  const group: JSONSchema4 = { type: 'object', properties: { a: text } }
+  const group: JSONSchema4 = { properties: { a: text }, type: 'object' }
 
   it('two sections with 8 fields in all stay compact, with 9 they are framed', () => {
     expect(isFramedSchema(withFields(6), [], [])).toBe(false)
@@ -111,7 +111,7 @@ describe('when a form is framed (sections.ts isFramed)', () => {
   })
 
   it('three sections are framed however small the form is', () => {
-    expect(isFramedSchema({ name: text, namespace: text, replicas: text, database: group }, [], [])).toBe(true)
+    expect(isFramedSchema({ database: group, name: text, namespace: text, replicas: text }, [], [])).toBe(true)
   })
 
   it('one section is never framed, and a form of four fields (the composition form) is compact', () => {
