@@ -7,7 +7,8 @@
  *
  * - the submit dispatches the CR's action through handleAction, with the validated values;
  * - a submit naming no action, or a non-rest one, is a toast, never anything inline;
- * - while the action runs, the form is swapped for the spinner;
+ * - while the action runs, the form stays on screen with its primary button busy (it used to be
+ *   swapped for a spinner: spec 10, "submitting keeps the form visible");
  * - a form using #716's options (checkboxes, requiredMark, hasFeedback, descriptions) renders as
  *   pinned, pristine and after a failed submit.
  */
@@ -128,11 +129,12 @@ describe('a Form that submits through its actions, as on main', () => {
     expect(document.querySelector('.ant-alert')).toBeNull()
   })
 
-  it('while the action runs, the form is swapped for the spinner', () => {
+  it('while the action runs, the form stays on screen with its primary button busy', () => {
     state.loading = true
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={base({})} />)
-    expect(container.querySelector('form')).toBeNull()
-    expect(container.querySelector('.ant-spin')).not.toBeNull()
+    expect(container.querySelector('form')).not.toBeNull()
+    expect(container.querySelector('.ant-spin')).toBeNull()
+    expect(container.querySelector('button[type="submit"]')?.classList.contains('ant-btn-loading')).toBe(true)
   })
 
   it('a form with descriptions and #716 options, pristine', () => {

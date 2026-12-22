@@ -61,6 +61,8 @@ const SCHEMA = {
     serviceType: { enum: ['ClusterIP', 'NodePort'], title: 'Service type', type: 'string' },
     nodePort: { title: 'Node port', type: 'integer' },
     replicas: { title: 'Replicas', type: 'integer' },
+    // Six more optional settings: two sections carry the frame (and the segmented choice in it) only above eight fields (sections.ts isFramed).
+    ...Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`extra${index}`, { title: `Extra ${index}`, type: 'string' }])),
   },
   required: ['name', 'serviceType', 'nodePort'],
 }
@@ -89,7 +91,7 @@ describe('Form — displayingDependencies', () => {
   it('hides the field while the rule is false, and its required rule with it', async () => {
     renderForm()
     expect(nodePortShown()).toBe(false)
-    expect(screen.getByText('1 optional setting')).toBeTruthy()
+    expect(screen.getByText('7 optional settings')).toBeTruthy()
     submit()
     await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
     expect(handleAction.mock.calls[0][2]).toEqual({ name: 'web', serviceType: 'ClusterIP' })

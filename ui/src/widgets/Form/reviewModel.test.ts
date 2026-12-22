@@ -134,6 +134,15 @@ describe('Name and location', () => {
     expect(without.groups.map((group) => group.id)).toEqual(['__general__', 'g'])
   })
 
+  it('holds the portal composition form\'s name and namespace, which a blueprint\'s own namespace does not displace', () => {
+    const model = buildReview({
+      schema: { properties: { __composition_name__: { title: 'Name', type: 'string' }, __composition_namespace__: { title: 'Composition namespace', type: 'string' }, replicas: { type: 'number' } }, type: 'object' },
+      values: { __composition_name__: 'a', __composition_namespace__: 'b', replicas: 2 },
+    })
+    expect(model.groups.map((group) => group.id)).toEqual(['__location__', '__general__'])
+    expect(rowsOf(model, '__location__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Name', 'Composition namespace'])
+  })
+
   it('says a field without a title as words: the form\'s own label, while an unknown value is its key said as words', () => {
     const model = buildReview({ schema: { properties: { enablePDB: { type: 'boolean' } }, type: 'object' }, values: { enablePDB: true, stray_key: 1 } })
     expect(rowsOf(model, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Enable PDB', 'Stray key'])
@@ -193,6 +202,10 @@ describe('the title says what will happen to what', () => {
 
   it('reads the name and namespace of metadata, when that is where the form has them', () => {
     expect(reviewTitle('create', { metadata: { name: 'a', namespace: 'b' } })).toBe('Create a in b')
+  })
+
+  it('reads the portal composition form\'s own name and namespace fields', () => {
+    expect(reviewTitle('create', { __composition_name__: 'orders-db', __composition_namespace__: 'team-payments', namespace: 'payments' })).toBe('Create orders-db in team-payments')
   })
 
   it('falls back to what is true: no namespace, then no name, then no verb', () => {

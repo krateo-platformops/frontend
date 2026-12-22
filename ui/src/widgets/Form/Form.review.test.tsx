@@ -167,14 +167,14 @@ describe('the Review step', () => {
     await userEvent.click(within(general).getByRole('button', { name: '1 field not set' }))
     expect(within(general).getByText('Image name').nextElementSibling?.textContent).toBe('Not set')
 
-    await userEvent.click(screen.getByText('Your values'))
+    await userEvent.click(screen.getByText('Hide defaults'))
     expect(within(general).queryByRole('button', { name: /not set$/ })).toBeNull()
     expect(within(general).queryByText('Primary update strategy')).toBeNull()
     expect(within(location).getByText('Name')).toBeTruthy()
     // the limits group had only a default: its sub-heading goes with it
     expect(within(group(container, 'storage')).queryByText('Resources · limits')).toBeNull()
 
-    await userEvent.click(screen.getByText('All'))
+    await userEvent.click(screen.getByText('Show defaults'))
     expect(within(general).getByText('Primary update strategy')).toBeTruthy()
   })
 
@@ -253,10 +253,14 @@ describe('while it is sent', () => {
     expect(screen.getByRole('button', { name: /Saving…/ })).toBeTruthy()
   })
 
-  it('keeps the form swapped for the spinner when there is no review to keep', () => {
+  it('keeps the form on screen when there is no review, its primary button busy and its fields holding what is sent', () => {
     spies.loading = true
     const { container } = open({ reviewBeforeSubmit: false })
-    expect(container.querySelector('.ant-spin')).not.toBeNull()
+    expect(container.querySelector('.ant-spin')).toBeNull()
+    expect(container.querySelector('form')).not.toBeNull()
+    const primary = container.querySelector<HTMLButtonElement>('button[type="submit"]')
+    expect(primary?.classList.contains('ant-btn-loading')).toBe(true)
+    expect(container.querySelector<HTMLInputElement>('input#name')?.disabled).toBe(true)
   })
 })
 
@@ -296,14 +300,14 @@ describe('the summary header and the switch', () => {
     expect(without.container.textContent).not.toContain('postgres-cluster ·')
   })
 
-  it('switches between all the values and the person\'s own, All first, in a switch that replaces the checkbox', async () => {
+  it('switches between all the values and the person\'s own, Show defaults first, in a switch that replaces the checkbox', async () => {
     const { container } = open()
     await toReview()
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'All' }).checked).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Show defaults' }).checked).toBe(true)
     expect(screen.queryByRole('checkbox', { name: 'Show defaults' })).toBeNull()
     expect(container.querySelector('[data-form-review] .ant-steps')).toBeNull()
     expect(container.textContent).not.toContain('Fields come from')
-    await userEvent.click(screen.getByText('Your values'))
+    await userEvent.click(screen.getByText('Hide defaults'))
     expect(within(group(container, '__general__')).queryAllByText('default')).toHaveLength(0)
   })
 

@@ -125,7 +125,7 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
   if (group.state === 'none') { return <FoldedGroup busy={busy} group={group} onEdit={onEdit} /> }
   const rows = visibleRows(group.rows, showDefaults)
   const headingId = `review-group-${group.id}`
-  // Unset fields are never named in a row: they are one line that opens to the grouped list. Under "Your values" the line goes.
+  // Unset fields are never named in a row: they are one line that opens to the grouped list. Under "Hide defaults" the line goes.
   const unsetLine = showDefaults && group.unsetFields.length > 0
 
   return (

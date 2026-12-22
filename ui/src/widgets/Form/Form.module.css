@@ -65,14 +65,6 @@
   opacity: 0.4;
 }
 
-.loading {
-  align-items: center;
-  display: flex;
-  height: 100%;
-  justify-content: center;
-  max-height: 100%;
-}
-
 .formGenerator {
   display: flex;
   flex-direction: column;
@@ -742,7 +734,8 @@
   display: none;
 }
 
-/* Short sibling fields on one row (fieldLayout.ts): two columns, one when the card is narrow. */
+/* Short sibling fields on one row (fieldLayout.ts): two columns, one when the card is narrow. They
+   pair from 560px, where each of two still gets an input a value reads in (the form redesign). */
 .pairRow {
   column-gap: var(--spacing-md);
   display: grid;
@@ -771,7 +764,7 @@
   }
 }
 
-@container (width < 480px) {
+@container (width < 560px) {
   .pairRow {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1660,6 +1653,15 @@
   min-width: max-content;
 }
 
+/* A field the schema marks readOnly: its value as text where the control would be, in the
+   Review's grey, so it reads as given rather than as an input. */
+.readOnlyValue {
+  color: var(--gray-color);
+  display: block;
+  overflow-wrap: anywhere;
+  padding: var(--spacing-xs) 0;
+}
+
 .reviewRows {
   display: flex;
   flex-direction: column;
@@ -1890,11 +1892,11 @@
    The threshold is what the two columns need, from their own sizes (container = the form's width):
      rail 210 (.secNav flex-basis) + gap 32 (spacing-xl) + card border 2 + card padding 2 x 32
      + the field's own inset 34 (measured: a 232px card body gives its input 198) + the narrowest input the
-     form already accepts, 198 (what each of two paired fields gets at the pairing threshold:
-     (480 - 16 gap) / 2 - 34, see .pairRow) = 540. Narrower, the input would be squeezed below what the form
+     form already accepts, 238 (what each of two paired fields gets at the pairing threshold:
+     (560 - 16 gap) / 2 - 34, see .pairRow) = 580. Narrower, the input would be squeezed below what the form
      accepts elsewhere (at 480 the rail left ~150px: a tiny Name input, one option per line), so the rail
      goes. */
-@container rail (width < 540px) {
+@container rail (width < 580px) {
   .sectioned {
     align-items: stretch;
     flex-direction: column;

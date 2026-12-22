@@ -35,6 +35,8 @@ interface DrawerFooterProps {
   reviewing: boolean
   /** the form has a Review step to go to */
   reviewable: boolean
+  /** the Review's save button (reviewing); `submitDisabled` is the edit step's primary */
+  saveDisabled?: boolean
   /** the form's `secondaryActions` ("Test connection"): they run with the current values, so they stay while it is edited */
   secondaryActions?: React.ReactNode
   submitDisabled: boolean
@@ -47,7 +49,7 @@ interface DrawerFooterProps {
  * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
  * `navigateTo`, hidden), and with none of those leaves the drawer.
  */
-export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, secondaryActions, submitDisabled, submitDisabledReason }: DrawerFooterProps): React.ReactNode => {
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, saveDisabled = false, secondaryActions, submitDisabled, submitDisabledReason }: DrawerFooterProps): React.ReactNode => {
   useTranslation()
   const navigate = useNavigate()
   const secondary = buttonConfig?.secondary
@@ -80,7 +82,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
     buttons = (
       <>
         <Button disabled={busy} htmlType='button' onClick={onBack}>{t('app.widgets.form.drawer-back')}</Button>
-        <Button danger={danger || undefined} htmlType='button' loading={busy} onClick={onSave} type='primary'>
+        <Button danger={danger || undefined} disabled={saveDisabled} htmlType='button' loading={busy} onClick={onSave} type='primary'>
           {primary?.label || t('app.widgets.form.drawer-save', { count: changed })}
         </Button>
       </>

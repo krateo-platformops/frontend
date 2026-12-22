@@ -3,7 +3,7 @@ import type { JSONSchema4 } from 'json-schema'
 import { getCheckboxSpec } from './checkboxField'
 import type { FieldPath } from './fieldDependencies'
 import { fieldLabel, hasValue } from './schemaRules'
-import { GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys } from './sections'
+import { formSections, GENERAL_SECTION, isFramed, isGroup, LOCATION_SECTION, locationKeys } from './sections'
 
 /**
  * What the form's outline says about each section, as data: done, how many required fields are left,
@@ -90,6 +90,17 @@ export const sectionFieldCounts = ({ hidden, hide, schema }: Omit<RequiredInput,
   }
   count(schema, [], undefined)
   return counts
+}
+
+/**
+ * Whether a schema form is framed (sections.ts isFramed): its sections and how many fields the schema declares in all. One answer for
+ * the form's frame and its header (Form.tsx) and the section menu (SchemaForm.tsx).
+ */
+export const isFramedSchema = (properties: Record<string, JSONSchema4>, hide: readonly string[], hiddenGroups: readonly string[]): boolean => {
+  const sections = formSections(properties, hide, hiddenGroups)
+  if (sections.length < 2) { return false }
+  const total = [...sectionFieldCounts({ hidden: [], hide, schema: { properties, type: 'object' } }).values()].reduce((sum, count) => sum + count, 0)
+  return isFramed(sections.length, total)
 }
 
 export type OutlineState = 'done' | 'errors' | 'left' | 'plain'

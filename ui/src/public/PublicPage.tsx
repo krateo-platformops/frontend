@@ -31,6 +31,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 
+import LeaveGuard from '../components/LeaveGuard'
 import WidgetRenderer from '../components/WidgetRenderer'
 import { PublicPageNotShared, PublicPageUnavailable, PublicServingOff } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
@@ -113,6 +114,10 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
                 under the same anonymous transport. */}
             <Drawer />
             <Modal />
+            {/* The leave question a form asks on Cancel or Back (utils/leaveGuard.ts) is drawn by this host; the
+                signed-in shell mounts it, and a public page sits outside the shell, so without it the question
+                went unanswered and Cancel on a changed form did nothing. */}
+            <LeaveGuard />
           </FieldKeysContext.Provider>
         </WidgetScopeProvider>
       </WidgetTransportProvider>

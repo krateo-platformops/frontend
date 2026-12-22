@@ -95,6 +95,29 @@ describe('Form — submitDisabled', () => {
   })
 })
 
+/**
+ * With reviewBeforeSubmit the edit step's primary only opens the Review, which writes nothing: it
+ * stays enabled, so the person can check what they entered; the Review's own button is the one
+ * submitDisabled blocks (a wizard whose saving is not available yet, the Add new registry form).
+ */
+describe('Form — submitDisabled with reviewBeforeSubmit', () => {
+  it('opens the Review, and disables only its send button', async () => {
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ buttonConfig: { primary: { label: 'Add registry' }, secondary: { label: 'Cancel' } }, notices: [{ title: 'Adding registries is not available yet', type: 'info' }], reviewBeforeSubmit: true, submitDisabled: true })} />)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'team-charts' } })
+    const review = screen.getByRole<HTMLButtonElement>('button', { name: 'Review →' })
+    expect(review.disabled).toBe(false)
+    fireEvent.click(review)
+    const send = await screen.findByRole<HTMLButtonElement>('button', { name: 'Add registry' })
+    expect(send.disabled).toBe(true)
+    // The notice that says why is on the Review too, beside the disabled button.
+    // (the edit step's copy stays mounted under display:none while the Review shows)
+    const shown = screen.getAllByText('Adding registries is not available yet').filter((node) => !node.closest('[style*="display: none"]'))
+    expect(shown).toHaveLength(1)
+    fireEvent.click(send)
+    expect(handleAction).not.toHaveBeenCalled()
+  })
+})
+
 // Inside a drawer the buttons render in the drawer's footer: it must carry the same gate as the inline bar.
 describe('Form — submitDisabled inside a drawer', () => {
   const footerSubmit = (): HTMLButtonElement | null => footerSlot?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null

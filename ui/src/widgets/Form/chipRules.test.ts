@@ -35,10 +35,10 @@ describe('chipProblem: the value, then what the scalar field says', () => {
 
   it('says for a chip what the scalar field of the same schema says, after the value', async () => {
     expect(chipProblem('Pod CIDRs', cidr, '10.8.0.0/14')).toBeUndefined()
-    expect(chipProblem('Pod CIDRs', cidr, '10.12.0.0')).toBe('10.12.0.0: Pod CIDRs must match ^[0-9.]+/[0-9]+$')
+    expect(chipProblem('Pod CIDRs', cidr, '10.12.0.0')).toBe('10.12.0.0: Use the format this field expects.')
     // the sentence IS the scalar field's: the rule a text field of the schema carries, rejecting with it
     const [rule] = rulesFor('podCIDRs', { ...cidr, title: 'Pod CIDRs' }, false) as Array<{ validator: (r: unknown, v: unknown) => Promise<void> }>
-    await expect(rule.validator({}, '10.12.0.0')).rejects.toThrow('Pod CIDRs must match ^[0-9.]+/[0-9]+$')
+    await expect(rule.validator({}, '10.12.0.0')).rejects.toThrow('Use the format this field expects.')
   })
 
   it('says the length constraints as a scalar field does', () => {
@@ -72,7 +72,7 @@ describe('chipListRule', () => {
   })
 
   it('names the first bad chip, and how many more are bad', async () => {
-    await expect(validate(['ab', 'xx'])).rejects.toThrow('xx: Names must match ^a')
-    await expect(validate(['xx', 'yy', 'zz'])).rejects.toThrow('xx: Names must match ^a +2 more')
+    await expect(validate(['ab', 'xx'])).rejects.toThrow('xx: Use the format this field expects.')
+    await expect(validate(['xx', 'yy', 'zz'])).rejects.toThrow('xx: Use the format this field expects. +2 more')
   })
 })

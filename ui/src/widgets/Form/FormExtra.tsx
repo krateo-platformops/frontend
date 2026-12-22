@@ -8,8 +8,10 @@ import ReasonNote from '../../components/RowActions/ReasonNote'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
 import type { ResourcesRefs } from '../../types/Widget'
+import { askToReset } from '../../utils/leaveGuard'
 import { carryScopeParams } from '../../utils/navigation'
 import { getEndpointUrl } from '../../utils/utils'
+import { useDrawerContext } from '../Drawer/DrawerContext'
 import { closeModal } from '../Modal/Modal'
 import { useModalContext } from '../Modal/ModalContext'
 
@@ -73,6 +75,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
   // `secondary.closesDialog`: in a Modal the secondary is a Cancel that closes it (the same dismiss role, and the same Cancel text as the
   // drawer's). Outside a Modal the flag says nothing and the button resets as it does.
   const { insideModal } = useModalContext()
+  const { insideDrawer } = useDrawerContext()
   const closesDialog = Boolean(buttonConfig?.secondary?.closesDialog) && insideModal
   const dismisses = cancelTo !== null || closesDialog
   let onDismiss: (() => void) | undefined
@@ -108,7 +111,14 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         form={form}
         htmlType={dismisses ? 'button' : 'reset'}
         icon={buttonConfig?.secondary?.icon ? <FontAwesomeIcon icon={buttonConfig?.secondary?.icon as IconProp} /> : undefined}
-        onClick={onDismiss}
+        onClick={onDismiss ?? ((event) => {
+          // A plain Reset on a changed form asks first (utils/leaveGuard.ts askToReset); an unchanged one just resets.
+          const native = (event.currentTarget as HTMLButtonElement).form
+          const reset = () => {
+            native?.reset()
+          }
+          if (askToReset(insideDrawer ? 'drawer' : 'page', reset)) { event.preventDefault() }
+        })}
         type='default'
       >
         {buttonConfig?.secondary?.label || t(closesDialog ? 'app.widgets.form.drawer-cancel' : 'app.widgets.form.reset')}
