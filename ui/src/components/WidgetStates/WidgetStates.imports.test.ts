@@ -55,7 +55,7 @@ describe('WidgetStates import graph', () => {
   it('also holds for the other files the way-out button uses', () => {
     for (const file of ['components/ErrorState/CopyDetailsButton.tsx', 'utils/supportDetails.ts', 'widgets/Form/cancelNavigation.ts']) {
       const via = reach(join(SRC, file))
-      expect([...via.keys()].filter((f) => relative(SRC, f).startsWith('components/WidgetRenderer/')).map((hit) => chain(via, hit))).toEqual([])
+      expect([...via.keys()].filter((member) => relative(SRC, member).startsWith('components/WidgetRenderer/')).map((hit) => chain(via, hit))).toEqual([])
     }
   })
 })
