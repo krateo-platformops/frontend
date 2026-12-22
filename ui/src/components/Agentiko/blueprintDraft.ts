@@ -35,6 +35,7 @@ import { chartIdentityProblems, chartNameProblem } from '../../pages/BlueprintBu
 import { extractNameExpression } from '../../pages/BlueprintBuilder/gateExtract'
 import { graphBlockIn } from '../../pages/BlueprintBuilder/graphCompile'
 import { itemNamesMeet, readPlacedName } from '../../pages/BlueprintBuilder/naming'
+import { regenerateTopology } from '../../pages/BlueprintBuilder/topology'
 import { type Diagnostic, diag, renderEnglishAll, verbatim } from '../../pages/ControllerBuilder/diagnostic'
 
 import type { DraftKind } from './blueprintDraftStore'
@@ -338,7 +339,9 @@ export const regenerateArchitecture = (files: Record<string, string>): Record<st
     return files
   }
   const next = regenerateGraphBlock(template, chartYamlName(files[CHART_YAML_PATH]))
-  return next === template ? files : { ...files, [ARCHITECTURE_TEMPLATE_PATH]: next }
+  const held = next === template ? files : { ...files, [ARCHITECTURE_TEMPLATE_PATH]: next }
+  // The topology file follows the same descriptor: generated, kept in step, and left alone when the author wrote it.
+  return regenerateTopology(held)
 }
 
 /**

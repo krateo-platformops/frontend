@@ -7312,5 +7312,10 @@
   "app.groups.unavailable-failed.body": "La lettura non è riuscita ({cause}), quindi questo non dice quali gruppi esistano. Riprova tra poco.",
   "app.groups.unavailable-failed.title": "Non è stato possibile leggere i gruppi",
   "app.groups.unavailable-not-configured.body": "Questa piattaforma non ha un sistema di accesso configurato per i gruppi qui. Gestiscili dove le persone accedono.",
-  "app.groups.unavailable-not-configured.title": "I gruppi si gestiscono altrove"
+  "app.groups.unavailable-not-configured.title": "I gruppi si gestiscono altrove",
+  "app.blueprint.topology.title": "File di topologia",
+  "app.blueprint.topology.not-annotated": "{id} non è nel file di topologia: {template} non ha {annotation}. Aggiungi la riga {line} sotto metadata.annotations.",
+  "app.blueprint.topology.no-template": "{id} non è nel file di topologia: il suo template {template} non è nel chart.",
+  "app.blueprint.topology.gap": "{count, plural, one {{ids} sta tra due risorse dichiarate: nessun arco attraversa il vuoto.} other {{ids} stanno tra risorse dichiarate: nessun arco attraversa il vuoto.}}",
+  "app.blueprint.topology.hand-written": "{path} è stato scritto a mano, quindi il builder lo lascia com’è."
 }
