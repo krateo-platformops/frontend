@@ -100,9 +100,9 @@ const CHART_KEY_PREFIXES = [
   'app.groups.',
   'app.marketplace.',
   'app.portal.',
-  // The showback pages (a chart of the acmp project: the nav label, the admin and tenant pages, their forms and tables), named by the chart's widgets.
+  // The showback pages (a chart from another repository: the nav label, the admin and tenant pages, their forms and tables), named by the chart's widgets.
   'app.showback.',
-  // The announcements notices (display slot and the form that writes them), a chart of the acmp project, not of this repository: the code never spells these keys.
+  // The announcements notices (display slot and the form that writes them), a chart from another repository: the code never spells these keys.
   'app.announcements.',
   // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
   'app.capabilities.',
