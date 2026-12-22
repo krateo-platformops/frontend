@@ -7634,6 +7634,8 @@
   "app.settings.access-share.rights-change": "Può aprire e modificare",
   "app.settings.access-share.rights-open": "Può aprire",
   "app.settings.access-share.rights-title": "Cosa può fare",
+  "app.settings.access-share.subject-kind-group": "Gruppo",
+  "app.settings.access-share.subject-kind-person": "Persona",
   "app.settings.access-share.subject-kind-title": "Condividi con",
   "app.settings.access-share.subject-name-description": "Lo username della persona. Più persone hanno bisogno delle stesse composition? Condividi con un gruppo: una sola concessione le copre tutte.",
   "app.settings.access-share.subject-name-person": "Lo username della persona.",

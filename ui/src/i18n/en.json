@@ -7634,6 +7634,8 @@
   "app.settings.access-share.rights-change": "Can open and change",
   "app.settings.access-share.rights-open": "Can open",
   "app.settings.access-share.rights-title": "What they can do",
+  "app.settings.access-share.subject-kind-group": "Group",
+  "app.settings.access-share.subject-kind-person": "Person",
   "app.settings.access-share.subject-kind-title": "Share with",
   "app.settings.access-share.subject-name-description": "The username of the person. Several people need the same compositions? Share with a group instead: one grant covers them all.",
   "app.settings.access-share.subject-name-person": "The username of the person.",
