@@ -106,6 +106,10 @@ export interface Flex {
         value: string
       }[]
       /**
+       * true: the widget is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the widget itself reads (`widgetDataTemplate`), so a page can list the widget and have it say that it has nothing to show. In a Row its column is taken out of the layout too. Unset or false: drawn as before
+       */
+      hidden?: boolean
+      /**
        * the child widgets rendered inside the Flex
        */
       items: {
@@ -121,6 +125,10 @@ export interface Flex {
          * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
          */
         showUntil?: string
+        /**
+         * false: until this item's own answer is there, nothing is drawn for it (no skeleton). For an item that is usually hidden (`hidden`), so it does not flash a placeholder and vanish. It says how to wait, `hidden` says whether to draw: a failed read is still shown. Unset or true: the skeleton is shown while waiting
+         */
+        skeleton?: boolean
       }[]
     }
     /**

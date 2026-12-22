@@ -26,13 +26,14 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   return (
     <AntdFlex align={align} aria-label={ariaLabel} gap={gap} justify={justify} key={uid} role={role} vertical={vertical} wrap={wrap}>
       {queryDefaults?.length ? <QueryDefaults defaults={queryDefaults} /> : null}
-      {items.map(({ resourceRefId }, index) => (
+      {items.map(({ resourceRefId, skeleton }, index) => (
         <RefChild
           deniedRefIds={deniedRefIds} failedRefs={failedRefs}
           key={`${uid}-${index}`}
           label={t('app.widgets.noun.item')}
           resourceRefId={resourceRefId}
           resourcesRefs={resourcesRefs}
+          skeleton={skeleton}
         />
       ))}
     </AntdFlex>

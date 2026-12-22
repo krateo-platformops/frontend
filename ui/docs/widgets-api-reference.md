@@ -531,6 +531,7 @@ Card is a container to display information
 | headerLeft | no | optional text to be displayed under the title, on the left side of the Card | string |
 | headerLeftParams | no | the values for the placeholders of the message `headerLeftKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headerLeftKey`; if the message needs a value that is not here, `headerLeft` is shown. | object |
 | headerLeftKey | no | the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it. | string |
+| hidden | no | true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. In a Row its column is taken out of the layout too: the columns beside it keep the span they declare, and a Row whose every card is hidden is not there either Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before | boolean |
 | icon | no | icon displayed in the panel header | object |
 | icon.name | yes | name of the icon to display (font awesome icon name eg: `fa-inbox`) | string |
 | icon.color | no | color of the icon | string |
@@ -1469,10 +1470,12 @@ name of the k8s Custom Resource
 | queryDefaults | no | address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person's own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page's root. | array |
 | queryDefaults[].name | yes | the address parameter, as the page's widgets read it (`projects`) | string |
 | queryDefaults[].value | yes | the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied. | string |
+| hidden | no | true: the widget is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the widget itself reads (`widgetDataTemplate`), so a page can list the widget and have it say that it has nothing to show. In a Row its column is taken out of the layout too. Unset or false: drawn as before | boolean |
 | items | yes | the child widgets rendered inside the Flex | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 | items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
 | items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
+| items[].skeleton | no | false: until this item's own answer is there, nothing is drawn for it (no skeleton). For an item that is usually hidden (`hidden`), so it does not flash a placeholder and vanish. It says how to wait, `hidden` says whether to draw: a failed read is still shown. Unset or true: the skeleton is shown while waiting | boolean |
 
 
 [Examples](../src/examples/widgets/Flex/Flex.example.yaml)
@@ -3201,6 +3204,7 @@ name of the k8s Custom Resource
 | visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | alignment | no | vertical alignment of items in the row (antd Row `align`). Default is 'stretch' (columns fill the row height so sibling cards stay equal-height when one wraps); set 'top'/'middle'/'bottom' to opt out | `top` \| `middle` \| `bottom` \| `stretch` |
+| hidden | no | true: the widget is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the widget itself reads (`widgetDataTemplate`), so a page can list the widget and have it say that it has nothing to show. In a Row its column is taken out of the layout too. Unset or false: drawn as before | boolean |
 | items | yes | the items of the row | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 | items[].size | no | the number of cells that the item will occupy, from 0 (not displayed) to 24 (occupies all space) | integer |
@@ -3213,6 +3217,7 @@ name of the k8s Custom Resource
 | items[].alignment | no | Krateo-only: horizontal alignment of the widget inside its cell (no antd Col equivalent; applied via flex justify-content). Default is 'left' | `center` \| `left` \| `right` |
 | items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
 | items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
+| items[].skeleton | no | false: until this item's own answer is there, nothing is drawn for it (no skeleton). For an item that is usually hidden (`hidden`), so it does not flash a placeholder and vanish. It says how to wait, `hidden` says whether to draw: a failed read is still shown. Unset or true: the skeleton is shown while waiting | boolean |
 
 
 [Examples](../src/examples/widgets/Row/Row.example.yaml)

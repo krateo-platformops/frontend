@@ -16,7 +16,7 @@ import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { isAuthFailureHeldByResume } from '../../utils/authFailureHeldByResume'
-import { applyPublicSource, hiddenBySource, sourcePathOf } from '../../utils/publicSource'
+import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
@@ -42,6 +42,11 @@ type WidgetRendererProps = {
    * absent until an admin first saves one); every other widget keeps today's 404 handling.
    */
   optional?: boolean
+  /**
+   * `false`: until the widget's own answer is there nothing is drawn for it (no skeleton), for an item that is usually hidden. A failed read is still shown:
+   * only the waiting is quiet. Set by a container's item (`skeleton: false` of Row and Flex).
+   */
+  skeleton?: boolean
   onLoadingChange?: (isLoading: boolean) => void
   prefix?: string
   widgetEndpoint: string
@@ -131,7 +136,7 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
-const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, skeleton = true, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
   // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
   // and never a second full card with its own Retry and the server's words.
@@ -297,7 +302,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // backoff gaps, so a not-yet-ready backend shows a skeleton — not the error
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
   if (isPending || (heldForResume && (!widget || bodyUnauthorized))) {
-    return <WidgetLoading />
+    return skeleton ? <WidgetLoading /> : null
   }
 
   // An optional widget that does not exist is not a failure: nothing to apply, nothing to say.
@@ -364,6 +369,10 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   }
 
   if (hiddenBySource(rawData, publicSource)) { return null }
+  // `hidden: true` (a Card's own say that it is not needed, computed by the chart from the data the card itself reads): nothing is drawn, no frame and no gap,
+  // and its children are not mounted, so they are not requested (hooks/prefetchChildren does not start their reads either). It is decided HERE, after the card's own
+  // answer, so a page can list a card that has nothing to show for a reader without a wrapper widget whose only job was to say so (a round of the page each).
+  if (isHiddenByData(rawData)) { return null }
 
   const { code, kind, message, status } = widget
 
