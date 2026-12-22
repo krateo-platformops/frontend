@@ -554,6 +554,33 @@ export const publishStages = (reads: StageReads): PublishStage[] => {
   return [claimStage, repositoryStage, filesStage, changeStage]
 }
 
+/**
+ * WHAT THE ALERT ABOVE THE STAGES SAYS AND HOW IT IS COLOURED, from the same reads as the stages (never its own opinion):
+ *   unread    nothing could be read yet, or only unreadable: neutral, never green
+ *   running   a stage is on (or waiting): information, naming the stage that is on
+ *   stopped   a stage failed: error, naming it
+ *   open      the change request is open: the one case that reads "Published"
+ *   merged    the change request merged
+ * Where the git host has no change request object, "open" needs the provider's link (`hasLink`): without one the last stage is still being opened.
+ */
+export type PublishVerdict =
+  | { kind: 'unread' }
+  | { kind: 'running'; stage: string }
+  | { kind: 'stopped'; stage: string }
+  | { kind: 'open' }
+  | { kind: 'merged' }
+
+export const publishVerdict = (reads: StageReads, stages: PublishStage[]): PublishVerdict => {
+  const failed = stages.find((stage) => stage.status === 'error')
+  if (failed) { return { kind: 'stopped', stage: failed.title } }
+  const [, , , last] = stages
+  if (last?.status === 'finish') { return reads.changeRequest === 'merged' ? { kind: 'merged' } : { kind: 'open' } }
+  const unreadable = (kind: string): boolean => kind === 'unreadable' || kind === 'forbidden'
+  if (unreadable(reads.claim.kind) && (unreadable(reads.repository.kind) || reads.repository.kind === 'absent') && reads.files.length === 0) { return { kind: 'unread' } }
+  const on = stages.find((stage) => stage.status === 'process') ?? stages.find((stage) => stage.status !== 'finish')
+  return on ? { kind: 'running', stage: on.title } : { kind: 'unread' }
+}
+
 /** True when no further read can change the picture: the change request is merged or closed, or a stage is stuck on a failure. */
 export const stagesSettled = (stages: PublishStage[]): boolean =>
   stages.some((stage) => stage.status === 'error') || (stages[3]?.status === 'finish' && stages[3].description === t('app.agentiko.publish-stages.change-request.merged'))

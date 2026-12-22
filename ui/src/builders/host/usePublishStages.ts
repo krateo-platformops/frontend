@@ -10,7 +10,7 @@
 import { useContext, useEffect, useState } from 'react'
 
 import { resolveBuilderPublishGvr } from '../../components/Agentiko/builderPublishGvr'
-import { publishStages, readPublishStages, stagesSettled, type PublishStage } from '../../components/Agentiko/builderPublishStatus'
+import { publishStages, publishVerdict, readPublishStages, stagesSettled, type PublishStage, type PublishVerdict } from '../../components/Agentiko/builderPublishStatus'
 import { ConfigContext } from '../../context/ConfigContext'
 
 const FIRST_DELAY_MS = 2500
@@ -20,10 +20,10 @@ export const usePublishStages = (
   claim: { namespace: string; publishName: string } | undefined,
   hasLink: boolean,
   delays = { first: FIRST_DELAY_MS, max: MAX_DELAY_MS },
-): PublishStage[] | null => {
+): { stages: PublishStage[]; verdict: PublishVerdict } | null => {
   // `useContext`, not a throwing hook: a builder mounts bare in tests.
   const config = useContext(ConfigContext)?.config
-  const [stages, setStages] = useState<PublishStage[] | null>(null)
+  const [stages, setStages] = useState<{ stages: PublishStage[]; verdict: PublishVerdict } | null>(null)
   const namespace = claim?.namespace
   const publishName = claim?.publishName
 
@@ -39,7 +39,7 @@ export const usePublishStages = (
       const reads = await readPublishStages(config, { claimApiVersion: resolved?.apiVersion, claimResource: resolved?.resource, hasLink, namespace, publishName })
       if (cancelled) { return }
       const next = publishStages(reads)
-      setStages(next)
+      setStages({ stages: next, verdict: publishVerdict(reads, next) })
       if (stagesSettled(next)) { return }
       const key = JSON.stringify(next)
       const wait = key === previous ? Math.min(Math.ceil(delay * 1.5), delays.max) : delays.first

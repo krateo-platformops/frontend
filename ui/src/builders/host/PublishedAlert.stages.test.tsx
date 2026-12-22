@@ -93,6 +93,45 @@ describe('PublishedAlert: the four stages, read from the objects', () => {
     await waitFor(() => { expect(stageTexts()).toContain('branch is protected') })
   })
 
+  const alertClass = () => document.querySelector('.ant-alert')?.className ?? ''
+
+  it('the headline and colour follow the stages: running is blue and not Published, stopped is red', async () => {
+    vi.spyOn(state, 'readChangeRequestState').mockResolvedValue('unknown')
+    serve({ 'builderpublishes/publish-demo': ready, 'compositiondefinitions/builder-publish': compdef, 'repositories/publish-demo-repo': { status: { conditions: [] } } })
+    draw()
+    await waitFor(() => { expect(screen.getByText('Publishing: Repository')).toBeTruthy() })
+    expect(alertClass()).toContain('ant-alert-info')
+    expect(screen.queryByText('Published — the change request is open for review.')).toBeNull()
+    cleanup()
+    serve({ 'builderpublishes/publish-demo': ready, 'compositiondefinitions/builder-publish': compdef, 'repositories/publish-demo-repo': { status: { conditions: [{ message: 'name already exists', status: 'False', type: 'Ready' }] } } })
+    draw()
+    await waitFor(() => { expect(screen.getByText('Publishing stopped at: Repository')).toBeTruthy() })
+    expect(alertClass()).toContain('ant-alert-error')
+  })
+
+  it('CONTROL: Published and green only once the change request is really open', async () => {
+    vi.spyOn(state, 'readChangeRequestState').mockResolvedValue('open')
+    serve({
+      'builderpublishes/publish-demo': ready,
+      'compositiondefinitions/builder-publish': compdef,
+      'localresources/publish-demo-000': lr('Chart.yaml', 'True'),
+      'pullrequests/publish-demo-pr': { status: { state: 'open' } },
+      'repositories/publish-demo-repo': { status: { default_branch: 'main' } },
+    })
+    draw()
+    await waitFor(() => { expect(screen.getByText('Published — the change request is open for review.')).toBeTruthy() })
+    expect(alertClass()).toContain('ant-alert-success')
+  })
+
+  it('the Open change request button sits under the stages, not beside the text', async () => {
+    vi.spyOn(state, 'readChangeRequestState').mockResolvedValue('open')
+    serve({ 'builderpublishes/publish-demo': ready, 'compositiondefinitions/builder-publish': compdef })
+    draw()
+    const link = await screen.findByRole('link', { name: 'Open change request' })
+    expect(link.closest('.ant-alert-description')).not.toBeNull()
+    expect(document.querySelector('.ant-alert-action')).toBeNull()
+  })
+
   it('CONTROL: no stages are read for a refusal', () => {
     serve({})
     render(

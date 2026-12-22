@@ -30,15 +30,33 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
   // Only a publish that landed has a step after it.
   const nextStep = published.denial ? null : nextStepAfterMerge(draftKind, menuRoutes ?? [])
   const merged = useChangeRequestState(published.denial ? undefined : published.claim, delays) === 'merged'
-  // The four stages (claim, repository, files, change request), read from the objects: a reload or a new tab shows the same.
-  const stages = usePublishStages(published.denial ? undefined : published.claim, published.deepLink !== null)
+  // The four stages (claim, repository, files, change request), read from the objects: a reload or a new tab shows the same. The title and the colour
+  // follow from the same reads (publishVerdict): "Published" only once the change request is really open.
+  const read = usePublishStages(published.denial ? undefined : published.claim, published.deepLink !== null)
+  const stages = read?.stages
+  const verdict = read?.verdict
+  // A publish that names no claim has no objects to read: the answer itself says it landed.
+  const named = !published.denial && !!published.claim
+  let kind: 'open' | 'merged' | 'running' | 'stopped' | 'unread' = 'open'
+  // The change request's own read says merged; otherwise the stages do.
+  if (named) { kind = merged ? 'merged' : verdict?.kind ?? 'unread' }
+  const stage = verdict && 'stage' in verdict ? verdict.stage : ''
+  const titles = {
+    merged: t('app.builder.host.published-merged'),
+    open: t('app.builder.host.published'),
+    running: t('app.builder.host.publishing', { stage }),
+    stopped: t('app.builder.host.publishing-stopped', { stage }),
+    unread: t('app.builder.host.publishing-unread'),
+  }
+  const types = { merged: 'success', open: 'success', running: 'info', stopped: 'error', unread: 'info' } as const
+  // Under the stages, full width of the text: beside them it squeezed them to a third on a narrow screen.
+  const open = published.deepLink
+    ? <div><Button href={published.deepLink} rel='noreferrer' target='_blank' type='link'>{t('app.builder.host.open-change-request')}</Button></div>
+    : null
   return (
     <Alert
-      action={published.deepLink
-        ? <Button href={published.deepLink} rel='noreferrer' target='_blank' type='link'>{t('app.builder.host.open-change-request')}</Button>
-        : null}
       closable
-      description={nextStep || stages ? (
+      description={nextStep || stages || open ? (
         <>
           {nextStep ? (
             <span data-testid='builder-next-step'>
@@ -55,12 +73,13 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
               />
             </div>
           ) : null}
+          {open}
         </>
       ) : undefined}
       onClose={onClose}
       showIcon
-      title={published.denial ?? t(merged ? 'app.builder.host.published-merged' : 'app.builder.host.published')}
-      type={published.denial ? 'warning' : 'success'}
+      title={published.denial ?? titles[kind]}
+      type={published.denial ? 'warning' : types[kind]}
     />
   )
 }

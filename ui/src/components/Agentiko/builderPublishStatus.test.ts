@@ -11,6 +11,7 @@ import {
   localResourceName,
   pendingStatuses,
   publishStages,
+  publishVerdict,
   readChangeRequest,
   readClaim,
   readLocalResource,
@@ -488,5 +489,40 @@ describe('publish objects read into stages', () => {
     expect(heldPathOf({ spec: { fromResource: { fileName: 'values.yaml' }, toRepo: { path: '/templates' } } })).toBe('templates/values.yaml')
     expect(heldPathOf({ spec: { fromResource: { fileName: 'Chart.yaml' }, toRepo: { path: '/' } } })).toBe('Chart.yaml')
     expect(heldPathOf({})).toBe('')
+  })
+})
+
+describe('publishVerdict: the headline follows from the stages', () => {
+  const file = (ok: boolean | null): LocalResourceStatus => ({ message: ok === false ? 'refused' : '', name: 'f', ok, path: 'Chart.yaml', state: ({ false: 'failed', null: 'unreconciled', true: 'committed' } as const)[String(ok) as 'true' | 'false' | 'null'] })
+  const base: StageReads = { changeRequest: 'absent', claim: { kind: 'ready' }, files: [], hasLink: false, repository: { kind: 'ready' } }
+  const verdict = (reads: Partial<StageReads>) => {
+    const full = { ...base, ...reads }
+    return publishVerdict(full, publishStages(full))
+  }
+  it('waiting or running is information and names the stage that is on', () => {
+    expect(verdict({ claim: { kind: 'registering' }, repository: { kind: 'absent' } })).toEqual({ kind: 'running', stage: 'Publish recorded' })
+    expect(verdict({ repository: { kind: 'creating' } })).toEqual({ kind: 'running', stage: 'Repository' })
+    expect(verdict({ files: [file(true), file(null)] })).toEqual({ kind: 'running', stage: 'Files' })
+  })
+  it('a failed stage stops, and names it', () => {
+    expect(verdict({ repository: { kind: 'failed', message: 'x' } })).toEqual({ kind: 'stopped', stage: 'Repository' })
+    expect(verdict({ files: [file(false)] })).toEqual({ kind: 'stopped', stage: 'Files' })
+    expect(verdict({ changeRequest: 'closed', files: [file(true)] })).toEqual({ kind: 'stopped', stage: 'Change request' })
+  })
+  it('only an open change request is Published, and a merged one is merged', () => {
+    expect(verdict({ changeRequest: 'open', files: [file(true)] })).toEqual({ kind: 'open' })
+    expect(verdict({ changeRequest: 'merged', files: [file(true)] })).toEqual({ kind: 'merged' })
+  })
+  it('CONTROL: files committed but no change request yet is not Published', () => {
+    expect(verdict({ changeRequest: 'absent', files: [file(true)] }).kind).toBe('running')
+    expect(verdict({ changeRequest: 'forbidden', files: [file(true)] }).kind).toBe('running')
+  })
+  it('a host with no change request object is Published only with the provider link', () => {
+    expect(verdict({ changeRequest: 'absent', files: [file(true)], hasLink: true })).toEqual({ kind: 'open' })
+    expect(verdict({ changeRequest: 'absent', files: [file(true)], hasLink: false }).kind).toBe('running')
+  })
+  it('nothing readable is neutral, never Published', () => {
+    expect(verdict({ changeRequest: 'unreadable', claim: { kind: 'unreadable', status: null }, repository: { kind: 'unreadable' } })).toEqual({ kind: 'unread' })
+    expect(verdict({ changeRequest: 'forbidden', claim: { kind: 'forbidden' }, repository: { kind: 'forbidden' } })).toEqual({ kind: 'unread' })
   })
 })
