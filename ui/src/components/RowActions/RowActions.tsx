@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Button, Dropdown, Space, Typography } from 'antd'
-import type { ReactNode } from 'react'
+import { App, Button, Dropdown, type MenuProps, Space, Typography } from 'antd'
+import { useId, type ReactNode } from 'react'
 
 import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
@@ -187,6 +187,68 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
  * (the kebab is always small): List's rows take `middle`; a Table row is one line of text, and a
  * taller control would make it taller (see Table.tsx).
  */
+type MenuLook = ReturnType<typeof agentikoLook>
+// The menu does not hand an item's own attributes to its <li>, so the entry names its group's heading from inside its label: the <li>
+// (the menuitem a screen reader announces) gets aria-describedby.
+const describe = (node: HTMLElement | null, headingId: string) => { node?.closest('li')?.setAttribute('aria-describedby', headingId) }
+type ItemType = NonNullable<MenuProps['items']>[number]
+
+/**
+ * The entries of a row menu. A disabled entry says why. When two or more NEIGHBOURING entries are disabled for the same reason, that
+ * reason stands once, ABOVE them, as the heading of a group set off by a divider before and after it (nothing is greyed out without
+ * its reason in view); each entry still names the reason for a screen reader (aria-describedby points at the heading). A single
+ * entry keeps its reason under its own label. An Agentiko-licence entry keeps its own reason and never joins a group.
+ */
+export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => MenuLook, idPrefix: string): ItemType[] => {
+  const entry = (rowAction: RowAction, describedBy?: string, showReason = true): ItemType => {
+    const l = look(rowAction)
+    const reason = l.agentiko ? l.reason : rowAction.disabledReason
+    let icon: ReactNode
+    if (l.agentiko) {
+      icon = l.icon
+    } else if (rowAction.icon) {
+      icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
+    }
+    return {
+      danger: rowAction.danger,
+      disabled: rowAction.disabled || (l.agentiko && l.disabled),
+      icon,
+      key: rowAction.actionId,
+      // A menu item is not a tab stop while disabled, so its reason is written where everyone reads it: under its label, or once above its group.
+      label: (rowAction.disabled || l.agentiko) && reason && showReason
+        ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
+        : describedBy === undefined ? rowAction.label : <span ref={(node) => { describe(node, describedBy) }}>{rowAction.label}</span>,
+    } as ItemType
+  }
+  const sharedReason = (rowAction: RowAction) => (rowAction.disabled === true && !look(rowAction).agentiko && rowAction.disabledReason ? rowAction.disabledReason : undefined)
+  const items: ItemType[] = []
+  let index = 0
+  let groupNumber = 0
+  while (index < actions.length) {
+    const reason = sharedReason(actions[index])
+    let end = index + 1
+    if (reason !== undefined) {
+      while (end < actions.length && sharedReason(actions[end]) === reason) { end += 1 }
+    }
+    if (reason !== undefined && end - index >= 2) {
+      const headingId = `${idPrefix}-reason-${groupNumber}`
+      groupNumber += 1
+      if (items.length > 0) { items.push({ type: 'divider' }) }
+      items.push({
+        children: actions.slice(index, end).map((rowAction) => entry(rowAction, headingId, false)),
+        key: `${idPrefix}-group-${groupNumber}`,
+        label: <span id={headingId}>{reason}</span>,
+        type: 'group',
+      } as ItemType)
+      if (end < actions.length) { items.push({ type: 'divider' }) }
+    } else {
+      for (let i = index; i < end; i += 1) { items.push(entry(actions[i])) }
+    }
+    index = end
+  }
+  return items
+}
+
 export const RowActionControls = ({ display, onFire, rowActions, size = 'middle' }: {
   display?: RowActionsDisplay
   onFire: (actionId: string, danger?: boolean) => void
@@ -196,6 +258,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const { t } = useTranslation()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
+  const reasonId = useId()
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
@@ -216,30 +279,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const kebab = menuActions.length > 0 && (
     <Dropdown
       menu={{
-        items: menuActions.map((rowAction, itemIndex) => {
-          const look = agentikoLook(rowAction, licensed, unreachable, t)
-          const reason = look.agentiko ? look.reason : rowAction.disabledReason
-          // Consecutive entries that are disabled for the same reason say it once, under the last of them (a menu of three actions that
-          // all wait for one setting reads that sentence once, not three times); the earlier ones keep their greyed label.
-          const next = menuActions[itemIndex + 1]
-          const repeated = Boolean(reason) && !look.agentiko && next?.disabled === true && next.disabledReason === reason && !agentikoLook(next, licensed, unreachable, t).agentiko
-          let icon: ReactNode
-          if (look.agentiko) {
-            icon = look.icon
-          } else if (rowAction.icon) {
-            icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
-          }
-          return {
-            danger: rowAction.danger,
-            // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
-            disabled: rowAction.disabled || (look.agentiko && look.disabled),
-            icon,
-            key: rowAction.actionId,
-            label: (rowAction.disabled || look.agentiko) && reason && !repeated
-              ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
-              : rowAction.label,
-          }
-        }),
+        items: menuItems(menuActions, (rowAction) => agentikoLook(rowAction, licensed, unreachable, t), reasonId),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
