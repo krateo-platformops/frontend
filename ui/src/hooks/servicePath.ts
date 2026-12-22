@@ -6,6 +6,8 @@
  * never adds a parameter. A value that is not plain (missing, empty, a list, an object) makes the whole address
  * unbuildable: a change is never sent to a half-built address.
  */
+import { isPathOfThisApp } from '../transport/sameOriginPath'
+
 import { fillRowText } from './confirmationRow'
 
 const PLACEHOLDER = /\$\{([^}]+)\}/g
@@ -117,5 +119,5 @@ export const causeLinkPath = (cause: ServiceCause, links: readonly CauseLink[] |
     return encodeURIComponent(value)
   })
 
-  return ok && path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : null
+  return ok && isPathOfThisApp(path) ? path : null
 }
