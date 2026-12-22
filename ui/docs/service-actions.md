@@ -81,7 +81,7 @@ Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each servi
 ## A Form that submits through a service action
 
 A Form's `submitActionId` may name a `service` action ("Create group", "Add person"). The body is the form's values (with
-the action's `payload` and `payloadToOverride`), and with no `path` it goes to the service's prefix itself. If the
+the action's `payloadToOverride`, whose entries can also build the whole body from nothing when there is no form: a row action or a Button), and with no `path` it goes to the service's prefix itself. If the
 service is not listed, or this is a public page, the submit button is disabled and says why ("Changes to this aren’t set
 up on this installation."). A refusal is shown in the form, above its buttons, with the action's sentence, "Try again in N
 seconds" when the answer asked for a wait, and what stands in the way (linked where `causeLinks` says); what was typed
@@ -92,7 +92,7 @@ is kept. The service's own text is never shown, not even in the collapsed respon
 - A service action is a change. When Agentiko presses a control that runs one it is always dispatched with its
   confirmation, so the person confirms it in the page; a Form's submit is refused to the agent like any other submit. The
   step-up window a gated change opens is the person's: nothing answers it for them. A change never runs on mount.
-- The page lint (used by the preview gate and the builder gate, and by the composer) judges a draft against the widget's
+- The page lint (used by the preview gate and the builder gate, and by the builders) judges a draft against the widget's
   own schema. `service` is a NAME (letters, digits, `.`, `_`, `-`; never an address), `path` starts with a single `/`
   and carries no `?`, `#`, backslash or whitespace, and the item takes no other field, so a draft that carries an
   address, a host, a header or an expression for the whole path is refused.

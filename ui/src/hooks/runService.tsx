@@ -18,6 +18,7 @@ import { type ReactNode } from 'react'
 import { getLocale, t } from '../i18n'
 import { verificationTooOld } from '../stepup/credentialAge'
 import { type GateDecision, verifiedLineOf } from '../stepup/stepUpGate'
+import { spacing } from '../theme/tokens'
 import { type ServiceCall, ServiceCallRefused, ServiceOutcomeUnknown } from '../transport/serviceCall'
 import { ServiceExchangeFailed } from '../transport/serviceCredential'
 import { signInToAct, type WidgetTransport } from '../transport/widgetTransport'
@@ -66,7 +67,7 @@ const RefusalBody = ({ causes, ctx, retryAfter, sentence }: {
     {causes.length === 0 ? null : (
       <div>
         <p style={{ margin: 0 }}>{t('app.common.actions.service.blocked-by')}</p>
-        <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+        <ul style={{ margin: 0, paddingInlineStart: spacing.lg }}>
           {causes.map((cause, index) => (
             <li key={index}>
               {cause.path === null
@@ -193,9 +194,9 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
   if (path === null || query === null) { return refuse(ctx, t('app.common.actions.service.unbuildable')) }
 
   const { method } = action
-  // The body: the action's own payload with its overrides from the form's values, as `rest` builds it. A DELETE has none.
+  // The body: the form's values with the action's overrides (`payloadToOverride` builds any structure from an empty body, so a row action or a Button with no form has one too). A DELETE has none.
   const { payload, secretTargets } = carriesBody(method)
-    ? await buildPayloadDetailed(action as unknown as Parameters<typeof buildPayloadDetailed>[0], {}, customPayload, ctx.resolveJq, secretPaths)
+    ? await buildPayloadDetailed(action as unknown as Parameters<typeof buildPayloadDetailed>[0], {}, customPayload ?? {}, ctx.resolveJq, secretPaths)
     : { payload: undefined, secretTargets: [] as string[] }
   const templateBody = templateBodyOf(payload ?? {}, customPayload, runtime.secretPaths)
 
@@ -261,7 +262,8 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
     ctx.message.destroy()
     // What stands in the way, with the link the action says each one has. The service's own words are never in it.
     const causes: FailureCause[] = causesOfRefusal(answer).map((cause) => ({ label: cause.field || cause.reason, message: cause.message, path: causeLinkPath(cause, action.causeLinks) }))
-    if (runtime.onFailed?.({ ...httpFailure(res.status, {}, scrub, sentence, res.headers), saysWhenToRetry: true, ...(causes.length > 0 ? { causes } : {}) })) { return }
+    const failure = httpFailure(res.status, {}, scrub, sentence, res.headers)
+    if (runtime.onFailed?.(failure.kind === 'http' ? { ...failure, saysWhenToRetry: true, ...(causes.length > 0 ? { causes } : {}) } : failure)) { return }
     ctx.notification.error({
       // A refusal that lists what stands in the way stays until it is closed: nobody reads it and follows a link in four seconds.
       ...(causes.length > 0 ? { duration: 0 } : {}),

@@ -751,11 +751,6 @@
                         },
                         "description": "the query parameters of the request: name -> text. Names are written as is. A value may carry `${name}` placeholders (the same three sources as `path`) and is encoded as ONE value, so a deletion can send the number a person confirmed (`{\"people\": \"${people}\"}` gives `DELETE …/{id}?people=5`). A value with no plain value means nothing is sent."
                       },
-                      "payload": {
-                        "type": "object",
-                        "additionalProperties": true,
-                        "description": "static payload sent with the request"
-                      },
                       "payloadToOverride": {
                         "type": "array",
                         "description": "list of payload fields to override dynamically",

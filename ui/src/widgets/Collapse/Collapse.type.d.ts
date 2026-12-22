@@ -1134,12 +1134,6 @@ export interface Collapse {
             [k: string]: string
           }
           /**
-           * static payload sent with the request
-           */
-          payload?: {
-            [k: string]: unknown
-          }
-          /**
            * list of payload fields to override dynamically
            */
           payloadToOverride?: {

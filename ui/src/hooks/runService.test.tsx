@@ -47,7 +47,7 @@ const makeCtx = (over: Partial<ActionContext> = {}, fetchImpl: typeof fetch = ()
 
 const refs: ResourcesRefs = { items: [] }
 const del: WidgetAction = { id: 'delete', method: 'DELETE', path: '/groups/${id}', query: { people: '${people}' }, service: 'groups', type: 'service' }
-const create: WidgetAction = { id: 'create', method: 'POST', path: '/groups', payload: { kind: 'group' }, payloadToOverride: [{ name: 'name', value: '${.json.name}' }], service: 'groups', type: 'service' }
+const create: WidgetAction = { id: 'create', method: 'POST', path: '/groups', payloadToOverride: [{ name: 'kind', value: 'group' }, { name: 'name', value: '${.json.name}' }], service: 'groups', type: 'service' }
 
 const go = (action: WidgetAction, ctx: ActionContext, customPayload?: Record<string, unknown>) =>
   dispatchAction(action, { customPayload, resourcesRefs: refs }, ctx)
@@ -119,6 +119,14 @@ describe('what is sent', () => {
     const [[url, init]] = fetchMock.mock.calls
     expect(url).toBe('/groups/api/v1/groups')
     expect(JSON.parse(typeof init?.body === 'string' ? init.body : '{}')).toEqual({ kind: 'group', name: 'ops' })
+  })
+
+  it('an action with no form (a row action, a Button) builds its body from payloadToOverride alone', async () => {
+    const fetchMock = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(answer(201, { id: 'new' })))
+    const action = { ...create, payloadToOverride: [{ name: 'kind', value: 'group' }, { name: 'spec.size', value: '${.json.size}' }] } as WidgetAction
+    await dispatchAction(action, { resourcesRefs: refs }, makeCtx({}, fetchMock))
+    const [[, init]] = fetchMock.mock.calls
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '{}')).toEqual({ kind: 'group', spec: { size: '${.json.size}' } })
   })
 
   it('is confirmed first, and a declined confirmation sends nothing', async () => {

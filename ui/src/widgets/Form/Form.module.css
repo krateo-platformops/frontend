@@ -2097,7 +2097,7 @@
 /* What stands in the way of a change to a service: one line each, indented like a list. */
 .failureCauses {
   margin: 0;
-  padding-inline-start: 20px;
+  padding-inline-start: var(--spacing-lg);
 }
 
 /* The section's name, which gives way (an ellipsis) before the badge does. */

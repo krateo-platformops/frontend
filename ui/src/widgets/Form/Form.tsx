@@ -436,7 +436,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       return
     }
 
-    if (effectiveAction.onEventNavigateTo) {
+    if (effectiveAction.type === 'rest' && effectiveAction.onEventNavigateTo) {
       setAwaitingEvent(true)
     }
 
