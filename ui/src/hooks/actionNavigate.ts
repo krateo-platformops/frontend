@@ -118,7 +118,7 @@ export const writtenExtras = (values: Readonly<Record<string, unknown>> | undefi
 }
 
 /** What an opened drawer or modal is handed: the row's fields, then the server-written values over them. */
-const openedExtras = (action: { extras?: Readonly<Record<string, string>>, extrasValues?: Readonly<Record<string, unknown>> }, row: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+const openedExtras = (action: { extras?: Readonly<Record<string, string>>; extrasValues?: Readonly<Record<string, unknown>> }, row: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
   const merged = { ...rowExtras(action.extras, row), ...writtenExtras(action.extrasValues) }
   return Object.keys(merged).length > 0 ? merged : undefined
 }

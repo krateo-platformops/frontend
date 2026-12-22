@@ -64,11 +64,11 @@ describe('openDrawer / openModal carry the row\'s extras', () => {
 
 describe('writtenExtras: values the server wrote, taken as the text they are', () => {
   it('keeps text as written, whatever characters it holds', () => {
-    const odd = { name: 'my web/app "v2" & more', ns: 'ns-with-ünïcode', quote: "it's {braces} ${x} \\n" }
+    const odd = { name: 'my web/app "v2" & more', ns: 'ns-with-ünïcode', quote: "it's {braces} $" + "{x} \\n" }
     expect(writtenExtras(odd)).toEqual(odd)
   })
   it('leaves out a value that is missing, empty or not text, and is undefined when none is left', () => {
-    expect(writtenExtras({ name: 'a', empty: '', nothing: undefined, none: null, n: 3, flag: true, nested: { a: 1 } })).toEqual({ name: 'a' })
+    expect(writtenExtras({ empty: '', flag: true, n: 3, name: 'a', nested: { a: 1 }, none: null, nothing: undefined })).toEqual({ name: 'a' })
     expect(writtenExtras({ empty: '', none: null })).toBeUndefined()
     expect(writtenExtras({})).toBeUndefined()
     expect(writtenExtras(undefined)).toBeUndefined()
@@ -104,7 +104,7 @@ describe('openDrawer / openModal carry the values the server wrote', () => {
   it('a row action is unchanged by the new field being absent, and a written value wins over a row field of the same name', () => {
     const { ctx, typed } = ctxOf()
     runOpenDrawer(drawerWith(undefined, { violationId: 'id' }), ref, typed, runtimeOf({ id: 'v-1' }))
-    runOpenDrawer(drawerWith({ violationId: 'written' }, { violationId: 'id', policy: 'policyName' }), ref, typed, runtimeOf({ id: 'v-1', policyName: 'tags' }))
+    runOpenDrawer(drawerWith({ violationId: 'written' }, { policy: 'policyName', violationId: 'id' }), ref, typed, runtimeOf({ id: 'v-1', policyName: 'tags' }))
     expect((ctx.openDrawer.mock.calls[0][0] as { extras: unknown }).extras).toEqual({ violationId: 'v-1' })
     expect((ctx.openDrawer.mock.calls[1][0] as { extras: unknown }).extras).toEqual({ policy: 'tags', violationId: 'written' })
   })
