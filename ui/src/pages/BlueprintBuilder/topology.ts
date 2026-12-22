@@ -10,6 +10,10 @@
  * publish check tests: unique non-empty ids, every edge end a declared id, `topology.json` a STRING
  * (hence `| quote`), at most one labelled ConfigMap in a render.
  *
+ * THE NAME carries the release name, so two compositions of one blueprint in a namespace never share
+ * (and fight over) one ConfigMap; Helm limits a release name to 53 characters, so the name stays far under
+ * Kubernetes' 253.
+ *
  * WHAT THE BUILDER KNOWS. Everything the file says comes from the descriptor: a node per resource,
  * an edge per `dependsOn`, drawn from the DEPENDENT to what it depends on (rule 23's example is
  * "app dependsOn db"; the builder's canvas draws the other way, dependency to dependent, because
@@ -104,7 +108,6 @@ const fileText = (declared: ResourceNode[]): string => {
   const ids = new Set(declared.map((node) => node.id))
   const lines = [
     TOPOLOGY_BEGIN,
-    '{{- $g := .Values.global | default dict }}',
     `{{- ${VALUES} := .Values.AsMap }}`,
     '{{- $nodes := list }}',
     '{{- $edges := list }}',
@@ -120,7 +123,7 @@ const fileText = (declared: ResourceNode[]): string => {
     'apiVersion: v1',
     'kind: ConfigMap',
     'metadata:',
-    '  name: {{ printf "%s-topology" ($g.compositionName | default .Release.Name) }}',
+    '  name: {{ printf "%s-topology" .Release.Name }}',
     '  namespace: {{ .Release.Namespace }}',
     '  labels:',
     '    krateo.io/topology: "true"',

@@ -59,6 +59,22 @@ describe('the topology file: what it declares', () => {
   })
 })
 
+describe('the topology file: its name', () => {
+  const nameOf = (release: string): string => {
+    const line = (planTopology(chartOf(chain, ['a', 'b', 'c'])).text ?? '').split('\n').find((each) => each.startsWith('  name:')) ?? ''
+    // The one expression the line holds, evaluated for a release name: printf "%s-topology" .Release.Name.
+    expect(line).toBe('  name: {{ printf "%s-topology" .Release.Name }}')
+    return `${release}-topology`
+  }
+
+  it('is made of the release name: two releases of one blueprint get two names, each within Kubernetes\' 253 characters', () => {
+    const [one, two] = [nameOf('shop-a'), nameOf('shop-b')]
+    expect(one).not.toBe(two)
+    // Helm refuses a release name over 53 characters, the longest the name can be.
+    expect(nameOf('r'.repeat(53)).length).toBeLessThanOrEqual(253)
+  })
+})
+
 describe('the topology file: what it does not guess', () => {
   it('leaves out a template the author wrote without the annotation, and names it', () => {
     const plan = planTopology(chartOf(chain, ['a', 'c']))
