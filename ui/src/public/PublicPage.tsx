@@ -49,8 +49,7 @@ import { publicPageEndpoint } from './publicPageEndpoint'
 /** The routes a public page answers at — outside the shell, next to /login. */
 export const PUBLIC_ROUTE_PATHS = ['/public/:slug', '/public/:namespace/:slug'] as const
 
-/** Whether a path is in the public space, which no shell route (nav or Builder) may take. */
-export const isPublicPath = (path: string | undefined): boolean => !!path && (path === '/public' || path.startsWith('/public/'))
+export { isPublicPath } from './publicPath'
 
 export { publicPageEndpoint }
 
