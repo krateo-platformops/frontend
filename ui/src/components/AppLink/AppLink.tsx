@@ -15,8 +15,10 @@ import { isNavigationRoute, RoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { canOpenPath } from '../Notifications/notificationsModel'
 
+import { isPathOfThisApp } from '../../transport/sameOriginPath'
+
 /** A path of this app (`/login`, `/blueprints/…`), not `//host` or `/\host`. */
-export const isAppPath = (href: string | undefined): href is string => !!href && /^\/(?![/\\])/.test(href)
+export const isAppPath = (href: string | undefined): href is string => isPathOfThisApp(href)
 
 /** The pages the app serves itself, outside the navigation: sign-in, profile, public pages, Builders.
  * Not the `*` catch-all (it answers every address, a 404 included), and not the navigation's own
