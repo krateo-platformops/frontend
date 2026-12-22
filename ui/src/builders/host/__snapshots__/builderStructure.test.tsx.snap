@@ -2611,6 +2611,24 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                   <span class="_fieldValue_61220e">
                     "username-secret"
                   "— a shim: renders while a legacy reference exists, then goes on its own."
+        <div class="ant-alert ant-alert-info ant-alert-outlined ant-alert-with-description css-var-id1 css-dev-only-do-not-override-12q6fii" data-show="true" data-testid="topology-notice" role="alert">
+          <span class="ant-alert-icon">
+            <span aria-label="info-circle" class="anticon anticon-info-circle" role="img">
+              <svg aria-hidden="true" data-icon="info-circle" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm32 664c0 4.4-3.6 8-8 8h-48c-4.4 0-8-3.6-8-8V456c0-4.4 3.6-8 8-8h48c4.4 0 8 3.6 8 8v272zm-32-344a48.01 48.01 0 010-96 48.01 48.01 0 010 96z">
+          <div class="ant-alert-section">
+            <div class="ant-alert-title">
+              "Topology file"
+            <div class="ant-alert-description">
+              <ul>
+                <li>
+                  "localresources is not in the topology file: templates/localresources.yaml has no krateo.io/topology-node. Add the line krateo.io/topology-node: localresources under metadata.annotations."
+                <li>
+                  "pullrequest is not in the topology file: templates/pullrequest.yaml has no krateo.io/topology-node. Add the line krateo.io/topology-node: pullrequest under metadata.annotations."
+                <li>
+                  "repo is not in the topology file: templates/repo.yaml has no krateo.io/topology-node. Add the line krateo.io/topology-node: repo under metadata.annotations."
+                <li>
+                  "repository is not in the topology file: templates/repository.yaml has no krateo.io/topology-node. Add the line krateo.io/topology-node: repository under metadata.annotations."
         <section aria-label="Inspector" class="_pane_61220e" tabindex="-1">
           <div class="_paneHead_61220e">
             <span class="_paneTitle_61220e">

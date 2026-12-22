@@ -6,7 +6,9 @@
  *                   nothing. It is how the inspector knows the file was PLACED (and may offer to
  *                   set forEach on it), and what a reader of the chart sees first.
  *   metadata        the name expression (naming.ts) and the release namespace — a composition's
- *                   resources live in its own namespace.
+ *                   resources live in its own namespace — and the annotation that binds the object
+ *                   to its node in the topology file (topology.ts); only a template the builder
+ *                   placed carries it unasked.
  *   spec            for a custom resource or a composition, the CRD's REQUIRED fields with the empty
  *                   value of their type, and one `optional:` comment naming up to twelve of the rest
  *                   — a form to fill in, not a guess at values. For a native kind, a skeleton that
@@ -25,6 +27,7 @@ import type { CrdSpecExtract, CrdSpecField } from '../../components/Agentiko/des
 
 import type { ResourceClass } from './architecture'
 import { placedNameExpression } from './naming'
+import { TOPOLOGY_ANNOTATION } from './topology'
 
 /** What `planPlace` hands the generator: the node as the descriptor will hold it. */
 export interface PlacedNode {
@@ -134,6 +137,8 @@ export const placedTemplate = (node: PlacedNode, { spec, specNote }: { spec: Crd
     'metadata:',
     `  name: ${name}`,
     '  namespace: {{ $.Release.Namespace }}',
+    '  annotations:',
+    `    ${TOPOLOGY_ANNOTATION}: ${node.id}`,
     ...(node.class === 'native' ? nativeSpec(node.kind, name) : specLines(specNote ? null : spec)),
   ]
   const document = node.forEach ? [rangeLine(node.forEach), '---', ...body, '{{- end }}'] : body

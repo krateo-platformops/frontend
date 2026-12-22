@@ -14,6 +14,7 @@ import NodeInspector from './NodeInspector'
 import { readinessOptions } from './readinessOptions'
 import ReadinessPanel from './ReadinessPanel'
 import StatePanel from './StatePanel'
+import TopologyNotice from './TopologyNotice'
 import type { BlueprintSlots } from './useBlueprintWorkbench'
 
 /** The workbench's slots — the host has already checked that this plugin's kind is the workbench's. */
@@ -44,6 +45,7 @@ const NodeInspectorColumn = (props: SlotProps) => {
   return (
     <>
       <StatePanel model={model} variant={inspector.machine.variant} view={inspector.stepView} />
+      <TopologyNotice files={files} />
       {edges.refusedMoment ? <RefusedMoment onDismiss={edges.dismissRefusal} reason={edges.refusedMoment} /> : null}
       {edges.pending && pendingTarget ? (
         <PendingEdgeInspector
