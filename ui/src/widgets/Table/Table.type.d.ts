@@ -137,6 +137,10 @@ export interface Table {
          */
         timeZoneToggle?: boolean
         /**
+         * optional: a width in px. While the table is narrower than this (a phone), the column leaves the table and its value is written under the first text column of the row, as a small muted line `<title>: <value>`, so every fact stays in view without scrolling sideways. A row where the column holds no value writes no line. Wider, the column is drawn as ever. The export still carries it. Unset, the column is always drawn.
+         */
+        stackBelow?: number
+        /**
          * optional: the column is not drawn, not measured and not offered anywhere on the page, and the export still carries it, under its title, in the place its position among the columns gives it. For a fact the screen folds into another column (an object column that shows a name with its kind beneath) but an export, which an auditor takes away, must keep as a column of its own. Unset, the column is drawn and exported.
          */
         exportOnly?: boolean

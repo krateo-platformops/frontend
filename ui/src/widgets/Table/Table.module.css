@@ -436,3 +436,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A column stacked under another on a narrow table (`stackBelow`): the cell as it was, then one muted line per stacked value. */
+.stackedCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stackedPart {
+  color: var(--ant-color-text-secondary);
+  font-size: var(--ant-font-size-sm);
+}

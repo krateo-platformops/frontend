@@ -1173,6 +1173,10 @@ spec:
                           sortable:
                             description: 'optional: `false` takes this column out of sorting: its header has no sort control and a click on it sorts nothing, over the rows on the page or on the server (with `sortKey`, `sortable: false` wins). Unset or `true`: the column sorts as it always has, over the rows on the page (or on the server with `sortKey`). For a column whose rows have no order worth reading (a free-text note, a row of actions).'
                             type: boolean
+                          stackBelow:
+                            description: 'optional: a width in px. While the table is narrower than this (a phone), the column leaves the table and its value is written under the first text column of the row, as a small muted line `<title>: <value>`, so every fact stays in view without scrolling sideways. A row where the column holds no value writes no line. Wider, the column is drawn as ever. The export still carries it. Unset, the column is always drawn.'
+                            minimum: 1
+                            type: number
                           timeZoneToggle:
                             description: 'optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column''s times between the viewer''s own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer''s zone.'
                             type: boolean
