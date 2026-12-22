@@ -7,7 +7,9 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { compilePattern } from './schemaRules'
+import { applyFieldConfig } from './fieldConfig'
+import { PATTERN_MESSAGE_KEY } from './fieldKeys'
+import { compilePattern, scalarChecks } from './schemaRules'
 
 const oldCompile = (pattern: string): RegExp => new RegExp(pattern)
 
@@ -76,5 +78,34 @@ describe('the patterns the charts carry', () => {
     const now = compilePattern(pattern)!
     const before = oldCompile(pattern)
     expect(SAMPLES.filter((value) => now.test(value) !== before.test(value))).toEqual([])
+  })
+})
+
+describe('a pattern the schema author states in words', () => {
+  const SENTENCE = "Letters, digits, spaces and . , & ' ( ) / - ; it starts with a letter or digit."
+  const schema = () => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[\\p{L}\\p{N}]' } } })
+
+  it('validationMessages.patternMessage is written on the field, and only on the field it names', () => {
+    const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', patternMessage: SENTENCE }] })!
+    const node = (out.properties as Record<string, Record<string, unknown>>).name
+    expect(node[PATTERN_MESSAGE_KEY]).toBe(SENTENCE)
+  })
+  it('the failing check says the sentence, not the expression', () => {
+    const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', patternMessage: SENTENCE }] })!
+    const node = (out.properties as Record<string, never>).name
+    const failed = scalarChecks('Name', node).find((each) => !each.ok('-x'))
+    expect(failed?.message).toBe(SENTENCE)
+    expect(scalarChecks('Name', node).every((each) => each.ok('Ünï'))).toBe(true)
+  })
+  it('CONTROL: without a sentence the message is the generic one, which names the expression', () => {
+    const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', requiredMessage: 'Enter a name.' }] })!
+    const node = (out.properties as Record<string, never>).name
+    const failed = scalarChecks('Name', node).find((each) => !each.ok('-x'))
+    expect(failed?.message).toContain('p{L}')
+    expect(failed?.message).not.toBe(SENTENCE)
+  })
+  it('an empty sentence is no sentence', () => {
+    const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', patternMessage: '' }] })!
+    expect((out.properties as Record<string, Record<string, unknown>>).name[PATTERN_MESSAGE_KEY]).toBeUndefined()
   })
 })

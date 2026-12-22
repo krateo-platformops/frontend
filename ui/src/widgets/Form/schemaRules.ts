@@ -3,7 +3,7 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { t } from '../../i18n'
 
-import { REQUIRED_MESSAGE_KEY } from './fieldKeys'
+import { PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY } from './fieldKeys'
 import { humanizeKey } from './humanize'
 
 /** The name a person reads for a property: its `title`, falling back to the schema key said as words (humanize.ts). */
@@ -119,7 +119,9 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
   if (node.type === 'string' || (node.type === undefined && typeof node.pattern === 'string')) {
     const pattern = compilePattern(node.pattern)
     if (pattern) {
-      out.push(ok(t('app.widgets.form.rule.pattern', { label, pattern: node.pattern as string }), (value) => typeof value !== 'string' || pattern.test(value)))
+      const custom: unknown = node[PATTERN_MESSAGE_KEY]
+      const message = typeof custom === 'string' && custom ? custom : t('app.widgets.form.rule.pattern', { label, pattern: node.pattern as string })
+      out.push(ok(message, (value) => typeof value !== 'string' || pattern.test(value)))
     }
     if (typeof node.minLength === 'number') {
       const min = node.minLength
