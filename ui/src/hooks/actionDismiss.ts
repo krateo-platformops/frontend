@@ -16,5 +16,6 @@ export const runDismiss = (ctx: Pick<ActionContext, 'closeDrawer' | 'closeModal'
 
     return
   }
-  if (!askToLeave('drawer', () => { closeHost(ctx) })) { closeHost(ctx) }
+  const close = () => { closeHost(ctx) }
+  if (!askToLeave('drawer', close)) { close() }
 }

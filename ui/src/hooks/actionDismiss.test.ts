@@ -7,7 +7,10 @@ import { runDismiss } from './actionDismiss'
 const ctxOf = (insideModal?: boolean) => ({ closeDrawer: vi.fn(), closeModal: vi.fn(), insideModal })
 
 let release: (() => void) | undefined
-afterEach(() => { release?.(); release = undefined })
+afterEach(() => {
+  release?.()
+  release = undefined
+})
 
 describe('dismiss', () => {
   it('closes the drawer it stands in, without a write', () => {

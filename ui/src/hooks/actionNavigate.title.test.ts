@@ -1,3 +1,4 @@
+/* eslint-disable no-template-curly-in-string -- `${field}` is the placeholder syntax under test */
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ResourceRef, WidgetAction } from '../types/Widget'
