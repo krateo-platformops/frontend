@@ -252,6 +252,64 @@ describe('the step-up trip, back', () => {
     expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
   })
 
+  it('SecondFactorRequired at the step-up exchange: one more round with the same trip, marked, carrying the page and the action waiting; nothing held', async () => {
+    serve(() => failure('SecondFactorRequired'))
+    savePending(pending())
+    const result = await back()
+    expect(result.notice).toEqual({
+      kind: 'second-factor',
+      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting', secondRound: true },
+    })
+    expect(result.returnTo).toBe('/access-requests?tab=waiting')
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('the one more round: it goes to the provider with the step-up address and remembers it is that round; a second refusal in a row stops there, and the action then runs after a fresh success', async () => {
+    serve(() => failure('SecondFactorRequired'))
+    savePending(pending())
+    const first = (await back()).notice as { kind: string; retry: { acr: string; action: null; returnTo: string; secondRound: boolean } }
+    expect(first.kind).toBe('second-factor')
+
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    const assign = vi.fn()
+    await startStepUp(offer, first.retry, assign)
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(String(assign.mock.calls[0][0])).toContain(new URL(offer.authCodeURL).origin)
+    const saved = JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as { secondRound?: boolean; redone?: boolean; action: unknown; state: string }
+    expect(saved.secondRound).toBe(true)
+    expect(saved).not.toHaveProperty('redone')
+    expect(saved.action).toEqual(pending().action)
+
+    // Refused again straight after: told the service did not report a second factor. The button's trip is not marked: from the beginning, never a loop.
+    const second = await handleStepUpReturn({ code: 'again', error: null, state: saved.state }, AUTHN)
+    expect(second.notice).toEqual({
+      kind: 'second-factor-refused',
+      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting' },
+    })
+    expect(second.notice).not.toHaveProperty('retry.secondRound')
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('the round that is accepted holds the credential and asks the page to reopen the action that was waiting', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com') }))
+    savePending({ ...pending(), secondRound: true })
+    const result = await back()
+    expect(result.notice).toBeUndefined()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('valid')
+    expect(pendingResume()).toEqual({ acr: 'gold', action: pending().action })
+  })
+
+  it('a first trip is not marked as a round either', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    await startStepUp(offer, { acr: 'gold', action: null, returnTo: '/' }, vi.fn())
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('secondRound')
+  })
+
   it('a first trip is not marked as a redo', async () => {
     serve(() => json(200, {}))
     const offer = await resolveStepUpOffer(AUTHN)

@@ -16,6 +16,10 @@ export type StepUpNoticeKind =
   | 'cannot-reach'
   /** The verification was too old. Verify again repeats the trip. */
   | 'stale'
+  /** The second factor is still to be confirmed. Confirm again repeats the trip once. */
+  | 'second-factor'
+  /** The second round was refused too (the service did not report a second factor). Says to try once more, then to ask the administrator; a button starts again from the beginning. */
+  | 'second-factor-refused'
   /** The return did not match a trip this tab started. A toast, not a dialog. */
   | 'not-used'
   /** The exchange failed for a reason that is not the person's: authn's classified text. */
@@ -23,8 +27,8 @@ export type StepUpNoticeKind =
 
 export interface StepUpNotice {
   kind: StepUpNoticeKind
-  /** For `stale`: what a repeat needs. */
-  retry?: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean }
+  /** For `stale`, `second-factor` and `second-factor-refused`: what a repeat needs. */
+  retry?: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean; secondRound?: boolean }
   /** For `failed`: the classified title and text. */
   title?: string
   text?: string
