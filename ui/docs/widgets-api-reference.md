@@ -527,6 +527,7 @@ Card is a container to display information
 | headerLeft | no | optional text to be displayed under the title, on the left side of the Card | string |
 | headerLeftParams | no | the values for the placeholders of the message `headerLeftKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headerLeftKey`; if the message needs a value that is not here, `headerLeft` is shown. | object |
 | headerLeftKey | no | the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it. | string |
+| hidden | no | true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before | boolean |
 | icon | no | icon displayed in the panel header | object |
 | icon.name | yes | name of the icon to display (font awesome icon name eg: `fa-inbox`) | string |
 | icon.color | no | color of the icon | string |

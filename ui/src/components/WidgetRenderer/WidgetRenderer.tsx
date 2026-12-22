@@ -16,7 +16,7 @@ import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { isAuthFailureHeldByResume } from '../../utils/authFailureHeldByResume'
-import { applyPublicSource, hiddenBySource, sourcePathOf } from '../../utils/publicSource'
+import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
@@ -364,6 +364,10 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   }
 
   if (hiddenBySource(rawData, publicSource)) { return null }
+  // `hidden: true` (a Card's own say that it is not needed, computed by the chart from the data the card itself reads): nothing is drawn, no frame and no gap,
+  // and its children are not mounted, so they are not requested (hooks/prefetchChildren does not start their reads either). It is decided HERE, after the card's own
+  // answer, so a page can list a card that has nothing to show for a reader without a wrapper widget whose only job was to say so (a round of the page each).
+  if (isHiddenByData(rawData)) { return null }
 
   const { code, kind, message, status } = widget
 

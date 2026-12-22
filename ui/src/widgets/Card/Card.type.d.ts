@@ -166,6 +166,10 @@ export interface Card {
        */
       headerLeftKey?: string
       /**
+       * true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before
+       */
+      hidden?: boolean
+      /**
        * icon displayed in the panel header
        */
       icon?: {
