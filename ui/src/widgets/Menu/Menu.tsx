@@ -18,6 +18,7 @@ import type { Menu as WidgetType } from './Menu.type'
 import { navItemProps, navRootProps } from './navAnchor'
 import { FailedNavIcon, FailedNavLabel, NavUncheckedNotice } from './NavFailure'
 import { buildNavModel, type InlineNavItem, type NavEntry } from './navModel'
+import { reportPathClaims } from './reportPathClaims'
 
 export type MenuWidgetData = WidgetType['spec']['widgetData']
 
@@ -103,10 +104,13 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
   // evaluated at all"; without it an upstream failure deletes the whole sidebar (frontend#295).
   // `failedRefs` are the refs snowplow could not check: shown and marked, never hidden (#533).
-  const { denied, entries, landing, routes, unchecked } = useMemo(
+  const { claims, denied, entries, landing, routes, unchecked } = useMemo(
     () => buildNavModel(navItems as InlineNavItem[], resourcesRefs, namespace, deniedRefIds, failedRefs),
     [navItems, resourcesRefs, namespace, deniedRefIds, failedRefs]
   )
+  // A path claimed by more than one page (the same page generated into each tenant's namespace) opens exactly one of them. One
+  // message in the console names the path, the page that opens and the others, once per distinct claim and not on every render.
+  useEffect(() => { reportPathClaims(claims) }, [claims])
   // The failed entry whose explanation is open. Not in the collapsed icon rail: antd's own tooltip
   // shows the label there, and the label carries the explanation.
   const [explained, setExplained] = useState<string>()
