@@ -1040,7 +1040,7 @@
   "app.alerts.cards.range-24h": "nelle ultime 24 ore",
   "app.alerts.cards.range-30d": "negli ultimi 30 giorni",
   "app.alerts.cards.range-7d": "negli ultimi 7 giorni",
-  "app.alerts.cards.signal-in": "{signal, select, logs {Log} metric {Metrica} traces {Tracce} logvalue {Valori di log} tracevalue {Valori di traccia} other {{signal}}} · {ns}",
+  "app.alerts.cards.signal-in": "{signal, select, logs {Log} metric {Metrica} traces {Tracce} logvalue {Valori di log} tracevalue {Valori di traccia} other {{signal}}} · {namespace}",
   "app.alerts.cards.state": "{state, select, alert {Attivo} not_evaluated {Non valutato} pending {In attesa} ok {OK} other {{state}}}{paused, select, true { · in pausa} other {}}",
   "app.alerts.cards.top-incidents": "Più incidenti",
   "app.alerts.cards.unresolved": "{count, plural, one {# incidente non risolto} other {# incidenti non risolti}}",
