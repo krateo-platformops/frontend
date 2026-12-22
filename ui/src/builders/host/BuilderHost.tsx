@@ -58,7 +58,8 @@ import BuilderGuide from './BuilderGuide'
 import { FRAME_STYLES } from './frames'
 import { heldModeOf } from './heldMode'
 import type { CanvasPlugin, HostDraft, SlotPlugin, Workbench, WorkbenchPlugin } from './hostTypes'
-import PublishedAlert from './PublishedAlert'
+import PublishedAlert, { type PublishedAnswer } from './PublishedAlert'
+import { recallPublished, rememberPublished } from './publishedMemory'
 import { resolveWorkbench } from './workbenches'
 
 const NOTHING: Record<string, string> = {}
@@ -141,7 +142,12 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   // The publish in flight, and its answer — shown here: the person who pressed Publish is looking at
   // this page, not at the conversation.
   const [publishing, setPublishing] = useState(false)
-  const [published, setPublished] = useState<{ claim?: { namespace: string; publishName: string }; denial: string | null; deepLink: string | null } | null>(null)
+  // The answer to Publish is remembered (which publish, not its status), so a reload or a new tab shows the stages again.
+  const [published, setPublishedState] = useState<PublishedAnswer | null>(() => recallPublished(spec.draftKind))
+  const setPublished = useCallback((next: PublishedAnswer | null) => {
+    rememberPublished(spec.draftKind, next)
+    setPublishedState(next)
+  }, [spec.draftKind])
   const publishId = useRef<string | null>(null)
   // How many steps back are available — read from the history so the control cannot claim one.
   const undoDepth = useSyncExternalStore(draftHistory.subscribe, draftHistory.depth, draftHistory.depth)
@@ -196,7 +202,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       publishSpan.current?.failed('the provider refused the publish')
     }
     publishSpan.current = null
-  }), [])
+  }), [setPublished])
 
   // Leaving the builder with a publish still unanswered is an abandonment: marked, never dropped,
   // or the abandonment rate hides. Never `false` — the flag is boolean `true` or absent.
@@ -212,7 +218,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
     setFocus(null)
     setEditVerdicts(null)
     setPublished(null)
-  }), [])
+  }), [setPublished])
 
   // A `?resume=` that replaced the draft: the same forgetting, and the workbench's own.
   const onResumed = useCallback(() => {
@@ -220,7 +226,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
     setEditVerdicts(null)
     setPublished(null)
     workbenchRef.current?.onResumed()
-  }, [])
+  }, [setPublished])
   const resumed = useDraftResume({
     ...(parts.workbench.allowAdopt ? { allowAdopt: true } : {}),
     kind,
