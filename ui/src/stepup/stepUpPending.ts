@@ -11,6 +11,8 @@
  */
 import { useSyncExternalStore } from 'react'
 
+import { isPathOfThisApp } from '../transport/sameOriginPath'
+
 export const STEP_UP_PENDING_KEY = 'KrateoStepUp'
 
 /** The `state` of every step-up authorization request starts with this, so the callback can tell a step-up return from a login one. */
@@ -120,7 +122,7 @@ export const isRedirectTripState = (state: string | null): boolean => {
 
 /** A same-site path only: the saved return must never become an open redirect. */
 export const safeReturnPath = (path: string): string =>
-  (path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : '/')
+  (isPathOfThisApp(path) ? path : '/')
 
 // ---- the reopen request, in memory ----
 

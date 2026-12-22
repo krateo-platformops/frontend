@@ -11,6 +11,23 @@
 export const hasWhitespaceOrControl = (text: string): boolean =>
   /\s/u.test(text) || [...text].some((char) => { const code = char.charCodeAt(0); return code < 0x20 || code === 0x7f })
 
+/** A C0 control character (tab, CR and LF among them) or DEL. The URL parser REMOVES tab, CR and LF, so one of them hides a `/` or a host. */
+export const hasControlCharacter = (text: string): boolean => [...text].some((char) => { const code = char.charCodeAt(0); return code < 0x20 || code === 0x7f })
+
+/**
+ * THE ONE RULE for "a path of this app": what a link, a redirect target or a saved return may be so that it stays on this origin.
+ * One leading `/` (not `//host`), no control character anywhere (the URL parser drops tabs and line breaks, so `/<tab>/host/x`
+ * would become `//host/x`), and no backslash in the PATH part (`/\host` is read as `//host`; before the first `?` or `#`).
+ * An ordinary space, a non-ASCII letter and a backslash inside a query value are fine: they cannot change the host.
+ * Pure and token-free like everything here.
+ */
+export const isPathOfThisApp = (path: unknown): path is string => {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || hasControlCharacter(path)) { return false }
+  const end = path.search(/[?#]/)
+
+  return !(end === -1 ? path : path.slice(0, end)).includes('\\')
+}
+
 /**
  * Whether `pathname` sits under a prefix. Segment-aware: `/request-access/api/v1/` admits
  * `/request-access/api/v1/requests`, and an entry written without the trailing slash, `/request-access`, still does
