@@ -118,7 +118,7 @@ describe('the action dialog, verifying in place', () => {
     click('ok')
     // Synchronously after the click: the window was asked for, with the offer already in hand.
     expect(hoisted.open).toHaveBeenCalledTimes(1)
-    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, false)
     expect(state.closed).toBe(false)
     expect(state.props.okText).toBe('Bring the window back')
     expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you’re done.')
