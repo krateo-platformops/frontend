@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `navigate.queryKeys`: query parameters whose values are catalog messages, resolved in the viewer's language
  * and URL-encoded when the person clicks. A key the catalog lacks adds nothing; the path's own parameter wins.
