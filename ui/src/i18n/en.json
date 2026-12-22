@@ -6395,6 +6395,7 @@
   "app.settings.registries.source-builtin-tooltip": "Set by the installer.",
   "app.settings.registries.change-address": "Change the address",
   "app.settings.registries.add-oci-note": "Only Helm repositories that serve an index.yaml over http or https can be added. OCI registries (oci://) are not supported yet.",
+  "app.settings.registries.audience-notice": "Everyone who can sign in sees the names, descriptions and versions of this registry’s charts, and its address, even if the registry needs a login.",
   "app.settings.registries.test-skipped": "Skipped (invalid entries)",
   "app.settings.registries.section-registry": "Address and credentials",
   "app.settings.registries.remove-confirm-ok": "Stops being listed. Its blueprints leave the Marketplace. Nothing installed is removed or changed. Installed from this registry: {names}, {blueprints} blueprints with {compositions} compositions. They keep running, their pages will read “not in the catalog”, and they cannot be updated from the Marketplace until the registry is added back. Credentials are not deleted. {credentials, select, none {This registry has no credentials.} other {The Secret {credentials} stays where it is.}}",

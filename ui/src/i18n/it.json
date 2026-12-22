@@ -6395,6 +6395,7 @@
   "app.settings.registries.source-builtin-tooltip": "Impostato dall’installer.",
   "app.settings.registries.change-address": "Cambia l’indirizzo",
   "app.settings.registries.add-oci-note": "Si possono aggiungere solo repository Helm che servono un index.yaml via http o https. I registry OCI (oci://) non sono ancora supportati.",
+  "app.settings.registries.audience-notice": "Chiunque possa accedere vede i nomi, le descrizioni e le versioni dei chart di questo registry, e il suo indirizzo, anche se il registry richiede un login.",
   "app.settings.registries.test-skipped": "Saltati (voci non valide)",
   "app.settings.registries.section-registry": "Indirizzo e credenziali",
   "app.settings.registries.remove-confirm-ok": "Smette di essere elencato. I suoi blueprint escono dal Marketplace. Nulla di installato viene rimosso o modificato. Installati da questo registry: {names}, {blueprints} blueprint con {compositions} composition. Continuano a funzionare, le loro pagine diranno “non nel catalogo” e non si possono aggiornare dal Marketplace finché il registry non viene aggiunto di nuovo. Le credenziali non vengono eliminate. {credentials, select, none {Questo registry non ha credenziali.} other {Il Secret {credentials} resta dov’è.}}",
