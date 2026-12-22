@@ -126,6 +126,27 @@ const confirmService = async (ctx: ActionContext, action: ServiceAction, runtime
   return ctx.confirm(undefined, action.confirmation, runtime.triggerDanger)
 }
 
+/**
+ * Whether an answer means "nobody knows whether it was done", not "it was not done":
+ *  - the service says so: a Status whose `details.causes[0].reason` is `OutcomeUnknown` (a convention any service may use);
+ *  - something in between gave up: a 502 or a 504 with no Kubernetes Status in the body. The service may have done it.
+ * A 503 (or any other refusal) with a Status and another reason means nothing changed.
+ */
+export const outcomeIsUnknown = (status: number, body: unknown): boolean => {
+  const isStatus = typeof body === 'object' && body !== null && ((body as { kind?: unknown }).kind === 'Status' || Array.isArray((body as { details?: { causes?: unknown } }).details?.causes))
+  if (isStatus) { return causesOfRefusal(body)[0]?.reason === 'OutcomeUnknown' }
+
+  return status === 502 || status === 504
+}
+
+/** Say that it is not known whether the change was made, and reread what the page shows. Nothing is sent again. */
+const unknownOutcome = async (ctx: ActionContext, description: string): Promise<void> => {
+  ctx.setLoading(false)
+  ctx.message.destroy()
+  ctx.notification.warning({ description, message: t('app.common.actions.service.unknown-title'), placement: 'bottomLeft' })
+  await ctx.invalidateQueries()
+}
+
 /** The sign-in service would not make the token: nothing was sent. What the person is told depends on why (its own reasons). */
 const exchangeRefused = async (failure: ServiceExchangeFailed, action: ServiceAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
   const { acr } = ctx.service?.requirement(action.service) ?? {}
@@ -202,15 +223,8 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
   try {
     res = await ctx.service(action.service, { body: payload, method, ...(path === '' ? {} : { path }), ...(query ? { query } : {}), signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS), stepUpToken: stepped.credential?.token })
   } catch (thrown) {
-    if (thrown instanceof ServiceOutcomeUnknown) {
-      // Sent, or maybe sent: unknown. Reread so the page shows the truth; never send again.
-      ctx.setLoading(false)
-      ctx.message.destroy()
-      ctx.notification.warning({ description: t('app.common.actions.service.unknown'), message: t('app.common.actions.service.unknown-title'), placement: 'bottomLeft' })
-      await ctx.invalidateQueries()
-
-      return
-    }
+    // Sent, or maybe sent: unknown. Reread so the page shows the truth; never send again.
+    if (thrown instanceof ServiceOutcomeUnknown) { return unknownOutcome(ctx, t('app.common.actions.service.unknown')) }
     if (thrown instanceof ServiceExchangeFailed) { return exchangeRefused(thrown, action, runtime, ctx) }
     if (thrown instanceof ServiceCallRefused) { return refuse(ctx, t('app.common.actions.service.unavailable')) }
     throw thrown
@@ -237,6 +251,10 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
     if (await stepUpOnRefusal(ctx, { body: answer, status: res.status }, undefined, action, runtime)) { return }
     await handExtrasToPage(action.onErrorSetExtras, evaluate, ctx.setActionExtras)
     const refusal = await refusalNotice(res.status, answer, scrub, action.errorMessage, evaluate, action.errorMessageCases)
+    if (outcomeIsUnknown(res.status, answer)) {
+      // Nobody knows whether it was done: the title stays, the page rereads, nothing is sent again, and no wait is offered.
+      return unknownOutcome(ctx, refusal.own ? refusal.description : t('app.common.actions.service.unknown'))
+    }
     // The service's own text is never shown: the action's sentence when it has one, else a plain one for the status.
     const sentence = refusal.own ? refusal.description : refusalSentence(res.status)
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'))

@@ -67,7 +67,15 @@ Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each servi
 - `causeLinks` says, per `reason`, where a cause links to: a portal path whose placeholders come from the parts of
   `field`, cut at `split` into exactly `parts`. A cause with no entry, or whose `field` does not cut into the named
   parts, is shown as text. Nothing is guessed from the cause's message.
-- A connection that breaks after the request was sent reads as "not sure this was done": the page rereads and nothing
+- Three answers mean "nobody knows whether it was done", and all three read as "Not sure this was done": the page
+  rereads, nothing is sent again, and no wait is offered. They are:
+  - a connection that breaks after the request was sent;
+  - **a convention any service may use:** a Kubernetes Status whose `details.causes[0].reason` is `OutcomeUnknown`
+    (e.g. a 503 from a service that lost the answer of what it asked for);
+  - a 502 or 504 with no Status in the body (something in between gave up; the service may have done it).
+  An `errorMessageCases` entry may still give its own sentence, but the title stays. A 503 (or 502/504) with a Status and
+  any other reason still means nothing changed ("Not done").
+- (The first of those three, in detail:) A connection that breaks after the request was sent reads as "not sure this was done": the page rereads and nothing
   is sent again. One click is one request, and nothing is retried automatically.
 - An expired session is the in-place sign-in, as everywhere else.
 

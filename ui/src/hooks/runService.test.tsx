@@ -252,6 +252,69 @@ describe('what a refusal says', () => {
   })
 })
 
+describe('other answers that mean nobody knows whether it was done', () => {
+  const status = (reason: string, kind = 'Status') => ({ details: { causes: [{ reason }] }, kind, message: 'SECRET-SERVICE-TEXT', reason })
+  const run = async (code: number, body: unknown, action: WidgetAction = del, headers: Record<string, string> = {}) => {
+    const fetchMock = vi.fn(() => Promise.resolve(answer(code, body, headers)))
+    const ctx = makeCtx({}, fetchMock)
+    await go(action, ctx, { id: 'ops', people: 5 })
+
+    return { ctx, fetchMock }
+  }
+  const unknown = (ctx: ActionContext) => {
+    const call = (ctx.notification.warning as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as { description: string; message: string } | undefined
+
+    return call
+  }
+
+  it('a Status that says OutcomeUnknown (a 503 from the service) reads as not sure, rereads, sends once, offers no wait', async () => {
+    const { ctx, fetchMock } = await run(503, status('OutcomeUnknown'), del, { 'Retry-After': '30' })
+    expect(unknown(ctx)?.message).toBe('Not sure this was done')
+    expect(unknown(ctx)?.description).toMatch(/isn’t known whether the change was made/)
+    expect(unknown(ctx)?.description).not.toMatch(/Try again in|SECRET/)
+    expect(ctx.invalidateQueries).toHaveBeenCalledOnce()
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([502, 504])('a %i with no Status in the body reads the same', async (code) => {
+    for (const body of [{}, { message: 'upstream timed out' }]) {
+      // eslint-disable-next-line no-await-in-loop
+      const { ctx, fetchMock } = await run(code, body)
+      expect(unknown(ctx)?.message).toBe('Not sure this was done')
+      expect(ctx.invalidateQueries).toHaveBeenCalledOnce()
+      expect(ctx.notification.error).not.toHaveBeenCalled()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('an errorMessageCases entry gives its own sentence, and the title stays', async () => {
+    const action = { ...del, errorMessageCases: [{ fallback: 'The groups service may have done it.', key: 'app.test.never-in-catalog', status: '503', when: '${true}' }] } as WidgetAction
+    const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve(true)) }, () => Promise.resolve(answer(503, status('OutcomeUnknown'))))
+    await go(action, ctx, { id: 'ops', people: 5 })
+    expect(unknown(ctx)).toMatchObject({ description: 'The groups service may have done it.', message: 'Not sure this was done' })
+  })
+
+  it.each([
+    ['a 503 with a Status and another reason', 503, status('Unavailable')],
+    ['a 502 with a Status', 502, status('BadGateway')],
+    ['a 504 with a Status', 504, status('Timeout')],
+    ['a 500 with no Status', 500, {}],
+  ])('%s still means nothing changed: Not done', async (_name, code, body) => {
+    const { ctx } = await run(code, body)
+    expect(errorTitle(ctx)?.message).toBe('Not done')
+    expect(ctx.notification.warning).not.toHaveBeenCalled()
+  })
+
+  it('onErrorSetExtras runs for a refusal, so the page can show it', async () => {
+    const setActionExtras = vi.fn()
+    const action = { ...del, onErrorSetExtras: { refused: 'yes', why: '${.response.details.causes[0].reason}' } } as unknown as WidgetAction
+    const ctx = makeCtx({ resolveJq: vi.fn((expr: string) => Promise.resolve(expr)), setActionExtras }, () => Promise.resolve(answer(409, status('in_use'))))
+    await go(action, ctx, { id: 'ops', people: 5 })
+    expect(setActionExtras).toHaveBeenCalledWith(expect.objectContaining({ refused: 'yes' }))
+  })
+})
+
 describe('a connection that breaks after sending', () => {
   it('says nobody knows whether it was done, rereads, and never sends again', async () => {
     const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
