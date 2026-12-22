@@ -95,7 +95,7 @@ const Shell = () => {
   routesNow = menuRoutes
   useLayoutEffect(() => { seen.push({ at: performance.now(), menuRoutes: menuRoutes.length, pathname }) }, [menuRoutes.length, pathname])
   return (
-    <RoutesContext.Provider value={{ isLoading: false, menuRoutes, registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes: [], updateMenuRoutes: setMenuRoutes }}>
+    <RoutesContext.Provider value={{ deniedRoutes: [], isLoading: false, menuRoutes, registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes: [], updateMenuRoutes: setMenuRoutes }}>
       <NavRoutesPrefetch />
       {withMenu ? <Menu resourcesRefs={navStatus().resourcesRefs} uid='nav' widgetData={navStatus().widgetData as never} /> : null}
     </RoutesContext.Provider>

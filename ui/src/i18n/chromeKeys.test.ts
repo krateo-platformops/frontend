@@ -46,6 +46,16 @@ for (const file of sourcesOf(SRC)) {
 const catalog = new Set(Object.keys(en))
 
 /**
+ * Keys that shipped and that the code no longer uses: a released key is never deleted or reworded, so a text the design
+ * replaced keeps its old entry, listed here with what replaced it, until a release removes it on purpose.
+ */
+const RETIRED_KEYS = new Set([
+  // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
+  'app.shell.notifications.type-unknown',
+  'app.shell.notifications.row-unavailable',
+])
+
+/**
  * KEYS THE FRONTEND CODE NEVER NAMES, BECAUSE A PORTAL CHART DOES.
  *
  * A chart's widget names its static text by `<field>Key` beside the English literal (issue #317 Shape A),
@@ -115,7 +125,7 @@ describe('the app message catalog', () => {
   })
 
   it('has no key the code does not use', () => {
-    expect([...catalog].filter((key) => !used.has(key) && !isChartKey(key))).toEqual([])
+    expect([...catalog].filter((key) => !used.has(key) && !isChartKey(key) && !RETIRED_KEYS.has(key))).toEqual([])
   })
 
   it('has no chart key that the frontend code also uses (a chart key is only ever named by a chart)', () => {

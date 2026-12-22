@@ -31,3 +31,13 @@
 .signOut {
   margin-top: var(--spacing-md);
 }
+
+/* The groups, one pill each. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -6,6 +6,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { nowMs } from '../../utils/clock'
@@ -64,7 +65,9 @@ const CommandPalette = () => {
   const inputRef = useRef<InputRef>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const { hits, isEmpty, isError, isFetching, total } = useSearchTypeahead(open ? term : '')
-  const { menuRoutes } = useRoutesContext()
+  const { deniedRoutes, menuRoutes: allRoutes } = useRoutesContext()
+  // A page the identity was refused is not offered, as a page or as the action that opens it.
+  const menuRoutes = useMemo(() => offerableRoutes(allRoutes, deniedRoutes), [allRoutes, deniedRoutes])
   const query = term.trim()
 
   // What the palette lists. Empty input: the pages the person can open, what they opened lately (kept in
