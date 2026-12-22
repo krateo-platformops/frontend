@@ -8,9 +8,10 @@
   flex-direction: column;
   gap: var(--spacing-sm);
 
-  /* Never wider than the screen it opens on (320 wide phones included). */
-  max-width: min(300px, calc(100vw - var(--spacing-xl)));
-  min-width: min(200px, calc(100vw - var(--spacing-xl)));
+  /* Never wider than the screen it opens on (320 wide phones included): the window less a margin each side and the
+     popover's own padding around this panel. */
+  max-width: min(300px, calc(100vw - var(--spacing-xl) - 2 * var(--spacing-smd)));
+  min-width: min(200px, calc(100vw - var(--spacing-xl) - 2 * var(--spacing-smd)));
   padding: 0;
   
   .menu {
@@ -27,6 +28,12 @@
     :global(.ant-menu-item) {
       margin: 0;
       width: 100%;
+    }
+
+    /* The dot belongs to the word: with the row's line height the badge was as tall as the row, and the dot sat on the
+       row's edge, where it was cut in half. */
+    :global(.ant-menu-item .ant-badge) {
+      line-height: 1.35;
     }
 
     /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowselected-color). */
@@ -52,7 +59,7 @@
 
     /* A label wraps instead of being cut at the right edge, and a badge beside it (the notifications dot)
        is not clipped by the row's own overflow. */
-    :global(.ant-menu-title-content) {
+    :global(.ant-menu-item .ant-menu-title-content) {
       overflow: visible;
       text-overflow: clip;
       white-space: normal;
@@ -67,15 +74,18 @@
       min-height: 36px;
       padding-block: var(--spacing-xs);
     }
-  }
 
-  .languageLabel {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.35;
-    min-width: 0;
+    /* Written under the title: antd gives a submenu title's children `flex: none`, and a label that may not shrink is
+       cut at the panel's edge on a phone, where the menu is inline. */
+    :global(.ant-menu-submenu-title) .languageLabel {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.35;
+      min-width: 0;
+      white-space: normal;
+    }
   }
 
   .languageRow {
