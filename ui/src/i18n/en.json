@@ -986,6 +986,7 @@
   "app.agents.policies.gateway-absent.disabled": "The agent gateway is not installed on this platform. Only a platform administrator can add it.",
   "app.agents.policies.unreadable.title": "The gateway policies could not be read",
   "app.agents.policies.unreadable.description": "Your account may not be allowed to list them, or the read failed. Check your access, then reload.",
+  "app.agents.policies.subtitle-fixed": "The rules the agent gateway applies to every call to an agent or a tool.",
   "app.agents.list-column.pattern": "Pattern",
   "app.agents.list-column.model": "Model",
   "app.agents.list-column.runtime": "Runtime",

@@ -986,6 +986,7 @@
   "app.agents.policies.gateway-absent.disabled": "Il gateway degli agenti non è installato su questa piattaforma. Solo un amministratore della piattaforma può aggiungerlo.",
   "app.agents.policies.unreadable.title": "Non è stato possibile leggere le policy del gateway",
   "app.agents.policies.unreadable.description": "Il tuo account potrebbe non poterle elencare, oppure la lettura è fallita. Controlla il tuo accesso, poi ricarica.",
+  "app.agents.policies.subtitle-fixed": "Le regole che il gateway degli agenti applica a ogni chiamata a un agente o a uno strumento.",
   "app.agents.list-column.pattern": "Schema",
   "app.agents.list-column.model": "Modello",
   "app.agents.list-column.runtime": "Runtime",
