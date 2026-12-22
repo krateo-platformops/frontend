@@ -15,7 +15,13 @@ import { cleanSvg, type SvgRefusal } from './svgClean'
 
 export type FileInputWidgetData = WidgetType['spec']['widgetData']
 
-type Rules = Pick<FileInputWidgetData, 'accept' | 'inspect' | 'maxBytes' | 'maxPixels' | 'square'>
+interface Rules {
+  accept?: readonly string[] | undefined
+  inspect?: 'none' | 'svg' | undefined
+  maxBytes?: number | undefined
+  maxPixels?: number | undefined
+  square?: boolean | undefined
+}
 
 /** "PNG or SVG": the accepted types in words, in the viewer's language. */
 const typesInWords = (accept: readonly string[] | undefined): string => {
