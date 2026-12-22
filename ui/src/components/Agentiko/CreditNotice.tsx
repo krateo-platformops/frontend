@@ -18,7 +18,7 @@ export const useCreditWords = (credit: LlmCredit, phase: CreditPhase) => {
       tone: 'orange' as const,
     }
     case 'monthly-undated': return { placeholder: t('app.agentiko.rail.credit.placeholder.paused'), text: t('app.agentiko.rail.credit.text.monthly-undated'), title: t('app.agentiko.rail.credit.title.monthly'), tone: 'orange' as const }
-    case 'resumed': return { placeholder: null, text: t('app.agentiko.rail.credit.text.renewed', { moment: formatTime(when, 'moment') }), title: t('app.agentiko.rail.credit.title.renewed'), tone: 'blue' as const }
+    case 'resumed': return { placeholder: null, text: t('app.agentiko.rail.credit.text.renewed-now', { moment: formatTime(when, 'moment') }), title: t('app.agentiko.rail.credit.title.renewed'), tone: 'blue' as const }
     case 'other': return { placeholder: t('app.agentiko.rail.credit.placeholder.paused'), text: t('app.agentiko.rail.credit.text.other'), title: t('app.agentiko.rail.credit.title.used-up'), tone: 'orange' as const }
     default: return null
   }

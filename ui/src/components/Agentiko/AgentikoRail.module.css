@@ -101,6 +101,7 @@
 }
 
 .apResizeHandle:hover,
+.apResizeHandle:focus-visible,
 .apRail.resizing .apResizeHandle {
   background: color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
@@ -123,6 +124,7 @@
 }
 
 .apResizeHandle:hover::after,
+.apResizeHandle:focus-visible::after,
 .apRail.resizing .apResizeHandle::after {
   background: var(--primary-color);
   opacity: 1;

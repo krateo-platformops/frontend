@@ -33,7 +33,7 @@ import { agentikoComposerDraftStore } from './composerDraftStore'
 import { ContextStrip } from './ContextStrip'
 import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
-import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
+import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
 import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } from './keyboardShortcut'
 import { useAgentikoCreditState } from './licence'
 import { creditHoldsSend } from './llmCredit'
@@ -43,7 +43,7 @@ import { HistoryColumn } from './RailHistory'
 import { useRailLayout } from './railLayout'
 import { useRailStatusWords } from './railStatusWords'
 import { MessageBubble } from './RailTranscript'
-import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_WIDTH_STORAGE_KEY } from './railWidth'
+import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_MAX_WIDTH, RAIL_MIN_WIDTH, RAIL_WIDTH_STORAGE_KEY, widthAfterKey } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
 import { useScreenShared } from './screenShareStore'
 import { questionBefore, useAskAgain } from './useAskAgain'
@@ -61,7 +61,7 @@ import { escapeInterruptsVoice, useVoiceWiring } from './voiceWiring'
 // they're valid on any route; per-turn suggestions (from the model) take over after the first reply.
 const STARTER_PROMPTS: AppMessageKey[] = [
   'app.agentiko.rail.starter.tour',
-  'app.agentiko.rail.starter.first-resource',
+  'app.agentiko.rail.starter.first-composition',
   'app.agentiko.rail.starter.this-page',
 ]
 
@@ -266,6 +266,15 @@ const AgentikoRail = () => {
     window.addEventListener('pointerup', onUp)
   }
 
+  // The same resize from the keyboard: the handle is a focusable separator; Left/Right move the edge, Shift a larger step, Home/End the ends.
+  const onResizeKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = widthAfterKey(railWidth, event.key, event.shiftKey, historyOpen ? HISTORY_EXTRA_WIDTH : 0, window.innerWidth)
+    if (next === null) { return }
+    event.preventDefault()
+    setRailWidth(next)
+    localStorage.setItem(RAIL_WIDTH_STORAGE_KEY, String(next))
+  }
+
   // Live page-context snapshot for the "seeing …" strip (real cache, not memory).
   // Cheap (a synchronous map over the widget cache); recomputed each render so it
   // tracks navigation and new turns without a stale memo. Computed ABOVE the `licensed`
@@ -386,10 +395,17 @@ const AgentikoRail = () => {
     >
       {open && !fill ? (
         <div
-          aria-hidden='true'
+          aria-label={t('app.agentiko.rail.resize')}
+          aria-orientation='vertical'
+          aria-valuemax={RAIL_MAX_WIDTH}
+          aria-valuemin={RAIL_MIN_WIDTH}
+          aria-valuenow={railWidth}
           className={styles.apResizeHandle}
           data-testid='agentiko-resize-handle'
+          onKeyDown={onResizeKey}
           onPointerDown={onResizeStart}
+          role='separator'
+          tabIndex={0}
         />
       ) : null}
       <div className={styles.apRailInner}>
@@ -475,7 +491,7 @@ const AgentikoRail = () => {
                       Decorative: the title below already says what this state is. */}
                   <img alt='' className={styles.apMascot} decoding='async' height={120} src={gekoThinking} width={101} />
                   <div className={styles.apEmptyTitle}>{t('app.agentiko.rail.empty.title')}</div>
-                  {t('app.agentiko.rail.empty.text')}
+                  {t('app.agentiko.rail.empty.text-ask')}
                   <div className={styles.apSuggest}>
                     {STARTER_PROMPTS.map((prompt, index) => (
                       <button aria-describedby={starterOff ? 'agentiko-starters-off' : undefined} className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(t(prompt))} title={starterOff} type='button'>
@@ -567,10 +583,6 @@ const AgentikoRail = () => {
                 <button className={styles.apNoteLink} onClick={() => { document.getElementById('agentiko-status-panel')?.focus() }} type='button'>{t('app.agentiko.rail.chat-input.why')}</button>
               ) : null}
               <div className={styles.apHint}>{t('app.agentiko.rail.chat-input.hint')}</div>
-              <div className={styles.apNote}>
-                <LinkIcon className={styles.apNoteIcon} />
-                {t('app.agentiko.rail.chat-input.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}
-              </div>
             </div>
           </div>
         </div>

@@ -18,12 +18,27 @@ import { RAIL_WIDTH_STORAGE_KEY } from './storageKeys'
 // from this module to write on drag-end). It moved there so that naming it is impossible before
 // the autopilot→agentiko key migration has run — see that file's header.
 export { RAIL_WIDTH_STORAGE_KEY }
-const RAIL_MIN_WIDTH = 320
-const RAIL_MAX_WIDTH = 720
+export const RAIL_MIN_WIDTH = 320
+export const RAIL_MAX_WIDTH = 720
 const RAIL_DEFAULT_WIDTH = 384
 // Kept equal to 640 - 384, the pre-resize .apRail.open.split delta, so a never-resized rail is
 // byte-identical to the old fixed-width behavior.
 export const HISTORY_EXTRA_WIDTH = 256
+
+/** One arrow press moves the rail's left edge by this much (Shift: the larger step). The rail sits at the right, so Left widens it and Right narrows it. */
+export const RAIL_KEY_STEP = 24
+export const RAIL_KEY_STEP_LARGE = 96
+
+/**
+ * The width a key on the resize handle asks for, or null when the key is not one of its keys. The same clamps as the drag:
+ * the persisted-width range, and the viewport's room once the history split's extra is taken out. Home and End go to the ends.
+ */
+export const widthAfterKey = (current: number, key: string, shift: boolean, extra: number, viewportWidth: number): number | null => {
+  const step = shift ? RAIL_KEY_STEP_LARGE : RAIL_KEY_STEP
+  const room = Math.max(200, maxDockableWidth(viewportWidth) - extra)
+  const next = key === 'ArrowLeft' ? current + step : key === 'ArrowRight' ? current - step : key === 'Home' ? RAIL_MIN_WIDTH : key === 'End' ? RAIL_MAX_WIDTH : null
+  return next === null ? null : Math.min(clampRailWidth(next), room)
+}
 
 export const clampRailWidth = (value: number) => Math.min(RAIL_MAX_WIDTH, Math.max(RAIL_MIN_WIDTH, value))
 

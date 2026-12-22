@@ -124,7 +124,7 @@ describe('the rail while the LLM credit is suspended', () => {
     agentikoComposerDraftStore.setTypedDraft('is it ready?')
     const { getByLabelText, getByTestId } = render(<AgentikoRail />)
     const notice = getByTestId('agentiko-credit-notice')
-    expect(notice.textContent).toMatch(/^↻Monthly LLM credit renewedThe allowance renewed on .*2027.+ Reload to use Agentiko again\.$/)
+    expect(notice.textContent).toMatch(/^↻Monthly LLM credit renewedThe allowance renewed on .*2027.+ You can use Agentiko again\.$/)
     expect(notice.className).toMatch(/apCreditBlue/)
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(false)
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko to do something…')
