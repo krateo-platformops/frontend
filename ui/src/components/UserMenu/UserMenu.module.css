@@ -7,8 +7,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  max-width: 300px;
-  min-width: 200px;
+
+  /* Never wider than the screen it opens on (320 wide phones included): the window less a margin each side and the
+     popover's own padding around this panel. */
+  max-width: min(300px, calc(100vw - var(--spacing-xl) - 2 * var(--spacing-smd)));
+  min-width: min(200px, calc(100vw - var(--spacing-xl) - 2 * var(--spacing-smd)));
   padding: 0;
   
   .menu {
@@ -25,6 +28,12 @@
     :global(.ant-menu-item) {
       margin: 0;
       width: 100%;
+    }
+
+    /* The dot belongs to the word: with the row's line height the badge was as tall as the row, and the dot sat on the
+       row's edge, where it was cut in half. */
+    :global(.ant-menu-item .ant-badge) {
+      line-height: 1.35;
     }
 
     /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowselected-color). */
@@ -47,6 +56,15 @@
        BELOW the icon, exactly where the fixed height clips it, so the row showed only the globe and the
        chevron. A flex row puts the label beside the icon, and the height may grow for the reason line
        under it; with no reason the row is the height every other item has. */
+
+    /* A label wraps instead of being cut at the right edge, and a badge beside it (the notifications dot)
+       is not clipped by the row's own overflow. */
+    :global(.ant-menu-item .ant-menu-title-content) {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+    }
+
     :global(.ant-menu-submenu-title) {
       align-items: center;
       display: flex;
@@ -56,20 +74,24 @@
       min-height: 36px;
       padding-block: var(--spacing-xs);
     }
-  }
 
-  .languageLabel {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.35;
-    min-width: 0;
+    /* Written under the title: antd gives a submenu title's children `flex: none`, and a label that may not shrink is
+       cut at the panel's edge on a phone, where the menu is inline. */
+    :global(.ant-menu-submenu-title) .languageLabel {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.35;
+      min-width: 0;
+      white-space: normal;
+    }
   }
 
   .languageRow {
     display: flex;
-    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-sm);
     justify-content: space-between;
   }
 
@@ -201,8 +223,46 @@
   white-space: nowrap;
 }
 
+/* The name with what the button is under it, and the chevron that says it opens. */
+.siderText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.siderHint {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.2;
+}
+
+.siderChevron {
+  color: var(--gray-color);
+  flex: none;
+}
+
+/* The groups, one pill each, under the address. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pill {
+  /* The pill stands off the grey ground behind it: the surface the Profile page draws it on, with the same rule. */
+  background: var(--krateo-color-background-surface);
+  border: 1px solid var(--krateo-color-border-strong);
+  margin: 0;
+}
+
 /* The collapsed icon rail has room for the avatar only, on the icons' axis. */
-:global(.ant-layout-sider-collapsed) .siderName {
+:global(.ant-layout-sider-collapsed) .siderText,
+:global(.ant-layout-sider-collapsed) .siderChevron {
   display: none;
 }
 

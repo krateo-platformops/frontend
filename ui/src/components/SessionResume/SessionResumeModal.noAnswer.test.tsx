@@ -68,6 +68,18 @@ describe('SessionResumeModal: authn gets no answer', () => {
     expect(screen.queryByText(SLOW)).toBeNull()
   })
 
+  it('puts Try again (the main button) and Sign out side by side, with the code line below them', async () => {
+    vi.stubGlobal('fetch', vi.fn(never))
+    await open()
+    await advance(SIGN_IN_LIMIT_MS)
+    const retry = screen.getByRole('button', { name: 'Try again' })
+    const signOut = screen.getByRole('button', { name: 'Sign out' })
+    expect(retry.className).toContain('ant-btn-primary')
+    expect(retry.parentElement).toBe(signOut.parentElement)
+    expect(retry.parentElement?.nextElementSibling?.textContent).toMatch(/did not answer/)
+    expect(screen.getAllByRole('button', { name: 'Sign out' })).toHaveLength(1)
+  })
+
   it('a sign-in that never ends names the wait, then fails once and is not sent again', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => (toUrl(input).endsWith('/strategies')
       ? Promise.resolve(new Response(JSON.stringify([{ kind: 'basic', name: 'basic', path: '/basic/login' }])))

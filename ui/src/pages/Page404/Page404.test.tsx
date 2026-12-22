@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppRoute } from '../../context/RoutesContext'
 
 let mockMenuRoutes: AppRoute[] = []
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: mockMenuRoutes }) }))
 
 const { default: Page404, lastPathSegment } = await import('./Page404')
 
@@ -29,7 +29,9 @@ const renderAt = (path: string, routes: AppRoute[] = [{ path: '/dashboard', reso
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+})
 
 describe('Page404', () => {
   it('titles what happened in a sentence, with no "404" in the title, and keeps the code and the address in the body', () => {
