@@ -64,6 +64,7 @@ Alert displays an inline contextual message
 | rowItems[].text | yes | the line, plain text | string |
 | rowItems[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | rowItems[].textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
+| rowItems[].href | no | where the line goes, so it is a link: a path of this portal opens in the same tab through the router; anything else opens in a new tab. The same rule as `detailsItems[].href`. Omit it for plain text. | string |
 | rowsMonospace | no | draw the rows in the monospace font, for paths, keys and other identifiers. Default false. | boolean |
 | rowsFold | no | fold the rows under a disclosure button with this label instead of drawing them straight away. Omit it and the rows are always shown, with no disclosure. The page decides when to fold; the widget has no threshold. | object |
 | rowsFold.label | yes | the disclosure button's text, for example `Show the 14 fields` | string |
