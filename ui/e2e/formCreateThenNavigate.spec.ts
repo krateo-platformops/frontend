@@ -22,13 +22,18 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
   status: { resourcesRefs: { items: refs }, widgetData },
 })
 
-const open = async (page: Page, failWrite = false) => {
+// `after`: what the form's next answer holds once the write is made. `empty` = its starting values changed; `defaults` = the very same
+// answer again (the form is then not re-seeded at all, so nothing was ever asked: the run on the unfixed code shows it). `slowMs` = how long
+// that next answer takes (the install page was seen waiting about 1.5 s before it navigated).
+interface Shape { after?: 'defaults' | 'empty'; failWrite?: boolean; slowMs?: number }
+const DEFAULTS = { url: 'oci://registry.example/charts/golden-path', version: '0.1.0' }
+const open = async (page: Page, { after = 'empty', failWrite = false, slowMs = 0 }: Shape = {}) => {
   const snowplow = 'http://localhost:4174/sp'
   let written = false
   const form = () => widget('Form', 'install', {
     actions: { rest: [{ headers: ['Content-Type: application/json'], id: 'create', onSuccessNavigateTo: '/blueprints/krateo-system/golden-path', resourceRefId: 'create-ref', type: 'rest' }] },
     buttonConfig: { primary: { label: 'Install blueprint' }, secondary: { label: 'Cancel', navigateTo: '/marketplace' } },
-    initialValues: written ? { url: '', version: '' } : { url: 'oci://registry.example/charts/golden-path', version: '0.1.0' },
+    initialValues: written && after === 'empty' ? { url: '', version: '' } : DEFAULTS,
     layout: 'vertical',
     stringSchema: '{"type":"object","required":["url","version"],"properties":{"url":{"type":"string","title":"Chart URL"},"version":{"type":"string","title":"Chart version"}}}',
     submitActionId: 'create',
@@ -43,7 +48,7 @@ const open = async (page: Page, failWrite = false) => {
     }),
     contentType: 'application/json',
   }))
-  await page.route('**/sp/**', (route) => {
+  await page.route('**/sp/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const name = url.searchParams.get('name') ?? ''
@@ -54,6 +59,7 @@ const open = async (page: Page, failWrite = false) => {
       written = true
       return route.fulfill({ body: JSON.stringify({ apiVersion: 'core.krateo.io/v1alpha1', kind: 'CompositionDefinition', metadata: { name: 'golden-path', namespace: 'krateo-system' } }), contentType: 'application/json', status: 201 })
     }
+    if (written && name === 'install' && slowMs) { await new Promise((resolve) => { setTimeout(resolve, slowMs) }) }
     const shell = widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=forms&apiVersion=${api}&name=install&namespace=krateo-system`, payload: {}, verb: 'GET' }])
     const bodies: Record<string, unknown> = { 'app-shell': shell, install: form() }
     const body = bodies[name]
@@ -77,8 +83,15 @@ test('creating, then the page navigates on: nothing is asked about what was just
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('the next answer takes 1.5 s and has other starting values: still nothing is asked', async ({ page }) => {
+  await open(page, { slowMs: 1500 })
+  await install(page)
+  await expect(page).toHaveURL(/\/blueprints\/krateo-system\/golden-path$/, { timeout: 15_000 })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('CONTROL: a write that failed keeps what was typed, and leaving asks', async ({ page }) => {
-  await open(page, true)
+  await open(page, { failWrite: true })
   await install(page)
   await expect(page).not.toHaveURL(/golden-path$/)
   // Two buttons on this page are named Cancel (the run showed it); the first is used.
