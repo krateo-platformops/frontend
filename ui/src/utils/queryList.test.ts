@@ -62,7 +62,7 @@ const strings = (maxLength: number): string[] => {
   }
   return all
 }
-const lists = (values: string[]): string[][] => [[], ...values.map((a) => [a]), ...values.flatMap((a) => values.map((b) => [a, b]))]
+const lists = (values: string[]): string[][] => [[], ...values.map((first) => [first]), ...values.flatMap((first) => values.map((second) => [first, second]))]
 
 describe('the round trip', () => {
   const every = lists(strings(3))
