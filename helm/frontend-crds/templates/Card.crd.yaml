@@ -314,7 +314,7 @@ spec:
                       description: 'the values for the placeholders of the message `headerLeftKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headerLeftKey`; if the message needs a value that is not here, `headerLeft` is shown.'
                       type: object
                     hidden:
-                      description: 'true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before'
+                      description: 'true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. In a Row its column is taken out of the layout too: the columns beside it keep the span they declare, and a Row whose every card is hidden is not there either Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before'
                       type: boolean
                     icon:
                       description: icon displayed in the panel header
