@@ -10,7 +10,7 @@ import type { EventScope } from '../../hooks/sseClient'
 
 import { NotificationsDrawer } from './Notifications'
 
-const harness = vi.hoisted(() => ({ routes: [] as { path: string; resourceRefId: string }[], scope: { kind: 'unscoped' } as unknown }))
+const harness = vi.hoisted(() => ({ routes: [] as { path: string; resourceRefId: string }[], scope: { kind: 'unscoped' } }))
 const navigateMock = vi.hoisted(() => vi.fn())
 
 vi.mock('./NotificationsContext', () => ({

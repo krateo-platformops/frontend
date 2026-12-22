@@ -105,7 +105,10 @@ describe('one path claimed by several pages (a page root generated per tenant na
 })
 
 describe('reportPathClaims', () => {
-  afterEach(() => { forgetReportedPathClaims(); vi.restoreAllMocks() })
+  afterEach(() => {
+    forgetReportedPathClaims()
+    vi.restoreAllMocks()
+  })
 
   it('writes one warning per contested path, and nothing again on a re-render', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
