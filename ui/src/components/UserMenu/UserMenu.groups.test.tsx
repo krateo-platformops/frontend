@@ -41,9 +41,24 @@ describe('UserMenu groups', () => {
     expect(document.body.textContent).not.toMatch(/krateo:principal|krateo:loa/)
   })
 
+  it('each group is its own pill, in a list named Groups', async () => {
+    await open(['admins', 'devs', 'krateo:loa:2'])
+    const list = screen.getByRole('list', { name: 'Groups' })
+    expect(Array.from(list.querySelectorAll('li')).map((li) => li.textContent)).toEqual(['admins', 'devs'])
+  })
+
+  it('the sidebar button says what it is under the name, and has a chevron', () => {
+    localStorage.setItem('K_user', JSON.stringify({ groups: [], user: { displayName: 'Test User', username: 'test-user' } }))
+    render(<MemoryRouter><ConfigProvider><App><UserMenu variant='sider' /></App></ConfigProvider></MemoryRouter>)
+    const button = screen.getByRole('button', { name: /Account menu$/ })
+    expect(button.textContent).toContain('Test User')
+    expect(button.textContent).toContain('Account menu')
+    expect(button.querySelector('svg')).not.toBeNull()
+  })
+
   it('only markers: no group line at all', async () => {
     await open(['krateo:principal:human'])
     expect(document.body.textContent).not.toMatch(/krateo:principal/)
-    expect(document.querySelector('[class*="role"]')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Groups' })).toBeNull()
   })
 })

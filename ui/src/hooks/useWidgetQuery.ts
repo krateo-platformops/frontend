@@ -2,11 +2,12 @@
 /* this rules conflicts with react-query ordering required for correct type inference */
 
 import { useInfiniteQuery, useIsFetching, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
+import { usePageActionExtras } from '../context/PageActionExtrasContext'
 import { EMPTY_PAGE_DEFAULTS, usePageDefaults } from '../context/PageDefaultsContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
@@ -239,7 +240,14 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // the page was opened with. They must never reach a URL — a fragment exists precisely so they
   // reach no server log — so a widget that carries any reads through POST /call/read, with the
   // whole extras envelope in the body (snowplow#186; same chain, same RBAC as GET /call).
-  const fragmentExtras = useFragmentExtras()
+  // The page's ACTION extras (context/PageActionExtrasContext: what an action's `onSuccessSetExtras` handed the page) are
+  // held to the same rule: they can echo an address, so they ride in the body too. Chrome owns no page input, so takes none.
+  const pageFragmentExtras = useFragmentExtras()
+  const actionExtras = usePageActionExtras()
+  const fragmentExtras = useMemo(
+    () => (scope === 'chrome' || !Object.keys(actionExtras).length ? pageFragmentExtras : Object.freeze({ ...actionExtras, ...pageFragmentExtras })),
+    [scope, actionExtras, pageFragmentExtras],
+  )
   const extrasInBody = Object.keys(fragmentExtras).length > 0
   // Extras envelope snowplow forwards into the RESTAction jq dict (`?extras=<json>`):
   // route params (e.g. /compositions/:namespace/:name) + browser URL query (search `q`)
@@ -274,9 +282,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // authenticates with the session's bearer), so a transport that is not `live` — a public page's —
   // never arms one, and never records the headers that would.
   //
-  // A widget reading with extras in the body does not arm either: the refresh coordinates are built
-  // from the request URL's query, which then does not carry the extras the read was made with.
-  const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live && !extrasInBody
+  // A widget reading with extras in the body arms too: the coordinates take the extras from the body
+  // (recordRefreshHeaders), flagged body-only so they never reach a URL (the GET ?sub= fallback).
+  const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live
   const widgetId = JSON.stringify(widgetQueryKey(widgetEndpoint, extrasParam))
 
   /* TO DEBUG BEFORE SNOWPLOW RETURNS THESE IN THE widgetEndpoint */
@@ -340,7 +348,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
     // What a child rendered by RefChild sends: this widget's envelope without its own `extras` option (a
     // child carries none), but with the drawer's or modal's scope extras, with the fragment extras the child will be handed.
-    const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) : fragmentExtras
+    const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? { ...actionExtras, ...pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) } : fragmentExtras
     const childExtrasInBody = Object.keys(childFragment).length > 0
     // This widget's own query: still observed means still displayed (see ChildReadContext.isWanted).
     const ownKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
@@ -349,7 +357,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
       childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, childFragment),
       extrasInBody: childExtrasInBody,
-      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live && !childExtrasInBody,
+      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live,
       search: widgetSearchParams,
       transport,
     })

@@ -4,6 +4,7 @@ import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import ReasonNote from '../../components/RowActions/ReasonNote'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
 import type { ResourcesRefs } from '../../types/Widget'
@@ -23,6 +24,8 @@ interface FormExtraProps {
   /** the primary button is danger-styled: the form's submit is destructive (`typedConfirmation`) */
   danger?: boolean | undefined
   disabled?: boolean | undefined
+  /** the buttons of `secondaryActions`: each runs an action with the form's current values; drawn left of the Reset/Cancel button */
+  secondaryActions?: React.ReactNode
   /** the endpoints of `buttonConfig.extraRefIds` that can be drawn, in order: nested widgets left of the secondary button */
   extraEndpoints?: string[]
   form?: string | undefined
@@ -36,6 +39,8 @@ interface FormExtraProps {
   // `submitDisabledWhenPristine` so an unchanged form (e.g. a version picker still on the
   // current version) can't submit a no-op.
   submitDisabled?: boolean | undefined
+  // Why the primary is disabled, when it is (a service the installation does not list): reachable by hand and by assistive tech.
+  submitDisabledReason?: string | undefined
   // Overrides the primary (submit) button label — used by review-before-submit so the
   // Configure step's button reads "Review →" while the final Review-step button keeps
   // the real create label.
@@ -58,7 +63,7 @@ export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: Resou
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -109,7 +114,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         {buttonConfig?.secondary?.label || t(closesDialog ? 'app.widgets.form.drawer-cancel' : 'app.widgets.form.reset')}
       </Button>
     )
-  const primary = (
+  const primaryButton = (
     <Button
       block={primaryConfig?.block || undefined}
       danger={danger || undefined}
@@ -124,9 +129,10 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       {submitLabel ?? (primaryConfig?.label || t('app.widgets.form.submit'))}
     </Button>
   )
+  const primary = submitDisabled ? <ReasonNote reason={submitDisabledReason}>{primaryButton}</ReasonNote> : primaryButton
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
@@ -136,6 +142,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       </div>
       <Space>
         {extras}
+        {secondaryActions}
         {secondary}
         {primary}
       </Space>

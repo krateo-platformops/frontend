@@ -11,7 +11,7 @@ import type { PageContextEnvelope } from './types'
 afterEach(cleanup)
 
 const context = { focus: 'Compositions', route: '/compositions', widgets: [] } as unknown as PageContextEnvelope
-const menu = (title: string): RoutesContextType => ({ isLoading: false, menuRoutes: [{ path: '/compositions', resourceRefId: 'x', title }], registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes: [], updateMenuRoutes: () => undefined })
+const menu = (title: string): RoutesContextType => ({ deniedRoutes: [], isLoading: false, menuRoutes: [{ path: '/compositions', resourceRefId: 'x', title }], registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes: [], updateMenuRoutes: () => undefined })
 
 describe('pageNameOf', () => {
   it('takes the nav entry\'s title for the current route', () => {

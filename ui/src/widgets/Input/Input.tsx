@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import type { WidgetProps } from '../../types/Widget'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import type { Input as WidgetType } from './Input.type'
 import { GeneratingPassword, PasswordConfirmationItem, usePasswordConfirmation } from './passwordFields'
@@ -93,6 +94,7 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
 
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
   const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
   const [searchParams, setSearchParams] = useSearchParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
   // out of drafts, the review, /jq and the audit (see Form/secretFieldsRegistry.ts), and never

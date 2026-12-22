@@ -10,7 +10,7 @@ import type { WidgetAction } from '../../types/Widget'
  *
  * A value is compared and shown as text (changeText).
  */
-type RestAction = WidgetAction & { type: 'rest' }
+type RestAction = WidgetAction & { type: 'rest' | 'service' }
 
 /** The words a list item or an object goes by, in the order they are looked for. */
 const NAMING_KEYS = ['name', 'title', 'label', 'displayName', 'id', 'value'] as const

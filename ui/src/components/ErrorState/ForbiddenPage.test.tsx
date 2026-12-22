@@ -11,7 +11,7 @@ import type { AppRoute } from '../../context/RoutesContext'
 import { setLocale } from '../../i18n'
 
 let mockMenuRoutes: AppRoute[] = []
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: mockMenuRoutes }) }))
 vi.stubGlobal('__APP_BUILD__', 'abc1234')
 
 const copied = vi.hoisted(() => vi.fn())

@@ -145,6 +145,10 @@ export interface Alert {
         resourceRefId: string
       }[]
       /**
+       * with `actions`: where the buttons sit. auto (default): at the alert's end beside the text, and on a row of their own under the text, left-aligned and wrapping, when the alert's own container is narrower than about 480px (a side column, a drawer), where beside the text they left the description a word per line. end: always at the end. below: always under the text.
+       */
+      actionsPlacement?: 'auto' | 'end' | 'below'
+      /**
        * the text of the button that opens `detailsItems`. Omit it for "Details".
        */
       detailsLabel?: string
@@ -203,6 +207,10 @@ export interface Alert {
         textParams?: {
           [k: string]: number | string
         }
+        /**
+         * where the line goes, so it is a link: a path of this portal opens in the same tab through the router; anything else opens in a new tab. The same rule as `detailsItems[].href`. Omit it for plain text.
+         */
+        href?: string
       }[]
       /**
        * draw the rows in the monospace font, for paths, keys and other identifiers. Default false.

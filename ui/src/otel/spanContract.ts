@@ -1,5 +1,5 @@
 /**
- * The five span names the SLI is computed from, the spans exported outside it, and the processor
+ * The six span names the SLI is computed from, the spans exported outside it, and the processor
  * that enforces them (X5).
  *
  * THESE NAMES ARE A CONTRACT, not labels. The SLI query and the SLO dashboard key on them
@@ -45,7 +45,7 @@ import { ATTR_HTTP_URL } from '@opentelemetry/semantic-conventions/incubating'
 
 import { widgetIdentityAttributesOf } from './widgetIdentity'
 
-/** The five SLI span names. With `COUNTED_SPAN_NAMES`, the whole set `ContractSpanProcessor` exports. */
+/** The six SLI span names. With `COUNTED_SPAN_NAMES`, the whole set `ContractSpanProcessor` exports. */
 export const SPAN_NAMES = {
   /** A composition detail opened: navigation intent → every initial widget resolved. */
   compositionOpen: 'krateo.composition.open',
@@ -57,6 +57,10 @@ export const SPAN_NAMES = {
   /** A page published: the write confirmed (the blast-radius Confirm, not the Publish press) →
    *  the provider's answer rendered (the change-request link, or the refusal). */
   pagePublish: 'krateo.page.publish',
+  /** A page's READINESS, one per navigation (hard load and in-app): navigation start → every widget read the page started has
+   *  resolved, success or error. The SLI's "pages are ready in 2 s at p95". Named and attributed as agreed with snowplow
+   *  (#1833) and observability: see `pageReady.ts`. */
+  pageReady: 'krateo.page.ready',
   /** One portal → snowplow request. The carrier of W3C traceparent, and the child that links an
    *  interaction to snowplow's own Server span. Ends with its response. A request the page
    *  ABORTED is not exported; one that got no response otherwise (network failure, timeout) is
@@ -140,6 +144,12 @@ const ACCEPTED: ReadonlySet<string> = new Set([...Object.values(SPAN_NAMES), ...
  * allowlisting it ahead of that, knowing it will carry no traffic until then.
  */
 export const ATTR_ABANDONED = 'krateo.interaction.abandoned'
+
+/** `krateo.page.ready`'s attributes (pageReady.ts), a contract with snowplow's ingest and the collector. */
+export const ATTR_NAVIGATION_TYPE = 'krateo.navigation.type'
+export const ATTR_PAGE_WIDGETS = 'krateo.page.widgets'
+export const ATTR_PAGE_WIDGETS_ERRORED = 'krateo.page.widgets_errored'
+export const ATTR_PAGE_INCOMPLETE = 'krateo.page.incomplete'
 
 /**
  * `http.request.method` — the stable-semconv attribute every HTTP client span carries — and

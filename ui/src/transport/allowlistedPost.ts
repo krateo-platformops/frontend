@@ -9,8 +9,10 @@
  * built here, from nothing the caller can widen: its own headers, `credentials: 'omit'`, and a
  * path checked against the allowlist after the browser's own resolution.
  *
- * This module imports nothing, so it can never reach the stored token (transport/tokenReach.test.ts).
+ * This module imports only the token-free path check, so it can never reach the stored token (transport/tokenReach.test.ts).
  */
+
+import { resolveSameOriginPath, underPrefix } from './sameOriginPath'
 
 /** A `post` the allowlist refused. No request was sent. */
 export class PublicPostRefused extends Error {
@@ -48,43 +50,20 @@ export const parsePublicPostPaths = (value: unknown): string[] => {
 }
 
 /**
- * Whether `pathname` sits under an allowlisted prefix. Segment-aware: `/request-access/api/v1/`
- * admits `/request-access/api/v1/requests`, and an entry written without the trailing slash,
- * `/request-access`, still does not admit `/request-access-evil`.
- */
-const underPrefix = (pathname: string, prefix: string): boolean => {
-  const base = prefix.endsWith('/') ? prefix : `${prefix}/`
-  return pathname === prefix || pathname === base.slice(0, -1) || pathname.startsWith(base)
-}
-
-/** Any whitespace (Unicode `\s`) or a C0/DEL control character. */
-const hasWhitespaceOrControl = (text: string): boolean =>
-  /\s/u.test(text) || [...text].some((char) => { const code = char.charCodeAt(0); return code < 0x20 || code === 0x7f })
-
-/**
  * Resolve `path` against this origin and check it, or say why not. Pure: sends nothing.
  *
  * The check runs on the URL the browser WOULD request, after it has resolved `..` and `%2e%2e`
- * segments, so `/request-access/api/v1/../../call` is judged as the `/call` it really is.
+ * segments, so `/request-access/api/v1/../../call` is judged as the `/call` it really is
+ * (transport/sameOriginPath.ts, shared with the service call).
  */
 export const checkPublicPost = (path: unknown, allowlist: readonly string[], origin: string): { ok: true; url: string } | { ok: false; reason: string } => {
-  if (typeof path !== 'string' || path === '') { return { ok: false, reason: 'the path is empty' } }
-  // Refused before parsing, because the URL parser REMOVES tabs and newlines anywhere in its input:
-  // `/\t/evil.example/x` would be judged as the `//evil.example/x` it becomes, not as what was written.
-  if (hasWhitespaceOrControl(path)) { return { ok: false, reason: 'the path contains whitespace or a control character' } }
-  if (!path.startsWith('/')) { return { ok: false, reason: `"${path}" is not a same-origin absolute path` } }
-  if (path.startsWith('//') || path.includes('\\')) { return { ok: false, reason: `"${path}" could leave this origin` } }
-  let resolved: URL
-  try {
-    resolved = new URL(path, origin)
-  } catch {
-    return { ok: false, reason: `"${path}" is not a valid path` }
+  const resolved = resolveSameOriginPath(path, origin)
+  if (!resolved.ok) { return resolved }
+  const { pathname, search } = resolved.url
+  if (!allowlist.some((prefix) => underPrefix(pathname, prefix))) {
+    return { ok: false, reason: `"${pathname}" is not on this installation's public POST allowlist` }
   }
-  if (resolved.origin !== origin) { return { ok: false, reason: `"${path}" resolves to another origin` } }
-  if (!allowlist.some((prefix) => underPrefix(resolved.pathname, prefix))) {
-    return { ok: false, reason: `"${resolved.pathname}" is not on this installation's public POST allowlist` }
-  }
-  return { ok: true, url: `${resolved.pathname}${resolved.search}` }
+  return { ok: true, url: `${pathname}${search}` }
 }
 
 /** The `post` both transports carry, bound to the install's allowlist (empty: every post is refused). */

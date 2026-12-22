@@ -6,9 +6,13 @@ import type { SecretPath } from '../../utils/secretFields'
 import type { DrawerData } from '../Drawer/DrawerContext'
 
 import { buildChanges, type ChangeModel } from './changeModel'
+import type { FieldLabelRegistry } from './fieldLabels'
 import type { OptionRegistry } from './fieldOptions'
 
 interface Input {
+  fieldLabels: FieldLabelRegistry
+  /** bumps when a composed field registers its label, so the memos recompute (see createFieldLabelRegistry) */
+  fieldLabelsVersion: number
   hide: readonly string[] | undefined
   /** what the form opened with */
   initial: Record<string, unknown>
@@ -30,7 +34,7 @@ interface Input {
  * opened with, live and as the Review captured them (changeModel.ts); and whether a write is waiting for
  * its event, which locks the footer. Outside a drawer all of it is inert.
  */
-export const useDrawerEdit = ({ hide, initial, insideDrawer, optionLabels, reviewValues, reviewing, schema, secretPaths, setDrawerData, values }: Input): {
+export const useDrawerEdit = ({ fieldLabels, fieldLabelsVersion, hide, initial, insideDrawer, optionLabels, reviewValues, reviewing, schema, secretPaths, setDrawerData, values }: Input): {
   awaitingEvent: boolean
   liveChanges: ChangeModel | null
   reviewChanges: ChangeModel | null
@@ -38,12 +42,12 @@ export const useDrawerEdit = ({ hide, initial, insideDrawer, optionLabels, revie
 } => {
   const [awaitingEvent, setAwaitingEvent] = useState(false)
   const liveChanges = useMemo(
-    () => (insideDrawer ? buildChanges({ hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...values } }) : null),
-    [insideDrawer, values, initial, hide, optionLabels, schema, secretPaths],
+    () => (insideDrawer ? buildChanges({ fieldLabels, hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...values } }) : null),
+    [insideDrawer, fieldLabels, fieldLabelsVersion, values, initial, hide, optionLabels, schema, secretPaths],
   )
   const reviewChanges = useMemo(
-    () => (insideDrawer && reviewValues ? buildChanges({ hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...reviewValues } }) : null),
-    [insideDrawer, reviewValues, initial, hide, optionLabels, schema, secretPaths],
+    () => (insideDrawer && reviewValues ? buildChanges({ fieldLabels, hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...reviewValues } }) : null),
+    [insideDrawer, fieldLabels, fieldLabelsVersion, reviewValues, initial, hide, optionLabels, schema, secretPaths],
   )
   useEffect(() => {
     if (insideDrawer) { setDrawerData({ footer: true, tag: reviewing ? t('app.widgets.form.drawer-review') : undefined }) }

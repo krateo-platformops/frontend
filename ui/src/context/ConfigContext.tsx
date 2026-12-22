@@ -246,6 +246,14 @@ export interface Config {
      * list holds on a public page and inside the signed-in shell. Absent or empty: no page can
      * POST anywhere this way. */
     PUBLIC_POST_PATHS?: string | string[]
+    /** The services a `service` action (actions.service[]) may change WITH the person's token, by the name the
+     * action gives. A JSON object, or a string holding it (the installer's config plumbing emits strings):
+     * `{"<service>": {"prefix": "/groups/api/v1", "audience": "…", "acr": "…", "maxAgeSeconds": 300}}`. `prefix` is
+     * the one same-origin path prefix every request of the service goes under (transport/serviceCall.ts); `audience`
+     * makes the action exchange the session's token for one made for it; `acr` and `maxAgeSeconds` ask for the
+     * second factor. Separate from PUBLIC_POST_PATHS, whose requests carry no token. No default: absent or empty,
+     * every service action is drawn disabled. */
+    SERVICE_ACTIONS?: string | Record<string, { prefix: string; audience?: string; acr?: string; maxAgeSeconds?: number }>
   } & AgentikoApiConfig & AutopilotApiConfig
   params: {
     FRONTEND_NAMESPACE: string

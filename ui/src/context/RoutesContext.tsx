@@ -12,6 +12,8 @@ import { useParams, type RouteObject } from 'react-router'
 import WidgetPage from '../components/WidgetPage'
 import type { ResourceRef } from '../types/Widget'
 
+import { normalizeRouteParameters } from './routePath'
+
 export interface AppRoute {
   path: string
   resourceRefId: string
@@ -22,36 +24,31 @@ export interface AppRoute {
   endpoint?: string
   /** Browser-tab title for this route (e.g. the nav label); set via useDocumentTitle. */
   title?: string
+  /** The sidebar section the entry sits under (`krateo.io/nav-group`); the palette says it under the page's name. */
+  group?: string
+}
+
+/** A page that exists but whose root this identity may not read: its address (a template, `{name}` for a parameter) and its label. */
+export interface DeniedRoute {
+  path: string
+  title: string
 }
 
 export interface RoutesContextType {
   menuRoutes: AppRoute[]
+  /** The pages the identity was refused, for the message that says so instead of "not found". */
+  deniedRoutes: DeniedRoute[]
   /** The whole route table, the shell's children included. The router is built once and serves the
    * shell's children from here (descendant routes, RoutesProvider.tsx), so a change re-matches the
    * page and remounts nothing above it. */
   routes: RouteObject[]
   isLoading: boolean
-  updateMenuRoutes: (newRoutes: AppRoute[]) => void
+  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[]) => void
   registerRoutes: (routes: RouteObject[]) => void
   reloadRoutes: () => Promise<void>
 }
 
 export const RoutesContext = createContext<RoutesContextType | undefined>(undefined)
-
-const normalizeRouteParameters = (route: string) => {
-  /**
-  To map widgetData path to react-router path
-
-  input: /compositions/{namespace}/{name}
-  output: /compositions/:namespace/:name
-  */
-  let normalizeRoute = route
-  if (normalizeRoute.endsWith('/')) {
-    normalizeRoute = normalizeRoute.slice(0, -1)
-  }
-  const pattern = /\{([^}]+)\}/g
-  return normalizeRoute.replace(pattern, ':$1')
-}
 
 /**
  * Substitutes template parameters in an endpoint string with actual values

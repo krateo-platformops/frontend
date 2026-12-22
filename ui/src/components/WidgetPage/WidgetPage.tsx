@@ -8,6 +8,7 @@ import { PageRootProvider } from '../../context/PageRootContext'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { templatedRouteOf } from '../../otel/route'
 import { useCompositionOpenSpan } from '../../otel/useCompositionOpenSpan'
+import { usePageReadySpan } from '../../otel/usePageReadySpan'
 import Page404 from '../../pages/Page404'
 import PageSearch from '../PageSearch'
 import WidgetRenderer from '../WidgetRenderer'
@@ -58,7 +59,10 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
   // X5: `krateo.composition.open` — the TEMPLATED route (`/compositions/:namespace/:name`), taken
   // from the router's own match, never from the pathname: a concrete path would be one metric
   // series per composition. Inert on every other route and whenever no provider is registered.
-  useCompositionOpenSpan(templatedRouteOf(routes, location.pathname))
+  const route = templatedRouteOf(routes, location.pathname)
+  useCompositionOpenSpan(route)
+  // `krateo.page.ready`: every routed page, once per navigation (otel/pageReady.ts).
+  usePageReadySpan(route, location.pathname)
   // Content resolves ONLY from the route (routes-as-data → snowplow). The legacy
   // `?widgetEndpoint=` query-param override is intentionally not supported.
   const widgetEndpoint = currentRoute?.resourceRef?.path || defaultWidgetEndpoint || ''

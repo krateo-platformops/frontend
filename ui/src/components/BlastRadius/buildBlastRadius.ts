@@ -7,7 +7,9 @@
  *
  * Verb → diff mapping (apiserver semantics):
  *   POST            → create diff:  after = payload            (no before)
- *   PATCH / PUT     → update diff:  before = current (if any), after = payload
+ *   PUT             → update diff:  before = current (if any), after = payload (the body is the whole object)
+ *   PATCH           → update diff:  a merge patch with a current object: before, after = the patch applied to it (RFC 7386);
+ *                                   anything else: the body is `change` (what will be sent), never `after`
  *   DELETE          → delete diff:  before = identity/current  (no after)
  *
  * Target (GVR + namespace + name) is parsed from the ResourceRef `path` — a raw /apis/…
@@ -137,8 +139,33 @@ const resolveCluster = (payload: unknown, override: string | undefined): string 
   return readString(payload, 'spec.deploy.targetRef.name') ?? 'local'
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** RFC 7386: an object merges key by key, a null deletes its key, anything else (a list, a scalar) replaces. Returns a new value. */
+const applyMergePatch = (target: unknown, patch: unknown): unknown => {
+  if (!isObject(patch)) { return patch }
+  const base = isObject(target) ? target : {}
+  // A key the patch sets to null is left out; every other key of the patch merges into (or replaces) the target's value.
+  const result: Record<string, unknown> = Object.fromEntries(Object.entries(base).filter(([key]) => patch[key] !== null))
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== null) { result[key] = applyMergePatch(base[key], value) }
+  }
+
+  return result
+}
+
+/**
+ * Whether a PATCH with these headers (`Name: value` lines) is sent as a JSON merge patch: when the action declares no
+ * Content-Type (a PATCH then goes out as merge-patch, hooks/writeContentType.ts contentTypeOf) or declares merge-patch itself.
+ * A declared JSON patch or strategic-merge patch is not one.
+ */
+export const isMergePatchHeaders = (headers: readonly string[] | undefined): boolean => {
+  const contentType = (headers ?? []).find((line) => /^\s*content-type\s*:/i.test(line))
+  return contentType === undefined || /^\s*content-type\s*:\s*application\/merge-patch\+json\b/i.test(contentType)
+}
+
 /** Build the verb-specific diff (create/update/delete) from payload + optional current object. */
-const buildDiff = (verb: MutatingVerb, rawPayload: unknown, rawBefore: unknown, maskTargets?: readonly string[]): BlastRadiusDiff => {
+const buildDiff = (verb: MutatingVerb, rawPayload: unknown, rawBefore: unknown, maskTargets?: readonly string[], mergePatch?: boolean): BlastRadiusDiff => {
   // What the human is SHOWN: a Secret's data/stringData and any value resolved from a secret form
   // field are masked (keys kept). The write itself sends the real body; this is display only.
   const payload = maskSecretMaterialForDisplay(rawPayload, maskTargets)
@@ -150,8 +177,15 @@ const buildDiff = (verb: MutatingVerb, rawPayload: unknown, rawBefore: unknown, 
     // The identity being removed: a freshly-read current object when available, else the ref's payload.
     return { before: before ?? payload, kind: 'delete' }
   }
-  // PATCH / PUT: current object (if we have one) vs the merge/replace body.
-  return { after: payload, before, kind: 'update' }
+  // PUT: the body is the whole object, so it is what the object will be.
+  if (verb === 'PUT') { return { after: payload, before, kind: 'update' } }
+  // PATCH: the body is a change. A merge patch with a current object is applied to it, so the person sees what the object becomes (both
+  // sides masked after the merge, so a secret the patch writes is masked in the result). Without that, the body is only the change to send.
+  if (rawBefore !== undefined && mergePatch) {
+    return { after: maskSecretMaterialForDisplay(applyMergePatch(rawBefore, rawPayload), maskTargets), before, kind: 'update' }
+  }
+
+  return rawBefore === undefined ? { change: payload, kind: 'update' } : { before, change: payload, kind: 'update' }
 }
 
 /** Inputs to buildBlastRadius — the action's resolved target plus the resolved write body. */
@@ -164,6 +198,8 @@ export interface BuildBlastRadiusInput {
   payload?: unknown
   /** A freshly-read current object, when available, so update/delete can show a real `before`. */
   before?: unknown
+  /** The PATCH body is a JSON merge patch (Content-Type: application/merge-patch+json): with a `before`, `after` is the patch applied to it. */
+  mergePatch?: boolean
   /** A W0-4 N-fan-out write-set; when present, count = writeSet.length (else 1). */
   writeSet?: readonly unknown[]
   /** Explicit target cluster override (else derived from the payload's targetRef, else 'local'). */
@@ -220,7 +256,7 @@ export const buildBlastRadiusSet = (ops: readonly WriteOp[]): BlastRadiusSet => 
  * and, later, the W0-3 audit payload. Pure: same inputs → same output, no side effects.
  */
 export const buildBlastRadius = (input: BuildBlastRadiusInput): BlastRadius => {
-  const { before, cluster, maskTargets, path, payload, verb, writeSet } = input
+  const { before, cluster, maskTargets, mergePatch, path, payload, verb, writeSet } = input
   const parsed = parseTargetFromPath(path)
   const gvr: Gvr = parsed?.gvr ?? { group: '', resource: '', version: '' }
   // Prefer the object name the payload carries (create-form metadata.name) over the ref path's,
@@ -229,10 +265,14 @@ export const buildBlastRadius = (input: BuildBlastRadiusInput): BlastRadius => {
   const namespace = readString(payload, 'metadata.namespace') ?? parsed?.namespace ?? ''
   const count = writeSet && writeSet.length > 0 ? writeSet.length : 1
 
+  // A write to a core Secret: its `data` and `stringData` are masked in what the dialog shows even when the body does not say
+  // `kind: Secret` (a PATCH body rarely does), so a patched token never shows in clear.
+  const isSecretTarget = gvr.group === '' && gvr.resource === 'secrets'
+  const displayMask = isSecretTarget ? [...(maskTargets ?? []), 'data', 'stringData'] : maskTargets
   return {
     cluster: resolveCluster(payload, cluster),
     count,
-    diff: buildDiff(verb, payload, before, maskTargets),
+    diff: buildDiff(verb, payload, before, displayMask, mergePatch),
     gvr,
     namespace,
     verb,

@@ -53,7 +53,8 @@ export const cappedBody = (panel: Pick<Panel, 'cap' | 'dataSource' | 'footer'>):
  */
 const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<CollapseWidgetData>) => {
   const { t } = useTranslation()
-  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, itemTemplate, items = [], size } = widgetData
+  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, headerVariant, itemTemplate, items = [], size } = widgetData
+  const asLink = headerVariant === 'link'
 
   const body = (panel: Panel, key: string) => {
     if (panel.resourceRefId) {
@@ -125,10 +126,11 @@ const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widget
   return (
     <AntdCollapse
       accordion={accordion}
-      bordered={bordered}
-      className={styles.collapse}
+      bordered={asLink ? false : bordered}
+      className={asLink ? `${styles.collapse} ${styles.linkHeader}` : styles.collapse}
       defaultActiveKey={openByDefault(items, defaultActiveKey)}
-      ghost={ghost}
+      expandIconPlacement={asLink ? 'end' : undefined}
+      ghost={asLink || ghost}
       items={panels}
       key={uid}
       size={size}

@@ -25,6 +25,6 @@ export const useWidgetLiveRefresh = (
   useEffect(() => {
     if (!enabled || !entry || !baseUrl || !credential) { return undefined }
     refreshManager.configure(baseUrl, credential)
-    return refreshManager.arm(widgetId, entry.coords, entry.key, refetch)
+    return refreshManager.arm(widgetId, entry.coords, entry.key, refetch, entry.bodyOnly)
   }, [enabled, widgetId, entry, baseUrl, refetch, credential])
 }

@@ -764,3 +764,89 @@ spec:
         name: placeholder
         namespace: krateo-system
         verb: PATCH
+---
+# Cell second text — `secondaryColor`, `secondaryVariant: tag | inline`, and a column that does not sort (`sortable: false`)
+# Target: a value with its second text in a colour ("required" in red), a mark beside a name ("changed" as a tag), and a status
+# tag with the time of its check written by the browser ("OK · 14 Dec, 04:30"; the RESTAction sends the RFC 3339 time in a token).
+# Expected behavior: the Note column has no sort control; the others sort as they always did.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-secondary
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - title: Setting
+        valueKey: setting
+      - title: Check
+        valueKey: check
+      - title: Note
+        valueKey: note
+        sortable: false
+    dataSource:
+      - - { kind: jsonSchemaType, type: string, valueKey: setting, stringValue: replicas, secondaryText: required, secondaryColor: red }
+        - { kind: tag, valueKey: check, stringValue: OK, color: green, secondaryText: "{moment:2026-12-14T04:30:00Z}", secondaryVariant: inline }
+        - { kind: jsonSchemaType, type: string, valueKey: note, stringValue: set by the platform }
+      - - { kind: jsonSchemaType, type: string, valueKey: setting, stringValue: image, secondaryText: changed, secondaryVariant: tag, secondaryColor: orange }
+        - { kind: tag, valueKey: check, stringValue: Failed, color: red, secondaryText: "{moment:2026-12-14T03:10:00Z}", secondaryVariant: inline }
+        - { kind: jsonSchemaType, type: string, valueKey: note, stringValue: pinned by tag }
+---
+# Table with plain status words
+# Target: a status drawn as coloured text, not a Tag — the cell's `color` names the theme's status ink.
+# Expected behavior: "Ready" in the success ink, "Degraded" in the warning ink, "Failed" in the error ink, "Unknown" in gray.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-status-words
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - valueKey: name
+        title: Name
+      - valueKey: status
+        title: Status
+    dataSource:
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "storefront"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Ready"
+          color: success
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "checkout"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Degraded"
+          color: warning
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "billing"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Failed"
+          color: error
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "search"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unknown"
+          color: gray
