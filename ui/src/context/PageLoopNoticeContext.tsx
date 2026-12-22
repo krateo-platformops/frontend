@@ -37,16 +37,28 @@ export const PageLoopNoticeProvider = ({ children }: { children: ReactNode }) =>
     const retries = new Set<() => void>()
     const listeners = new Set<() => void>()
     let count = 0
-    const emit = () => { count = retries.size; listeners.forEach((listener) => { listener() }) }
+    const emit = () => {
+      count = retries.size
+      listeners.forEach((listener) => { listener() })
+    }
+    const report: ReportStopped = (retry) => {
+      retries.add(retry)
+      emit()
+      return () => {
+        retries.delete(retry)
+        emit()
+      }
+    }
     return {
       count: () => count,
-      report: ((retry) => {
-        retries.add(retry)
-        emit()
-        return () => { retries.delete(retry); emit() }
-      }) as ReportStopped,
-      retryAll: () => { [...retries].forEach((retry) => { retry() }) },
-      subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+      report,
+      retryAll: () => {
+        retries.forEach((retry) => { retry() })
+      },
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => { listeners.delete(listener) }
+      },
     }
   }, [])
   const stopped = useSyncExternalStore(store.subscribe, store.count) > 0

@@ -18,8 +18,8 @@ import type { Widget } from '../types/Widget'
 
 import { PageActionExtrasProvider } from './PageActionExtrasContext'
 import { PageDefaultsProvider } from './PageDefaultsContext'
-import { PageLoopNoticeProvider } from './PageLoopNoticeContext'
 import { type CapturedFragment, clearFragment, EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, parseFragment } from './pageFragment'
+import { PageLoopNoticeProvider } from './PageLoopNoticeContext'
 import { scopeIgnoredOf, usePageScopeReporter } from './PageScopeContext'
 
 export interface PageRoot {
