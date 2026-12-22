@@ -100,12 +100,27 @@ describe('rename', () => {
     expect(screen.queryByTestId('agentiko-history-rename')).not.toBeNull()
     expect(summarize(loadArchive()).map((row) => row.title)).toEqual(['First question', 'The open one'])
   })
-  it('Escape and Cancel leave the name as it was', () => {
+  it('Escape leaves the name as it was', () => {
     seed()
     openList()
     fireEvent.click(screen.getByRole('button', { name: 'Rename “First question”' }))
     fireEvent.change(screen.getByTestId('agentiko-history-rename'), { target: { value: 'Other' } })
     fireEvent.keyDown(screen.getByTestId('agentiko-history-rename'), { key: 'Escape' })
+    expect(titles()).toEqual(['First question', 'The open one'])
+    expect(setOpen, 'Escape in the name field cancels the rename, it does not fold the rail').not.toHaveBeenCalled()
+  })
+  it('CONTROL: Escape anywhere else in the rail still folds it', () => {
+    seed()
+    openList()
+    fireEvent.keyDown(screen.getByPlaceholderText('Ask Agentiko to do something…'), { key: 'Escape' })
+    expect(setOpen).toHaveBeenCalledWith(false)
+  })
+  it('Cancel leaves the name as it was', () => {
+    seed()
+    openList()
+    fireEvent.click(screen.getByRole('button', { name: 'Rename “First question”' }))
+    fireEvent.change(screen.getByTestId('agentiko-history-rename'), { target: { value: 'Other' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(titles()).toEqual(['First question', 'The open one'])
   })
 })

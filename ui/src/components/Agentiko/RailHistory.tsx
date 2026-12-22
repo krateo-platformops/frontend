@@ -107,6 +107,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
               aria-invalid={empty}
               aria-label={t('app.agentiko.history.rename-field-aria')}
               className={styles.apHistorySearchInput}
+              data-keeps-escape=''
               data-testid='agentiko-history-rename'
               maxLength={MAX_THREAD_NAME}
               onChange={(event) => setEditing({ ...mine, name: event.target.value })}
