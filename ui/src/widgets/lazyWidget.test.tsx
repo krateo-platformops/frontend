@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { render, screen } from '@testing-library/react'
-import { Component, lazy, type ReactNode, Suspense } from 'react'
+import { Component, type ComponentType, lazy, type ReactNode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 
@@ -114,9 +114,9 @@ describe('lazyWidget races and failures', () => {
 
   it('a failed PRELOAD is not kept: the first mount tries again and draws', async () => {
     let calls = 0
-    const Lazy = lazyWidget(() => {
+    const Lazy = lazyWidget<object>(() => {
       calls += 1
-      return calls === 1 ? Promise.reject(new TypeError('Failed to fetch dynamically imported module: u')) : loadReady(0)()
+      return calls === 1 ? Promise.reject<{ default: ComponentType<object> }>(new TypeError('Failed to fetch dynamically imported module: u')) : loadReady(0)()
     })
     Lazy.preload()
     await delay(10)
