@@ -145,3 +145,8 @@
     opacity: 1;
   }
 }
+
+/* `plain`: the string as text, nothing interpreted; the line breaks and the spaces are kept. */
+.plain {
+  white-space: pre-wrap;
+}
