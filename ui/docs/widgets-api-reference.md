@@ -2184,6 +2184,9 @@ name of the k8s Custom Resource
 | validationMessages[].requiredMessage | no | shown when the field is required and left empty, in place of "<Label> is required" | string |
 | validationMessages[].requiredMessageParams | no | the values for the placeholders of the message `requiredMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown. | object |
 | validationMessages[].requiredMessageKey | no | the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it. | string |
+| validationMessages[].patternMessage | no | shown when the value does not match the field's `pattern`, in place of the expression itself: say the rule in words (what is allowed, what it must start with) | string |
+| validationMessages[].patternMessageParams | no | the values for the placeholders of the message `patternMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `patternMessageKey`; if the message needs a value that is not here, `patternMessage` is shown. | object |
+| validationMessages[].patternMessageKey | no | the i18n message key for `patternMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `patternMessage` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Form/Form.example.yaml)
