@@ -6,6 +6,8 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { setViewportWidth } from '../../test/viewportWidth'
+
 import { useAgentiko } from './AgentikoProvider'
 import AgentikoRail from './AgentikoRail'
 import type { AvailabilityStatus } from './availability'
@@ -47,16 +49,20 @@ const base = {
 }
 const setValue = (overrides: Partial<typeof base>) => { vi.mocked(useAgentiko).mockReturnValue({ ...base, ...overrides }) }
 
-beforeAll(() => {
+// Every media query answers false, which antd reads as the narrowest screen: the phone layout, unless a test sets a width.
+const noQueryMatches = () => {
   const noop = () => undefined
   Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
     value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
     writable: true,
   })
-})
+}
+beforeAll(noQueryMatches)
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  noQueryMatches()
 })
 
 const head = (container: HTMLElement) => container.querySelector('[class*="apHead"]')!
@@ -87,9 +93,16 @@ describe('the header pill is for exceptions', () => {
 
 describe('the header groups its controls', () => {
   it('puts a divider between threads, voice and width, and close', () => {
+    setViewportWidth(1440)
     setValue({})
     const { container } = render(<AgentikoRail />)
     expect(head(container).querySelectorAll('[class*="apDivider"]')).toHaveLength(2)
+  })
+  it('on a phone, where there is no width button, the two groups around it are one: a single divider', () => {
+    setViewportWidth(390)
+    setValue({})
+    const { container } = render(<AgentikoRail />)
+    expect(head(container).querySelectorAll('[class*="apDivider"]')).toHaveLength(1)
   })
 })
 
