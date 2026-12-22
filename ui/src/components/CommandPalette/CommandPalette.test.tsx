@@ -191,7 +191,10 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getAllByRole('option').filter((row) => row.textContent?.endsWith('Page'))).toHaveLength(4)
     fireEvent.change(input, { target: { value: 'fox' } })
     expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
-    expect(screen.queryByText(/matches “fox”/)).toBeNull()
+    // Typing finds the page; the one line that says nothing matched at all is not drawn. The only line with the term is the one
+    // under the Actions heading, which says no ACTION matches (the approved canvas), while the page does.
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+    expect(screen.getAllByText(/matches “fox”/).map((line) => line.textContent)).toEqual(['No action matches “fox”.'])
   })
 
   it('does not offer a page the identity was refused, as a page or as the action that opens it; an unchecked page stays', () => {
