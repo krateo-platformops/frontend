@@ -85,14 +85,6 @@ export interface Menu {
          */
         labelKey?: string
         /**
-         * one sentence saying what the page is (a page's krateo.io/nav-description). The command palette draws it under the page's name; omit it and the palette draws the group instead
-         */
-        description?: string
-        /**
-         * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
-         */
-        descriptionKey?: string
-        /**
          * FontAwesome icon name shown beside the label (e.g. 'fa-inbox')
          */
         icon?: string

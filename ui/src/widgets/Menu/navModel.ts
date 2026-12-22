@@ -7,8 +7,6 @@ export interface InlineNavItem {
   resourceRefId?: string
   icon?: string
   label?: string
-  /** One sentence on what the page is (a page's `krateo.io/nav-description`); the palette's subtitle. */
-  description?: string
   path?: string
   order?: number
   /** Convention page-slug override (required for templated paths to avoid
@@ -370,7 +368,6 @@ export const buildNavModel = (
       path: item.path,
       resourceRef: item.resourceRefId ? getResourceRef(item.resourceRefId, resourcesRefs) : undefined,
       resourceRefId: item.resourceRefId ?? '',
-      ...(item.description ? { description: item.description } : {}),
       ...(item.group ? { group: item.group } : {}),
       title: item.label,
     }))

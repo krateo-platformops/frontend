@@ -50,7 +50,7 @@ export const pageRowsOf = (routes: readonly AppRoute[]): PaletteRow[] => {
     const title = route.title?.trim()
     if (!title || !isListablePath(route.path) || seen.has(route.path)) { continue }
     seen.add(route.path)
-    rows.push({ id: `page:${route.path}`, kind: 'page', ...(route.description || route.group ? { subtitle: route.description || route.group } : {}), target: { link: route.path }, title })
+    rows.push({ id: `page:${route.path}`, kind: 'page', ...(route.group ? { subtitle: route.group } : {}), target: { link: route.path }, title })
   }
   return rows
 }

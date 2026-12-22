@@ -279,21 +279,6 @@ describe('CommandPalette — typed input', () => {
     expect(screen.getByRole('group', { name: 'Pages' }).textContent).not.toContain('No action matches')
   })
 
-  it('a page row says its description under the name, else its group', async () => {
-    menuRoutesRef.current = [
-      SEARCH_ROUTE,
-      { description: 'Who did what, and when.', group: 'Observability', path: '/audit', resourceRefId: 'a', title: 'Audit' },
-      { group: 'Observability', path: '/alerts', resourceRefId: 'l', title: 'Alerts' },
-    ]
-    vi.stubGlobal('fetch', vi.fn(hitsResponse))
-    const input = openPalette()
-    fireEvent.change(input, { target: { value: 'a' } })
-    await screen.findByRole('option', { name: /payments/ })
-    const rows = screen.getAllByRole('option').map((row) => row.textContent)
-    expect(rows).toContain('AuditWho did what, and when.Page')
-    expect(rows).toContain('AlertsObservabilityPage')
-  })
-
   it('control: an action that matches is listed, with no such line', async () => {
     menuRoutesRef.current = [SEARCH_ROUTE, { path: '/signed', resourceRefId: 'a', title: 'Signed' }]
     vi.stubGlobal('fetch', vi.fn(hitsResponse))

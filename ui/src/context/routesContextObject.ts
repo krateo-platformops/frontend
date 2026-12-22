@@ -19,8 +19,6 @@ export interface AppRoute {
   endpoint?: string
   /** Browser-tab title for this route (e.g. the nav label); set via useDocumentTitle. */
   title?: string
-  /** One sentence on what the page is (`krateo.io/nav-description`); the palette says it under the page's name. */
-  description?: string
   /** The sidebar section the entry sits under (`krateo.io/nav-group`); the palette says it under the page's name. */
   group?: string
 }

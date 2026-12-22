@@ -134,15 +134,6 @@
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
-                  "description": {
-                    "x-krateo-translatable": true,
-                    "type": "string",
-                    "description": "one sentence saying what the page is (a page's krateo.io/nav-description). The command palette draws it under the page's name; omit it and the palette draws the group instead"
-                  },
-                  "descriptionKey": {
-                    "type": "string",
-                    "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
-                  },
                   "icon": {
                     "type": "string",
                     "description": "FontAwesome icon name shown beside the label (e.g. 'fa-inbox')"
