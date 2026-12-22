@@ -1142,6 +1142,7 @@ spec:
                           - dividers
                           - dropdowns
                           - eventlists
+                          - fileinputs
                           - filters
                           - flexes
                           - flowcharts

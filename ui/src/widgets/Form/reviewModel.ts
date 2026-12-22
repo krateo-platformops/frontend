@@ -3,6 +3,7 @@ import { isEqual } from 'lodash'
 
 import { t } from '../../i18n'
 import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/secretFields'
+import { describeDataAddress } from '../FileInput/dataAddress'
 
 import { labelForPath } from './fieldLabels'
 import type { FieldLabelRegistry } from './fieldLabels'
@@ -137,7 +138,7 @@ export const labelled = (path: readonly string[], node: JSONSchema4 | undefined,
 
 export const text = (value: unknown): string => {
   if (typeof value === 'boolean') { return value ? t('app.widgets.form.review-on') : t('app.widgets.form.review-off') }
-  if (typeof value === 'string') { return value }
+  if (typeof value === 'string') { return describeDataAddress(value) ?? value }
   if (typeof value === 'number' || typeof value === 'bigint') { return String(value) }
   return JSON.stringify(value) ?? ''
 }

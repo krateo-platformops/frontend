@@ -1125,6 +1125,7 @@ spec:
                           - checkboxes
                           - colorpickers
                           - datepickers
+                          - fileinputs
                           - forms
                           - inputnumbers
                           - inputs
