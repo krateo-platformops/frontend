@@ -32,7 +32,8 @@ export const resetMissingKeyWarnings = (): void => {
 }
 
 /** A text with its whitespace runs folded: line wrapping in a CRD or a YAML file is not a change of words. */
-const squash = (text: string): string => text.replace(/\s+/g, ' ').trim()
+/** Whitespace and the typographic apostrophe fold, so a catalog text written with ’ equals the stored text written with '. */
+const squash = (text: string): string => text.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 

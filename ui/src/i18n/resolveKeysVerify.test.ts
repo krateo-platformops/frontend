@@ -35,6 +35,12 @@ describe('resolveMessageKeys: `<field>KeyVerify`, the catalog text is for this e
     expect(resolveMessageKeys({ description: 'How many  copies\nrun.', descriptionKey: KEY, descriptionKeyVerify: true })).toEqual({ description: 'Quante copie sono in esecuzione.' })
   })
 
+  it('treats the typographic apostrophe of the catalog and the straight one of the cluster as the same text', () => {
+    i18n.addResources('en', BUNDLE, { [`${KEY}.apos`]: 'The installation\u2019s name.' })
+    i18n.addResources('it', BUNDLE, { [`${KEY}.apos`]: 'Il nome dell\u2019installazione.' })
+    expect(resolveMessageKeys({ description: "The installation's name.", descriptionKey: `${KEY}.apos`, descriptionKeyVerify: true })).toEqual({ description: 'Il nome dell\u2019installazione.' })
+  })
+
   it('shows the live English when the text on the cluster has moved on, in Italian and in English', async () => {
     const moved = { description: 'How many copies run at most.', descriptionKey: KEY, descriptionKeyVerify: true }
     expect(resolveMessageKeys(moved)).toEqual({ description: 'How many copies run at most.' })
