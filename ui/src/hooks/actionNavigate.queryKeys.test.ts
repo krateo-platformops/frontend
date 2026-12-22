@@ -81,7 +81,7 @@ describe('runNavigate with queryKeys', () => {
 const BODY = 'test.navigate.body'
 const PLAIN = 'test.navigate.plain'
 
-describe('queryKeysParams', () => {
+describe('queryMessageValues', () => {
   beforeEach(() => {
     i18n.addResources('en', 'translation', {
       [BODY]: 'Composition: {name}\nState: {state, select, failed {Not ready} healthy {Ready} other {{state}}}\n{hasReason, select, yes {Reason: {reason}\n} other {}}Page: {pageAddress}',
@@ -157,7 +157,7 @@ describe('queryKeysParams', () => {
 
   it('runNavigate hands the values on and adds the address of the page it was clicked on', async () => {
     const { ctx, typed } = ctxOf()
-    await runNavigate(action({ queryKeys: { subject: PLAIN }, queryKeysParams: { subject: { name: 'orders' } } }), {} as unknown as ActionRuntime, typed)
+    await runNavigate(action({ queryKeys: { subject: PLAIN }, queryMessageValues: { subject: { name: 'orders' } } }), {} as unknown as ActionRuntime, typed)
     expect(ctx.navigate).toHaveBeenCalledExactlyOnceWith('/service-desk/new?subject=Needs%20orders')
   })
 })

@@ -4,7 +4,7 @@
  * reads. The chart cannot write it itself: it does not know the language, which the frontend alone settles
  * (i18n/personalLocale).
  *
- * `queryKeysParams`, beside it and by the same parameter name, gives the message its values (an ICU argument each).
+ * `queryMessageValues`, beside it and by the same parameter name, gives the message its values (an ICU argument each).
  * One value is always there: `pageAddress`, the address of the page that is open, which is the browser's own and not
  * a datum the chart could know. A chart cannot set it: its own entry of that name is ignored.
  *
@@ -35,7 +35,11 @@ export const cutEncoded = (text: string, max: number = MAX_ENCODED_VALUE): strin
   let high = characters.length
   while (low < high) {
     const middle = Math.ceil((low + high) / 2)
-    if (encodeURIComponent(`${characters.slice(0, middle).join('')}…`).length <= max) { low = middle } else { high = middle - 1 }
+    if (encodeURIComponent(`${characters.slice(0, middle).join('')}…`).length <= max) {
+      low = middle
+    } else {
+      high = middle - 1
+    }
   }
   return `${characters.slice(0, low).join('')}…`
 }
@@ -53,7 +57,7 @@ const scalarParams = (given: unknown): MessageParams => {
 export const withQueryKeys = (
   address: string,
   queryKeys: Readonly<Record<string, string>> | undefined,
-  queryKeysParams?: Readonly<Record<string, Readonly<Record<string, string | number>>>>,
+  queryMessageValues?: Readonly<Record<string, Readonly<Record<string, string | number>>>>,
   pageAddress: string = openPageAddress(),
 ): string => {
   if (!queryKeys) { return address }
@@ -74,7 +78,7 @@ export const withQueryKeys = (
     .filter(([name, key]) => name !== '' && !present.has(name) && typeof key === 'string' && hasMessage(key))
     .map(([name, key]) => {
       // The built-in value is last: whatever the chart sent under that name is not the page's address.
-      const params: MessageParams = { ...scalarParams(queryKeysParams?.[name]), [PAGE_ADDRESS_PARAM]: pageAddress }
+      const params: MessageParams = { ...scalarParams(queryMessageValues?.[name]), [PAGE_ADDRESS_PARAM]: pageAddress }
       // `literal: ''`: a message that needs a value it was not given answers empty, and an empty text adds nothing (never the key).
       return [name, resolveMessage(key, { literal: '', params })] as const
     })
