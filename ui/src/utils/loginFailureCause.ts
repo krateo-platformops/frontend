@@ -713,6 +713,17 @@ export const strategiesFailureOf = (
 }
 
 /*
+ * The callback's exchange of the code got no answer within the limit (utils/signInLimit). A restart, like every
+ * attempt that did not finish: the code is spent either way, so the way on is a fresh sign-in from the login page.
+ * The same words as an authn that did not answer the /strategies read, because to the person it is the same event.
+ */
+export const CALLBACK_NO_ANSWER: LoginFailureCause = {
+  action: 'restart',
+  reason: 'CallbackNoAnswer',
+  get text() { return t(STRATEGIES_BUSY_CALLBACK) },
+}
+
+/*
  * A strategy with no `path` cannot be signed in to: there is no route to send the credentials to.
  * authn always sets one, so this is a broken /strategies entry — configuration, never the person's
  * credentials. It used to say "Wrong username or password, try again with different credentials".

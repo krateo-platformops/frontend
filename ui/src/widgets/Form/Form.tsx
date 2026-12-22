@@ -62,6 +62,7 @@ import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
+import { useOpenedWrite } from './useOpenedWrite'
 import { useRefusal } from './useRefusal'
 import { useFieldLabelRegistry } from './useRegisterFieldLabel'
 import { useReportFormPhases } from './useReportFormPhases'
@@ -160,11 +161,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
 
   const { notification } = useApp()
   const { handleAction, isActionLoading } = useHandleAction()
+  const [form] = AntdForm.useForm()
 
   // A controlled instance so the draft handler can read the live store (incl. values
   // seeded via initialValues but not rendered, e.g. the per-user draft key) — onFinish
   // only yields validated, registered fields.
-  const [form] = AntdForm.useForm()
 
   // In-place Review state: the validated values captured on "Review →" (null = editing).
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
@@ -203,7 +204,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // via initialValues — see that effect for why). Empty/absent when Agentiko isn't driving.
   // `nonce` is bumped by the provider on each NEW draft — the apply effect keys off it so a
   // widget refetch (which recomputes `safeAgentDraft`'s identity) can't re-apply a stale draft.
-  const { draft: agentDraft, nonce: draftNonce } = useAgentDraft()
+  const { draft: pendingDraft, nonce: draftNonce } = useAgentDraft()
+  // What a save sends, and what counts as edited, belong to the answer the form was opened with (useOpenedWrite.ts, #1438).
+  const { accepted, draftFilled, edited, opened, spent } = useOpenedWrite({ actions, resourcesRefs, widget }, form, draftNonce)
+  const agentDraft = spent === draftNonce ? undefined : pendingDraft
 
   // Client-side draft persistence (NO backend): a half-finished form is saved to localStorage
   // under the per-form key the RA seeds as `__owner` (username__namespace__name) and resumed on
@@ -312,6 +316,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       return
     }
     appliedDraftNonceRef.current = draftNonce
+    draftFilled.current = true
     form.setFieldsValue(safeAgentDraft)
     // ACCUMULATE what the agent has authored, across every prefill in the thread — the provider
     // REPLACES `agentDraft` on each prefillForm while `setFieldsValue` MERGES into the store, so
@@ -322,7 +327,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     // (useAgentikoContext keeps a mounted form's field inventory in the envelope every turn
     // precisely so the model can fill it as the user names things).
     agentAuthoredRef.current = { ...agentAuthoredRef.current, ...safeAgentDraft }
-  }, [safeAgentDraft, draftNonce, form])
+  }, [safeAgentDraft, draftNonce, draftFilled, form])
 
   // Refetch-vs-dirty-form reconciliation (issue #33). A live-refresh/event-driven refetch
   // replaces `widgetData` (schema + initialValues get NEW identities) WITHOUT remounting the
@@ -338,11 +343,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   useEffect(() => {
     if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
     lastSeededInitialsRef.current = effectiveInitialValues
-    if (form.isFieldsTouched()) {
-      return
-    }
+    if (edited()) { return }
     form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value })))
-  }, [effectiveInitialValues, form])
+  }, [effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
   const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
@@ -365,8 +368,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
   useReportFormPhases(formId, { result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
 
-  const allActions = Object.values(actions ?? {}).flat()
-  const action = allActions.find(({ id }) => id === submitActionId)
+  // The actions of the answer the form was opened with (useOpenedWrite.ts).
+  const allActions = Object.values(opened().actions ?? {}).flat()
 
   // Field-conditional submit routing: when `submitActionSelector` is set, the effective submit
   // action is chosen at submit time from the value of the named field (e.g. a "target cluster"
@@ -384,7 +387,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       const picked = allActions.find((candidate) => candidate.id === id)
       if (picked) { return picked }
     }
-    return action
+    return allActions.find(({ id }) => id === submitActionId)
   }
 
   useFormLeaveGuard({
@@ -409,6 +412,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       await postSubmit(submitPost, convertDayjsToISOString(formValues))
       return
     }
+    // The write is the one the form was opened with (useOpenedWrite.ts), not the newest answer's.
     const effectiveAction = resolveSubmitAction(formValues)
 
     if (!effectiveAction) {
@@ -447,7 +451,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(drafts.succeeded))
+    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(accepted(drafts.succeeded)))
     setTyped('')
   }
 
@@ -530,7 +534,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }
 
   const busy = isActionLoading || posting
-  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget })
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs: opened().resourcesRefs, secretPaths, setFailedFields, submitFailure, widget: opened().widget })
   // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
   const drawerFooter = insideDrawer && footerSlot && liveChanges
     ? createPortal(

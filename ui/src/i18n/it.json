@@ -1400,6 +1400,7 @@
   "app.auth.login.no-methods.title": "Non ci sono metodi di autenticazione",
   "app.auth.login.or": "oppure",
   "app.auth.login.request-account": "Richiedi l’accesso",
+  "app.auth.login.slow": "Il servizio di accesso non ha ancora risposto. Sto ancora aspettando…",
   "app.auth.login.start-again": "Avvia di nuovo l’accesso",
   "app.auth.login.title": "Accedi",
   "app.auth.login.wrong-credentials.text": "Controlla entrambi e riprova.",
