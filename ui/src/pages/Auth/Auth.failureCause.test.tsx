@@ -346,7 +346,7 @@ describe('Auth callback failures', () => {
     renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+    expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(localStorage.getItem('KrateoSL')).toBeNull()
@@ -367,7 +367,7 @@ describe('Auth callback failures', () => {
     const exchanged = (fetchMock: ReturnType<typeof install>) => fetchMock.mock.calls.some(([input]) => toUrl(input).includes(path))
     const expectRefused = async (fetchMock: ReturnType<typeof install>) => {
       await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-      expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+      expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
       expect(catchError).not.toHaveBeenCalled()
       expect(localStorage.getItem('KrateoSL')).toBeNull()
       expect(localStorage.getItem('KrateoSLV')).toBeNull()
