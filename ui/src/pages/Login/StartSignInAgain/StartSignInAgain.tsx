@@ -1,4 +1,5 @@
 import { Button } from 'antd'
+import type { MouseEvent } from 'react'
 import type { To } from 'react-router'
 import { Link, useHref, useNavigate } from 'react-router'
 
@@ -28,7 +29,14 @@ const StartSignInAgain = ({ button = false, onClick, to = '/login' }: StartSignI
   const navigate = useNavigate()
   const href = useHref(to)
   // Still an anchor (the role stays a link, and it opens where a link does); drawn as the primary button of the outcome pages.
-  if (button) { return <Button href={href} onClick={(event) => { event.preventDefault(); onClick?.(); void navigate(to) }} type='primary'>{t('app.auth.login.start-again')}</Button> }
+  if (button) {
+    const follow = (event: MouseEvent) => {
+      event.preventDefault()
+      onClick?.()
+      void navigate(to)
+    }
+    return <Button href={href} onClick={follow} type='primary'>{t('app.auth.login.start-again')}</Button>
+  }
   return <Link onClick={onClick} to={to}>{t('app.auth.login.start-again')}</Link>
 }
 

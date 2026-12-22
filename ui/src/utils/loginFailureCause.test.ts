@@ -403,7 +403,7 @@ describe('a callback carrying a code the page will not exchange', () => {
   it('a state mismatch is a restart that blames nobody', () => {
     expect(CALLBACK_STATE_MISMATCH.action).toBe('restart')
     expect(CALLBACK_STATE_MISMATCH.text).toMatch(/wasn’t started in this browser/i)
-    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/start the sign-in again/i)
+    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/link was already used/i)
     expect(CALLBACK_STATE_MISMATCH.text).not.toMatch(/platform|fault|administrator/i)
   })
 

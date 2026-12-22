@@ -10,12 +10,12 @@ import { type Fixtures } from './harness'
  * the tile a sign-in result or a page that is not there draws. iconTile.spec.ts measures that the one is twice the other and that
  * they share the tint, the radius and the absence of a border; the picture of the two together is the comparison.
  */
-const row = (color: string) => ({ color, desc: 'Registry pull failing for 12 minutes', icon: 'fa-triangle-exclamation', name: 'Image pull failing' })
+const row = { desc: 'Registry pull failing for 12 minutes', icon: 'fa-triangle-exclamation', name: 'Image pull failing' }
 const card = (testId: string, color: string) => (
   <div data-testid={testId} style={{ width: 420 }}>
     <ListView
-      itemTemplate={{ color: '{color}', description: '{desc}', icon: '{icon}', iconVariant: 'tile', primaryText: '{name}', rowVariant: 'card' }}
-      items={[row(color)]}
+      itemTemplate={{ color: { value: color }, description: '{desc}', icon: '{icon}', iconVariant: 'tile', primaryText: '{name}', rowVariant: 'card' }}
+      items={[row]}
       rowKey='name'
     />
   </div>

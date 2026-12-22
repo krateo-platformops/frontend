@@ -24,10 +24,10 @@ vi.mock('../../hooks/useCatchError', () => ({
   default: () => ({ catchError }),
 }))
 
-const start = vi.fn(() => Promise.resolve(true))
+const start = vi.fn((..._args: unknown[]) => Promise.resolve(true))
 vi.mock('../Login/SocialLogin/SocialLogin', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../Login/SocialLogin/SocialLogin')>(),
-  startSocialSignIn: (...args: unknown[]) => (start as (...a: unknown[]) => Promise<boolean>)(...args),
+  ...await importOriginal<Record<string, unknown>>(),
+  startSocialSignIn: (...args: unknown[]) => start(...args),
 }))
 
 const graphics = (displayName: string) => ({ backgroundColor: '#fff', displayName, icon: 'key', textColor: '#000' })

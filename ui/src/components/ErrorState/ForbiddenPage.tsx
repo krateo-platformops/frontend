@@ -8,7 +8,6 @@ import { useTranslation } from '../../i18n'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { buildSupportDetails } from '../../utils/supportDetails'
-
 import { IconTile } from '../IconTile'
 
 import CopyDetailsButton from './CopyDetailsButton'
