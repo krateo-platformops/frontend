@@ -64,7 +64,8 @@ describe('openDrawer / openModal carry the row\'s extras', () => {
 
 describe('writtenExtras: values the server wrote, taken as the text they are', () => {
   it('keeps text as written, whatever characters it holds', () => {
-    const odd = { name: 'my web/app "v2" & more', ns: 'ns-with-ünïcode', quote: "it's {braces} $" + "{x} \\n" }
+    // eslint-disable-next-line no-template-curly-in-string -- a test value: dollar and braces in written text are the point
+    const odd = { name: 'my web/app "v2" & more', ns: 'ns-with-ünïcode', quote: "it's {braces} ${x} \\n" }
     expect(writtenExtras(odd)).toEqual(odd)
   })
   it('leaves out a value that is missing, empty or not text, and is undefined when none is left', () => {
