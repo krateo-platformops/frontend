@@ -30,6 +30,28 @@ describe('a comma or a backslash inside a value', () => {
   it('empty values are not written', () => { expect(joinList(['a', '', 'b'])).toBe('a,b') })
 })
 
+describe('values named by the first users of the format', () => {
+  const endsInBackslash = 'C:\\'
+  const holdsEscapedComma = 'a\\,b'
+  it('a value that ends in a backslash comes back whole, alone and before another value', () => {
+    expect(splitList(joinList([endsInBackslash]))).toEqual([endsInBackslash])
+    expect(splitList(joinList([endsInBackslash, 'x']))).toEqual([endsInBackslash, 'x'])
+    expect(joinList([endsInBackslash, 'x'])).toBe('C:\\\\,x')
+  })
+  it('a value that holds a backslash-comma literally comes back whole', () => {
+    expect(splitList(joinList([holdsEscapedComma]))).toEqual([holdsEscapedComma])
+    expect(joinList([holdsEscapedComma])).toBe('a\\\\\\,b')
+  })
+  it('both in one list, in either order', () => {
+    expect(splitList(joinList([endsInBackslash, holdsEscapedComma]))).toEqual([endsInBackslash, holdsEscapedComma])
+    expect(splitList(joinList([holdsEscapedComma, endsInBackslash]))).toEqual([holdsEscapedComma, endsInBackslash])
+  })
+  it('a percent-encoded value (no comma, no backslash) passes through unchanged, in both directions', () => {
+    expect(joinList(['team%2Ca', 'b'])).toBe('team%2Ca,b')
+    expect(splitList('team%2Ca,b')).toEqual(['team%2Ca', 'b'])
+  })
+})
+
 const ALPHABET = ['a', ',', '\\', '*', ' ']
 const strings = (maxLength: number): string[] => {
   let level = ['']
