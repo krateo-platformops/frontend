@@ -1335,6 +1335,7 @@
   "app.audit.scope.namespaces": "Il tuo ambito · {count, plural, one {# namespace} other {# namespace}}: {names}",
   "app.audit.scope.namespaces-more": "Il tuo ambito · {count, plural, one {# namespace} other {# namespace}}: {names} e altri {more}",
   "app.audit.scope.none": "Il tuo ambito · nessun namespace per ora",
+  "app.audit.scope.subject-ask-namespace": "Accesso a un altro namespace",
   "app.audit.scope.request": "Richiedi l’accesso",
   "app.audit.scope.request-more": "Richiedi l’accesso a un altro namespace",
   "app.audit.stats.detail-not-read": "non è stato letto nulla",
