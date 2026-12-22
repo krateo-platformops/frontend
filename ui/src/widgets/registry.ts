@@ -16,6 +16,13 @@ export const registerWidget = (module: WidgetModule): void => {
 /** Resolve any registered module — antd widgets AND structural kinds (used by WidgetRenderer). */
 export const getWidgetModule = (kind: string): WidgetModule | undefined => registry.get(kind)
 
+/** Start loading the code of the widget a `/call?resource=<plural>` read is for, when that widget is code-split; any other resource does nothing. */
+export const preloadWidgetForResource = (resource: string): void => {
+  for (const [kind, module] of registry) {
+    if (module.preload && `${kind.toLowerCase()}s` === resource) { module.preload() }
+  }
+}
+
 /** The antd-mapped widget set — excludes structural navigation/routing kinds. */
 export const getWidgetRegistry = (): Record<string, WidgetModule> =>
   Object.fromEntries([...registry].filter(([, module]) => !module.structural))

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
 
 import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
@@ -108,13 +108,9 @@ const parseWidget = (
   }
 
   const Component = module.component
-  // Suspense boundary so lazy-loaded widgets (e.g. the chart widgets, which
-  // code-split the heavy G2 bundle) show the loading state while their chunk loads.
-  const element = (
-    <Suspense fallback={<WidgetLoading />}>
-      <Component {...props} widget={widget} widgetData={widgetData} />
-    </Suspense>
-  )
+  // NO Suspense boundary: a code-split widget (the charts) loads through widgets/lazyWidget.tsx, which shows its own skeleton as an ordinary
+  // state. React shows a suspended boundary's content only 300 ms after the last placeholder, however early it is ready.
+  const element = <Component {...props} widget={widget} widgetData={widgetData} />
 
   if (module.paginated) {
     return (
