@@ -441,6 +441,7 @@
   "app.agentiko.rail.chat-input.why": "Perché?",
   "app.agentiko.rail.close": "Chiudi Agentiko",
   "app.agentiko.rail.collapse": "Comprimi il pannello",
+  "app.agentiko.rail.composer-placeholder-any": "Chiedi qualcosa ad Agentiko…",
   "app.agentiko.rail.context.hide": "Agentiko vede questa pagina a ogni messaggio. Fai clic per smettere di condividerla. I messaggi già inviati mantengono ciò che hanno condiviso.",
   "app.agentiko.rail.context.item": " · {value}",
   "app.agentiko.rail.context.not-seen": "Agentiko non vede questa pagina",
