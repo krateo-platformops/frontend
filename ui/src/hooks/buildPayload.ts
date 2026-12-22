@@ -58,7 +58,11 @@ export const buildPayloadDetailed = async (
   const stampedAt = new Date()
   const stampedIso = stampedAt.toISOString()
   const stampedUnix = String(Math.floor(stampedAt.getTime() / 1000))
-  const stamp = (text: string) => text.split(NOW_TOKEN).join(stampedIso).split(UNIX_TOKEN).join(stampedUnix)
+  const stamp = (text: string) => text
+    .split(NOW_TOKEN)
+    .join(stampedIso)
+    .split(UNIX_TOKEN)
+    .join(stampedUnix)
   const stamped = (payloadToOverride ?? []).map(({ name, value }) => (
     typeof value === 'string' && !value.startsWith('${') && (value.includes(NOW_TOKEN) || value.includes(UNIX_TOKEN)) ? { name, value: stamp(value) } : { name, value }
   ))
