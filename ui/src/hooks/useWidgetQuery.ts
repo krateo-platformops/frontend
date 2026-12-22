@@ -8,7 +8,7 @@ import { useSearchParams } from 'react-router'
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtras } from '../context/PageActionExtrasContext'
-import { EMPTY_PAGE_DEFAULTS, usePageDefaults } from '../context/PageDefaultsContext'
+import { EMPTY_PAGE_DEFAULTS, usePageDefaults, usePruneRetainedDefaults } from '../context/PageDefaultsContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
 import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
@@ -453,6 +453,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const resourcesRefsPaths = typeof queryResult.data?.status === 'object'
     ? queryResult.data.status.resourcesRefs?.items?.map((item) => item.path) ?? []
     : []
+
+  // The children this widget's answer holds: a preset retained for a widget that is no longer one of them goes (PageDefaultsContext).
+  usePruneRetainedDefaults(widgetEndpoint, queryResult.data ? resourcesRefsPaths : undefined)
 
   const resourcesRefsFetching = useIsFetching({
     predicate: (query) => {

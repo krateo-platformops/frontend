@@ -6,9 +6,13 @@
  * widgets change each other's keys in turn (A, B, A, B, ...) never settles, and nothing in it is a person acting: it
  * froze a browser tab and sent 12,505 /call a minute to the platform.
  *
- * What is counted is per widget (its endpoint), within one stretch of the page's life that begins at each ACTION OF THE
- * PERSON (click, key, input, change, back/forward): the changes of its read key, and how many of them went BACK to a key
- * the widget already had in that stretch. There is no clock and no fixed rate: a stretch ends when the person acts.
+ * What is counted is per widget (its endpoint), within one stretch of the page's life: the changes of its read key, and how many
+ * of them went BACK to a key the widget already had in that stretch. There is no clock and no fixed rate. A stretch ends
+ *   - at each ACTION OF THE PERSON (click, key, input, change, back/forward), and
+ *   - when the PAGE HAS COME TO REST: `REST_AFTER_QUIET_COMMITS` renders of any widget in a row with no read in flight and no
+ *     key change anywhere (a dashboard on a wall that changes a key now and then never gathers changes across days), and
+ *   - at a live-refresh event (`markPersonAction` is the same call: something outside the page happened).
+ * A loop never comes to rest: some key changes in every few renders, or a read is in flight.
  *
  *   - A first load that settles walks forward: no default, then the first default, then the second. Every key new. It
  *     takes one change per defaulted control on the page, and none of them is a return.
@@ -22,12 +26,18 @@
  * of the person lifts the stop (the page then has to loop again to be stopped again), and so does "Try again".
  *
  * In a test the guard THROWS instead of stopping: a loop in a page under test is a fault to fix, never to hide.
+ *
+ * LIMITS. It counts changes of a read key. A render loop whose key never changes (a component that sets state in an effect
+ * for ever) is not seen by it; no such case is known. And a widget that keeps one key but is unmounted and mounted for ever
+ * is seen only through the keys of the widgets around it.
  */
 
 /** Returns to an already seen key, within one stretch, that stop a widget. A page that settles has none. */
 export const RETURNS_TO_STOP = 3
 /** Changes of one widget's key within one stretch that stop it whatever they are. The deployed pages are at 2 to 4. */
 export const CHANGES_TO_STOP = 25
+/** Renders in a row, of any widget, with nothing in flight and no key change, that mean the page is at rest. A loop's turn has at most two or three renders. */
+export const REST_AFTER_QUIET_COMMITS = 8
 /** The keys a stopped widget remembers to find its last good one in. */
 const REMEMBERED = 12
 
@@ -47,14 +57,28 @@ interface Track {
 
 export interface ReadLoopReport {
   readonly widget: string
+  /** The path of the page, without its query. */
   readonly page: string
   readonly changes: number
   readonly returns: number
-  /** The keys it alternated between, oldest first. */
-  readonly keys: readonly string[]
+  /** The NAMES of the parameters whose value differed between the keys it alternated between. Never the values: they can be personal. */
+  readonly names: readonly string[]
+}
+
+/** The parameter names whose value is not the same in every one of `keys` (a read key is the JSON of the extras, or ''). */
+export const alternatingNames = (keys: readonly string[]): string[] => {
+  const parsed = keys.map((key): Record<string, unknown> => {
+    try { return key ? JSON.parse(key) as Record<string, unknown> : {} } catch { return {} }
+  })
+  const names = new Set(parsed.flatMap((entry) => Object.keys(entry)))
+  return [...names].filter((name) => new Set(parsed.map((entry) => JSON.stringify(entry[name]))).size > 1).sort()
 }
 
 let stretch = 0
+/** Key changes of every widget in all, so that a render can tell whether anything changed since the last. */
+let allChanges = 0
+let seenChanges = 0
+let quietCommits = 0
 /** One set of tracks per query cache (the app has one; each test has its own, so a test never counts another's renders). */
 interface Scope { readonly tracks: Map<string, Track>; readonly reported: Set<string> }
 const scopes = new WeakMap<object, Scope>()
@@ -69,6 +93,19 @@ let installed = false
 
 /** The person did something: every widget's count starts again, and a stopped widget reads again. */
 export const markPersonAction = (): void => { stretch += 1 }
+
+/**
+ * Called after every render of a widget's read hook, with whether no read is in flight anywhere. Enough quiet renders in a row
+ * (nothing in flight, no key changed anywhere) end the stretch: the page has come to rest.
+ */
+export const noteCommit = (nothingInFlight: boolean): void => {
+  if (nothingInFlight && allChanges === seenChanges) { quietCommits += 1 } else { quietCommits = 0 }
+  seenChanges = allChanges
+  if (quietCommits >= REST_AFTER_QUIET_COMMITS) {
+    quietCommits = 0
+    stretch += 1
+  }
+}
 
 /** Listen for the person's actions, once. Capture phase, so a handler that stops propagation still counts. */
 export const installActionListeners = (): void => {
@@ -113,6 +150,7 @@ export const observeReadKey = (owner: object, widget: string, key: string, hasCo
   if (key !== track.last) {
     if (track.last !== undefined) {
       track.changes += 1
+      allChanges += 1
       if (track.seen.has(key)) { track.returns += 1 }
     }
     track.seen.add(key)
@@ -123,7 +161,7 @@ export const observeReadKey = (owner: object, widget: string, key: string, hasCo
       track.stoppedIn = track.stretch
       // Newest first: the last key that has content, so what stays on screen is what was last good.
       track.held = [...track.recent].reverse().find(hasContent) ?? key
-      report = { changes: track.changes, keys: [...track.recent], page, returns: track.returns, widget }
+      report = { changes: track.changes, names: alternatingNames(track.recent), page, returns: track.returns, widget }
     }
   }
   if (track.stoppedIn === undefined) { return { holdKey: undefined, report, stopped: false } }
@@ -146,4 +184,9 @@ export const firstReport = (owner: object, report: ReadLoopReport): boolean => {
 }
 
 /** For tests: the person's actions start counting from nothing. */
-export const resetReadKeyGuard = (): void => { stretch = 0 }
+export const resetReadKeyGuard = (): void => {
+  stretch = 0
+  allChanges = 0
+  seenChanges = 0
+  quietCommits = 0
+}

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { CHANGES_TO_STOP, markPersonAction, observeReadKey, resetReadKeyGuard, retryReadKey, RETURNS_TO_STOP } from './readKeyGuard'
+import { alternatingNames, CHANGES_TO_STOP, markPersonAction, noteCommit, observeReadKey, resetReadKeyGuard, REST_AFTER_QUIET_COMMITS, retryReadKey, RETURNS_TO_STOP } from './readKeyGuard'
 
 const WIDGET = '/call?name=costs-month'
 let owner: object
@@ -34,11 +34,19 @@ describe('the read-loop guard', () => {
     expect(observe('B', (candidate) => cached.has(candidate)).holdKey).toBe('B')
   })
 
-  it('reports once, with the widget, the page and the keys that alternated', () => {
-    const reports = ['A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A'].map((key) => observe(key).report).filter(Boolean)
+  it('reports once, with the widget, the page and the NAMES of the parameters that alternated, never their values', () => {
+    const month = '{"month":"2026-12","who":"ada"}'
+    const reports = ['{"who":"ada"}', month, '{"who":"ada"}', month, '{"who":"ada"}', month, '{"who":"ada"}'].map((key) => observe(key).report).filter(Boolean)
     expect(reports).toHaveLength(1)
-    expect(reports[0]).toMatchObject({ page: '/costs', widget: WIDGET })
-    expect(reports[0]?.keys).toEqual(['A', 'B', 'A', 'B', 'A'])
+    expect(reports[0]).toMatchObject({ names: ['month'], page: '/costs', widget: WIDGET })
+    expect(JSON.stringify(reports[0])).not.toContain('2026-12')
+    expect(JSON.stringify(reports[0])).not.toContain('ada')
+  })
+
+  it('names the parameters whose value differs between keys', () => {
+    expect(alternatingNames(['', '{"month":"a"}', '{"month":"a","range":"1d"}', '{"range":"1d"}'])).toEqual(['month', 'range'])
+    expect(alternatingNames(['{"who":"x"}', '{"who":"x","q":"1"}'])).toEqual(['q'])
+    expect(alternatingNames(['not json', ''])).toEqual([])
   })
 
   it('stops a key that never repeats and never settles', () => {
@@ -62,6 +70,31 @@ describe('the read-loop guard', () => {
       markPersonAction()
       expect(observe(flip % 2 ? '{"month":"2026-11"}' : '{"month":"2026-12"}').stopped).toBe(false)
     }
+  })
+
+  it('CONTROL: a page nobody touches, that changes a key now and then and comes to rest in between, never reaches the limits', () => {
+    // 200 legitimate changes with nobody clicking: each is followed by renders with nothing in flight and no change, which is rest.
+    for (let change = 0; change < 200; change++) {
+      expect(observe(`{"tick":${change % 3}}`).stopped).toBe(false)
+      // the first render after a change still sees the change, the next REST_AFTER_QUIET_COMMITS are quiet
+      for (let quiet = 0; quiet <= REST_AFTER_QUIET_COMMITS; quiet++) { noteCommit(true) }
+    }
+  })
+
+  it('a loop never comes to rest: some render in every few has a key change, or a read in flight', () => {
+    let stopped = false
+    for (let turn = 0; turn < 50 && !stopped; turn++) {
+      stopped = observe(turn % 2 ? 'A' : 'B').stopped
+      // two or three renders per turn, as a loop has, with nothing in flight (answers from the cache)
+      noteCommit(true)
+      noteCommit(true)
+    }
+    expect(stopped).toBe(true)
+    // and with a read in flight no render counts as quiet at all
+    resetReadKeyGuard()
+    for (let render = 0; render < 100; render++) { noteCommit(false) }
+    for (const key of ['A', 'B', 'A', 'B', 'A']) { observe(key) }
+    expect(observe('B').stopped).toBe(true)
   })
 
   it('lifts the stop when the person acts, and counts afresh', () => {

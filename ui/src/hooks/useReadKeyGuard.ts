@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
-import { firstReport, installActionListeners, observeReadKey, type ReadLoopReport, retryReadKey } from '../utils/readKeyGuard'
+import { firstReport, installActionListeners, noteCommit, observeReadKey, type ReadLoopReport, retryReadKey } from '../utils/readKeyGuard'
 
+import { recordReadLoop } from './readLoopTelemetry'
 import { canonicalWidgetEndpoint } from './widgetRequest'
 
 const describe = (report: ReadLoopReport): string =>
-  `A widget kept changing its read key without anybody acting, and was stopped: ${report.widget} on ${report.page} (${report.changes} changes, ${report.returns} back to a key it had). Keys it alternated between: ${report.keys.join(' | ')}`
+  `A widget kept changing its read key without anybody acting, and was stopped: ${report.widget} on ${report.page} (${report.changes} changes, ${report.returns} back to a key it had). Parameters that alternated: ${report.names.join(', ') || '(none by name)'}`
 
 /**
  * The guard of one widget's read key (utils/readKeyGuard). Give it the key the widget would read with; it gives back the
@@ -22,9 +23,12 @@ export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { 
   const { report } = observation
   useEffect(() => {
     if (!report || !firstReport(queryClient, report)) { return }
-    // The browser's log: widget, page and the keys that alternated.
+    // The browser's log: widget, page and the names of the parameters that alternated; and one span, marked as a fault.
     console.error(describe(report))
+    recordReadLoop(report)
   }, [queryClient, report])
+  // Every render tells the guard whether the page is at rest: nothing in flight, no key changed anywhere for a while.
+  useEffect(() => { noteCommit(queryClient.isFetching() === 0) })
   if (report && import.meta.env.MODE === 'test') {
     // A loop in a page under test is a fault to fix, never to hide.
     throw new Error(describe(report))

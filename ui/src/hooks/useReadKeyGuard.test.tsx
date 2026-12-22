@@ -39,7 +39,9 @@ describe('useReadKeyGuard', () => {
     expect(result.current.extrasParam).toBe('{"month":"2026-12"}')
     expect(error).toHaveBeenCalledTimes(1)
     expect(String(error.mock.calls[0][0])).toContain(canonicalWidgetEndpoint(ENDPOINT))
-    expect(String(error.mock.calls[0][0])).toContain('{"month":"2026-12"}')
+    // the log names the parameters, never their values
+    expect(String(error.mock.calls[0][0])).toContain('month')
+    expect(String(error.mock.calls[0][0])).not.toContain('2026-12')
   })
 
   it('"Try again" follows the key again', () => {
