@@ -344,9 +344,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
     lastSeededInitialsRef.current = effectiveInitialValues
     if (edited()) { return }
-    form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value })))
-    // What the form now holds is what it starts from: not changes of the person's (useFormDrafts).
-    drafts.rebase()
+    form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value }))); drafts.rebase()
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
