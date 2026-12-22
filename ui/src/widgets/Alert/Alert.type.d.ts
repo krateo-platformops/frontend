@@ -207,6 +207,10 @@ export interface Alert {
         textParams?: {
           [k: string]: number | string
         }
+        /**
+         * where the line goes, so it is a link: a path of this portal opens in the same tab through the router; anything else opens in a new tab. The same rule as `detailsItems[].href`. Omit it for plain text.
+         */
+        href?: string
       }[]
       /**
        * draw the rows in the monospace font, for paths, keys and other identifiers. Default false.

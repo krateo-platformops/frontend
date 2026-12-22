@@ -193,7 +193,23 @@ const verbOf = (action: WidgetAction, resourcesRefs: ResourcesRefs): string => {
   const ref = refId
     ? resourcesRefs.items.find((item) => item.id === refId)
     : undefined
+  // A service action is a change with the verb it names.
+  if (action.type === 'service') { return action.method }
+
   return ref?.verb ?? (action.type === 'navigate' || action.type === 'copy' ? 'GET' : 'POST')
+}
+
+/**
+ * What the agent's press of a control dispatches: a change (a `rest` write, or a `service` change) is always
+ * dispatched WITH its confirmation, whatever the chart says, so the person confirms it in the page. A service
+ * action is a change to a service with the person's token, so it is never sent on the agent's word alone. The
+ * step-up window a gated change opens is the person's: nothing here answers it.
+ */
+export const agentDispatchOf = (action: WidgetAction, resourcesRefs: ResourcesRefs): { mutating: boolean; toDispatch: WidgetAction; verb: string } => {
+  const verb = verbOf(action, resourcesRefs)
+  const mutating = MUTATING_VERBS.has(verb)
+
+  return { mutating, toDispatch: mutating && (action.type === 'rest' || action.type === 'service') ? { ...action, requireConfirmation: true } : action, verb }
 }
 
 export interface PortalActionProposal {
@@ -833,11 +849,7 @@ export const useAgentikoActionBridge = (
         // specific control and got nothing back at all.
         return refused('runAction', `no control ${proposal.actionId ?? '?'} on ${proposal.widget ?? 'this page'}`)
       }
-      const verb = verbOf(found.action, found.resourcesRefs)
-      const mutating = MUTATING_VERBS.has(verb)
-      const toDispatch = mutating && found.action.type === 'rest'
-        ? { ...found.action, requireConfirmation: true }
-        : found.action
+      const { mutating, toDispatch, verb } = agentDispatchOf(found.action, found.resourcesRefs)
       await handleAction(toDispatch, found.resourcesRefs, undefined, undefined, origin)
       return { label: proposal.label ?? `${verb} ${proposal.widget ?? ''}`.trim(), readOnly: !mutating, verb: 'runAction' }
     }

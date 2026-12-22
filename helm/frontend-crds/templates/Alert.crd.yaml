@@ -248,6 +248,9 @@ spec:
                       description: 'the same lines as `rows`, each as an object so its text can be a catalog message: `text` is the line (the English fallback), `textKey` the i18n message key for it and `textParams` the values for its placeholders. Drawn in the same list, after any `rows`, with the same `rowsMonospace` and `rowsFold`. Omit it to use `rows`.'
                       items:
                         properties:
+                          href:
+                            description: 'where the line goes, so it is a link: a path of this portal opens in the same tab through the router; anything else opens in a new tab. The same rule as `detailsItems[].href`. Omit it for plain text.'
+                            type: string
                           text:
                             description: the line, plain text
                             type: string

@@ -408,6 +408,10 @@ config:
   # Unset by default, and deliberately left out of the defaults: unset, empty or blank, the rail
   # renders as it always has. A new key, so it has only the AGENTIKO_ name.
   # AGENTIKO_RAIL_BADGE: Staging
+  # The services a widget's `service` action may change with the person's token (docs/configuration.md), as a JSON
+  # string. Off when unset: no service is listed and every service action is drawn disabled. Deliberately left out of
+  # the defaults (typed in values.schema.json, never defaulted):
+  # SERVICE_ACTIONS: '{"groups": {"prefix": "/identity/v1/groups", "acr": "<level>", "maxAgeSeconds": 300, "audience": "<audience>"}}'
 
 # ── Login screen ─────────────────────────────────────────────────────────────
 # Optional branding for the login screen, rendered as the "login" object of config.json (beside

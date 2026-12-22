@@ -94,6 +94,13 @@ describe('the Italian catalog', () => {
     expect(split).toEqual([])
   })
 
+  it('writes its accents: no "gia", "puo" or "perche"', () => {
+    // Words that exist only with their accent. "e" for "è" can't be told from the conjunction, so it isn't here.
+    const bare = /\b(?:affinche|autorita|cioe|cosi|dovra|finche|gia|identita|modalita|perche|piu|poiche|possibilita|potra|proprieta|puo|quantita|sara|verra)\b/iu
+    expect(bare.test('Il tipo e gia in uso')).toBe(true)
+    expect(Object.entries(italian).filter(([, value]) => bare.test(value)).map(([key]) => key)).toEqual([])
+  })
+
   describe('partial: a key it lacks falls back to English', () => {
     const missing = Object.keys(enCatalog).find((key) => !(key in italian))
 
