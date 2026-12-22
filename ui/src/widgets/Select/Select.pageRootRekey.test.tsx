@@ -184,20 +184,20 @@ const REAL: Record<string, unknown> = {
     vertical: true,
   }, [REF('header', 'pageheaders', 'showback-header'), REF('filters', 'flexes', 'showback-filters'), REF('hm', 'paragraphs', 'showback-heading-month'),
     REF('tiles', 'rows', 'showback-tiles'), REF('hc', 'paragraphs', 'showback-heading-chart'), REF('hu', 'paragraphs', 'showback-heading-usage')]),
-  'showback-header': widget('PageHeader', 'showback-header', { subtitle: 'What each tenant and blueprint used and what it cost, by month.', title: 'Cost showback' }),
+  'showback-ai-cost': widget('Statistic', 'showback-ai-cost', { title: 'AI cost', value: '12.40' }),
+  'showback-card-ai-cost': widget('Card', 'showback-card-ai-cost', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-ai-cost')]),
+  'showback-card-not-billed': widget('Card', 'showback-card-not-billed', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-not-billed')]),
   'showback-filters': widget('Flex', 'showback-filters', { allowedResources: ['selects'], gap: 'middle', items: [{ resourceRefId: 'month' }], wrap: true }, [REF('month', 'selects', 'showback-month')]),
+  'showback-header': widget('PageHeader', 'showback-header', { subtitle: 'What each tenant and blueprint used and what it cost, by month.', title: 'Cost showback' }),
+  'showback-heading-chart': widget('Paragraph', 'showback-heading-chart', { level: 4, text: 'Cost by blueprint per day, USD' }),
+  'showback-heading-month': widget('Paragraph', 'showback-heading-month', { level: 4, text: 'This month' }),
+  'showback-heading-usage': widget('Paragraph', 'showback-heading-usage', { level: 4, text: 'Usage and cost' }),
   'showback-month': widget('Select', 'showback-month', {
     defaultValue: '2026-12', name: 'month', options: [{ label: 'December 2026', value: '2026-12' }, { label: 'November 2026', value: '2026-11' }], placeholder: 'This month', prefix: 'Month', queryParam: 'month', size: 'middle',
   }),
-  'showback-heading-month': widget('Paragraph', 'showback-heading-month', { level: 4, text: 'This month' }),
-  'showback-heading-chart': widget('Paragraph', 'showback-heading-chart', { level: 4, text: 'Cost by blueprint per day, USD' }),
-  'showback-heading-usage': widget('Paragraph', 'showback-heading-usage', { level: 4, text: 'Usage and cost' }),
+  'showback-not-billed': widget('Statistic', 'showback-not-billed', { suffix: 'not billed', title: 'Measured, not billed', value: '3' }),
   'showback-tiles': widget('Row', 'showback-tiles', { allowedResources: ['cards'], items: [{ resourceRefId: 'ai-cost', size: 12 }, { resourceRefId: 'not-billed', size: 12 }] },
     [REF('ai-cost', 'cards', 'showback-card-ai-cost'), REF('not-billed', 'cards', 'showback-card-not-billed')]),
-  'showback-card-ai-cost': widget('Card', 'showback-card-ai-cost', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-ai-cost')]),
-  'showback-card-not-billed': widget('Card', 'showback-card-not-billed', { allowedResources: ['statistics'], items: [{ resourceRefId: 'stat' }] }, [REF('stat', 'statistics', 'showback-not-billed')]),
-  'showback-ai-cost': widget('Statistic', 'showback-ai-cost', { title: 'AI cost', value: '12.40' }),
-  'showback-not-billed': widget('Statistic', 'showback-not-billed', { suffix: 'not billed', title: 'Measured, not billed', value: '3' }),
 }
 const PAGE_REAL = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-showback&namespace=tenant-a'
 
