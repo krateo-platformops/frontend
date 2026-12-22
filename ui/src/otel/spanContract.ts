@@ -105,6 +105,8 @@ export type SpanName = typeof SPAN_NAMES[keyof typeof SPAN_NAMES]
 export const COUNTED_SPAN_NAMES = {
   agentikoA2a: 'krateo.agentiko.a2a',
   agentikoClaimUnbacked: 'krateo.agentiko.claim.unbacked',
+  /** A widget the read-loop guard stopped (hooks/readLoopTelemetry.ts): counted, marked as an error. Agree it with snowplow's allowlist before relying on it. */
+  widgetReadLoop: 'krateo.widget.read.loop',
 } as const
 
 const ACCEPTED: ReadonlySet<string> = new Set([...Object.values(SPAN_NAMES), ...Object.values(COUNTED_SPAN_NAMES)])
