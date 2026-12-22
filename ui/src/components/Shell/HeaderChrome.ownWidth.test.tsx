@@ -80,6 +80,11 @@ describe('the header follows its own width', () => {
     expect(within(chrome()).queryByRole('button', { name: 'Switch to dark mode' })).toBeNull()
   })
 
+  it('a phone keeps the labels: a 390 px window is not an icons-only header', () => {
+    renderIn(390, 330)
+    expect(chrome().hasAttribute('data-header-icons')).toBe(false)
+  })
+
   it('a header not yet measured keeps the full chrome', () => {
     renderIn(1240, 0)
     expect(chrome().hasAttribute('data-header-icons')).toBe(false)

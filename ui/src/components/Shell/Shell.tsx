@@ -34,7 +34,7 @@ import WidgetRenderer from '../WidgetRenderer'
 
 import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
-import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
+import { HeaderIconsProvider, ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
 import SignedInNote from './SignedInNote'
 
 /** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
@@ -87,8 +87,10 @@ export const HeaderChrome = () => {
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
   // `=== false`, not `!`: an unanswered media query keeps the full header. A width not yet measured (0) likewise.
   const narrow = screens.md === false
-  const compact = screens.sm === false || (width > 0 && width < HEADER_COMPACT_BELOW)
-  const iconsOnly = compact || (width > 0 && width < HEADER_ICONS_BELOW)
+  const phone = screens.sm === false
+  const compact = phone || (width > 0 && width < HEADER_COMPACT_BELOW)
+  // On a real phone the label stays, as it always did (the window's own width is what says a phone).
+  const iconsOnly = !phone && width > 0 && width < HEADER_ICONS_BELOW
   return (
     <div className={styles.headerChrome} data-header-icons={iconsOnly ? '' : undefined} ref={ref}>
       {narrow ? null : <div className={styles.headerLeft}><HeaderContext /></div>}
@@ -97,12 +99,14 @@ export const HeaderChrome = () => {
           R1: below `sm`, or when the header itself is that narrow, it cannot hold all five, so the theme
           toggle and the bell move into the account menu and search, Agentiko and the account menu stay.
           Between the two widths, search and Agentiko are icons (CSS keyed on `data-header-icons`). */}
-      <div className={`${styles.headerRight} ${compact ? styles.headerRightCompact : ''}`}>
-        <CommandPalette />
-        {compact ? null : <><NotificationsBell /><ThemeToggle /><span className={styles.headerDivider} /></>}
-        <AgentikoToggle />
-        <UserMenu withPageUtilities={compact} />
-      </div>
+      <HeaderIconsProvider value={iconsOnly}>
+        <div className={`${styles.headerRight} ${compact ? styles.headerRightCompact : ''}`}>
+          <CommandPalette />
+          {compact ? null : <><NotificationsBell /><ThemeToggle /><span className={styles.headerDivider} /></>}
+          <AgentikoToggle />
+          <UserMenu withPageUtilities={compact} />
+        </div>
+      </HeaderIconsProvider>
     </div>
   )
 }
