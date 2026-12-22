@@ -41,6 +41,7 @@ import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFa
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { clearSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
@@ -192,6 +193,8 @@ const SessionResumeModal = () => {
       const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       localStorage.setItem('K_user', JSON.stringify(data))
+      // A different person may have signed in here: the note of who an earlier automatic sign-in opened is no longer true.
+      clearSignedInNote()
       rememberIdpLogout(undefined)
       // …and drop the module-level token cache so the very next fetch uses the new token.
       invalidateAccessTokenCache()

@@ -39,13 +39,13 @@ import { PageRootProvider } from '../context/PageRootContext'
 import { WidgetScopeProvider } from '../context/WidgetScopeContext'
 import { t } from '../i18n'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
-import { getResourceEndpoint } from '../utils/utils'
 import Drawer from '../widgets/Drawer'
 import { FieldKeysContext } from '../widgets/Form/fieldPresentation'
 import Modal from '../widgets/Modal'
 
 import { createAnonymousTransport, parsePublicPostPaths } from './anonymousTransport'
 import styles from './PublicPage.module.css'
+import { publicPageEndpoint } from './publicPageEndpoint'
 
 /** The routes a public page answers at — outside the shell, next to /login. */
 export const PUBLIC_ROUTE_PATHS = ['/public/:slug', '/public/:namespace/:slug'] as const
@@ -53,19 +53,7 @@ export const PUBLIC_ROUTE_PATHS = ['/public/:slug', '/public/:namespace/:slug'] 
 /** Whether a path is in the public space, which no shell route (nav or Builder) may take. */
 export const isPublicPath = (path: string | undefined): boolean => !!path && (path === '/public' || path.startsWith('/public/'))
 
-const PAGE_RESOURCE = 'flexes'
-const PAGE_API_VERSION = 'widgets.templates.krateo.io/v1beta1'
-
-/** A Kubernetes namespace: a DNS-1123 label. */
-const NAMESPACE = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
-/** A slug that makes a valid `page-<slug>` object name. */
-const SLUG = /^[a-z0-9]([-a-z0-9.]{0,240}[a-z0-9])?$/
-
-/** The root endpoint for `page-<slug>` in `namespace`, or null when the two cannot name a page. */
-export const publicPageEndpoint = (slug: string | undefined, namespace: string | undefined): string | null => {
-  if (!slug || !SLUG.test(slug) || !namespace || !NAMESPACE.test(namespace)) { return null }
-  return getResourceEndpoint({ apiVersion: PAGE_API_VERSION, name: `page-${slug}`, namespace, resource: PAGE_RESOURCE })
-}
+export { publicPageEndpoint }
 
 type PublicState = 'page' | 'serving-off' | 'not-shared' | 'unavailable'
 

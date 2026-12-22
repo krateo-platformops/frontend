@@ -79,8 +79,14 @@ describe('signOut', () => {
   it('OIDC: wipes the client session, then leaves through the provider', async () => {
     rememberIdpLogout(OIDC)
     store.set('K_user', '{}')
+    // The sign-in attempt's own keys are what a sign-out must not leave: the state, its verifier, and the mark of an automatic round.
+    store.set('KrateoSL', 's')
+    store.set('KrateoSLV', 'v')
+    store.set('KrateoSLAuto', 's')
     await signOut('/login')
-    expect(store.size).toBe(0)
+    // Nothing of the session or of a sign-in attempt stays. The one thing left is the mark that a sign-out happened (written after the wipe, on purpose:
+    // a return from the provider that this browser did not start must not sign the person straight back in).
+    expect([...store.keys()]).toEqual(['KrateoSignedOut'])
     expect(replaced).toHaveLength(1)
     const url = new URL(replaced[0])
     expect(url.origin).toBe('https://idp.example.com')

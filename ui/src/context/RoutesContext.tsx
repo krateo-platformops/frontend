@@ -38,12 +38,14 @@ export interface RoutesContextType {
   menuRoutes: AppRoute[]
   /** The pages the identity was refused, for the message that says so instead of "not found". */
   deniedRoutes: DeniedRoute[]
+  /** Where `/` opens when the navigation declares it (a page's `krateo.io/nav-home`), as the Menu reads it. */
+  landing?: string
   /** The whole route table, the shell's children included. The router is built once and serves the
    * shell's children from here (descendant routes, RoutesProvider.tsx), so a change re-matches the
    * page and remounts nothing above it. */
   routes: RouteObject[]
   isLoading: boolean
-  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[]) => void
+  updateMenuRoutes: (newRoutes: AppRoute[], denied?: DeniedRoute[], landing?: string) => void
   registerRoutes: (routes: RouteObject[]) => void
   reloadRoutes: () => Promise<void>
 }
@@ -75,10 +77,18 @@ const substituteEndpointParams = (endpoint: string, routerParams: Record<string,
   }
 }
 
+/** The route objects `createRoute` made: the navigation's pages, as opposed to the pages the app
+ * serves itself (sign-in, profile, public pages, Builders). Registered navigation routes are never
+ * removed from the table, so whether such a page is still the person's is read from `menuRoutes`. */
+const navigationRoutes = new WeakSet<object>()
+
+/** Whether a route of the table is a navigation page (made by `createRoute`). */
+export const isNavigationRoute = (route: object): boolean => navigationRoutes.has(route)
+
 export function createRoute({ endpoint, path }: { endpoint: string; path: string }) {
   const reactRouterPath = normalizeRouteParameters(path)
 
-  return {
+  const route = {
     Component: () => {
       const routerParams = useParams()
       const widgetEndpoint = substituteEndpointParams(endpoint, routerParams as Record<string, string>)
@@ -86,6 +96,8 @@ export function createRoute({ endpoint, path }: { endpoint: string; path: string
     },
     path: reactRouterPath,
   }
+  navigationRoutes.add(route)
+  return route
 }
 
 export const useRoutesContext = () => {

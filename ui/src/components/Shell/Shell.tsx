@@ -8,6 +8,7 @@ import { ensureBuildersLoaded } from '../../builders/clusterBuilders'
 import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { PageScopeProvider, usePageScopeIgnored } from '../../context/PageScopeContext'
+import { homeRoute } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -33,6 +34,7 @@ import WidgetRenderer from '../WidgetRenderer'
 import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
 import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
+import SignedInNote from './SignedInNote'
 
 /** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
  * field) — the tenant label + project (= namespace) switcher in the portal. Its endpoint comes from
@@ -114,9 +116,9 @@ export const SiderFooter = () => (
 export const ShellRoute = () => {
   const { config } = useConfigContext()
   const { t } = useTranslation()
-  const { menuRoutes, routes } = useRoutesContext()
+  const { deniedRoutes, landing, menuRoutes, routes } = useRoutesContext()
   // `/` opens the navigation's first page, so the brand mark names that page by its sidebar label.
-  const home = menuRoutes[0]?.title?.trim()
+  const home = homeRoute(menuRoutes, deniedRoutes, landing)?.title?.trim()
   const { pathname } = useLocation()
   // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
   useDocumentTitle(documentTitleOf(pathname, menuRoutes))
@@ -162,7 +164,7 @@ export const ShellRoute = () => {
           <LiveRefreshFirehose />
           <ShellSlotsProvider value={{
             // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
-            content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+            content: <><SignedInNote /><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
             header: <HeaderChrome />,
             routeKey: pathname,
             // The brand mark in the sidebar links home, in-app (no reload), named like the 404 page's button.

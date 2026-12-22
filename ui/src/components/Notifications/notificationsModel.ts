@@ -53,7 +53,7 @@ const routerPathOf = (path: string): string => path.replace(/\/$/, '').replace(/
 
 /** Whether the person's navigation has a page for this address: the same table the shell routes
  * from, so "can't open" is decided where the page itself would be, not guessed from the event. */
-export const canOpenPath = (routes: readonly AppRoute[], url: string): boolean => {
+export const canOpenPath = (routes: readonly Pick<AppRoute, 'path'>[], url: string): boolean => {
   const pathname = url.split(/[?#]/)[0].replace(/\/$/, '')
   return routes.some((route) => matchPath({ end: true, path: routerPathOf(route.path) }, pathname) !== null)
 }
