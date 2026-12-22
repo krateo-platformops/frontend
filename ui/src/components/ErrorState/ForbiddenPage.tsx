@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { useRoutesContext } from '../../context/RoutesContext'
+import { deniedRouteAt } from '../../context/routePath'
 import { useTranslation } from '../../i18n'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
@@ -23,7 +24,7 @@ export const ForbiddenPage = () => {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { deniedRoutes, menuRoutes } = useRoutesContext()
-  const title = (menuRoutes.find((route) => route.path === pathname) ?? deniedRoutes.find((route) => route.path === pathname))?.title?.trim()
+  const title = (menuRoutes.find((route) => route.path === pathname) ?? deniedRouteAt(deniedRoutes, pathname))?.title?.trim()
   const { username } = getUserInfo()
   const home = menuRoutes[0]?.title?.trim()
   // Built when the page is shown, so the time in it is when the person met the error.

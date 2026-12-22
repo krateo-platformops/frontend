@@ -97,4 +97,11 @@ describe('Page404 for a page the identity was refused', () => {
     renderAt('/compositions/other')
     expect(screen.getByText('We can’t find that page')).toBeTruthy()
   })
+
+  it('matches a page whose address has a parameter, the way the router does', () => {
+    mockDenied = [{ path: '/compositions/{namespace}/{name}', title: 'Composition' }]
+    renderAt('/compositions/shop/orders')
+    expect(screen.getByText('This page isn’t available to you')).toBeTruthy()
+    expect(document.body.textContent).toMatch(/not allowed to read Composition/)
+  })
 })

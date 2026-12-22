@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 
 import ForbiddenPage from '../../components/ErrorState/ForbiddenPage'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { deniedRouteAt } from '../../context/routePath'
 import { useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
@@ -42,7 +43,7 @@ const Page404 = () => {
   const home = menuRoutes[0]?.title?.trim()
   const term = lastPathSegment(pathname)
   // A page the identity was refused is not a page that is missing: say so, and what to send to an administrator.
-  if (deniedRoutes.some((route) => route.path === pathname)) { return <ForbiddenPage /> }
+  if (deniedRouteAt(deniedRoutes, pathname)) { return <ForbiddenPage /> }
   return (
     <div className={styles.result}>
       <Result

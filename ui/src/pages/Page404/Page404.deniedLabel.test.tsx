@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+/**
+ * The refused page is named in the viewer's language. The nav's items carry `label` (English) beside `labelKey`;
+ * the renderer resolves the key before the Menu sees the items, so the refused route's title is the translated label.
+ * Here the real resolver and the real nav model feed the real page, for an Italian viewer.
+ */
+import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { setLocale } from '../../i18n'
+import { resolveWidgetKeys } from '../../i18n/resolveWidget'
+import type { Widget } from '../../types/Widget'
+import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
+
+let mockDenied: Array<{ path: string; title: string }> = []
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: mockDenied, menuRoutes: [] }) }))
+
+const { default: Page404 } = await import('./Page404')
+
+afterEach(async () => {
+  cleanup()
+  await setLocale('en')
+})
+
+describe('the refused page for an Italian viewer', () => {
+  it('names the page with the translated label, not the English literal', async () => {
+    await setLocale('it')
+    const menu = {
+      apiVersion: 'widgets.templates.krateo.io/v1beta1',
+      kind: 'Menu',
+      status: {
+        resourcesRefs: { items: [{ allowed: true, id: 'ok', path: '/call?x', payload: {}, verb: 'GET' }] },
+        widgetData: { items: [
+          { label: 'Dashboard', order: 1, path: '/dashboard', resourceRefId: 'ok' },
+          { label: 'Agents', labelKey: 'app.agents.nav.label', order: 2, path: '/agents/{name}', resourceRefId: 'refused' },
+        ] },
+      },
+    } as unknown as Widget
+    const resolved = resolveWidgetKeys(menu, 'Menu @ test')
+    const items = (resolved.status as { widgetData: { items: InlineNavItem[] } }).widgetData.items
+    mockDenied = buildNavModel(items, (resolved.status as { resourcesRefs: never }).resourcesRefs, 'ns', ['refused'], {}).denied
+
+    render(<MemoryRouter initialEntries={['/agents/one']}><Page404 /></MemoryRouter>)
+    expect(document.body.textContent).toMatch(/Agenti/)
+    expect(document.body.textContent).not.toMatch(/Agents/)
+  })
+})

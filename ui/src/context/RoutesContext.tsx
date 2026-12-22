@@ -11,6 +11,7 @@ import { useParams, type RouteObject } from 'react-router'
 
 import WidgetPage from '../components/WidgetPage'
 import type { ResourceRef } from '../types/Widget'
+import { normalizeRouteParameters } from './routePath'
 
 export interface AppRoute {
   path: string
@@ -47,21 +48,6 @@ export interface RoutesContextType {
 }
 
 export const RoutesContext = createContext<RoutesContextType | undefined>(undefined)
-
-const normalizeRouteParameters = (route: string) => {
-  /**
-  To map widgetData path to react-router path
-
-  input: /compositions/{namespace}/{name}
-  output: /compositions/:namespace/:name
-  */
-  let normalizeRoute = route
-  if (normalizeRoute.endsWith('/')) {
-    normalizeRoute = normalizeRoute.slice(0, -1)
-  }
-  const pattern = /\{([^}]+)\}/g
-  return normalizeRoute.replace(pattern, ':$1')
-}
 
 /**
  * Substitutes template parameters in an endpoint string with actual values
