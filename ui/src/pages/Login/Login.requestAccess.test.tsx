@@ -37,7 +37,9 @@ const install = (publicAnswer: number | 'unreachable' | 'never') => {
     if (publicAnswer === 'unreachable') { return Promise.reject(new TypeError('fetch failed')) }
     // No answer ever, but it ends when the caller gives up, as the real fetch does.
     if (publicAnswer === 'never') {
-      return new Promise<Response>((_, reject) => { init?.signal?.addEventListener('abort', () => { reject(new DOMException('aborted', 'AbortError')) }) })
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => { reject(new DOMException('aborted', 'AbortError')) })
+      })
     }
     return Promise.resolve(new Response('{}', { status: publicAnswer }))
   })
