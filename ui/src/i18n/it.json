@@ -4821,7 +4821,7 @@
   "app.marketplace.card.kind-blueprint": "Blueprint",
   "app.marketplace.card.kind-operator": "Operatore",
   "app.marketplace.card.version-where": "{version}{names, select, none {} other { · {names}}}{any, select, true { · Qualsiasi cluster} other {}}",
-  "app.marketplace.operators.count": "Mostro {shown} di {total} {total, plural, one {operatore} other {operatori}}{installed, plural, =0 {} one { · # installato} other { · # installati}}",
+  "app.marketplace.operators.count": "Mostro {shown} di {total, plural, one {# operatore} other {# operatori}}{installed, plural, =0 {} one { · # installato} other { · # installati}}",
   "app.marketplace.operators.empty-filters": "Nessun operatore corrisponde a questa ricerca.",
   "app.marketplace.operators.empty-none": "Nessun operatore è ancora pubblicato in questo catalogo. I chart contrassegnati come operatori compaiono qui.",
   "app.marketplace.operators.needed-by": "Serve a {count, plural, one {# blueprint} other {# blueprint}}",
