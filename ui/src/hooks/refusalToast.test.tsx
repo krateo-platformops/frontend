@@ -45,4 +45,25 @@ describe('refusalToast', () => {
     expect(screen.getByTestId('plain-refusal').textContent).toContain('token *** rejected')
     expect(screen.getByTestId('plain-refusal').textContent).not.toContain('abc123')
   })
+
+  it('a permission refusal names the resource and namespace when the write\'s target is known', () => {
+    expect(refusalSentence(403, { namespace: 'krateo-system', resource: 'deployments', verb: 'PATCH' }))
+      .toBe('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+    expect(refusalSentence(403, { namespace: 'krateo-system', resource: 'deployments', verb: 'DELETE' }))
+      .toBe('You do not have permission to delete deployments in krateo-system. Ask an admin for access.')
+    expect(refusalSentence(401, { namespace: '', resource: 'namespaces', verb: 'POST' }))
+      .toBe('You do not have permission to create namespaces. Ask an admin for access.')
+  })
+
+  it('without a resource, or for a refusal that is not about permission, the sentence is the generic one', () => {
+    expect(refusalSentence(403, { namespace: 'krateo-system', resource: '' })).toBe(refusalSentence(403))
+    expect(refusalSentence(403, {})).toBe(refusalSentence(403))
+    expect(refusalSentence(500, { namespace: 'krateo-system', resource: 'deployments' })).toBe(refusalSentence(500))
+  })
+
+  it('the toast carries the named sentence', () => {
+    const toast = refusalToast(403, body, identity, undefined, refusal, { namespace: 'krateo-system', resource: 'deployments', verb: 'PUT' })
+    render(<>{toast.description}</>)
+    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toBe('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+  })
 })

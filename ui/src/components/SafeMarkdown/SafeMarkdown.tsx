@@ -20,7 +20,7 @@ const isDataImage = (src: string | undefined): src is string => !!src && /^data:
 /** May this address be drawn as an image? */
 export const isOwnImage = (src: string | undefined): src is string =>
   // A browser drops tabs and line breaks from an address, so `/<tab>/host` would be `//host`: never a path of this app.
-  (isAppPath(src) && !/[\t\n\r]/.test(src)) || isDataImage(src)
+  isAppPath(src) || isDataImage(src)
 
 /** The host of an absolute http(s) address, else undefined. */
 const hostOf = (address: string | undefined): string | undefined => {

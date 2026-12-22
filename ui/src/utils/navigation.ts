@@ -1,5 +1,7 @@
 import type { NavigateFunction } from 'react-router'
 
+import { isPathOfThisApp } from '../transport/sameOriginPath'
+
 /**
  * An http(s):// target is an EXTERNAL link. react-router's `navigate()` treats any string as
  * an in-app route, so it mangles a full URL (e.g. a GitHub PR link) into a broken relative
@@ -14,8 +16,7 @@ export const isExternalUrl = (path: string | undefined | null): boolean =>
  * the app) and a `javascript:` / `data:` value is no route at all, so neither is one.
  */
 export const isInAppRoute = (path: string | undefined | null): boolean => {
-  const target = (path ?? '').trim()
-  return target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')
+  return isPathOfThisApp((path ?? '').trim())
 }
 
 /**

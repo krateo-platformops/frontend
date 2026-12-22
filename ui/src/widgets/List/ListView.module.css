@@ -17,16 +17,9 @@
   width: 10px;
 }
 
-/* Leading icon tile (catalog rows): soft-tint rounded square + colored glyph. */
+/* A row's icon tile (components/IconTile draws it): placement only here. */
 .tile {
-  align-items: center;
-  border-radius: var(--radius-md);
-  display: inline-flex;
   flex-shrink: 0;
-  font-size: var(--krateo-text-body);
-  height: 32px;
-  justify-content: center;
-  width: 32px;
 }
 
 /* Right-aligned reconcile-state text (relations rows): mono, color = row state
