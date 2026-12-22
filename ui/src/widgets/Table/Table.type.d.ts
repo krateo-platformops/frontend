@@ -137,6 +137,14 @@ export interface Table {
          */
         timeZoneToggle?: boolean
         /**
+         * optional: the column is not drawn, not measured and not offered anywhere on the page, and the export still carries it, under its title, in the place its position among the columns gives it. For a fact the screen folds into another column (an object column that shows a name with its kind beneath) but an export, which an auditor takes away, must keep as a column of its own. Unset, the column is drawn and exported.
+         */
+        exportOnly?: boolean
+        /**
+         * optional: the column is drawn, and the export leaves it out. For a column that folds several facts for the eye, when the export carries each of them as a column of its own (see `exportOnly`). Unset, the column is exported.
+         */
+        notExported?: boolean
+        /**
          * optional: draw a cell of this column that holds no value (empty, the placeholders "-", "—", "n/a" and "null", an empty list, a `conditions` list with no entry) in the muted ink, and the column's header muted too when no row holds a value in it, so a column of mostly nothing recedes. Gauges, meters, spans, icons and embedded widgets are drawn from other fields and are never dimmed. Unset, every cell is drawn as it is.
          */
         dimEmpty?: boolean
@@ -684,7 +692,7 @@ export interface Table {
                */
               name: string
               /**
-               * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
+               * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form.
                */
               value: string
             }[]
@@ -880,7 +888,7 @@ export interface Table {
              */
             name: string
             /**
-             * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
+             * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form.
              */
             value: string
           }[]
@@ -933,7 +941,7 @@ export interface Table {
              */
             name: string
             /**
-             * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
+             * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form.
              */
             value: string
           }[]
@@ -1255,6 +1263,14 @@ export interface Table {
            */
           queryKeys?: {
             [k: string]: string
+          }
+          /**
+           * the values for the placeholders of the messages `queryKeys` names, by query parameter name: `{"body": {"name": "orders", "state": "failed"}}` fills `{name}` and `{state}` of the message `queryKeys.body` names. Read only with `queryKeys`. One built-in value is always there and cannot be set here: `pageAddress`, the address of the page that is open (its origin and path, without the query and the fragment, which can hold filters and personal data). Use a code and an ICU `select` in the message to say a state in each language, and a `yes`/`no` value to leave a line out. The text is cut at a length that keeps the encoded address short, ending with an ellipsis.
+           */
+          queryMessageValues?: {
+            [k: string]: {
+              [k: string]: number | string
+            }
           }
           /**
            * the identifier of the k8s custom resource that should be represented

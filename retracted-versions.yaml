@@ -13,7 +13,7 @@ retracted:
     use: 1.8.26
     reason: >-
       The allowedResources enum has 47 values, not 54: it was tagged before #624 and lacks seven
-      retired plurals. Three objects on alpitour would be refused at their next write.
+      retired plurals. Three objects on another cluster would be refused at their next write.
   - version: 1.8.35
     charts: [frontend]
     use: 1.8.34

@@ -97,6 +97,9 @@ export const hiddenBySource = (widgetData: unknown, source: Source): boolean => 
   return source === undefined || readField(source, when.field) !== when.equals
 }
 
+/** Whether the widget's data says `hidden: true`: the widget decided, from the data it reads, that it is not drawn (declared by Card). */
+export const isHiddenByData = (widgetData: unknown): boolean => isPlainObject(widgetData) && widgetData.hidden === true
+
 /** The `publicSource.path` a widget's data names, if any. */
 export const sourcePathOf = (widgetData: unknown): string | undefined => {
   const source = isPlainObject(widgetData) ? widgetData.publicSource : undefined

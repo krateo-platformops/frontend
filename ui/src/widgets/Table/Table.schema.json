@@ -189,6 +189,14 @@
                     "type": "boolean",
                     "description": "optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column's times between the viewer's own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer's zone."
                   },
+                  "exportOnly": {
+                    "type": "boolean",
+                    "description": "optional: the column is not drawn, not measured and not offered anywhere on the page, and the export still carries it, under its title, in the place its position among the columns gives it. For a fact the screen folds into another column (an object column that shows a name with its kind beneath) but an export, which an auditor takes away, must keep as a column of its own. Unset, the column is drawn and exported."
+                  },
+                  "notExported": {
+                    "type": "boolean",
+                    "description": "optional: the column is drawn, and the export leaves it out. For a column that folds several facts for the eye, when the export carries each of them as a column of its own (see `exportOnly`). Unset, the column is exported."
+                  },
                   "dimEmpty": {
                     "type": "boolean",
                     "description": "optional: draw a cell of this column that holds no value (empty, the placeholders \"-\", \"—\", \"n/a\" and \"null\", an empty list, a `conditions` list with no entry) in the muted ink, and the column's header muted too when no row holds a value in it, so a column of mostly nothing recedes. Gauges, meters, spans, icons and embedded widgets are drawn from other fields and are never dimmed. Unset, every cell is drawn as it is."
@@ -988,7 +996,7 @@
                                   },
                                   "value": {
                                     "type": "string",
-                                    "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
+                                    "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form."
                                   }
                                 }
                               }
@@ -1281,7 +1289,7 @@
                             },
                             "value": {
                               "type": "string",
-                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
+                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form."
                             }
                           }
                         }
@@ -1376,7 +1384,7 @@
                             },
                             "value": {
                               "type": "string",
-                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
+                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. `{unix}` is that same moment as whole unix seconds (`1766400005`), for a name the click makes unique: every `{now}` and `{unix}` of one send is the same instant. It needs no form."
                             }
                           }
                         }
@@ -1857,6 +1865,19 @@
                         "description": "query parameters added to the address when the person clicks: parameter name -> a message key of the catalog. Each value is the catalog text in the viewer's language, URL-encoded. A key the catalog does not have adds nothing to the address (the key's name is never shown as text). A parameter the `path` already carries keeps the `path`'s value. For an action that only names the words to hand on, such as a subject; not for data.",
                         "additionalProperties": {
                           "type": "string"
+                        }
+                      },
+                      "queryMessageValues": {
+                        "type": "object",
+                        "description": "the values for the placeholders of the messages `queryKeys` names, by query parameter name: `{\"body\": {\"name\": \"orders\", \"state\": \"failed\"}}` fills `{name}` and `{state}` of the message `queryKeys.body` names. Read only with `queryKeys`. One built-in value is always there and cannot be set here: `pageAddress`, the address of the page that is open (its origin and path, without the query and the fragment, which can hold filters and personal data). Use a code and an ICU `select` in the message to say a state in each language, and a `yes`/`no` value to leave a line out. The text is cut at a length that keeps the encoded address short, ending with an ellipsis.",
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          }
                         }
                       },
                       "resourceRefId": {

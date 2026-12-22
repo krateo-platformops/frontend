@@ -18,6 +18,8 @@
  * A kind's test asserts that what its widget mounts equals what it declares here, so the two cannot
  * drift apart.
  *
+ * A widget whose data says `hidden: true` (declared by Card) draws nothing, so it draws no child.
+ *
  * Pure, and imports no widget component: the hook layer reads it, and widgets import the hooks.
  */
 import { openByDefault, panelKey } from '../../widgets/Collapse/collapsePanels'
@@ -107,5 +109,7 @@ export const optionalChildRefIds = (kind: string, widgetData: unknown): string[]
 export const renderedChildRefIds = (kind: string, widgetData: unknown, search: URLSearchParams): string[] => {
   const data = asRecord(widgetData)
   const rule = BY_KIND[kind]
+  // A widget that says `hidden: true` draws nothing, so it draws no child: none of its reads is started (widgets/WidgetRenderer).
+  if (data?.hidden === true) { return [] }
   return data && rule ? [...new Set(rule(data, search))] : []
 }
