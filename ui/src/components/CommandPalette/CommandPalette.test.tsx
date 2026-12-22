@@ -266,6 +266,28 @@ describe('CommandPalette — typed input', () => {
     expect(rows[rows.length - 1]).toBe('See all 1 result for “au”')
   })
 
+  it('says under Actions that no action matches when pages and resources do (and nowhere else)', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/audit', resourceRefId: 'a', title: 'Audit' }]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'au' } })
+    await screen.findByRole('option', { name: /payments/ })
+    const actions = screen.getByRole('group', { name: 'Actions' })
+    expect(actions.textContent).toContain('No action matches “au”.')
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+    // the pages and the resources are not under it
+    expect(screen.getByRole('group', { name: 'Pages' }).textContent).not.toContain('No action matches')
+  })
+
+  it('control: an action that matches is listed, with no such line', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/signed', resourceRefId: 'a', title: 'Signed' }]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'sign' } })
+    await screen.findByRole('option', { name: /Sign out/ })
+    expect(screen.getByRole('group', { name: 'Actions' }).textContent).not.toContain('No action matches')
+  })
+
   it('more hits than the list draws: the see-all row still says how many the search holds', async () => {
     menuRoutesRef.current = [SEARCH_ROUTE]
     const rows = Array.from({ length: 11 }, (_, index) => ({ link: `/compositions/team-a/pay-${index}`, subtitle: 'team-a', title: `pay-${index}`, type: 'composition' }))
