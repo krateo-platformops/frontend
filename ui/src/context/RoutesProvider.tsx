@@ -108,6 +108,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [routes, setRoutes] = useState<RouteObject[]>(defaultRoutes)
   const [menuRoutes, setMenuRoutes] = useState<AppRoute[]>([])
   const [deniedRoutes, setDeniedRoutes] = useState<DeniedRoute[]>([])
+  const [landing, setLanding] = useState<string>()
   const [isLoading] = useState(false)
 
   const queryClient = useQueryClient()
@@ -142,7 +143,8 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // render), so this is called repeatedly with content-equal routes. Returning
   // the previous array reference when nothing actually changed prevents an
   // infinite render loop (setState → re-render → effect → setState → …).
-  const updateMenuRoutes = useCallback((newRoutes: AppRoute[], denied?: DeniedRoute[]) => {
+  const updateMenuRoutes = useCallback((newRoutes: AppRoute[], denied?: DeniedRoute[], declared?: string) => {
+    setLanding(declared)
     // Content-equal refusals keep the previous array, for the same reason as the routes below.
     if (denied) {
       setDeniedRoutes((prev) => (prev.length === denied.length && prev.every((route, index) => route.path === denied[index].path && route.title === denied[index].title) ? prev : denied))
@@ -195,6 +197,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       value={{
         deniedRoutes,
         isLoading,
+        landing,
         menuRoutes,
         registerRoutes,
         reloadRoutes,

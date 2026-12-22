@@ -8,6 +8,7 @@ import { ensureBuildersLoaded } from '../../builders/clusterBuilders'
 import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { PageScopeProvider, usePageScopeIgnored } from '../../context/PageScopeContext'
+import { homeRoute } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -114,9 +115,9 @@ export const SiderFooter = () => (
 export const ShellRoute = () => {
   const { config } = useConfigContext()
   const { t } = useTranslation()
-  const { menuRoutes, routes } = useRoutesContext()
+  const { deniedRoutes, landing, menuRoutes, routes } = useRoutesContext()
   // `/` opens the navigation's first page, so the brand mark names that page by its sidebar label.
-  const home = menuRoutes[0]?.title?.trim()
+  const home = homeRoute(menuRoutes, deniedRoutes, landing)?.title?.trim()
   const { pathname } = useLocation()
   // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
   useDocumentTitle(documentTitleOf(pathname, menuRoutes))

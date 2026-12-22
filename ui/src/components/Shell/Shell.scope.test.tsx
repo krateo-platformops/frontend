@@ -25,7 +25,7 @@ const INIT = '/call?resource=layouts&name=app-shell&namespace=krateo-system'
 
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: { INIT } } }) }))
 vi.mock('../../context/RoutesContext', () => ({
-  useRoutesContext: () => ({ menuRoutes: [{ path: '/compositions', resourceRefId: '', title: 'Compositions' }], routes: [] }),
+  useRoutesContext: () => ({ deniedRoutes: [], menuRoutes: [{ path: '/compositions', resourceRefId: '', title: 'Compositions' }], routes: [] }),
 }))
 vi.mock('../../otel/useDocumentLoadSpan', () => ({ useDocumentLoadSpan: vi.fn() }))
 vi.mock('../../builders/clusterBuilders', () => ({ ensureBuildersLoaded: vi.fn() }))
