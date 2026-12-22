@@ -19,7 +19,12 @@ import type { RowWidgetData } from './Row'
 
 // A child named `hid-…` is a hidden Card: its renderer returns null.
 vi.mock('../../components/WidgetRenderer', () => ({
-  default: ({ widgetEndpoint }: { widgetEndpoint: string }) => (widgetEndpoint.includes('/hid') ? null : <div data-testid='rendered'>{widgetEndpoint}</div>),
+  default: ({ widgetEndpoint }: { widgetEndpoint: string }) => {
+    if (widgetEndpoint.includes('/hid')) { return null }
+    if (widgetEndpoint.includes('/load')) { return <div className='ant-skeleton' /> }
+    if (widgetEndpoint.includes('/fail')) { return <div role='alert'>failed</div> }
+    return <div data-testid='rendered'>{widgetEndpoint}</div>
+  },
 }))
 
 const refs = (ids: string[]): ResourcesRefs => ({ items: ids.map((id) => ({ id, path: `/widgets/${id}` })) } as unknown as ResourcesRefs)
@@ -55,6 +60,11 @@ describe('a hidden child in a Row', () => {
   it('CONTROL: with no hidden child no column is empty', () => {
     const { container } = render(<Row resourcesRefs={refs(['a', 'b'])} uid='r' widgetData={rowOf([{ resourceRefId: 'a', size: 8 }, { resourceRefId: 'b', size: 16 }])} />)
     expect(cols(container).filter((c) => c.matches(':empty'))).toHaveLength(0)
+  })
+
+  it('a column whose child is still loading, or has failed, is NOT empty: it keeps its place and says so', () => {
+    const { container } = render(<Row resourcesRefs={refs(['load-a', 'fail-b', 'hid-c'])} uid='r' widgetData={rowOf([{ resourceRefId: 'load-a', size: 8 }, { resourceRefId: 'fail-b', size: 8 }, { resourceRefId: 'hid-c', size: 8 }])} />)
+    expect(cols(container).map((c) => c.matches(':empty'))).toEqual([false, false, true])
   })
 
   it('the stylesheet removes an empty column and a row of only empty columns from the layout', () => {
