@@ -61,13 +61,14 @@ const harness = (prefix: string | null = PREFIX) => {
   return { inner, processor: new ContractSpanProcessor(inner, prefix) }
 }
 
-describe('the five names are the whole accepted set', () => {
-  it('names exactly the five the SLI keys on', () => {
+describe('the six names are the whole accepted set', () => {
+  it('names exactly the six the SLI keys on', () => {
     expect(Object.values(SPAN_NAMES).sort()).toEqual([
       'krateo.composition.open',
       'krateo.form.submit',
       'krateo.page.load',
       'krateo.page.publish',
+      'krateo.page.ready',
       'krateo.widget.fetch',
     ])
   })

@@ -2,6 +2,7 @@ import { DatePicker as AntdDatePicker, Form } from 'antd'
 import dayjs from 'dayjs'
 
 import type { WidgetProps } from '../../types/Widget'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import type { DatePicker as WidgetType } from './DatePicker.type'
 
@@ -14,6 +15,7 @@ export type DatePickerWidgetData = WidgetType['spec']['widgetData']
  */
 const DatePicker = ({ uid, widgetData }: WidgetProps<DatePickerWidgetData>) => {
   const { defaultValue, disabled, format, label, name, picker, placeholder, required, size } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
 
   return (
     <Form.Item

@@ -246,7 +246,7 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
   // RBAC-skipped, or a snowplow without the class header). `requestUrl.searchParams` already carries
   // the page/perPage/extras used.
   if (read.refreshWidgetId) {
-    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers)
+    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers, read.extrasInBody ? read.extrasParam : undefined)
   }
 
   return (await res.json()) as Widget

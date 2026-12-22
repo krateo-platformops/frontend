@@ -6,6 +6,7 @@ import { type FocusEvent, type MouseEvent, useCallback, useEffect, useMemo, useR
 import { useLocation, useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { offerableRoutes } from '../../context/routePath'
 import { createRoute, useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
@@ -102,7 +103,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
   // evaluated at all"; without it an upstream failure deletes the whole sidebar (frontend#295).
   // `failedRefs` are the refs snowplow could not check: shown and marked, never hidden (#533).
-  const { entries, landing, routes, unchecked } = useMemo(
+  const { denied, entries, landing, routes, unchecked } = useMemo(
     () => buildNavModel(navItems as InlineNavItem[], resourcesRefs, namespace, deniedRefIds, failedRefs),
     [navItems, resourcesRefs, namespace, deniedRefIds, failedRefs]
   )
@@ -116,20 +117,21 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   useEffect(() => {
     if (routes.length > 0) {
       localStorage.setItem('routes', JSON.stringify(routes))
-      updateMenuRoutes(routes)
+      updateMenuRoutes(routes, denied)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.
       registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     }
-  }, [routes, updateMenuRoutes, registerRoutes])
+  }, [routes, denied, updateMenuRoutes, registerRoutes])
 
   useEffect(() => {
     if (location.pathname === '/' && menuRoutes.length > 0) {
       // `/?projects=…` is a legitimate landing URL (a shared, project-scoped link), so the
       // redirect to the landing page must keep the scope rather than drop it on arrival.
-      void navigate(carryScopeParams(landing ?? menuRoutes[0].path))
+      // With no declared landing, the first page this person is not known to be refused.
+      void navigate(carryScopeParams(landing ?? (offerableRoutes(menuRoutes, denied)[0] ?? menuRoutes[0]).path))
     }
-  }, [landing, location.pathname, menuRoutes, navigate])
+  }, [denied, landing, location.pathname, menuRoutes, navigate])
 
   const { t } = useTranslation()
   const menuItems: ItemType[] = useMemo(

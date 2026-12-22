@@ -20,12 +20,12 @@ afterEach(() => {
 
 const landed: PublishedAnswer = { deepLink: 'https://git.example.com/acme/demo/compare/main...builder/demo', denial: null }
 
-const draw = (paths: string[] | null, draftKind = 'blueprint', published: PublishedAnswer = landed) => render(
+const draw = (paths: string[] | null, draftKind = 'blueprint', published: PublishedAnswer = landed, denied: string[] = []) => render(
   <MemoryRouter>
     {paths === null
       ? <PublishedAlert draftKind={draftKind} onClose={() => undefined} published={published} />
       : (
-        <RoutesContext.Provider value={{ menuRoutes: paths.map((path) => ({ path, resourceRefId: path })) } as unknown as RoutesContextType}>
+        <RoutesContext.Provider value={{ deniedRoutes: denied.map((path) => ({ path, title: path })), menuRoutes: paths.map((path) => ({ path, resourceRefId: path })) } as unknown as RoutesContextType}>
           <PublishedAlert draftKind={draftKind} onClose={() => undefined} published={published} />
         </RoutesContext.Provider>
       )}
@@ -40,6 +40,11 @@ describe('PublishedAlert — what happens after a publish', () => {
     expect(step.querySelector('a')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Onboard' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open change request' })).toBeTruthy()
+  })
+
+  it('does not point at a page the identity was refused', () => {
+    draw(['/blueprints', '/blueprints/onboard'], 'blueprint', landed, ['/blueprints/onboard'])
+    expect(screen.getByTestId('builder-next-step').textContent).toContain('appears on Blueprints')
   })
 
   it('says the blueprint appears on Blueprints when onboarding is not in their navigation', () => {
@@ -69,7 +74,7 @@ describe('PublishedAlert — what happens after a publish', () => {
     const claim = { namespace: 'demo', publishName: 'publish-demo' }
     const drawMerged = (paths: string[]) => render(
       <MemoryRouter>
-        <RoutesContext.Provider value={{ menuRoutes: paths.map((path) => ({ path, resourceRefId: path })) } as unknown as RoutesContextType}>
+        <RoutesContext.Provider value={{ deniedRoutes: [], menuRoutes: paths.map((path) => ({ path, resourceRefId: path })) } as unknown as RoutesContextType}>
           <PublishedAlert delays={{ first: 5, max: 5 }} draftKind='blueprint' onClose={() => undefined} published={{ ...landed, claim }} />
         </RoutesContext.Provider>
       </MemoryRouter>,

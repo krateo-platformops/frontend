@@ -339,3 +339,85 @@ spec:
           result: { status: success, title: "You're on the list" }
       otherwise:
         alert: { type: error, title: "We couldn't add you", description: Try again later. }
+---
+# A closed choice with an option that cannot be chosen — `optionLabels[].options[].disabled` + `disabledReason`
+# Target: a plan choice whose last option is listed but unavailable, and says why on its own line.
+# Expected behavior: "Scale" is greyed in the list and cannot be picked; "Needs the premium tier" is written under its name.
+kind: Form
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-form-disabled-option
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: Pick a plan
+    optionLabels:
+      - name: plan
+        options:
+          - { value: free, label: Free }
+          - { value: team, label: Team }
+          - { value: scale, label: Scale, disabled: true, disabledReason: Needs the premium tier }
+    stringSchema: '{"type":"object","required":["plan"],"properties":{"plan":{"type":"string","title":"Plan","enum":["free","team","scale"]}}}'
+    submitPost:
+      path: /intake/api/v1/plans
+      responses:
+        - when: { status: [201] }
+          result: { status: success, title: Plan chosen }
+---
+# A check before Save: "Test fetch" is a secondary action that runs the probe with the values typed, and hands its answer to the
+# page's other widgets as extras (`onSuccessSetExtras` / `onErrorSetExtras`). A result panel and Save's `submitDisabled` read them
+# (`.probeOk`, `.probeMessage`, at the top level of their template data; a key their own data has wins, so the names are prefixed) in their `widgetDataTemplate`; `clearExtrasOnEdit` drops them when the address is edited,
+# so a passing test never outlives what it tested. The extras live in page memory only, never in a URL.
+# Expected behavior: the form shows "Test fetch" beside Save; pressing it sends the form's values to the probe and leaves the form open.
+kind: Form
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-form-probe-then-save
+  namespace: krateo-system
+spec:
+  widgetData:
+    submitActionId: save-registry
+    secondaryActions:
+      - actionId: test-fetch
+        label: Test fetch
+    clearExtrasOnEdit: [probeOk, probeMessage]
+    actions:
+      rest:
+        - id: test-fetch
+          type: rest
+          resourceRefId: probe-registry
+          headers:
+            - "Content-Type: application/json"
+          onSuccessSetExtras:
+            probeOk: '${ .response.ok }'
+            probeMessage: '${ .response.message }'
+          onErrorSetExtras:
+            probeOk: 'false'
+            probeMessage: '${ .response.message }'
+        - id: save-registry
+          type: rest
+          resourceRefId: save-registry
+          headers:
+            - "Content-Type: application/json"
+    schema:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, title: Registry URL }
+    buttonConfig:
+      primary:
+        label: Save registry
+  resourcesRefs:
+    items:
+      - id: probe-registry
+        apiVersion: templates.krateo.io/v1alpha1
+        name: probe-registry
+        namespace: krateo-system
+        resource: restactions
+        verb: POST
+      - id: save-registry
+        apiVersion: templates.krateo.io/v1alpha1
+        name: save-registry
+        namespace: krateo-system
+        resource: restactions
+        verb: POST

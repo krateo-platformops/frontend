@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A link the agent writes in its markdown answer behaves like the rail's other links (RailLink): an in-app path opens
+ * A link the agent writes in its markdown answer (SafeMarkdown) behaves like the rail's other links: an in-app path opens
  * in this tab through the router, an external URL in a new tab.
  */
 import { cleanup, render, screen } from '@testing-library/react'
@@ -34,6 +34,6 @@ describe('MessageBubble markdown links', () => {
     expect(internal.getAttribute('target')).toBeNull()
     const external = screen.getByRole('link', { name: 'the docs' })
     expect(external.getAttribute('target')).toBe('_blank')
-    expect(external.getAttribute('rel')).toBe('noreferrer')
+    expect(external.getAttribute('rel')).toBe('noopener noreferrer')
   })
 })

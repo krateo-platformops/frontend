@@ -190,6 +190,14 @@
                 }
               }
             },
+            "tagsPlacement": {
+              "type": "string",
+              "enum": [
+                "title",
+                "below"
+              ],
+              "description": "where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line."
+            },
             "tags": {
               "type": "array",
               "description": "status pills on the title line, vertically centred with it",
@@ -218,6 +226,15 @@
                   "labelKey": {
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  },
+                  "placement": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "belowTitle",
+                      "belowSubtitle"
+                    ],
+                    "description": "where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header's `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order."
                   },
                   "color": {
                     "type": "string",

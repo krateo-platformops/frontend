@@ -94,6 +94,7 @@ export const RadioCardsInput = ({ allowClear, id, label, onChange, options, valu
             <span className={styles.choiceCardTitle}>{option.label}</span>
             {option.description ? <span className={styles.choiceCardText}>{option.description}</span> : null}
             {option.warning ? <span className={styles.choiceCardWarning}>{option.warning}</span> : null}
+            {option.disabled && option.reason ? <span className={styles.choiceCardReason}>{option.reason}</span> : null}
           </Radio>
         ))}
       </Radio.Group>

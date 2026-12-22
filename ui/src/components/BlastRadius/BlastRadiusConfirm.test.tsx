@@ -74,3 +74,43 @@ describe('BlastRadiusConfirm — a single write', () => {
     expect(screen.getByText('Technical details')).toBeTruthy()
   })
 })
+
+describe('BlastRadiusConfirm — the diff of an update', () => {
+  afterEach(cleanup)
+
+  const base: BlastRadius = {
+    cluster: 'local',
+    count: 1,
+    diff: { kind: 'update' },
+    gvr: { group: 'identity.krateo.io', resource: 'grants', version: 'v1alpha1' },
+    name: 'g1',
+    namespace: 'ns',
+    verb: 'PATCH',
+  }
+
+  it('a PATCH with no current object labels its body as the change to send, never "After"', () => {
+    renderConfirm({ ...base, diff: { change: { status: { phase: 'Approved' } }, kind: 'update' } })
+    expect(screen.getByText('Change to send')).toBeTruthy()
+    expect(screen.queryByText('After')).toBeNull()
+    expect(screen.queryByText('Current')).toBeNull()
+  })
+
+  it('a PATCH with a current object and its merged result shows Current and After', () => {
+    renderConfirm({ ...base, diff: { after: { status: { phase: 'Approved' } }, before: { status: { phase: 'Pending' } }, kind: 'update' } })
+    expect(screen.getByText('Current')).toBeTruthy()
+    expect(screen.getByText('After')).toBeTruthy()
+    expect(screen.queryByText('Change to send')).toBeNull()
+  })
+
+  it('a current object and the change (a patch that is not a merge patch) shows Current and the change', () => {
+    renderConfirm({ ...base, diff: { before: { status: { phase: 'Pending' } }, change: { status: { phase: 'Approved' } }, kind: 'update' } })
+    expect(screen.getByText('Current')).toBeTruthy()
+    expect(screen.getByText('Change to send')).toBeTruthy()
+    expect(screen.queryByText('After')).toBeNull()
+  })
+
+  it('a PUT body is the whole object: After, as before', () => {
+    renderConfirm({ ...base, diff: { after: { spec: { replicas: 3 } }, kind: 'update' }, verb: 'PUT' })
+    expect(screen.getByText('After')).toBeTruthy()
+  })
+})

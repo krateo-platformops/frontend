@@ -129,8 +129,8 @@ describe('ReviewSummary — what reaches the review', () => {
       <ReviewSummary values={{ ingress: { hosts: [{ host: 'b.example.io', paths: [] }] }, name: 'demo', service: {}, serviceAccount: { create: undefined, name: '' }, tags: [] }} />,
     )
     const text = container.textContent ?? ''
-    expect(screen.getByText('ingress · hosts · 1')).toBeTruthy()
-    expect(screen.getByText('host').closest('dt')?.nextElementSibling?.textContent).toBe('b.example.io')
+    expect(screen.getByText('Ingress · Hosts · 1')).toBeTruthy()
+    expect(screen.getByText('Host').closest('dt')?.nextElementSibling?.textContent).toBe('b.example.io')
     expect(text).not.toContain('{"')
     expect(text).not.toContain('service')
     expect(text).not.toContain('tags')

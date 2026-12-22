@@ -124,6 +124,10 @@ export interface PageHeader {
         href: string
       }[]
       /**
+       * where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line.
+       */
+      tagsPlacement?: 'title' | 'below'
+      /**
        * status pills on the title line, vertically centred with it
        */
       tags?: {
@@ -141,6 +145,10 @@ export interface PageHeader {
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
         labelKey?: string
+        /**
+         * where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header's `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order.
+         */
+        placement?: 'title' | 'belowTitle' | 'belowSubtitle'
         /**
          * a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)
          */

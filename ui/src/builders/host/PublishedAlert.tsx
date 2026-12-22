@@ -9,6 +9,7 @@ import { Alert, Button } from 'antd'
 import { useContext } from 'react'
 import { Link } from 'react-router'
 
+import { offerableRoutes } from '../../context/routePath'
 import { RoutesContext } from '../../context/RoutesContext'
 import { t } from '../../i18n'
 
@@ -23,7 +24,8 @@ export interface PublishedAnswer {
 
 export const PublishedAlert = ({ delays, draftKind, onClose, published }: { delays?: { first: number; max: number }; draftKind: string; onClose: () => void; published: PublishedAnswer }) => {
   // `useContext`, not a throwing hook: a builder mounts bare in tests, and then names no next step.
-  const menuRoutes = useContext(RoutesContext)?.menuRoutes
+  const routes = useContext(RoutesContext)
+  const menuRoutes = routes ? offerableRoutes(routes.menuRoutes, routes.deniedRoutes) : undefined
   // Only a publish that landed has a step after it.
   const nextStep = published.denial ? null : nextStepAfterMerge(draftKind, menuRoutes ?? [])
   const merged = useChangeRequestState(published.denial ? undefined : published.claim, delays) === 'merged'

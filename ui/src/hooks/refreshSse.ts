@@ -223,6 +223,12 @@ export const isWidgetLiveRefreshEnabled = (config: Config | undefined): boolean 
 export interface RefreshEntry {
   coords: RefreshCoords
   key: string
+  /**
+   * The read carried its extras in the request BODY (never in a URL). Its coordinates then hold
+   * those extras, so they may only be sent in the POST subscription body: the `GET ?sub=` fallback
+   * would put them in a URL, so a body-only coordinate is left out of that one (see open()).
+   */
+  bodyOnly?: boolean
 }
 
 /**
@@ -252,7 +258,13 @@ const heldDigests = new Map<string, { digest: string; key: string }>()
  * `headers` is the `Response.headers`; absent class/key (cache-off, RBAC-skipped,
  * identity-less, or a pre-a945763 snowplow) → the entry is cleared (nothing to arm).
  */
-export const recordRefreshHeaders = (widgetId: string, params: URLSearchParams, headers: Headers): void => {
+export const recordRefreshHeaders = (
+  widgetId: string,
+  params: URLSearchParams,
+  headers: Headers,
+  /** The extras envelope the read sent in its body (`extrasInBody`); undefined for a read that put them in the URL. */
+  bodyExtras?: string,
+): void => {
   const cls = headers.get(REFRESH_HEADER_CLASS)
   const key = headers.get(REFRESH_HEADER_KEY)
   if (!cls || !key || (cls !== 'widgets' && cls !== 'widgetContent' && cls !== 'restactions')) {
@@ -260,7 +272,9 @@ export const recordRefreshHeaders = (widgetId: string, params: URLSearchParams, 
     heldDigests.delete(widgetId)
     return
   }
-  const coords = buildRefreshCoords(params, cls)
+  const withExtras = new URLSearchParams(params)
+  if (bodyExtras) { withExtras.set('extras', bodyExtras) }
+  const coords = buildRefreshCoords(withExtras, cls)
   if (!coords) {
     refreshEntries.delete(widgetId)
     heldDigests.delete(widgetId)
@@ -277,8 +291,9 @@ export const recordRefreshHeaders = (widgetId: string, params: URLSearchParams, 
   const prev = refreshEntries.get(widgetId)
   // Keep the same object reference when nothing changed, so the arm hook's
   // `entry.key` dependency doesn't re-fire on an identical refetch.
-  if (prev && prev.key === key && JSON.stringify(prev.coords) === JSON.stringify(coords)) { return }
-  refreshEntries.set(widgetId, { coords, key })
+  const bodyOnly = bodyExtras ? true : undefined
+  if (prev && prev.key === key && prev.bodyOnly === bodyOnly && JSON.stringify(prev.coords) === JSON.stringify(coords)) { return }
+  refreshEntries.set(widgetId, bodyOnly ? { bodyOnly, coords, key } : { coords, key })
 }
 
 export const getRefreshEntry = (widgetId: string): RefreshEntry | undefined => refreshEntries.get(widgetId)
@@ -324,7 +339,7 @@ export interface RefreshCredential {
 
 export class RefreshManager {
   /** widgetId → what it armed with: its coords and the key its frames arrive under. */
-  private readonly armed = new Map<string, { coords: RefreshCoords; key: string }>()
+  private readonly armed = new Map<string, { bodyOnly: boolean; coords: RefreshCoords; key: string }>()
   private readonly keyToWidgets = new Map<string, Set<string>>()
   private readonly refetchById = new Map<string, Refetch>()
   /**
@@ -364,6 +379,8 @@ export class RefreshManager {
    * re-probing POST on every retry would cost a round trip per attempt against an old server.
    */
   private postUnsupported = false
+  /** The coordinates (as built for the stream) whose extras came from a body; see RefreshEntry.bodyOnly. */
+  private readonly bodyOnlyCoords = new WeakSet<object>()
   /** The armed widgets' session; dropped when the last one disarms. See RefreshCredential. */
   private credential: RefreshCredential | undefined
 
@@ -378,9 +395,9 @@ export class RefreshManager {
    * to `refetch`. Returns a disarm fn (call on unmount). Re-arming the same
    * widgetId replaces its coords/key.
    */
-  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch): () => void {
+  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false): () => void {
     this.removeFromKeyIndex(widgetId)
-    this.armed.set(widgetId, { coords, key: refreshKey })
+    this.armed.set(widgetId, { bodyOnly, coords, key: refreshKey })
     this.refetchById.set(widgetId, refetch)
     let set = this.keyToWidgets.get(refreshKey)
     if (!set) {
@@ -556,9 +573,11 @@ export class RefreshManager {
    * unmount, retry, re-auth — carries the digests as they are NOW.
    */
   private subCoords(): SubscribedCoords[] {
-    let coords = [...this.armed].map(([widgetId, { coords: armedCoords, key }]): SubscribedCoords => {
+    let coords = [...this.armed].map(([widgetId, { bodyOnly, coords: armedCoords, key }]): SubscribedCoords => {
       const held = getHeldDigest(widgetId, key)
-      return held ? { ...armedCoords, held } : armedCoords
+      const sub = held ? { ...armedCoords, held } : armedCoords
+      if (bodyOnly) { this.bodyOnlyCoords.add(sub) }
+      return sub
     })
     if (coords.length > MAX_WIDGETS) {
       console.warn(`[live-refresh] ${coords.length} widgets armed > ${MAX_WIDGETS} cap; dropping ${coords.length - MAX_WIDGETS} from the subscription`)
@@ -646,7 +665,9 @@ export class RefreshManager {
       console.warn(`[live-refresh] snowplow answered the POST subscription with ${posted.status}; it predates the body transport, falling back to GET ?sub= for this session`)
     }
 
-    const sub = base64UrlEncode(JSON.stringify(coords))
+    // A coordinate whose extras came from a request body stays out of a URL: the GET form has no
+    // other place for them. That widget is simply not live on this transport.
+    const sub = base64UrlEncode(JSON.stringify(coords.filter((coord) => !this.bodyOnlyCoords.has(coord))))
 
     return fetch(`${this.baseUrl}/refreshes?sub=${sub}`, { headers, signal: controller.signal })
   }

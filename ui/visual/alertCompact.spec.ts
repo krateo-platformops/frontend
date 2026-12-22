@@ -45,4 +45,21 @@ test.describe('compact Alert', () => {
     expect(box.height).toBeLessThan(48)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
+
+  test('a long title wraps inside the box: nothing is cut at the right edge', async ({ page }) => {
+    await open(page, 300)
+    const box = (await page.locator('[data-testid=longtitle] .ant-alert').boundingBox())!
+    const title = (await page.locator('[data-testid=longtitle] [class*="compactTitle"]').boundingBox())!
+    expect(title.x + title.width).toBeLessThanOrEqual(box.x + box.width)
+    expect(title.height).toBeGreaterThan(24)
+    expect(await page.locator('[data-testid=longtitle] [class*="compactClip"]').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  })
+
+  test('an alert with folded rows is the compact box too: the same icon as the others, one line plus the button', async ({ page }) => {
+    await open(page, 800)
+    const icon = async (id: string) => (await page.locator(`[data-testid=${id}] .ant-alert-icon`).boundingBox())!
+    expect((await icon('fold')).width).toBe((await icon('short')).width)
+    const box = (await page.locator('[data-testid=fold] .ant-alert').boundingBox())!
+    expect(box.height).toBeLessThan(72)
+  })
 })
