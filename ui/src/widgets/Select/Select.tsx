@@ -289,7 +289,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
           {/* P19: project names are arbitrary-length and this label truncates. `label` is a
               ReactNode, so it is only usable as a title attribute when it is actually a string —
               String()-ing a node yields "[object Object]", which is worse than no tooltip. */}
-          <span className={styles.checkOptionLabel} title={typeof option.label === 'string' ? option.label : String(option.value)}>{option.label ?? String(option.value)}</span>
+          <span className={hint ? `${styles.checkOptionLabel} ${styles.named}` : styles.checkOptionLabel} title={typeof option.label === 'string' ? option.label : String(option.value)}>{option.label ?? String(option.value)}</span>
           {(hint || typeof count === 'number') && <span className={styles.optionCount}>{hint}{typeof count === 'number' ? <span className={styles.hintCount}>{count}</span> : null}</span>}
         </span>
       )
