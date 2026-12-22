@@ -422,9 +422,11 @@ export const ListView = ({
           const missing = row.secondaryText === ''
           const valueStyle = statValueStyle(missing, accentCode)
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
+          // A tile that leads somewhere shows it at rest, not only on hover: a small arrow after the title (decoration; the link is the title).
+          const goCue = navigates && row.primaryText ? <span aria-hidden className={styles.statGo}>→</span> : null
           const title = row.icon
-            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}</span>
-            : linked(row.navigateTo, row.primaryText)
+            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}{goCue}</span>
+            : <span className={styles.statTitle}>{linked(row.navigateTo, row.primaryText)}{goCue}</span>
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
@@ -519,7 +521,17 @@ export const ListView = ({
                   {/* At-a-glance status glyph (top-right) — e.g. the blueprint's CompositionDefinition Ready condition. */}
                   {row.status?.icon && (
                     <Tooltip title={row.status.tooltip || undefined}>
-                      <FontAwesomeIcon className={styles.cardStatus} icon={row.status.icon as IconProp} style={{ color: getColorCode(row.status.color) }} />
+                      {/* A glyph that says its reason only in a tooltip is reachable by keyboard: it takes focus (focus-visible opens the
+                          tooltip through antd) and is named by that reason, as the bar label is. */}
+                      <span
+                        aria-label={row.status.tooltip || undefined}
+                        className={styles.cardStatus}
+                        role={row.status.tooltip ? 'img' : undefined}
+                        style={{ color: getColorCode(row.status.color) }}
+                        tabIndex={row.status.tooltip ? 0 : undefined}
+                      >
+                        <FontAwesomeIcon icon={row.status.icon as IconProp} />
+                      </span>
                     </Tooltip>
                   )}
                 </div>
