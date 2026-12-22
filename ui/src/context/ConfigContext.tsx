@@ -2,6 +2,8 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import type React from 'react'
 import { createContext, useContext } from 'react'
+
+import { fetchSavedBrand, type SavedBrand } from './brandJson'
 /**
  * The Agentiko runtime config keys, by the name after their prefix.
  *
@@ -133,6 +135,9 @@ export type AgentikoApiConfig = { [K in keyof AgentikoConfigValues as `AGENTIKO_
 export type AutopilotApiConfig = { [K in keyof AgentikoConfigValues as `AUTOPILOT_${K}`]: AgentikoConfigValues[K] }
 
 export interface Config {
+  /** The brand an administrator saved in Settings (`/config/brand.json`, see brandJson.ts). Its keys are also merged into `login`
+   * below; it is kept here too so a surface can tell a SAVED logo from the installation's preset: the menu draws only a saved one. */
+  brand?: SavedBrand
   api: {
     AUTHN_API_BASE_URL: string
     SNOWPLOW_API_BASE_URL: string
@@ -277,6 +282,9 @@ export interface Config {
     logoUrl?: string
     /** Accessible alt text for the logo. Falls back to 'Krateo | PlatformOps'. */
     logoAlt?: string
+    /** A small square mark: the collapsed menu's, and the browser tab's icon. Set only by the saved brand
+     * (`brand`, below); absent, the collapsed menu shows the installation's first letter. */
+    symbolUrl?: string
     /** This installation's name, shown under the heading: "to Krateo PlatformOps · <name>", in
      * mono like any other identifier. Absent, the line reads "to Krateo PlatformOps". */
     installationName?: string
@@ -308,7 +316,7 @@ interface ConfigContextType {
  */
 export const ConfigContext = createContext<ConfigContextType | null>(null)
 
-async function fetchConfig(): Promise<Config> {
+export async function fetchConfig(): Promise<Config> {
   let configPath = '/config/config.json'
 
   const configName = import.meta.env.VITE_CONFIG_NAME
@@ -324,7 +332,9 @@ async function fetchConfig(): Promise<Config> {
 
   const configJson = (await configFile.json()) as Config
 
-  return configJson
+  // The saved brand wins over the preset, key by key; absent or unreadable, config.json stands as it came.
+  const brand = await fetchSavedBrand()
+  return brand ? { ...configJson, brand, login: { ...configJson.login, ...brand } } : configJson
 }
 
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {

@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { Layout as AntdLayout, Drawer, Grid } from 'antd'
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import HeaderIconButton from '../../components/HeaderIconButton'
@@ -9,11 +9,13 @@ import { HeaderContextEndpointProvider, ShellSlotsProvider, useShellSlots } from
 import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
+import { ConfigContext } from '../../context/ConfigContext'
 import { t as translate, useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 
 import styles from './Layout.module.css'
+import { savedBrandMark } from './savedBrandMark'
 import type { Layout as WidgetType } from './Layout.type'
 
 export type LayoutWidgetData = WidgetType['spec']['widgetData']
@@ -92,6 +94,7 @@ const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<Layo
   // resets these to empty for its subtree (see the wrapped return), so a NESTED Layout
   // reads none of them and renders purely from its own resourceRefIds.
   const shell = useShellSlots()
+  const config = useContext(ConfigContext)?.config
   // The brand mark links home where the shell supplies a link; any other Layout draws it as it is.
   const brand = (node: ReactNode) => (shell.siderBrand && node ? shell.siderBrand(node) : node)
   const headerContent = header ? slot(header, resourcesRefs, failedRefs, undefined, true) : shell.header
@@ -156,7 +159,7 @@ const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<Layo
     const headerRef = collapsed ? (sider.collapsedHeader ?? sider.header) : sider.header
     return (
       <div className={styles.sider}>
-        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{brand(slot(headerRef, resourcesRefs, failedRefs, undefined, true))}</div> : null}
+        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{brand(savedBrandMark(config, collapsed) ?? slot(headerRef, resourcesRefs, failedRefs, undefined, true))}</div> : null}
         {shell.siderHeader}
         {/* The navigation: a failed read is one line here, and the page area says why (WidgetPage). */}
         <div className={styles.siderBody}>{slot(sider.resourceRefId, resourcesRefs, failedRefs, 'navigation')}</div>

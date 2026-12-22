@@ -169,6 +169,12 @@ agentgateway:
 # page set that ships a public page ships its namespace and Role too.
 publicNamespace: krateo-public
 
+# The ConfigMap that holds the brand an administrator saves in Settings > Platform (a logo and a symbol), in this release's
+# namespace. The portal chart ships it EMPTY, as portal-brand, and Settings only patches it. It is mounted read-only as an
+# OPTIONAL volume at /app/brand and served as /config/brand.json; the frontend lets what it holds win over `login`. Absent or
+# empty, nothing changes. A changed ConfigMap reaches the pod's file after a short while, with no restart.
+brandConfigMapName: portal-brand
+
 config:
   SNOWPLOW_API_BASE_URL: http://localhost:8081
   AUTHN_API_BASE_URL: http://localhost:8082
