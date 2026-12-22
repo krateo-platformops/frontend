@@ -88,7 +88,7 @@ describe('tool DataParts become tool frames', () => {
       { result: { artifact: { parts: [{ kind: 'text', text: 'The final answer.' }] }, kind: 'artifact-update' } },
       { result: { final: true, kind: 'status-update', status: { state: 'completed' } } },
     ])
-    expect(frames[0]).toEqual({ delta: 'The final answer.', kind: 'text', replace: true })
+    expect(frames[0]).toEqual({ artifact: true, delta: 'The final answer.', kind: 'text' })
   })
 })
 
