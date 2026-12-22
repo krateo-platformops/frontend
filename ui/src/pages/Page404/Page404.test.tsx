@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppRoute } from '../../context/RoutesContext'
 
 let mockMenuRoutes: AppRoute[] = []
-vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
+let mockDenied: Array<{ path: string; title: string }> = []
+let mockLanding: string | undefined
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ deniedRoutes: mockDenied, landing: mockLanding, menuRoutes: mockMenuRoutes }) }))
 
 const { default: Page404, lastPathSegment } = await import('./Page404')
 
@@ -29,7 +31,11 @@ const renderAt = (path: string, routes: AppRoute[] = [{ path: '/dashboard', reso
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  mockDenied = []
+  mockLanding = undefined
+})
 
 describe('Page404', () => {
   it('titles what happened in a sentence, with no "404" in the title, and keeps the code and the address in the body', () => {
@@ -43,6 +49,19 @@ describe('Page404', () => {
   it('names the page Go to opens, the navigation\'s first, by its sidebar label', () => {
     renderAt('/compositions/x')
     expect(screen.getByRole('button', { name: 'Go to Dashboard' })).toBeTruthy()
+  })
+
+  it('does not name a page the person is refused: Go to names the first they may open', () => {
+    mockDenied = [{ path: '/dashboard', title: 'Dashboard' }]
+    renderAt('/compositions/x', [{ path: '/dashboard', resourceRefId: '', title: 'Dashboard' }, { path: '/compositions', resourceRefId: '', title: 'Compositions' }])
+    expect(screen.getByRole('button', { name: 'Go to Compositions' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Go to Dashboard' })).toBeNull()
+  })
+
+  it('names the declared landing when the navigation has one', () => {
+    mockLanding = '/compositions'
+    renderAt('/compositions/x', [{ path: '/dashboard', resourceRefId: '', title: 'Dashboard' }, { path: '/compositions', resourceRefId: '', title: 'Compositions' }])
+    expect(screen.getByRole('button', { name: 'Go to Compositions' })).toBeTruthy()
   })
 
   it('with no label for that page, says so without inventing a name', () => {

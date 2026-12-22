@@ -1,9 +1,10 @@
-import { Button, Card, Col, Descriptions, Row, Segmented, Space, Typography } from 'antd'
+import { Button, Card, Col, Descriptions, Row, Segmented, Space, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import ScreenHeader from '../../components/ScreenHeader/ScreenHeader'
 import UserAvatar from '../../components/UserAvatar'
 import { useAccountActions } from '../../components/UserMenu/useAccountActions'
+import { usePageScopeReporter } from '../../context/PageScopeContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { isSupportedLocale, useTranslation } from '../../i18n'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
@@ -25,6 +26,14 @@ const Profile = () => {
   const { t } = useTranslation()
   const { mode, setMode } = useThemeMode()
   const { chooseLanguage, languageAvailable, locale, onSignOut } = useAccountActions()
+  // The header's scope (namespace / project) changes nothing on this page. A route cannot carry the root widget's
+  // `krateo.io/scope-ignored`, so the page says the same thing itself, and takes it back when it goes.
+  const reportScope = usePageScopeReporter()
+  useEffect(() => {
+    reportScope?.(true)
+
+    return () => reportScope?.(false)
+  }, [reportScope])
   const lsUserData = localStorage.getItem('K_user')
   const [userData, setUserData] = useState<UserData>(undefined)
 
@@ -64,7 +73,9 @@ const Profile = () => {
                 </Descriptions.Item>
                 {groups.length > 0 && (
                   <Descriptions.Item label={t('app.auth.profile.groups')}>
-                    {groups.join(', ')}
+                    <ul className={styles.pills}>
+                      {groups.map((group) => <li key={group}><Tag>{group}</Tag></li>)}
+                    </ul>
                   </Descriptions.Item>
                 )}
               </Descriptions>

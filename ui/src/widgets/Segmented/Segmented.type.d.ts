@@ -223,6 +223,24 @@ export interface Segmented {
        */
       disabled?: boolean
       /**
+       * the tab keys of the page's Tabs widget on which this control is disabled: while the open tab is one of them (matched by its stable `key`, else its label, case-insensitive) the control is drawn disabled, and enabled on every other tab. Client-side: the open tab is read from the page, so switching tabs changes nothing in the data and refetches nothing. Use it for a control that sits above the Tabs and has no effect on some of them (a time range over a tab that shows the current state). Say why with `disabledOnTabsReason`.
+       */
+      disabledOnTabs?: string[]
+      /**
+       * why the control is disabled on a tab listed in `disabledOnTabs`, one plain sentence ("The range does not apply to Components"). Drawn on hover and focus beside the control while it is disabled that way.
+       */
+      disabledOnTabsReason?: string
+      /**
+       * the i18n message key for `disabledOnTabsReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledOnTabsReason` is shown, so keep writing it.
+       */
+      disabledOnTabsReasonKey?: string
+      /**
+       * the values for the placeholders of the message `disabledOnTabsReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledOnTabsReasonKey`; if the message needs a value that is not here, `disabledOnTabsReason` is shown.
+       */
+      disabledOnTabsReasonParams?: {
+        [k: string]: number | string
+      }
+      /**
        * live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.
        */
       watch?: {

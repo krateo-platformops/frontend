@@ -3,6 +3,7 @@ import { Button, Result } from 'antd'
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
+import { deniedRouteAt, homeRoute } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { getUserInfo } from '../../utils/getUserInfo'
@@ -22,10 +23,10 @@ export const ForbiddenPage = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { menuRoutes } = useRoutesContext()
-  const title = menuRoutes.find((route) => route.path === pathname)?.title?.trim()
+  const { deniedRoutes, landing, menuRoutes } = useRoutesContext()
+  const title = (menuRoutes.find((route) => route.path === pathname) ?? deniedRouteAt(deniedRoutes, pathname))?.title?.trim()
   const { username } = getUserInfo()
-  const home = menuRoutes[0]?.title?.trim()
+  const home = homeRoute(menuRoutes, deniedRoutes, landing)?.title?.trim()
   // Built when the page is shown, so the time in it is when the person met the error.
   const details = useMemo(() => buildSupportDetails({ path: pathname }), [pathname])
   return (

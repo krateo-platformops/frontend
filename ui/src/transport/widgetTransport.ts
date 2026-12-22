@@ -33,6 +33,7 @@ import { createAnonymousTransport } from '../public/anonymousTransport'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import type { AllowlistedGet, AllowlistedPost } from './allowlistedPost'
+import type { ServiceCall } from './serviceCall'
 
 /**
  * The request options a transport accepts. Headers are a plain record so the signed-in transport
@@ -94,6 +95,13 @@ export interface WidgetTransport {
    * `publicSource`. Both transports carry the same one (transport/allowlistedPost.ts).
    */
   readonly get?: AllowlistedGet
+  /**
+   * A change to a service that is not the Kubernetes API, WITH the person's token (a `service` action): to an entry
+   * of config `SERVICE_ACTIONS`, under its one path prefix (transport/serviceCall.ts). PRESENT ONLY on the signed-in
+   * transport: the anonymous one has none, so a public page cannot make this call and an action there is drawn
+   * disabled. Separate from `post`, whose requests carry no token.
+   */
+  readonly service?: ServiceCall
 }
 
 /**

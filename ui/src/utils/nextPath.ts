@@ -1,3 +1,5 @@
+import { isPathOfThisApp } from '../transport/sameOriginPath'
+
 /**
  * Resolve the post-login landing route from the `next` value the session-resume flows write:
  *  - the basic/ldap login carries it in the URL (`/login?next=<encodeURIComponent(pathname+search)>`,
@@ -24,7 +26,7 @@ export const resolveNextPath = (rawNext: string | null): string => {
 
   // Must be an absolute in-app path: exactly one leading slash, no scheme, no
   // protocol-relative (`//host`) or backslash trickery (`/\host`).
-  if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.startsWith('/\\')) {
+  if (!isPathOfThisApp(decoded)) {
     return HOME
   }
   return decoded

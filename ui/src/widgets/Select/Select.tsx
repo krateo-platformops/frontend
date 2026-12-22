@@ -2,6 +2,7 @@ import { Button, Form, Select as AntdSelect, type RefSelectProps } from 'antd'
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -74,7 +75,7 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  *    panel: header (`label`) → "All projects" master row (`placeholder`) → checkbox option rows
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
-const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
+const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
   useRegisterFieldLabel(widgetData.name, widgetData.label)
   const counted = options?.some(hasCount) ?? false
@@ -410,6 +411,21 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         style={{ width: '100%' }}
       />
     </Form.Item>
+  )
+}
+
+/**
+ * The control, switched off (with its reason beside it) while the open tab is one of `disabledOnTabs`: client-side, read from
+ * the page's Tabs, no request (components/TabDisabledNote).
+ */
+const Select = (props: WidgetProps<SelectWidgetData>) => {
+  const { disabledOnTabs, disabledOnTabsReason } = props.widgetData
+  const off = useDisabledOnTabs(disabledOnTabs)
+
+  return (
+    <TabDisabledNote off={off} reason={disabledOnTabsReason}>
+      <SelectControl {...props} widgetData={off ? { ...props.widgetData, disabled: true } : props.widgetData} />
+    </TabDisabledNote>
   )
 }
 

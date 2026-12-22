@@ -165,6 +165,9 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `markdownKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `markdownKey`; if the message needs a value that is not here, `markdown` is shown.'
                       type: object
+                    plain:
+                      description: shows the string as text and nothing in it is interpreted (no headings, links, images or time tokens), with line breaks kept; allowCopy and allowDownload give the exact string, unchanged, byte for byte. For a text that must be read as it is, such as a record an auditor compares with a checksum
+                      type: boolean
                     publicSource:
                       description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
                       properties:
