@@ -26,7 +26,7 @@ import { ScrollPagination } from '../Pagination/ScrollPagination'
 import { partitionRefs } from '../RefChild/partitionRefs'
 import { NavigationNotice } from '../WidgetPage/NavigationNotice'
 import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
-import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
+import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
 import type { SlotFailureKind } from '../WidgetStates'
 
 import styles from './WidgetRenderer.module.css'
@@ -335,10 +335,10 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       return <ForbiddenPage />
     }
     if (status === 403) {
-      return <WidgetForbidden subtitle={detail} />
+      return <WidgetForbidden identity={widgetIdentityOf(widgetEndpoint, status)} subtitle={detail} />
     }
     if (status === 404) {
-      return <WidgetNotFound subtitle={detail} />
+      return <WidgetNotFound identity={widgetIdentityOf(widgetEndpoint, status)} subtitle={detail} wholePage={isPageRoot} />
     }
     // 424: the widget was found, but something it depends on is not installed here (snowplow#853 —
     // before 1.12.55 this same situation answered 404 and landed on WidgetNotFound above). Absent
