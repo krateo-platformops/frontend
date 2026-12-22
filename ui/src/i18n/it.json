@@ -4642,6 +4642,7 @@
   "app.marketplace.detail.cert-krateo-value-yes": "Test di installazione reale superato per questa versione esatta",
   "app.marketplace.detail.creates-unreadable": "Questo blueprint dichiara che cosa crea, ma il portale non riesce a leggerlo.",
   "app.marketplace.detail.creates-unreadable-some": "Il portale non riesce a leggere {count, plural, one {# riga} other {# righe}} di ciò che questo blueprint dichiara di creare.",
+  "app.marketplace.detail.prereq-counts": "Prerequisiti: {met, plural, =0 {} one {# soddisfatto} other {# soddisfatti}}{c2, select, yes {, } other {}}{notmet, plural, =0 {} one {# non soddisfatto} other {# non soddisfatti}}{c3, select, yes {, } other {}}{notfound, plural, =0 {} one {# non trovato qui} other {# non trovati qui}}{c4, select, yes {, } other {}}{unreadable, plural, =0 {} one {# non leggibile} other {# non leggibili}}{c5, select, yes {, } other {}}{declared, plural, =0 {} one {# dichiarato e non verificato} other {# dichiarati e non verificati}}.",
   "app.marketplace.detail.prereq-summary-notunderstood": "{met} soddisfatti, {notmet} non soddisfatti, {notfound} non trovati, {unchecked} non verificabili con i tuoi permessi, {notunderstood} non compresi.",
   "app.marketplace.detail.prereq-summary-unchecked": "{met} soddisfatti, {notmet} non soddisfatti, {notfound} non trovati, {unchecked} non verificabili con i tuoi permessi.",
   "app.marketplace.detail.row-didyoumean": "non compreso: intendevi {hint}?",
