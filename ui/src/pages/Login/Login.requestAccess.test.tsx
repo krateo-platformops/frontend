@@ -31,7 +31,7 @@ const toUrl = (input: RequestInfo | URL): string => (input instanceof Request ? 
 
 /** What the public page's root answers: a status, or nothing at all (the network failed). */
 const install = (publicAnswer: number | 'unreachable' | 'never') => {
-  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn<typeof fetch>((input) => {
     const url = toUrl(input)
     if (url.endsWith('/strategies')) { return Promise.resolve(new Response(JSON.stringify([{ kind: 'basic', path: '/basic/login' }]), { status: 200 })) }
     if (publicAnswer === 'unreachable') { return Promise.reject(new TypeError('fetch failed')) }
