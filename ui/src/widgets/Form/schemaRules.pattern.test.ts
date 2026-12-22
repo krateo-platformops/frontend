@@ -5,6 +5,7 @@
  * The bug: `new RegExp('^\p{L}+$')` without `u` reads `\p{L}` as the literal text `p{L}`, so a pattern that names
  * letters by property rejected every real name ("José", "Åsa", "Zoë"). The control is the old compile, which rejects them.
  */
+import type { JSONSchema4 } from 'json-schema'
 import { describe, expect, it } from 'vitest'
 
 import { applyFieldConfig } from './fieldConfig'
@@ -84,7 +85,7 @@ describe('the patterns the charts carry', () => {
 
 describe('a pattern the schema author states in words', () => {
   const SENTENCE = "Letters, digits, spaces and . , & ' ( ) / - ; it starts with a letter or digit."
-  const schema = () => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[\\p{L}\\p{N}]' } } })
+  const schema = (): JSONSchema4 => ({ type: 'object', properties: { name: { type: 'string', pattern: '^[\\p{L}\\p{N}]' } } })
 
   it('validationMessages.patternMessage is written on the field, and only on the field it names', () => {
     const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', patternMessage: SENTENCE }] })!
