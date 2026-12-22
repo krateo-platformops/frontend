@@ -111,8 +111,9 @@ const Login = () => {
   const publicTarget = useMemo(() => publicTargetOf(requestAccountUrl, window.location.origin), [requestAccountUrl])
   const [publicServing, setPublicServing] = useState<PublicServing | 'pending'>('pending')
   // The two values it asks with, not the config object: a new object with the same content is no reason to ask again.
-  const snowplowUrl = config?.api.SNOWPLOW_API_BASE_URL
-  const publicNamespace = config?.params.PUBLIC_NAMESPACE
+  // Read only for a link to a public page: a config without these sections still gets its login page.
+  const snowplowUrl = publicTarget ? config?.api.SNOWPLOW_API_BASE_URL : undefined
+  const publicNamespace = publicTarget ? config?.params.PUBLIC_NAMESPACE : undefined
   useEffect(() => {
     if (!publicTarget || snowplowUrl === undefined) { return undefined }
     const controller = new AbortController()
