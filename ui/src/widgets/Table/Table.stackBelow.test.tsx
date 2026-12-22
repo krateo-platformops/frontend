@@ -106,4 +106,21 @@ describe('Table stackBelow', () => {
     expect(line).toBe(`Approved: ${written}`)
     expect(line).not.toContain('T08:00:00Z')
   })
+
+  it('stacked values flow in one wrapping line; a long value takes its own line', () => {
+    const rows = [[{ kind: 'tag', stringValue: 'A', valueKey: 'change' }, text('what', 'Memory'), text('was', '8'), text('now', 'a value long enough to need a line of its own, wrapped'), text('x', '3')]]
+    const cols = [{ title: 'Change', valueKey: 'change' }, { title: 'What', valueKey: 'what' }, { stackBelow: 520, title: 'Ready', valueKey: 'was' }, { stackBelow: 520, title: 'Note', valueKey: 'now' }, { stackBelow: 520, title: 'Drifting', valueKey: 'x' }]
+    containerWidth = 358
+    const { container } = render(
+      <MemoryRouter>
+        <App>
+          <Table resourcesRefs={{ items: [] }} uid='stack-flow' widgetData={{ allowedResources: [], columns: cols, dataSource: rows, fitContent: true } as unknown as TableWidgetData} />
+        </App>
+      </MemoryRouter>,
+    )
+    expect(container.querySelectorAll('[class*="stackedParts"]')).toHaveLength(1)
+    const parts = [...container.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
+    expect(parts.map((p) => p.textContent)).toEqual(['Ready: 8', 'Note: a value long enough to need a line of its own, wrapped', 'Drifting: 3'])
+    expect(parts.map((p) => p.className.includes('stackedPartLong'))).toEqual([false, true, false])
+  })
 })

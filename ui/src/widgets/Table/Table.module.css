@@ -448,7 +448,20 @@
   gap: 2px;
 }
 
+.stackedParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--ant-margin-sm);
+}
+
 .stackedPart {
   color: var(--ant-color-text-secondary);
   font-size: var(--ant-font-size-sm);
+  white-space: nowrap;
+}
+
+/* A long value takes its own line and may wrap; label and a short value never part. */
+.stackedPartLong {
+  flex-basis: 100%;
+  white-space: normal;
 }

@@ -18,6 +18,9 @@ export const stackHostOf = (kept: Column[], firstRow: Row | undefined): Column |
   kept.find((column) => column.stackBelow === undefined && firstRow?.find((cell) => cell.valueKey === column.valueKey)?.kind === 'jsonSchemaType')
   ?? kept.find((column) => column.stackBelow === undefined)
 
+// A stacked value this long (with its label) is no longer a figure beside others: it takes its own line.
+const LONG_PART = 28
+
 const textOf = (value: unknown): string => (Array.isArray(value) ? value.join(', ') : String(value))
 
 /**
@@ -39,15 +42,17 @@ export const stackedParts = (
       const body = timeForm && cell.stringValue
         ? <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} value={cell.stringValue} />
         : textOf(cellValue(cell))
-      return [{ body, title, valueKey }]
+      return [{ body, long: !timeForm && textOf(cellValue(cell)).length + (title ?? '').length > LONG_PART, title, valueKey }]
     })
     if (parts.length === 0) { return render(value, row) }
     return (
       <div className={styles.stackedCell}>
         {render(value, row)}
-        {parts.map(({ body, title, valueKey }) => (
-          <span className={styles.stackedPart} key={valueKey}>{title}: {body}</span>
-        ))}
+        <div className={styles.stackedParts}>
+          {parts.map(({ body, long, title, valueKey }) => (
+            <span className={long ? `${styles.stackedPart} ${styles.stackedPartLong}` : styles.stackedPart} key={valueKey}>{title}: {body}</span>
+          ))}
+        </div>
       </div>
     )
   }
