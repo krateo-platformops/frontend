@@ -6460,6 +6460,7 @@
   "app.shell.palette.action.sign-out": "Sign out",
   "app.shell.palette.input-placeholder": "Search resources, pages, actions…",
   "app.shell.palette.no-action": "No page or action matches “{term}”.",
+  "app.shell.palette.no-action-here": "No action matches “{term}”.",
   "app.shell.palette.opened": "Opened {ago}",
   "app.shell.palette.section.action": "Actions",
   "app.shell.palette.section.page": "Pages",
