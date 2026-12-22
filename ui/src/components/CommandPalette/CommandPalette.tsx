@@ -206,9 +206,9 @@ const CommandPalette = () => {
     <>
       {/* WCAG 2.5.3: the accessible name STARTS with the text the button shows (the placeholder), then names
           the shortcut, so a voice user saying what they see reaches it. */}
-      <button aria-label={t('app.shell.search.trigger-aria', { label: t('app.shell.search.placeholder'), shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
+      <button aria-label={t('app.shell.search.trigger-aria', { label: t('app.shell.palette.input-placeholder'), shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
         <FontAwesomeIcon className={styles.triggerIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>
-        <span className={styles.triggerLabel}>{t('app.shell.search.placeholder')}</span>
+        <span className={styles.triggerLabel}>{t('app.shell.palette.input-placeholder')}</span>
         <kbd className={styles.kbd}>{shortcutHint}</kbd>
       </button>
 

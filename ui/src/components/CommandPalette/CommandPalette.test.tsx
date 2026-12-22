@@ -70,7 +70,7 @@ const renderPalette = () => {
 /** Render + open the palette via its header trigger and return the autofocus input. */
 const openPalette = () => {
   renderPalette()
-  fireEvent.click(screen.getByRole('button', { name: /^Search resources, blueprints… / }))
+  fireEvent.click(screen.getByRole('button', { name: /^Search resources, pages, actions… / }))
   return screen.getByPlaceholderText('Search resources, pages, actions…')
 }
 
@@ -343,8 +343,8 @@ describe('CommandPalette — inline typeahead results', () => {
 describe('CommandPalette — accessible names (WCAG 2.5.3, 4.1.2)', () => {
   it('the header trigger is named by the text it shows, then the shortcut', () => {
     renderPalette()
-    const trigger = screen.getByRole('button', { name: /Search resources, blueprints…/ })
-    // What the button shows is "Search resources, blueprints…" and the shortcut chip; the name holds both, in
+    const trigger = screen.getByRole('button', { name: /Search resources, pages, actions…/ })
+    // What the button shows is "Search resources, pages, actions…" and the shortcut chip; the name holds both, in
     // that order, with nothing between them axe's label-content-name-mismatch would not match.
     expect(trigger.getAttribute('aria-label')).toBe(`${trigger.querySelector('span')?.textContent} ${trigger.querySelector('kbd')?.textContent}`)
   })

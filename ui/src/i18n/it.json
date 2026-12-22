@@ -6351,6 +6351,7 @@
   "app.shell.notifications.row-new": "Nuovo",
   "app.shell.notifications.showing-recent-older": "Mostrati i {limit} più recenti su {total} eventi. I {older} più vecchi non sono mostrati qui.",
   "app.shell.notifications.title": "Notifiche",
+  "app.shell.notifications.title-warning": "Notifiche, {count, plural, one {# avviso} other {# avvisi}}",
   "app.shell.notifications.type-unknown": "Sconosciuto",
   "app.shell.scope.ignored": "Non usato in questa pagina",
   "app.shell.palette.action.create-composition": "Crea composition",
