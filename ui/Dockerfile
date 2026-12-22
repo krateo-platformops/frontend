@@ -50,6 +50,9 @@ COPY --from=react-build /app/dist /app
 # proxy). __NGINX_PORT__ and __NGINX_RESOLVER__ are substituted at boot by 40-krateo-resolver.sh.
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The security headers, included by the server block and by each location that sets a header of its own
+# (nginx.conf). Not *.conf, so nginx does not also load it on its own at the http level.
+COPY krateo-security-headers.inc /etc/nginx/conf.d/krateo-security-headers.inc
 # Boot-time substitutions (listen port + DNS resolver). The image's /docker-entrypoint.sh runs every
 # /docker-entrypoint.d/*.sh before nginx starts and then execs the default CMD (nginx -g
 # 'daemon off;'), so we reuse the stock ENTRYPOINT/CMD and only drop in this hook. conf.d is
