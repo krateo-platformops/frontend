@@ -24,6 +24,9 @@ vi.mock('../../context/ConfigContext', () => ({
   }),
 }))
 
+// The link's words are the catalog's to change ("Request access" became "Request an account"); what is tested is that it is there.
+const REQUEST_LINK = /^Request (access|an account)$/
+
 const toUrl = (input: RequestInfo | URL): string => (input instanceof Request ? input.url : String(input))
 
 /** What the public page's root answers: a status, or nothing at all (the network failed). */
@@ -75,7 +78,7 @@ describe('the Request access link to this portal\'s own public page', () => {
   it('is shown when public pages are served, after one anonymous read of that page\'s root', async () => {
     const fetchMock = install(200)
     await renderLogin()
-    expect(await screen.findByRole('link', { name: 'Request access' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: REQUEST_LINK })).toBeTruthy()
     const reads = publicReads(fetchMock)
     expect(reads).toHaveLength(1)
     expect(toUrl(reads[0][0])).toContain('page-request-access')
@@ -89,7 +92,7 @@ describe('the Request access link to this portal\'s own public page', () => {
     const fetchMock = install(401)
     const { container } = await renderLogin()
     await waitFor(() => { expect(publicReads(fetchMock)).toHaveLength(1) })
-    await waitFor(() => { expect(screen.queryByRole('link', { name: 'Request access' })).toBeNull() })
+    await waitFor(() => { expect(screen.queryByRole('link', { name: REQUEST_LINK })).toBeNull() })
     // CONTROL: the same page with the answer "served" shows it (the first test); and the form is there either way.
     expect(container.querySelector('input[type="password"], input[autocomplete="current-password"]')).toBeTruthy()
   })
@@ -98,13 +101,13 @@ describe('the Request access link to this portal\'s own public page', () => {
     const fetchMock = install(status)
     await renderLogin()
     await waitFor(() => { expect(publicReads(fetchMock)).toHaveLength(1) })
-    expect(await screen.findByRole('link', { name: 'Request access' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: REQUEST_LINK })).toBeTruthy()
   })
 
   it('stays when nothing answers: unreachable, or no answer within the wait', async () => {
     install('unreachable')
     await renderLogin()
-    expect(await screen.findByRole('link', { name: 'Request access' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: REQUEST_LINK })).toBeTruthy()
     cleanup()
     vi.useFakeTimers()
     install('never')
@@ -117,9 +120,9 @@ describe('the Request access link to this portal\'s own public page', () => {
         </MemoryRouter>
       </App>,
     )
-    expect(screen.queryByRole('link', { name: 'Request access' })).toBeNull()
+    expect(screen.queryByRole('link', { name: REQUEST_LINK })).toBeNull()
     await vi.advanceTimersByTimeAsync(5100)
-    expect(screen.getByRole('link', { name: 'Request access' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: REQUEST_LINK })).toBeTruthy()
   })
 
   it('does not move the page: the line is there, empty and one line high, before the answer', async () => {
@@ -134,7 +137,7 @@ describe('the Request access link to this portal\'s own public page', () => {
     branding.login = { requestAccountUrl: 'https://help.example.com/request' }
     const fetchMock = install(200)
     await renderLogin()
-    expect(screen.getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('https://help.example.com/request')
+    expect(screen.getByRole('link', { name: REQUEST_LINK }).getAttribute('href')).toBe('https://help.example.com/request')
     expect(publicReads(fetchMock)).toHaveLength(0)
   })
 
@@ -142,13 +145,13 @@ describe('the Request access link to this portal\'s own public page', () => {
     branding.login = undefined
     let fetchMock = install(200)
     await renderLogin()
-    expect(screen.queryByRole('link', { name: 'Request access' })).toBeNull()
+    expect(screen.queryByRole('link', { name: REQUEST_LINK })).toBeNull()
     expect(publicReads(fetchMock)).toHaveLength(0)
     cleanup()
     branding.login = { requestAccountUrl: '/accounts/request' }
     fetchMock = install(200)
     await renderLogin()
-    expect(screen.getByRole('link', { name: 'Request access' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: REQUEST_LINK })).toBeTruthy()
     expect(publicReads(fetchMock)).toHaveLength(0)
   })
 })
