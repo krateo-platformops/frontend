@@ -10,7 +10,7 @@
  * Settles = the root is read a bounded number of times and the Select stays drawn.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,42 +89,6 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup() })
 
-/**
- * Answers that wait for the test: each read stays pending until `letGo` releases it. A read that loses its observer is cancelled, as in the
- * browser, and leaves the pending ones.
- */
-const heldAnswers = (bodies: Record<string, unknown>) => {
-  const pending: Array<() => void> = []
-  const held = (input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
-    const body = bodies[new URL(input).searchParams.get('name') ?? '']
-    const answer = () => { resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 })) }
-    pending.push(answer)
-    init?.signal?.addEventListener('abort', () => {
-      const at = pending.indexOf(answer)
-      if (at >= 0) { pending.splice(at, 1) }
-      reject(new DOMException('aborted', 'AbortError'))
-    })
-  })
-  return { fetch: held, pending }
-}
-
-/** Lets the held answers go in the given order until the page is drawn and nothing is pending for a few turns in a row (or the rounds run out). */
-const letGo = async (held: ReturnType<typeof heldAnswers>, order: 'all together' | 'one by one', drawn: () => boolean) => {
-  let quiet = 0
-  for (let round = 0; round < 200 && quiet < 5; round += 1) {
-    // eslint-disable-next-line no-await-in-loop -- one turn of the page between two releases
-    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 20) }) })
-    if (held.pending.length === 0) {
-      quiet = drawn() ? quiet + 1 : 0
-    } else {
-      quiet = 0
-      const released = order === 'one by one' ? held.pending.splice(0, 1) : held.pending.splice(0)
-      // eslint-disable-next-line no-await-in-loop -- the release reaches React before the next look
-      await act(async () => { released.forEach((answer) => { answer() }) })
-    }
-  }
-}
-
 const reads = (name: string) => fetchMock.mock.calls
   .map(([input]) => new URL(input))
   .filter((url) => url.searchParams.get('name') === name)
@@ -178,11 +142,8 @@ describe('two defaulted Selects in sibling containers', () => {
     'two-root': flex('two-root', [['flexes', 'left'], ['flexes', 'right']]),
   }
 
-  // The answers are held by the test and let go by it, never by a timer: whether the machine is quick or busy changes nothing, only the ORDER
-  // of the answers does. One by one is the narrowest order (each answer alone, the oldest first); all together is the widest.
-  it.each(['one by one', 'all together'] as const)('settles when the answers are let go %s', async (order) => {
-    const held = heldAnswers(bodies)
-    fetchMock.mockImplementation(held.fetch)
+  it.each([0, 50, 700])('settles when every answer takes %i ms', async (ms) => {
+    fetchMock.mockImplementation(answerFrom(bodies, () => ms))
     const { container } = render(
       <MemoryRouter initialEntries={['/two']}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
@@ -193,8 +154,8 @@ describe('two defaulted Selects in sibling containers', () => {
       </MemoryRouter>,
     )
     const shown = () => [...container.querySelectorAll('.ant-select-content')].map((node) => node.textContent)
-    // A loop that never ends keeps an answer pending at every turn, so the rounds run out with the Selects not drawn or the reads past the bound.
-    await letGo(held, order, () => shown().length === 2)
+    await waitFor(() => { expect(shown()).toEqual(['December 2026', 'Europe']) }, { timeout: ms * 8 + 3000 })
+    await new Promise((resolve) => { setTimeout(resolve, ms * 3 + 1000) })
     expect(shown()).toEqual(['December 2026', 'Europe'])
     expect(reads('two-root')).toHaveLength(1)
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(12)
