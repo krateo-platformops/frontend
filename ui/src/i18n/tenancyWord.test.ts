@@ -14,6 +14,17 @@ import it_ from './it.json'
  * The words are looked for in the text WITHOUT its simple placeholders: `{tenants}` is a parameter's name (the list of customers), not a word shown.
  */
 const WORD = /tenant/i
+
+/**
+ * Where "tenant" does NOT name the platform's customer. Each key has a reason; a key listed here has no `-organization` twin (a twin would
+ * turn a namespace into an organization), has to exist in both catalogs, and is left out of the twin rule below.
+ */
+const NAMESPACE_MEANING: Record<string, string> = {
+  'app.tag-governance.filters.scope-chosen': 'tenant means a namespace that carries the tenant label, not the platform’s customer',
+  'app.tag-governance.filters.scope-tenants': 'tenant means a namespace that carries the tenant label, not the platform’s customer',
+  'app.tag-governance.policy-form.scope-description': 'tenant means a namespace that carries the tenant label, not the platform’s customer',
+  'app.tag-governance.policy-form.scope-namespaces-description': 'tenant means a namespace that carries the tenant label, not the platform’s customer',
+}
 const catalogs: [string, Record<string, string>][] = [['en', en], ['it', it_]]
 
 /** The message as a person reads it: simple placeholders (`{name}`) removed; the words inside a plural or select branch stay. */
@@ -22,7 +33,8 @@ const visible = (message: string): string => message.replace(/\{\w+\}/g, '')
 /** The names of the message's arguments, plural and select ones included, sorted and unique. */
 const argumentsOf = (message: string): string[] => [...new Set([...message.matchAll(/\{(\w+)\s*[,}]/g)].map((match) => match[1]))].sort()
 
-const sayingTenant = (catalog: Record<string, string>): string[] => Object.keys(catalog).filter((key) => !key.endsWith('-organization') && WORD.test(visible(catalog[key])))
+const sayingTenant = (catalog: Record<string, string>): string[] =>
+  Object.keys(catalog).filter((key) => !key.endsWith('-organization') && !(key in NAMESPACE_MEANING) && WORD.test(visible(catalog[key])))
 
 describe.each(catalogs)('the %s catalog and the customers’ word', (_locale, catalog) => {
   it('gives every sentence that says "tenant" a `-organization` counterpart', () => {
@@ -45,5 +57,13 @@ describe('the Italian counterparts', () => {
   it('exist wherever the English ones do', () => {
     const missing = Object.keys(en).filter((key) => key.endsWith('-organization') && !(key in it_))
     expect(missing).toEqual([])
+  })
+})
+
+describe.each(catalogs)('the %s catalog and the texts where "tenant" means a namespace', (_locale, catalog) => {
+  it('has every listed key, and none has an `-organization` twin', () => {
+    const keys = Object.keys(NAMESPACE_MEANING)
+    expect(keys.filter((key) => !(key in catalog))).toEqual([])
+    expect(keys.filter((key) => `${key}-organization` in catalog)).toEqual([])
   })
 })
