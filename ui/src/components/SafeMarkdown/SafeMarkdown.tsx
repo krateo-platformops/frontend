@@ -48,9 +48,28 @@ const textOf = (node: ReactNode): string => {
   return ''
 }
 
+/**
+ * The path (with query and hash) of an absolute http(s) address whose origin is EXACTLY this app's: a page of this app,
+ * written in full. Anything else (another host, our host as a prefix or as the user name of another address, another port
+ * or scheme) is not ours and gets undefined.
+ */
+export const ownOriginPath = (href: string | undefined, origin: string = window.location.origin): string | undefined => {
+  if (!href) { return undefined }
+  try {
+    const url = new URL(href)
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin !== origin) { return undefined }
+    const path = `${url.pathname}${url.search}${url.hash}`
+    return isAppPath(path) ? path : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** A link from the text: a page of this app in the same tab, anything else in a new tab, the real host shown when the words claim another. */
 export const SafeLink = ({ children, href }: { children?: ReactNode; href?: string }) => {
   if (isAppPath(href)) { return <AppPathLink href={href}>{children}</AppPathLink> }
+  const own = ownOriginPath(href)
+  if (own) { return <AppPathLink href={own}>{children}</AppPathLink> }
   const shown = addressIn(textOf(children))
   const real = hostOf(href)
   return (

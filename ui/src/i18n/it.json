@@ -444,6 +444,8 @@
   "app.agentiko.rail.oas.remove": "Rimuovi l’allegato OpenAPI",
   "app.agentiko.rail.offline": "non in linea",
   "app.agentiko.rail.out-of-credit": "credito esaurito",
+  "app.agentiko.rail.resize": "Ridimensiona il pannello di Agentiko",
+  "app.agentiko.rail.resize-value": "{width} pixel di larghezza",
   "app.agentiko.rail.restore-width": "Ripristina la larghezza",
   "app.agentiko.rail.restored": "Stai visualizzando una conversazione passata. Puoi leggerla qui; inviando un nuovo messaggio si prosegue in una sessione nuova.",
   "app.agentiko.rail.starter.first-resource": "Come creo la mia prima risorsa?",

@@ -16,6 +16,7 @@ import { isRefusedChip } from './actionBridge'
 import styles from './AgentikoRail.module.css'
 import { ClaimNotice } from './ClaimNotice'
 import { CheckIcon, RefusedIcon } from './icons'
+import { RailLink } from './RailLink'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
@@ -68,7 +69,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
             ? <RefusedIcon className={styles.apActRefused} />
             : <CheckIcon className={styles.apActCheck} />}
           {action.url
-            ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
+            ? <RailLink className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} plainClassName={styles.apActLabel}>{action.label}</RailLink>
             : <span className={styles.apActLabel}>{withCode(action.label)}</span>}
           {action.navigateTo ? <OpenPageLink route={action.navigateTo} title={action.pageTitle} /> : null}
           {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}
