@@ -19,6 +19,11 @@ export interface WidgetModule<T = unknown> {
    * `widgetRegistry` (the antd-fidelity set). See docs/widget-authoring.md.
    */
   structural?: boolean
+  /**
+   * Start fetching the widget's code before it renders (a code-split widget: widgets/lazyWidget.tsx). Called when a parent's answer
+   * names the widget, so its code travels in parallel with its data.
+   */
+  preload?: () => void
 }
 
 /** Identity helper that preserves the generic while enforcing the shape. */

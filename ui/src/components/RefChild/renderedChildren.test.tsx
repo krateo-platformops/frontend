@@ -110,6 +110,13 @@ describe('renderedChildRefIds names exactly what each container mounts on first 
     })
   }
 
+  it('a widget whose data says hidden: true draws no child, whatever it would draw otherwise (a Card\'s items, cover and extra)', () => {
+    const data = { cover: 'c', extraRefId: 'x', footer: [{ resourceRefId: 'f' }], items: [{ resourceRefId: 'a' }] }
+    expect(renderedChildRefIds('Card', data, new URLSearchParams())).toEqual(['c', 'x', 'a', 'f'])
+    expect(renderedChildRefIds('Card', { ...data, hidden: true }, new URLSearchParams())).toEqual([])
+    expect(renderedChildRefIds('Card', { ...data, hidden: false }, new URLSearchParams())).toEqual(['c', 'x', 'a', 'f'])
+  })
+
   it('any other kind declares nothing: a Menu\'s items name pages, not children', () => {
     expect(renderedChildRefIds('Menu', { items: [child('page')] }, new URLSearchParams())).toEqual([])
   })

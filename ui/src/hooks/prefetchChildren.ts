@@ -23,6 +23,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { optionalChildRefIds, renderedChildRefIds } from '../components/RefChild/renderedChildren'
 import type { WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
+import { preloadWidgetForResource } from '../widgets/registry'
 
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
@@ -92,6 +93,8 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
   const prefetchAnswer = (parent: Widget): void => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context, optionalChildEndpoints(parent)) }
   if (!context.isWanted()) { return }
   for (const endpoint of endpoints) {
+    // A code-split child (a chart) fetches its code now, beside its data, not when it mounts.
+    preloadWidgetForResource(new URLSearchParams(endpoint.split('?')[1] ?? '').get('resource') ?? '')
     const queryKey = widgetQueryKey(endpoint, context.childExtrasParam)
     if (queryClient.getQueryState(queryKey)) { continue }
     const refreshWidgetId = context.liveRefresh ? JSON.stringify(queryKey) : undefined

@@ -34,6 +34,23 @@ describe('AgentikoToggle availability', () => {
     expect(toggle).toHaveBeenCalledTimes(1)
   })
 
+  it('unlicensed: the lock says why on hover, and the click still opens the panel', async () => {
+    Object.assign(state, { licensed: false, reachable: false })
+    render(<AgentikoToggle />)
+    const button = screen.getByTestId('agentiko-toggle-locked')
+    fireEvent.mouseEnter(button)
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Agentiko is not enabled on this platform')
+    fireEvent.click(button)
+    expect(toggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('licensed and reachable: no such tooltip (control)', async () => {
+    render(<AgentikoToggle />)
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Agentiko/ }))
+    await new Promise((resolve) => { setTimeout(resolve, 300) })
+    expect(screen.queryByText('Agentiko is not enabled on this platform')).toBeNull()
+  })
+
   it('reachable: live', () => {
     render(<AgentikoToggle />)
     const button = screen.getByRole('button', { name: /Agentiko/ })

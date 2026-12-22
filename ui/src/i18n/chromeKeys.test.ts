@@ -53,6 +53,10 @@ const RETIRED_KEYS = new Set([
   // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
   'app.shell.notifications.type-unknown',
   'app.shell.notifications.row-unavailable',
+  // The sign-in page's first wordings: released, so their text stays for a chart or an older frontend that names them; the code uses the new keys.
+  'app.auth.login.need-access',
+  'app.auth.login.request-account',
+  'app.auth.second-factor.refused',
 ])
 
 /**

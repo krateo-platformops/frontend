@@ -78,8 +78,10 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const mode = useDocumentThemeMode()
   // Same autoFit gap as LineChart (issue #603): G2 re-fits on WINDOW resize only, so a Column that
   // re-rendered inside a hidden tab pane drew at its 640px default and kept it once shown again.
-  // The container observer re-fits it whenever the container has a real size. Unlike LineChart the
-  // first paint is not gated on the measured width (it never was); `width` (0 until measured) spaces the x labels.
+  // The container observer re-fits it whenever the container has a real size. The first paint is gated on the measured width,
+  // as LineChart and PieChart do: the chart's code now arrives without the 300 ms pause React kept behind a placeholder, which
+  // used to let the layout settle, and a chart drawn at a width the layout then changes put its tooltip outside the window.
+  // `width` (0 until measured) also spaces the x labels.
   const { onReady, ref, width } = useAutoFitChart<HTMLDivElement>()
 
   if (!widgetData.data?.length) {
@@ -129,28 +131,30 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const tooltip = slots.tooltip ?? timeTooltip
 
   const chart = (
-    <div className={styles.chart} ref={ref}>
-      <Column
-        {...(slots.marks.length ? { annotations: slots.marks } : {})}
-        autoFit
-        axis={spacedAxis}
-        {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
-        colorField={widgetData.colorField}
-        data={slots.data}
-        group={widgetData.group}
-        height={widgetData.height}
-        interaction={{ tooltip: { ...chartTooltipCss(), ...(slotField ? { filter: hasTooltipValue } : {}) } }}
-        key={`${uid}-${mode}`}
-        legend={widgetData.legend === false ? false : inkLegend(words)}
-        onReady={onReady}
-        scale={scale}
-        stack={widgetData.stack}
-        style={slots.style}
-        title={widgetData.title}
-        {...(tooltip ? { tooltip } : {})}
-        xField={widgetData.xField}
-        yField={widgetData.yField}
-      />
+    <div className={styles.chart} ref={ref} style={{ minHeight: widgetData.height }}>
+      {width > 0 ? (
+        <Column
+          {...(slots.marks.length ? { annotations: slots.marks } : {})}
+          autoFit
+          axis={spacedAxis}
+          {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
+          colorField={widgetData.colorField}
+          data={slots.data}
+          group={widgetData.group}
+          height={widgetData.height}
+          interaction={{ tooltip: { ...chartTooltipCss(), ...(slotField ? { filter: hasTooltipValue } : {}) } }}
+          key={`${uid}-${mode}`}
+          legend={widgetData.legend === false ? false : inkLegend(words)}
+          onReady={onReady}
+          scale={scale}
+          stack={widgetData.stack}
+          style={slots.style}
+          title={widgetData.title}
+          {...(tooltip ? { tooltip } : {})}
+          xField={widgetData.xField}
+          yField={widgetData.yField}
+        />
+      ) : null}
     </div>
   )
   // The legend for the slot marks, under the chart, only when one is drawn.
