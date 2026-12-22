@@ -1542,6 +1542,8 @@
   "app.blueprint-onboarding.approve.happens-reversible-label": "Reversible",
   "app.blueprint-onboarding.approve.happens-title": "What happens when you approve",
   "app.blueprint-onboarding.approve.usage-changed-title": "Usage changed since the approved version {version}",
+  "app.blueprint-onboarding.approve.gate-title": "Critical actions",
+  "app.blueprint-onboarding.approve.gate-changed-title": "Critical actions changed since the approved version {version}",
   "app.blueprint-onboarding.contract.opt-in": "Opt in to v2",
   "app.blueprint-onboarding.contract.opt-in-ok": "Opt in",
   "app.blueprint-onboarding.contract.rerun": "Re-run test",
