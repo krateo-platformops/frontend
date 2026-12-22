@@ -11,19 +11,19 @@ const EN = 'How many copies run.'
 describe('resolveMessageKeys: `<field>KeyVerify`, the catalog text is for this exact English', () => {
   let warn: MockInstance<typeof console.warn>
 
-  beforeEach(() => {
+  beforeEach(async () => {
     i18n.addResources('en', BUNDLE, { [KEY]: EN })
     i18n.addResources('it', BUNDLE, { [KEY]: 'Quante copie sono in esecuzione.' })
     resetMissingKeyWarnings()
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    setLocale('it')
+    await setLocale('it')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     i18n.removeResourceBundle('en', BUNDLE)
     i18n.removeResourceBundle('it', BUNDLE)
     warn.mockRestore()
-    setLocale('en')
+    await setLocale('en')
   })
 
   it('shows the translation while the literal is still the English the catalog was written for', () => {
@@ -35,10 +35,10 @@ describe('resolveMessageKeys: `<field>KeyVerify`, the catalog text is for this e
     expect(resolveMessageKeys({ description: 'How many  copies\nrun.', descriptionKey: KEY, descriptionKeyVerify: true })).toEqual({ description: 'Quante copie sono in esecuzione.' })
   })
 
-  it('shows the live English when the text on the cluster has moved on, in Italian and in English', () => {
+  it('shows the live English when the text on the cluster has moved on, in Italian and in English', async () => {
     const moved = { description: 'How many copies run at most.', descriptionKey: KEY, descriptionKeyVerify: true }
     expect(resolveMessageKeys(moved)).toEqual({ description: 'How many copies run at most.' })
-    setLocale('en')
+    await setLocale('en')
     expect(resolveMessageKeys(moved)).toEqual({ description: 'How many copies run at most.' })
   })
 
