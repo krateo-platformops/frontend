@@ -7236,7 +7236,7 @@
   "app.groups.unavailable-failed.title": "Non è stato possibile leggere i gruppi",
   "app.groups.unavailable-not-configured.body": "Questa piattaforma non ha un sistema di accesso configurato per i gruppi qui. Gestiscili dove le persone accedono.",
   "app.groups.unavailable-not-configured.title": "I gruppi si gestiscono altrove",
-  "app.agentiko.publish-stages.claim": "Richiesta",
+  "app.agentiko.publish-stages.claim": "Pubblicazione registrata",
   "app.agentiko.publish-stages.claim.registering": "La piattaforma non ha ancora registrato la pubblicazione. Si aggiorna da sola.",
   "app.agentiko.publish-stages.claim.preparing": "La piattaforma sta preparando la pubblicazione.",
   "app.agentiko.publish-stages.claim.forbidden": "Non hai il permesso di vedere la pubblicazione stessa; le fasi successive vengono lette a parte.",
