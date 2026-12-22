@@ -59,7 +59,11 @@ const open = async (page: Page, { after = 'empty', failWrite = false, slowMs = 0
       written = true
       return route.fulfill({ body: JSON.stringify({ apiVersion: 'core.krateo.io/v1alpha1', kind: 'CompositionDefinition', metadata: { name: 'golden-path', namespace: 'krateo-system' } }), contentType: 'application/json', status: 201 })
     }
-    if (written && name === 'install' && slowMs) { await new Promise((resolve) => { setTimeout(resolve, slowMs) }) }
+    if (written && name === 'install' && slowMs) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, slowMs)
+      })
+    }
     const shell = widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=forms&apiVersion=${api}&name=install&namespace=krateo-system`, payload: {}, verb: 'GET' }])
     const bodies: Record<string, unknown> = { 'app-shell': shell, install: form() }
     const body = bodies[name]
