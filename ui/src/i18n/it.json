@@ -7313,7 +7313,7 @@
   "app.groups.unavailable-failed.title": "Non è stato possibile leggere i gruppi",
   "app.groups.unavailable-not-configured.body": "Questa piattaforma non ha un sistema di accesso configurato per i gruppi qui. Gestiscili dove le persone accedono.",
   "app.groups.unavailable-not-configured.title": "I gruppi si gestiscono altrove",
-  "app.auth.callback.session-open.title": "Hai già effettuato l’accesso",
+  "app.auth.callback.session-open.title": "{hasName, select, yes {Hai già effettuato l’accesso come {name}} other {Hai già effettuato l’accesso}}",
   "app.auth.callback.session-open.text": "Questo link avrebbe avviato un nuovo accesso, quindi non è stato cambiato nulla: la tua sessione è ancora aperta.",
   "app.auth.callback.session-open.back": "Torna al portale",
   "app.auth.signed-in-as.text": "{hasName, select, yes {Hai effettuato l’accesso come {name}.} other {Hai effettuato l’accesso.}}",

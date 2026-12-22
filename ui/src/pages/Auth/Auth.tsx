@@ -14,6 +14,7 @@ import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../s
 import { isRedirectTripState, STEP_UP_STATE_PREFIX } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
+import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -28,7 +29,7 @@ import {
 import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
-import { writeSignedInNote } from '../../utils/signedInNote'
+import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
@@ -84,6 +85,7 @@ const SocialAuthCallback = () => {
   const [failure, setFailure] = useState<LoginFailureCause | null>(null)
   // A link that would have replaced a session that is still open: nothing was started and nothing changed.
   const [sessionKept, setSessionKept] = useState(false)
+  const openName = getUserInfo().displayName || getUserInfo().username || null
 
   const code = searchParams.get('code')
   const state = searchParams.get('state')
@@ -281,7 +283,11 @@ const SocialAuthCallback = () => {
         localStorage.setItem('K_user', JSON.stringify(userData))
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
-        if (saysWhoIsSignedIn) { writeSignedInNote({ name: userData.user?.displayName || userData.user?.username || null }) }
+        if (saysWhoIsSignedIn) {
+          writeSignedInNote({ name: userData.user?.displayName || userData.user?.username || null })
+        } else {
+          clearSignedInNote()
+        }
         // What logout needs to end the provider's session too (utils/logout.ts).
         rememberIdpLogout(methodData.extensions)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
@@ -429,7 +435,7 @@ const SocialAuthCallback = () => {
         extra={<Link to='/'>{t('app.auth.callback.session-open.back')}</Link>}
         status='info'
         subTitle={t('app.auth.callback.session-open.text')}
-        title={t('app.auth.callback.session-open.title')}
+        title={t('app.auth.callback.session-open.title', { hasName: openName === null ? 'no' : 'yes', name: openName ?? '' })}
       />
     )
   }

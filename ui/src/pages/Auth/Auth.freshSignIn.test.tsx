@@ -217,7 +217,7 @@ describe('what the page leaves alone, and what it says', () => {
     const fetchMock = install()
     renderReturn(`/auth?kind=oidc&code=${FOREIGN}&state=whatever`)
 
-    await waitFor(() => expect(screen.getByText('You’re already signed in')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('You’re already signed in as Ada Lovelace')).toBeTruthy())
     expect(screen.getByRole('link', { name: 'Back to the portal' }).getAttribute('href')).toBe('/')
     expect(sentTo()).toBeNull()
     expect(localStorage.getItem('K_user')).toBe(SESSION)
@@ -309,7 +309,8 @@ describe('what the page leaves alone, and what it says', () => {
       expect(JSON.parse(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)!)).toEqual({ name: 'Ada Lovelace' })
     })
 
-    it('CONTROL: a sign-in the person started leaves none', async () => {
+    it('CONTROL: a sign-in the person started leaves none, and removes the note an earlier automatic one left', async () => {
+      sessionStorage.setItem(SIGNED_IN_NOTE_KEY, JSON.stringify({ name: 'Somebody Else' }))
       answer(false)
       await waitFor(() => expect(localStorage.getItem('K_user')).not.toBeNull())
       expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()

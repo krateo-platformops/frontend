@@ -17,6 +17,7 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { clearSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
@@ -148,6 +149,8 @@ const Login = () => {
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
         localStorage.setItem('K_user', JSON.stringify(answer))
         clearSignedOut()
+        // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
+        clearSignedInNote()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)
