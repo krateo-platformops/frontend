@@ -11,14 +11,6 @@ export const GENERAL_SECTION = '__general__'
 export const LOCATION_SECTION = '__location__'
 
 /**
- * The root fields that fill the "Name and location" section: the form's own `name` and `namespace`, as before. The portal's
- * composition create form names its pair `__composition_name__` / `__composition_namespace__` (below): they are NOT placed here,
- * so that form keeps its compact layout (a frame with a section menu and two cards is a lot of space for four fields), while
- * its leave dialog, review title and "create X in Y" still know them.
- */
-export const LOCATION_KEYS = ['name', 'namespace'] as const
-
-/**
  * The root keys that say what the thing is called, and where it lives. Besides the plain ones, the
  * portal's composition create form names them `__composition_name__` / `__composition_namespace__`,
  * fenced so they never collide with a blueprint's own `namespace`. The first of each that a form has
@@ -58,8 +50,10 @@ export const locationText = (location: readonly string[]): { label: string; hint
     : { hint: t('app.widgets.form.location-hint'), label: t('app.widgets.form.location') })
 
 /** The root's name and namespace fields that are shown, in order: what "Name and location" holds. */
-export const locationKeys = (properties: Record<string, JSONSchema4>, hide: readonly string[]): string[] =>
-  LOCATION_KEYS.filter((key) => properties[key] && !isGroup(properties[key]) && !hide.includes(key))
+export const locationKeys = (properties: Record<string, JSONSchema4>, hide: readonly string[]): string[] => {
+  const shown = (key: string) => !!properties[key] && !isGroup(properties[key]) && !hide.includes(key)
+  return [NAME_KEYS.find(shown), NAMESPACE_KEYS.find(shown)].filter((key): key is NonNullable<typeof key> => key !== undefined)
+}
 
 /**
  * The sections a schema form is shown in, in the order it shows them: "Name and location" (the root's

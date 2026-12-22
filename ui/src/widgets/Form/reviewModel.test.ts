@@ -134,13 +134,13 @@ describe('Name and location', () => {
     expect(without.groups.map((group) => group.id)).toEqual(['__general__', 'g'])
   })
 
-  it('lists the portal composition form\'s name and namespace first, in the one section that form has (it keeps its compact layout)', () => {
+  it('holds the portal composition form\'s name and namespace, which a blueprint\'s own namespace does not displace', () => {
     const model = buildReview({
       schema: { properties: { __composition_name__: { title: 'Name', type: 'string' }, __composition_namespace__: { title: 'Composition namespace', type: 'string' }, replicas: { type: 'number' } }, type: 'object' },
       values: { __composition_name__: 'a', __composition_namespace__: 'b', replicas: 2 },
     })
-    expect(model.groups.map((group) => group.id)).toEqual(['__general__'])
-    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'row' ? row.label : '#')).slice(0, 2)).toEqual(['Name', 'Composition namespace'])
+    expect(model.groups.map((group) => group.id)).toEqual(['__location__', '__general__'])
+    expect(rowsOf(model, '__location__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Name', 'Composition namespace'])
   })
 
   it('says a field without a title as words: the form\'s own label, while an unknown value is its key said as words', () => {

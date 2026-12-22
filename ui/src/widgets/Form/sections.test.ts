@@ -15,10 +15,14 @@ describe('Name and location', () => {
     expect(locationKeys({ a: text, namespace: text, name: text }, [])).toEqual(['name', 'namespace'])
   })
 
-  it('leaves the portal composition form\'s name and namespace out: that form keeps its compact layout', () => {
+  it('holds the portal composition form\'s name and namespace', () => {
     const properties = { __composition_name__: text, __composition_namespace__: text, replicas: text }
-    expect(locationKeys(properties, [])).toEqual([])
-    expect(formSections(properties, [], []).map((section) => section.id)).toEqual(['__general__'])
+    expect(locationKeys(properties, [])).toEqual(['__composition_name__', '__composition_namespace__'])
+    expect(formSections(properties, [], []).map((section) => section.id)).toEqual(['__location__', '__general__'])
+  })
+
+  it('leaves a blueprint\'s own namespace in General when the composition has its own', () => {
+    expect(locationKeys({ namespace: text, __composition_name__: text, __composition_namespace__: text }, [])).toEqual(['__composition_name__', '__composition_namespace__'])
   })
 
   it('skips a hidden field or an object of that name', () => {
