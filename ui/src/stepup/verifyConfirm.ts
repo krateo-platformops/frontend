@@ -65,6 +65,9 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
     // A `StaleAuthentication` earns ONE redo: the next window is made as that redo, and a second Stale from it is the
     // administrator's (stepUpFlow.exchangeStepUpCode), never another "Verify again".
     let stale = false
+    // A `SecondFactorRequired` earns ONE more round, the same way: the dialog stays open (what was typed in it with it), and a second
+    // one from that round is told the service did not report a second factor, with a button that starts again from the beginning.
+    let secondRound = false
     const handlers = { cancel: () => undefined as void, ok: (_close: () => void) => undefined as void }
 
     const render = (): ModalFuncProps => {
@@ -110,6 +113,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
         if (settled) { return }
         if (outcome.kind === 'verified') {
           stale = false
+          secondRound = false
           show('verified')
           return
         }
@@ -139,6 +143,14 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
             stale = true
             show('refused')
             return
+          case 'second-factor':
+            secondRound = true
+            show('second-factor')
+            return
+          case 'second-factor-refused':
+            secondRound = false
+            show('second-factor-refused')
+            return
           default:
             show('refused')
         }
@@ -159,11 +171,11 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
         return
       }
       // THE CLICK: the window is opened here, before anything is awaited, or a popup blocker takes it.
-      const popup = openVerifyPopup(offer, request.acr, authnBase, undefined, stale)
+      const popup = openVerifyPopup(offer, request.acr, authnBase, undefined, stale, secondRound)
       if (popup === null) {
         // The browser refused the window: the redirect, which needs no window.
         void (async () => {
-          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, redone: stale, returnTo })
+          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, redone: stale, returnTo, ...(secondRound ? { secondRound: true } : {}) })
           if (!started) { showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') }) }
           end(close, false)
         })()

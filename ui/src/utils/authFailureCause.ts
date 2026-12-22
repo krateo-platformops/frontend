@@ -36,6 +36,8 @@ export const AUTH_FAILURE_REASONS = {
    * `TokenInvalid`, on both UserConfig and RefreshAuth.
    */
   keyNotPublished: 'KeyNotPublished',
+  /** authn: a second factor (a one-time code) is still to be confirmed; at the step-up exchange as at sign-in. */
+  secondFactorRequired: 'SecondFactorRequired',
   /** snowplow: the session credential itself is absent — the ordinary expired-session 401. */
   sessionCredentialMissing: 'SessionCredentialMissing',
   /** authn: authentication is too old for the resource's freshness requirement. */
