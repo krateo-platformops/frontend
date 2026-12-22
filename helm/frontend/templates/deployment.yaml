@@ -43,6 +43,9 @@ spec:
             # same value, so there is no port to keep in sync by hand.
             - name: FRONTEND_CONTAINER_PORT
               value: {{ .Values.service.port | quote }}
+            # The origins that may frame the portal; nginx checks each at start and refuses one that is not an origin.
+            - name: FRONTEND_FRAME_ANCESTORS
+              value: {{ join " " (.Values.frameAncestors | default list) | quote }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: {{ include "krateo.image" (dict "img" .Values.image "global" .Values.global "defaultTag" .Chart.AppVersion) | quote }}

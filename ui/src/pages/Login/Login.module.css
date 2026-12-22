@@ -51,6 +51,11 @@
   text-align: center;
 }
 
+/* The line of a link whose appearance depends on a read: one line high before the answer, so the page does not move. */
+.requestAccountReserved {
+  min-height: 1lh;
+}
+
 /* Phone: the card goes full-bleed and its band becomes the top of the screen. The logo and the
  * installation name stay; the old split screen hid both below 768px. */
 @media (width <= 480px) {
