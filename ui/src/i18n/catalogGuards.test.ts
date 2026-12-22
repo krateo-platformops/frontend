@@ -131,6 +131,34 @@ describe('the English catalog apostrophes', () => {
   })
 })
 
+/**
+ * (B14d) An argument's format typed INSIDE a branch is text, not an argument: `{unit, select, calls {calls, number} other {…}}` shows the
+ * words "calls, number" on screen (the branch holds the literal `calls, number`; it was in `app.observability.slo-line.30d` and `.range`).
+ * No literal inside a select or plural branch may read `, number`, `, plural` or `, select` the way an argument's format does.
+ */
+const FORMAT_IN_TEXT = /, (?:number|plural|select|date|time)\s*(?:,|$)/
+
+/** The literal pieces that sit inside a select or plural branch (any depth) and look like an argument's format. */
+const formatTextInBranches = (nodes: Node[], inBranch = false): string[] => nodes.flatMap((node) => {
+  if (node.type === 0) { return inBranch && FORMAT_IN_TEXT.test(node.value ?? '') ? [node.value ?? ''] : [] }
+  const branches = Object.values(node.options ?? {}).flatMap((option) => formatTextInBranches(option.value, true))
+  return [...branches, ...formatTextInBranches(node.children ?? [], inBranch)]
+})
+
+describe('no branch of the catalog shows an argument format as text', () => {
+  it.each([['en', en], ['it', it_]] as const)('%s: no select or plural branch holds ", number" and the like', (locale, catalog) => {
+    const bad = Object.entries(catalog as Record<string, string>)
+      .filter(([, message]) => formatTextInBranches(parse(message, locale), false).length > 0)
+      .map(([key]) => key)
+    expect(bad).toEqual([])
+  })
+
+  it('control: the typo is found in a branch, and a real argument next to the branch is not', () => {
+    expect(formatTextInBranches(parse('{unit, select, calls {calls, number} other {interactions}}', 'en'))).toEqual(['calls, number'])
+    expect(formatTextInBranches(parse('{unit, select, calls {calls} other {interactions}} of {calls, number}', 'en'))).toEqual([])
+  })
+})
+
 describe('the Italian product noun', () => {
   it('is "composition" in every text, never "composizione" or "composizioni"', () => {
     const old = Object.entries(it_ as Record<string, string>)

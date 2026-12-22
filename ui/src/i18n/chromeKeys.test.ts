@@ -44,6 +44,8 @@ for (const file of sourcesOf(SRC)) {
 }
 
 const catalog = new Set(Object.keys(en))
+/** The help text of a CRD field: `app.marketplace.install.crd.<Kind>.<path of the field as the CRD spells it>`. */
+const CRD_HELP_KEY = /^app\.marketplace\.install\.crd\.(?:CompositionDefinition|ControllerProfile|KubernetesTarget)(?:\.[A-Za-z][A-Za-z0-9]*)+$/
 
 /**
  * Keys that shipped and that the code no longer uses: a released key is never deleted or reworded, so a text the design
@@ -147,7 +149,16 @@ describe('the app message catalog', () => {
   })
 
   it('names every key app.<area>.<component>.<purpose>, lowercase, dot-separated, kebab inside a segment', () => {
-    expect([...catalog].filter((key) => !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
+    expect([...catalog].filter((key) => !CRD_HELP_KEY.test(key) && !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
+  })
+
+  it('names a CRD help text app.marketplace.install.crd.<Kind>.<field path>, the field names as the CRD spells them', () => {
+    // The install form looks a field's help text up by the CRD's own names (camelCase, as in the schema), so these keys cannot be kebab-case.
+    const crdKeys = [...catalog].filter((key) => key.startsWith('app.marketplace.install.crd.'))
+    expect(crdKeys.filter((key) => !CRD_HELP_KEY.test(key))).toEqual([])
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.CompositionDefinition.spec.apiRef.name')).toBe(true)
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.compositionDefinition.spec')).toBe(false)
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.CompositionDefinition.spec.api-ref')).toBe(false)
   })
 
   it('has no key in the Italian catalog that English lacks (the translations are a later step, and may be empty)', () => {
