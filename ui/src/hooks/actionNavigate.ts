@@ -142,13 +142,13 @@ const openedExtras = (action: { extras?: Readonly<Record<string, string>>; extra
 
 export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
-  const extras = rowExtras(action.extras, runtime?.customPayload)
+  const extras = openedExtras(action, runtime?.customPayload)
   ctx.openDrawer({ size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
-  const extras = rowExtras(action.extras, runtime?.customPayload)
+  const extras = openedExtras(action, runtime?.customPayload)
   ctx.openModal({ customWidth: action.customWidth, size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
