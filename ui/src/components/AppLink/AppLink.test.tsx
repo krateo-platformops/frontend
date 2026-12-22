@@ -38,8 +38,8 @@ const table = (shellChildren: RouteObject[] = []): RouteObject[] => [
   { children: [{ path: '/profile' }, { id: 'builder:portal', path: '/portal-builder/compose' }, ...shellChildren, { path: '*' }], id: 'shell' },
 ]
 
-const routesValue = (menuRoutes: AppRoute[], routes: RouteObject[] = table()): RoutesContextType => ({
-  isLoading: false, menuRoutes, registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes, updateMenuRoutes: () => undefined,
+const routesValue = (menuRoutes: AppRoute[], routes: RouteObject[] = table(), deniedRoutes: RoutesContextType['deniedRoutes'] = []): RoutesContextType => ({
+  deniedRoutes, isLoading: false, menuRoutes, registerRoutes: () => undefined, reloadRoutes: () => Promise.resolve(), routes, updateMenuRoutes: () => undefined,
 })
 
 const draw = (node: ReactNode, value?: RoutesContextType) => render(
@@ -52,6 +52,12 @@ describe('in-app links the person cannot open', () => {
   it('a page in the navigation is a link, its query string and a template parameter included', () => {
     draw(<DataLink href='/compositions/demo/vm-1?tab=events'>vm-1</DataLink>, routesValue(NAV))
     expect(screen.getByRole('link', { name: 'vm-1' }).getAttribute('href')).toBe('/compositions/demo/vm-1?tab=events')
+  })
+
+  it('a page the person was refused stays in the navigation but is its words, not a link to the 403', () => {
+    draw(<DataLink href='/compositions/demo/vm-1'>vm-1</DataLink>, routesValue(NAV, table(), [{ path: '/compositions/{namespace}/{name}' }] as never))
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('vm-1').getAttribute('title')).toBe(UNAVAILABLE)
   })
 
   it('a page not in the navigation is its words: no link, the reason as its title', () => {

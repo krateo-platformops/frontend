@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import { useContext, useMemo } from 'react'
 import { Link, useInRouterContext, type RouteObject } from 'react-router'
 
+import { offerableRoutes } from '../../context/routePath'
 import { isNavigationRoute, RoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 import { canOpenPath } from '../Notifications/notificationsModel'
@@ -44,10 +45,13 @@ export const useAppPathOpenable = (href: string): boolean => {
   const context = useContext(RoutesContext)
   const menuRoutes = context?.menuRoutes
   const routes = context?.routes
+  const deniedRoutes = context?.deniedRoutes
   return useMemo(() => {
     if (!menuRoutes?.length || !routes) { return true }
-    return canOpenPath(menuRoutes, href) || canOpenPath(servedByAppOf(routes), href)
-  }, [href, menuRoutes, routes])
+    // A refused page stays in the navigation's routes (the shell still answers it with its own 403), so it is not an
+    // offer: the same list the palette, the notifications and the next steps are drawn from (offerableRoutes).
+    return canOpenPath(offerableRoutes(menuRoutes, deniedRoutes ?? []), href) || canOpenPath(servedByAppOf(routes), href)
+  }, [deniedRoutes, href, menuRoutes, routes])
 }
 
 /** The link's words, without the link: a page the person cannot open. The title says why. */
