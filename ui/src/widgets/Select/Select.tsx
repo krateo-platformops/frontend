@@ -118,7 +118,8 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   // The search field of a long list's panel (from `searchFrom` options on). Matching rows stay; a picked row the search
   // hides stays too, out of sight, so the closed control keeps naming it.
   const [query, setQuery] = useState('')
-  const searchable = searchFrom !== undefined && options.length >= searchFrom
+  const listedCount = options.filter((option) => !option.standalone).length
+  const searchable = searchFrom !== undefined && listedCount >= searchFrom
   const needle = query.trim().toLowerCase()
   const matchesQuery = (option: SelectOption) => [option.label ?? option.value, option.hint].some((text) => text?.toLowerCase().includes(needle))
   const shownOptions = searchable && needle
@@ -341,7 +342,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               onChange={(event) => setQuery(event.target.value)}
               // The list under it is rc-select's: keys typed here must not reach its handler.
               onKeyDown={(event) => event.stopPropagation()}
-              placeholder={(searchPlaceholder ?? '').replaceAll('{count}', String(options.length))}
+              placeholder={(searchPlaceholder ?? '').replaceAll('{count}', String(listedCount))}
               size='small'
               value={query}
             />
