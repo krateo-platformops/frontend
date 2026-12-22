@@ -233,8 +233,8 @@ const SocialAuthCallback = () => {
        */
       const classified = loginFailureCauseOf(status, parsed, 'redirect')
       /*
-       * A second factor asked for AGAIN, right after the second round, is not one more step a second time: each code works once, so
-       * the person is told what to wait for, and the way on is to start the sign-in again. Never a word about the account.
+       * A second factor asked for AGAIN, right after the second round, is not one more step a second time: the sign-in service did not report
+       * a second factor, so the person is told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
        */
       const cause: LoginFailureCause = classified.reason === 'SecondFactorRequired' && secondRoundReturn.current
         ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused-code-once') }

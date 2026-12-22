@@ -8,7 +8,7 @@ import { useSearchParams } from 'react-router'
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtras } from '../context/PageActionExtrasContext'
-import { EMPTY_PAGE_DEFAULTS, usePageDefaults } from '../context/PageDefaultsContext'
+import { EMPTY_PAGE_DEFAULTS, usePageDefaults, usePruneRetainedDefaults } from '../context/PageDefaultsContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
 import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
@@ -23,6 +23,7 @@ import type { WatchMatcher } from './liveRefresh'
 import { prefetchChildren } from './prefetchChildren'
 import { getRefreshEntry, isWidgetLiveRefreshEnabled, wasRefetchEventTriggered } from './refreshSse'
 import { useLiveWatch } from './useLiveRefresh'
+import { useReadKeyGuard } from './useReadKeyGuard'
 import { useWidgetLiveRefresh } from './useWidgetLiveRefresh'
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
@@ -261,7 +262,11 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const injectIdentity = shouldInjectIdentity(config, transport)
   // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
   const pageDefaults = usePageDefaults(widgetEndpoint)
-  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
+  const wantedExtrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
+  // The read-loop guard (utils/readKeyGuard): the key this widget reads with is the one it wants, unless the widget's
+  // key has gone back and forth without anybody acting, and then it is the last key with content, and it reads no more.
+  const readLoop = useReadKeyGuard(widgetEndpoint, wantedExtrasParam)
+  const { extrasParam } = readLoop
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
   // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the
@@ -449,6 +454,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     ? queryResult.data.status.resourcesRefs?.items?.map((item) => item.path) ?? []
     : []
 
+  // The children this widget's answer holds: a preset retained for a widget that is no longer one of them goes (PageDefaultsContext).
+  usePruneRetainedDefaults(widgetEndpoint, queryResult.data ? resourcesRefsPaths : undefined)
+
   const resourcesRefsFetching = useIsFetching({
     predicate: (query) => {
       const resourceRefPath = query.queryKey[1] as string
@@ -484,6 +492,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
 
   return {
     queryResult,
+    readLoop: { retry: readLoop.retry, stopped: readLoop.stopped },
     timedOut,
     // The serialized react-query key that this widget arms the `/refreshes` stream
     // under (see refreshSse.recordRefreshHeaders / useWidgetLiveRefresh). Returned so
