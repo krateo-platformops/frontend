@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `exportOnly` and `notExported` on a column: what the screen folds for the eye (an Object column
  * that shows a name with its kind beneath) the export, which an auditor takes away, still carries
@@ -81,16 +82,16 @@ describe('exportOnly and notExported', () => {
   it('draws only the columns that are not export-only', () => {
     const { container } = renderTable(FOLDED)
     const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent)
-    expect(headers.some((text) => text?.includes('Object'))).toBe(true)
-    expect(headers.some((text) => text?.includes('Namespace'))).toBe(true)
-    expect(headers.some((text) => text?.includes('Resource'))).toBe(false)
-    expect(headers.some((text) => text?.includes('Name'))).toBe(false)
+    expect(headers.includes('Object')).toBe(true)
+    expect(headers.includes('Namespace')).toBe(true)
+    expect(headers.includes('Resource')).toBe(false)
+    expect(headers.includes('Name')).toBe(false)
   })
 
   it('control: the same columns without the flags draw every one of them', () => {
     const { container } = renderTable(PLAIN)
     const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent)
-    expect(['Object', 'Resource', 'Name', 'Namespace'].every((title) => headers.some((text) => text?.includes(title)))).toBe(true)
+    expect(['Object', 'Resource', 'Name', 'Namespace'].every((title) => headers.includes(title))).toBe(true)
   })
 
   it('exports the export-only columns in their place and leaves the not-exported one out', () => {
