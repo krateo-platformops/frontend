@@ -130,6 +130,7 @@
   "app.access-requests.tabs.agent-clients-count": "Agent clients ({count})",
   "app.access-requests.tabs.people": "People",
   "app.access-requests.tabs.people-count": "People ({count})",
+  "app.access-reviews.blocked-alert.title": "This review cannot go on",
   "app.access-reviews.campaigns-table.column-campaign": "Campaign",
   "app.access-reviews.campaigns-table.column-deadline": "Deadline",
   "app.access-reviews.campaigns-table.column-decided": "Decided",

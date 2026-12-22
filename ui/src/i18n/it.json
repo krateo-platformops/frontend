@@ -130,6 +130,7 @@
   "app.access-requests.tabs.agent-clients-count": "Client degli agenti ({count})",
   "app.access-requests.tabs.people": "Persone",
   "app.access-requests.tabs.people-count": "Persone ({count})",
+  "app.access-reviews.blocked-alert.title": "Questa revisione non può proseguire",
   "app.access-reviews.campaigns-table.column-campaign": "Campagna",
   "app.access-reviews.campaigns-table.column-deadline": "Scadenza",
   "app.access-reviews.campaigns-table.column-decided": "Decise",

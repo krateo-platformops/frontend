@@ -9,7 +9,7 @@
  * LINKS. A page of this app goes through the router; any other link opens in a new tab with rel `noopener noreferrer`, and
  * when the words of the link look like an address that is not the real one, the real host is shown beside it.
  */
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { default as ReactMarkdown, defaultUrlTransform, type Components, type Options } from 'react-markdown'
 
 import { AppPathLink, isAppPath } from '../AppLink/AppLink'
@@ -18,7 +18,9 @@ import { AppPathLink, isAppPath } from '../AppLink/AppLink'
 const isDataImage = (src: string | undefined): src is string => !!src && /^data:image\/(?!svg)[a-z0-9.+-]+[;,]/i.test(src)
 
 /** May this address be drawn as an image? */
-export const isOwnImage = (src: string | undefined): src is string => isAppPath(src) || isDataImage(src)
+export const isOwnImage = (src: string | undefined): src is string =>
+  // A browser drops tabs and line breaks from an address, so `/<tab>/host` would be `//host`: never a path of this app.
+  (isAppPath(src) && !/[\t\n\r]/.test(src)) || isDataImage(src)
 
 /** The host of an absolute http(s) address, else undefined. */
 const hostOf = (address: string | undefined): string | undefined => {
@@ -41,6 +43,8 @@ const addressIn = (text: string): string | undefined => {
 const textOf = (node: ReactNode): string => {
   if (typeof node === 'string' || typeof node === 'number') { return String(node) }
   if (Array.isArray(node)) { return node.map(textOf).join('') }
+  // The words may be bold or code: `[**example.com**](…)` claims an address like the plain words do.
+  if (isValidElement<{ children?: ReactNode }>(node)) { return textOf(node.props.children) }
   return ''
 }
 

@@ -48,11 +48,13 @@ describe.each(places)('%s', (_name, draw) => {
     expect(links.map((anchor) => [anchor.getAttribute('target'), anchor.getAttribute('rel')])).toEqual(Array(3).fill(['_blank', 'noopener noreferrer']))
     expect(container.textContent).toContain('docs.example.com (evil.example)')
     expect(container.textContent).not.toContain('(fine.example)')
+    const bold = draw('[**docs.example.com**](https://evil.example/login)')
+    expect(bold.textContent).toContain('docs.example.com (evil.example)')
   })
 })
 
 describe('isOwnImage', () => {
-  it.each([['/assets/a.png', true], ['//host/a.png', false], ['/\\host/a.png', false], ['https://host/a.png', false], [`${'java'}script:alert(1)`, false], ['data:image/svg+xml,<svg/>', false], ['data:image/png;base64,AAAA', true], ['data:text/html,x', false], ['', false]])('%s is %s', (src, own) => {
+  it.each([['/assets/a.png', true], ['/\t/host/a.png', false], ['/\n/host/a.png', false], ['//host/a.png', false], ['/\\host/a.png', false], ['https://host/a.png', false], [`${'java'}script:alert(1)`, false], ['data:image/svg+xml,<svg/>', false], ['data:image/png;base64,AAAA', true], ['data:text/html,x', false], ['', false]])('%s is %s', (src, own) => {
     expect(isOwnImage(src)).toBe(own)
   })
 })
