@@ -48,6 +48,7 @@ import { PublishTargetFormHost } from './publishTargetForm'
 import type { ThreadSummary } from './sessionHistoryStore'
 import { toolNotFoundNudge } from './toolNotFound'
 import { createEchoTransport, createKagentTransport } from './transport'
+import { emptyTurnText, type TurnText, turnTextOf, withFrame } from './turnText'
 import type { AgentikoActionChip, AgentikoFrame, AgentikoMessage, AgentikoTransport, EvidenceEntry, PageContextEnvelope, TurnModality } from './types'
 import { buildContextDelta, useAgentikoContext } from './useAgentikoContext'
 import { useApprovalLink } from './useApprovalLink'
@@ -215,6 +216,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // Accumulated raw assistant text + pending proposals per in-flight turn, used to
   // finalize (strip fenced proposals, auto-apply read-only actions) on `done`.
   const assistantTextRef = useRef<Map<string, string>>(new Map())
+  // The same turn's text as pieces between tool calls (turnText.ts); assistantTextRef holds them joined.
+  const turnTextRef = useRef<Map<string, TurnText>>(new Map())
   // The turn's portal tool calls (portalTools.ts), each marked once its result says the server accepted it.
   const portalCallsRef = useRef<Map<string, PortalToolCall[]>>(new Map())
   const evidenceRef = useRef<Map<string, EvidenceEntry[]>>(new Map())
@@ -317,6 +320,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     const proposedTour = portalTurn.tour ?? textTour
     const evidence = evidenceRef.current.get(assistantId) ?? []
     assistantTextRef.current.delete(assistantId)
+    turnTextRef.current.delete(assistantId)
     portalCallsRef.current.delete(assistantId)
     evidenceRef.current.delete(assistantId)
 
@@ -546,8 +550,11 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   const applyFrame = useCallback((assistantId: string, frame: AgentikoFrame, modality: TurnModality) => {
     switch (frame.kind) {
       case 'text': {
-        const current = assistantTextRef.current.get(assistantId) ?? ''
-        const next = frame.replace ? frame.delta : current + frame.delta
+        // A replace only replaces the piece since the last tool call (turnText.ts), so an answer written before a tool call survives
+        // the closing line after it.
+        const turn = withFrame(turnTextRef.current.get(assistantId) ?? emptyTurnText(), frame)
+        turnTextRef.current.set(assistantId, turn)
+        const next = turnTextOf(turn)
         // Keep the RAW text in the buffer (finalize parses directive fences from it), but render a
         // sanitized view so a raw tool-call echo never flashes on screen mid-stream.
         assistantTextRef.current.set(assistantId, next)
@@ -562,6 +569,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       case 'tool_call':
       case 'tool_result':
+        if (frame.kind === 'tool_call') {
+          turnTextRef.current.set(assistantId, withFrame(turnTextRef.current.get(assistantId) ?? emptyTurnText(), frame))
+        }
         if (isPortalTool(frame.name)) {
           portalCallsRef.current.set(assistantId, recordPortalFrame(portalCallsRef.current.get(assistantId) ?? [], frame))
         } else {
@@ -571,6 +581,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       case 'error':
         assistantTextRef.current.delete(assistantId)
+        turnTextRef.current.delete(assistantId)
         portalCallsRef.current.delete(assistantId)
         evidenceRef.current.delete(assistantId)
         setMessages((prev) => prev.map((message) => (
@@ -762,6 +773,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     resetPreviewDataLoop()
     setPreviewRender(null)
     assistantTextRef.current.clear()
+    turnTextRef.current.clear()
     portalCallsRef.current.clear()
     evidenceRef.current.clear()
     finalizedRef.current.clear()
