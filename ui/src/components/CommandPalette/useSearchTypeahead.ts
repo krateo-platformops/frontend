@@ -73,6 +73,14 @@ export const extractHits = (widget: unknown, limit: number = TYPEAHEAD_MAX_RESUL
   return hits
 }
 
+/** How many rows of a resolved widget's `dataSource` look like search hits (a non-empty string `title`), UNCAPPED: the number the search page
+ * lists, which the palette's "See all N results" says even when it draws only the first TYPEAHEAD_MAX_RESULTS. */
+export const countHits = (widget: unknown): number => {
+  const dataSource = ((widget as ResolvedWidget | null)?.status?.widgetData as { dataSource?: unknown } | undefined)?.dataSource
+  if (!Array.isArray(dataSource)) { return 0 }
+  return (dataSource as Record<string, unknown>[]).filter((row) => row && typeof row === 'object' && typeof row.title === 'string' && row.title !== '').length
+}
+
 /** When the routed /search endpoint is a CONTAINER (the convention `flexes/page-search`),
  * find the GET-able `listies` ref inside its resourcesRefs (by widget name
  * `search-results` first, else the only listies ref) to follow to the rows. */
@@ -101,20 +109,26 @@ const fetchWidget = async (baseUrl: string, endpoint: string, term: string): Pro
   return res.json() as Promise<unknown>
 }
 
+/** The hits the palette draws (the first TYPEAHEAD_MAX_RESULTS) and how many the search holds in all. */
+export type SearchResult = { hits: SearchHit[]; total: number }
+
 /** Fetch hits for a term: call the routed /search endpoint; if it answers with rows,
  * done — else follow its resourcesRefs to the `listies` widget (one hop max). */
-export const fetchSearchHits = async (baseUrl: string, endpoint: string, term: string): Promise<SearchHit[]> => {
+export const fetchSearchHits = async (baseUrl: string, endpoint: string, term: string): Promise<SearchResult> => {
   const widget = await fetchWidget(baseUrl, endpoint, term)
   const hits = extractHits(widget)
-  if (hits.length > 0) { return hits }
+  if (hits.length > 0) { return { hits, total: countHits(widget) } }
   const listyPath = findListyRefPath(widget)
-  if (!listyPath || listyPath === endpoint) { return hits }
-  return extractHits(await fetchWidget(baseUrl, listyPath, term))
+  if (!listyPath || listyPath === endpoint) { return { hits, total: 0 } }
+  const listy = await fetchWidget(baseUrl, listyPath, term)
+  return { hits: extractHits(listy), total: countHits(listy) }
 }
 
 export type SearchTypeahead = {
   /** Top hits for the debounced term (empty while typing, on error, or with no term). */
   hits: SearchHit[]
+  /** How many hits the search holds in all (the palette draws only the first few); 0 when there are none. */
+  total: number
   /** A typeahead request is in flight (subtle loading cue). */
   isFetching: boolean
   /** The debounced term settled, the fetch succeeded, and found nothing. */
@@ -150,11 +164,13 @@ export const useSearchTypeahead = (term: string): SearchTypeahead => {
     staleTime: 30 * 1000,
   })
 
-  const hits = enabled && !isError && data ? data : []
+  const hits = enabled && !isError && data ? data.hits : []
+  const total = enabled && !isError && data ? data.total : 0
   return {
     hits,
     isEmpty: enabled && isSuccess && hits.length === 0,
     isError: enabled && isError,
     isFetching: enabled && isFetching,
+    total,
   }
 }

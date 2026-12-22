@@ -153,6 +153,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
   let note = (disabled && disabledReason) || tooltip
+  // The locked entry point says why it is locked (canvas A1 6b): not enabled on this platform. It stays live: its click opens the rail on the licence panel.
+  if (isLocked && !note) { note = t('app.agentiko.availability.not-enabled') }
   if (isCreditLocked) { note = creditNote }
   if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
   if (note) {
