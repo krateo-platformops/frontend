@@ -121,6 +121,14 @@
   border-color: var(--line-color);
 }
 
+/* A node whose health the page cannot judge (no readiness to read, not observed, ready not set) is drawn dashed
+   besides the muted ink, so the difference from a node whose health was evaluated is in the outline too, not in
+   the ink alone. Only `unknown`: `unreadable` and `unavailable` mean the page could not read the resource, which
+   is a different thing from the resource having nothing to read. */
+.card[data-state='unknown'] {
+  border-style: dashed;
+}
+
 .card[data-state='unreadable'] .name,
 .card[data-state='unavailable'] .name,
 .card[data-state='unknown'] .name {
