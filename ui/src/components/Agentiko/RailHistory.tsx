@@ -7,6 +7,8 @@
  * Tab would walk through a search box and rows that are invisible and `aria-hidden`.
  */
 
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { Button, Input, type InputRef, Tooltip } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '../../i18n'
@@ -55,7 +57,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   const [query, setQuery] = useState('')
   // One row at a time is being renamed or asked about; opening the other one closes the first.
   const [editing, setEditing] = useState<{ id: string; kind: 'delete' | 'rename'; name: string } | null>(null)
-  const renameInput = useRef<HTMLInputElement>(null)
+  const renameInput = useRef<InputRef>(null)
 
   useEffect(() => {
     if (open) {
@@ -103,10 +105,9 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
         const empty = mine.name.trim() === ''
         return (
           <div className={rowClass} key={row.sessionId}>
-            <input
+            <Input
               aria-invalid={empty}
               aria-label={t('app.agentiko.history.rename-field-aria')}
-              className={styles.apHistorySearchInput}
               data-keeps-escape=''
               data-testid='agentiko-history-rename'
               maxLength={MAX_THREAD_NAME}
@@ -123,13 +124,14 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
                 }
               }}
               ref={renameInput}
+              size='small'
+              status={empty ? 'error' : undefined}
               tabIndex={tab}
-              type='text'
               value={mine.name}
             />
-            <span className={styles.apHistoryActions}>
-              <button className={styles.apHistoryAction} disabled={empty} onClick={saveName} tabIndex={tab} type='button'>{t('app.agentiko.history.rename-save')}</button>
-              <button className={styles.apHistoryAction} onClick={() => setEditing(null)} tabIndex={tab} type='button'>{t('app.agentiko.history.rename-cancel')}</button>
+            <span className={`${styles.apHistoryActions} ${styles.apHistoryActionsShown}`}>
+              <Button disabled={empty} onClick={saveName} size='small' tabIndex={tab} type='primary'>{t('app.agentiko.history.rename-save')}</Button>
+              <Button onClick={() => setEditing(null)} size='small' tabIndex={tab}>{t('app.agentiko.history.rename-cancel')}</Button>
             </span>
           </div>
         )
@@ -139,9 +141,9 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
           <div className={rowClass} key={row.sessionId}>
             <span className={styles.apHistoryTitle}>{row.title}</span>
             <span className={styles.apHistoryMeta} role='status'>{t('app.agentiko.history.delete-note')}</span>
-            <span className={styles.apHistoryActions}>
-              <button className={`${styles.apHistoryAction} ${styles.apHistoryActionDanger}`} data-testid='agentiko-history-delete-confirm' onClick={() => confirmDelete(row.sessionId)} tabIndex={tab} type='button'>{t('app.agentiko.history.delete')}</button>
-              <button className={styles.apHistoryAction} onClick={() => setEditing(null)} tabIndex={tab} type='button'>{t('app.agentiko.history.keep')}</button>
+            <span className={`${styles.apHistoryActions} ${styles.apHistoryActionsShown}`}>
+              <Button danger data-testid='agentiko-history-delete-confirm' onClick={() => confirmDelete(row.sessionId)} size='small' tabIndex={tab} type='primary'>{t('app.agentiko.history.delete')}</Button>
+              <Button onClick={() => setEditing(null)} size='small' tabIndex={tab}>{t('app.agentiko.history.keep')}</Button>
             </span>
           </div>
         )
@@ -153,8 +155,12 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
             <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
           </button>
           <span className={styles.apHistoryActions}>
-            <button aria-label={t('app.agentiko.history.rename-aria', { title: row.title })} className={styles.apHistoryAction} onClick={() => setEditing({ id: row.sessionId, kind: 'rename', name: row.title })} tabIndex={tab} type='button'>{t('app.agentiko.history.rename')}</button>
-            <button aria-label={t('app.agentiko.history.delete-aria', { title: row.title })} className={styles.apHistoryAction} onClick={() => setEditing({ id: row.sessionId, kind: 'delete', name: '' })} tabIndex={tab} type='button'>{t('app.agentiko.history.delete')}</button>
+            <Tooltip title={t('app.agentiko.history.rename')}>
+              <Button aria-label={t('app.agentiko.history.rename-aria', { title: row.title })} icon={<EditOutlined />} onClick={() => setEditing({ id: row.sessionId, kind: 'rename', name: row.title })} size='small' tabIndex={tab} type='text' />
+            </Tooltip>
+            <Tooltip title={t('app.agentiko.history.delete')}>
+              <Button aria-label={t('app.agentiko.history.delete-aria', { title: row.title })} icon={<DeleteOutlined />} onClick={() => setEditing({ id: row.sessionId, kind: 'delete', name: '' })} size='small' tabIndex={tab} type='text' />
+            </Tooltip>
           </span>
         </div>
       )
