@@ -338,7 +338,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       return <WidgetForbidden identity={widgetIdentityOf(widgetEndpoint, status)} subtitle={detail} />
     }
     if (status === 404) {
-      return <WidgetNotFound identity={widgetIdentityOf(widgetEndpoint, status)} subtitle={detail} />
+      return <WidgetNotFound identity={widgetIdentityOf(widgetEndpoint, status)} subtitle={detail} wholePage={isPageRoot} />
     }
     // 424: the widget was found, but something it depends on is not installed here (snowplow#853 —
     // before 1.12.55 this same situation answered 404 and landed on WidgetNotFound above). Absent

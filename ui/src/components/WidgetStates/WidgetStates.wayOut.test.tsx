@@ -84,6 +84,21 @@ describe.each([
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull()
   })
 
+  it('a part of a page: both buttons are ordinary, Copy details first', () => {
+    renderAt(<State identity={identity} />, 'Dashboard')
+    const buttons = screen.getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([expect.stringContaining('Copy details'), expect.stringContaining('Go')])
+    expect(buttons.some((button) => button.className.includes('ant-btn-primary'))).toBe(false)
+  })
+
+  it('the whole page: Go back is the primary button, first', () => {
+    renderAt(<State identity={identity} wholePage />, 'Dashboard')
+    const buttons = screen.getAllByRole('button')
+    expect(buttons[0]?.textContent).toContain('Go')
+    expect(buttons[0]?.className).toContain('ant-btn-primary')
+    expect(buttons.slice(1).some((button) => button.className.includes('ant-btn-primary'))).toBe(false)
+  })
+
   it('on a public page there is no Go back, only Copy details', () => {
     render(
       <MemoryRouter initialEntries={['/public/status']}>

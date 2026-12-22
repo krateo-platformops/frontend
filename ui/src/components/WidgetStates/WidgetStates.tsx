@@ -107,8 +107,9 @@ export const widgetIdentityOf = (endpoint: string, status?: number): WidgetIdent
  * page, the way Page404 and ForbiddenPage go), and Copy details, the support line (ForbiddenPage's) with what
  * identifies this widget, for the administrator. No "Request access": where such a request goes is not decided.
  * On a public page there is no Go back: its target is the signed-in app, which would send a visitor to sign-in.
+ * `wholePage`: the page's own root could not be read (the way out is primary); otherwise a part of a page (ordinary buttons).
  */
-const WidgetWayOut = ({ identity }: { identity?: WidgetIdentity }) => {
+const WidgetWayOut = ({ identity, wholePage = false }: { identity?: WidgetIdentity; wholePage?: boolean }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -131,12 +132,11 @@ const WidgetWayOut = ({ identity }: { identity?: WidgetIdentity }) => {
   } else if (home) {
     leave = t('app.auth.not-found.go-to', { page: home })
   }
-  return (
-    <div className={errorStyles.actions}>
-      {isPublicPath(pathname) ? null : <Button onClick={() => { void (back ? navigate(-1) : navigate(carryScopeParams('/'))) }} type='primary'>{leave}</Button>}
-      <CopyDetailsButton label={t('app.shell.errors.render.copy')} text={details} />
-    </div>
-  )
+  const goBack = isPublicPath(pathname) ? null : <Button key='leave' onClick={() => { void (back ? navigate(-1) : navigate(carryScopeParams('/'))) }} type={wholePage ? 'primary' : 'default'}>{leave}</Button>
+  const copy = <CopyDetailsButton key='copy' label={t('app.shell.errors.render.copy')} text={details} />
+  // The whole page refused or missing: the way out is the page's one call to action (primary), as ForbiddenPage and Page404.
+  // Only a PART of the page: the rest works, so neither button is primary, and two such parts do not shout "leave" twice.
+  return <div className={errorStyles.actions}>{wholePage ? [goBack, copy] : [copy, goBack]}</div>
 }
 
 /**
@@ -150,12 +150,12 @@ const WidgetWayOut = ({ identity }: { identity?: WidgetIdentity }) => {
  * No Retry: retrying a denial changes nothing, and offering it implies the failure is transient.
  * Not a dead end either: Go back and Copy details (WidgetWayOut).
  */
-export const WidgetForbidden = ({ identity, subtitle }: { identity?: WidgetIdentity; subtitle?: string }) => {
+export const WidgetForbidden = ({ identity, subtitle, wholePage }: { identity?: WidgetIdentity; subtitle?: string; wholePage?: boolean }) => {
   const { t } = useTranslation()
   return (
     <div className={styles.timeout} data-testid='widget-forbidden'>
       <Result
-        extra={<WidgetWayOut identity={identity} />}
+        extra={<WidgetWayOut identity={identity} wholePage={wholePage} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.forbidden.subtitle')}
         title={t('app.common.widget-states.forbidden.title')}
@@ -169,12 +169,12 @@ export const WidgetForbidden = ({ identity, subtitle }: { identity?: WidgetIdent
  * composition, a stale link, a renamed resource. Also not a malfunction, and also not retryable;
  * the same way out as WidgetForbidden.
  */
-export const WidgetNotFound = ({ identity, subtitle }: { identity?: WidgetIdentity; subtitle?: string }) => {
+export const WidgetNotFound = ({ identity, subtitle, wholePage }: { identity?: WidgetIdentity; subtitle?: string; wholePage?: boolean }) => {
   const { t } = useTranslation()
   return (
     <div className={styles.timeout} data-testid='widget-notfound'>
       <Result
-        extra={<WidgetWayOut identity={identity} />}
+        extra={<WidgetWayOut identity={identity} wholePage={wholePage} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.not-found.subtitle')}
         title={t('app.common.widget-states.not-found.title')}
