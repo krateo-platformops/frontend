@@ -440,7 +440,9 @@ const streamJsonRpc = (
         if (controller.signal.aborted) {
           return
         }
-        observed.onFrame({ kind: 'error', message: error instanceof Error ? error.message : 'network error' })
+        // The browser's own word for it ("Failed to fetch") says nothing to the person: it is our sentence, the cause stays in the console.
+        console.warn('[agentiko] request failed:', error)
+        observed.onFrame({ kind: 'error', message: t('app.agentiko.transport.unreachable') })
         return
       }
 
