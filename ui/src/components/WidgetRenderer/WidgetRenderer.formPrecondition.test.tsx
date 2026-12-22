@@ -288,7 +288,7 @@ describe.each(variants)('what a save sends belongs to what the person saw: %s', 
     expect((button as HTMLButtonElement | null)?.disabled).toBe(true)
   })
 
-  // In a drawer an edited form's action bar (UnsavedBar) replaces the secondary buttons, as it does today and apart from this fix: there is nothing to click, so this one runs on a page only.
+  // A drawer's footer (DrawerFooter) draws no secondary buttons today (krateo-platformops/frontend#1439), so there is nothing to click: this one runs on a page only. Enable it for the drawer once #1439 is on main.
   it.runIf(_label.startsWith('a form on a page'))('a secondary action with its own payload sends the version from when the form was opened too', async () => {
     await open(makeFormWidget({ secondary: true, version: '1' }))
     fireEvent.change(getInput(), { target: { value: 'mine' } })
