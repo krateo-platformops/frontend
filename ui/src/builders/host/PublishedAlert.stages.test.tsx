@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as state from '../../components/Agentiko/changeRequestState'
 import { ConfigContext } from '../../context/ConfigContext'
@@ -106,12 +106,31 @@ describe('PublishedAlert: the four stages, read from the objects', () => {
   })
 })
 
+const signIn = (username: string) => localStorage.setItem('K_user', JSON.stringify({ user: { username } }))
+
 describe('which publish the alert is about survives a reload and a new tab', () => {
+  beforeEach(() => { signIn('ann') })
   it('remembers the coordinates only, never a status, and forgets them on close', () => {
     rememberPublished('blueprint', answer)
     expect(recallPublished('blueprint')).toEqual(answer)
-    expect(Object.keys(JSON.parse(localStorage.getItem('krateo.published.blueprint') ?? '{}') as object).sort()).toEqual(['claim', 'deepLink'])
+    expect(Object.keys(JSON.parse(localStorage.getItem('krateo.published.ann.blueprint') ?? '{}') as object).sort()).toEqual(['claim', 'deepLink'])
     rememberPublished('blueprint', null)
+    expect(recallPublished('blueprint')).toBeNull()
+  })
+
+  it('another person on the same browser does not see it, and the first sees it again on returning', () => {
+    rememberPublished('blueprint', answer)
+    signIn('bob')
+    expect(recallPublished('blueprint')).toBeNull()
+    rememberPublished('blueprint', null)
+    signIn('ann')
+    expect(recallPublished('blueprint')).toEqual(answer)
+  })
+
+  it('CONTROL: with nobody signed in nothing is remembered', () => {
+    localStorage.removeItem('K_user')
+    rememberPublished('blueprint', answer)
+    expect(localStorage.length).toBe(0)
     expect(recallPublished('blueprint')).toBeNull()
   })
 

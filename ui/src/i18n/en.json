@@ -7236,7 +7236,7 @@
   "app.groups.unavailable-failed.title": "Groups could not be read",
   "app.groups.unavailable-not-configured.body": "This platform has no sign-in system set up for groups here. Manage them where people sign in.",
   "app.groups.unavailable-not-configured.title": "Groups are managed elsewhere",
-  "app.agentiko.publish-stages.claim": "Claim",
+  "app.agentiko.publish-stages.claim": "Publish recorded",
   "app.agentiko.publish-stages.claim.registering": "The platform has not recorded the publish yet. This updates on its own.",
   "app.agentiko.publish-stages.claim.preparing": "The platform is setting the publish up.",
   "app.agentiko.publish-stages.claim.forbidden": "You do not have permission to see the publish itself; the stages after it are read separately.",
