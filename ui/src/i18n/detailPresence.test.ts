@@ -36,6 +36,13 @@ describe('the detail pages’ refused, gone and not-known texts', () => {
     expect(await say('it', 'app.agents.detail.empty-gone', { name: 'a1', namespace: 'ops' })).toBe('Nessun agente chiamato a1 esiste nel namespace ops.')
   })
 
+  it('the agent gateway notice and the unreadable-policies alert', async () => {
+    expect(await say('en', 'app.agents.policies.gateway-absent.title')).toBe('The agent gateway is not installed on this platform')
+    expect(await say('it', 'app.agents.policies.gateway-absent.title')).toBe('Il gateway degli agenti non è installato su questa piattaforma')
+    expect(await say('en', 'app.agents.policies.unreadable.description')).not.toContain('—')
+    expect(await say('it', 'app.agents.policies.unreadable.description')).not.toContain('—')
+  })
+
   it('the being-deleted notice names the time and what holds it', async () => {
     const p = { since: '{moment:2026-12-22T10:39:38Z}', finalizers: 'composition.krateo.io/finalizer' }
     expect(await say('en', 'app.compositions.detail.deleting.description', p)).toContain('held by composition.krateo.io/finalizer')
