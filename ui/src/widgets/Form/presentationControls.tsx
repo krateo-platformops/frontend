@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import { inputOf, textInputProps, typingProps } from './fieldInputs'
 import { TEXTAREA_KEY } from './fieldKeys'
 import styles from './Form.module.css'
-import { type LabelledOption, labelledOptionsOf } from './labelledOptions'
+import { groupedOptions, type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A `textareas` entry on a field (written by fieldConfig.ts): its rows and `fill`, when the CR gives them. */
 export const textareaOf = (node: JSONSchema4): { fill?: boolean; rows?: number } | undefined => {
@@ -33,12 +33,12 @@ const reasonOption: SelectProps['optionRender'] = (option) => {
  * is said under the field, in the warning colour, as a radio card says it on its card. The Form.Item hands
  * it `value` and `onChange`; the rest goes to the Select.
  */
-const WarningSelect = ({ options, ...rest }: Omit<SelectProps, 'options'> & { options: LabelledOption[] }): React.ReactNode => {
+const WarningSelect = ({ labelled, ...rest }: SelectProps & { labelled: LabelledOption[] }): React.ReactNode => {
   const chosen: unknown = rest.value
-  const warning = options.find((option) => option.value === chosen)?.warning
+  const warning = labelled.find((option) => option.value === chosen)?.warning
   return (
     <>
-      <Select {...rest} options={options} />
+      <Select {...rest} />
       {warning ? <span className={styles.optionWarning} role='status'>{warning}</span> : null}
     </>
   )
@@ -61,10 +61,12 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
   const { placeholder } = inputOf(node)
   const labelled = labelledOptionsOf(node)
   if (labelled) {
-    const Control = labelled.some((option) => option.warning) ? WarningSelect : Select
+    const warned = labelled.some((option) => option.warning)
     // An option that cannot be chosen says why, under its name in the list (`disabledReason`).
     const reasons = labelled.some((option) => option.disabled && option.reason) ? { optionRender: reasonOption } : {}
-    return <Control allowClear optionFilterProp='label' options={labelled} placeholder={selectPlaceholderFor(node)} showSearch style={{ width: '100%' }} {...reasons} />
+    const listed = groupedOptions(labelled) as SelectProps['options']
+    const props = { allowClear: true, optionFilterProp: 'label', options: listed, placeholder: selectPlaceholderFor(node), showSearch: true, style: { width: '100%' }, ...reasons }
+    return warned ? <WarningSelect labelled={labelled} {...props} /> : <Select {...props} />
   }
   const textarea = textareaOf(node)
   if (textarea) {

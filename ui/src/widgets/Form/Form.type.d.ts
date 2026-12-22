@@ -2072,6 +2072,14 @@ export interface Form {
             [k: string]: number | string
           }
           /**
+           * the heading this option is listed under in the Select's open list ("Tenants", "Platform"): options with the same heading are listed together, under it, in the order the headings first appear; options with none stay above the headings. Radio cards and the Review do not draw headings. Needs the field to be a Select (more than 6 options, or any without a `description`).
+           */
+          group?: string
+          /**
+           * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it in full
+           */
+          groupKey?: string
+          /**
            * what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select
            */
           warning?: string
