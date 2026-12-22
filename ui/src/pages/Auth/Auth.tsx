@@ -27,10 +27,11 @@ import {
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
-import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
+import { startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
 /*
@@ -49,6 +50,16 @@ const callbackExtra = (
   if (failure?.action === 'restart') { return <StartSignInAgain /> }
   if (failure?.action === 'policy-refused') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
+}
+
+/**
+ * The one strategy a return that this browser did not start can begin a fresh sign-in with: exactly one of
+ * the returned `kind`, carrying an authorization address. Two of a kind leave the choice to the person,
+ * and none leaves nothing to start. The address is what /strategies served, never the page's own.
+ */
+const strategyToRestart = (methods: AuthModeType[] | undefined, kind: string | null): AuthModeType | null => {
+  const ofKind = (methods ?? []).filter((el) => el.kind === kind)
+  return ofKind.length === 1 && ofKind[0].extensions?.authCodeURL ? ofKind[0] : null
 }
 
 /** The strategy a callback belongs to: its kind, and a redirect URL on the protocol this page was served over. */
@@ -252,6 +263,7 @@ const SocialAuthCallback = () => {
 
       if (userData) {
         localStorage.setItem('K_user', JSON.stringify(userData))
+        clearSignedOut()
         // What logout needs to end the provider's session too (utils/logout.ts).
         rememberIdpLogout(methodData.extensions)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
@@ -280,7 +292,7 @@ const SocialAuthCallback = () => {
       // one, the search would have stopped matching even though SocialLogin still sent its own,
       // skipping the check on a flow that had one to check.
       // Takes the state AND consumes it (#583) — see takeSocialLoginState. One login, one state.
-      const sentState = takeSocialLoginState()
+      const { automatic: startedByThisPage, state: sentState } = takeSocialLoginAttempt()
       /*
        * Taken HERE, beside the state, and on every path — including the mismatch path below that
        * never reaches the exchange. One login, one verifier: a verifier left behind stays valid and
@@ -306,8 +318,27 @@ const SocialAuthCallback = () => {
        * browser started.
        */
       if (sentState === null || state !== sentState) {
-        setFailure(CALLBACK_STATE_MISMATCH)
-        setShowError(true)
+        /*
+         * The code is NOT used, whatever follows. What follows is a fresh, ordinary sign-in with its own
+         * state and verifier, started ONCE: a person who set or reset a password through the link in an email
+         * lands here from a tab that never started a sign-in, and their session at the provider already
+         * exists, so the fresh one finishes without typing. Not when this return is itself the answer to
+         * such an attempt (a second mismatch is the message), not right after a sign-out, not for an
+         * `error` from the provider, and only when exactly one strategy of this kind can be started.
+         */
+        const restart = idpError === null && !startedByThisPage && !wasSignedOut() ? strategyToRestart(methods, kind) : null
+        if (restart === null) {
+          setFailure(CALLBACK_STATE_MISMATCH)
+          setShowError(true)
+        } else {
+          void startSocialSignIn({ address: restart.extensions!.authCodeURL, authnBase: config!.api.AUTHN_API_BASE_URL, automatic: true, kind: restart.kind })
+            .then((started) => {
+              if (!started) {
+                setFailure(CALLBACK_STATE_MISMATCH)
+                setShowError(true)
+              }
+            })
+        }
       } else if (!methodData) {
         setFailure(CALLBACK_NO_STRATEGY)
         catchError({
@@ -347,7 +378,7 @@ const SocialAuthCallback = () => {
     if (isMethodsError || isSocialAuthError) {
       setShowError(true)
     }
-  }, [catchError, code, hasCode, methods, isSocialAuthError, isMethodsError, isMethodSuccess, navigate, socialsAuthentication, state, kind])
+  }, [catchError, code, config, hasCode, idpError, methods, isSocialAuthError, isMethodsError, isMethodSuccess, navigate, socialsAuthentication, state, kind])
 
   // The callback waits on /strategies and on authn's exchange: after a few seconds it says so, and goes on waiting.
   const slow = useSlowAnswer(!showError)

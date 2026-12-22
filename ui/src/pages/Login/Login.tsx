@@ -17,6 +17,7 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 
@@ -146,6 +147,7 @@ const Login = () => {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
         localStorage.setItem('K_user', JSON.stringify(answer))
+        clearSignedOut()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)

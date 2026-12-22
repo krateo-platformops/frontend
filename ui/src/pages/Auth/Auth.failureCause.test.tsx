@@ -85,6 +85,15 @@ const renderCallback = (entry = '/auth?code=the-code&state=the-state&kind=oidc')
   return queryClient
 }
 
+/**
+ * A return that is refused with the message, as these cases are about: right after a sign-out the page
+ * does not begin a fresh sign-in by itself (that behaviour has its own file, Auth.freshSignIn.test.tsx).
+ */
+const renderRefused = (entry: string) => {
+  localStorage.setItem('KrateoSignedOut', '1')
+  return renderCallback(entry)
+}
+
 beforeEach(() => {
   catchError.mockClear()
   localStorage.clear()
@@ -334,7 +343,7 @@ describe('Auth callback failures', () => {
     const fetchMock = installFetchMock(200, '{}')
     localStorage.setItem('KrateoSL', 'the-state-this-browser-sent')
     localStorage.setItem('KrateoSLV', 'the-verifier')
-    renderCallback('/auth?code=the-code&state=some-other-state&kind=oidc')
+    renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
     expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
@@ -381,7 +390,7 @@ describe('Auth callback failures', () => {
     it('a reloaded callback (nothing recorded) is refused without an exchange', async () => {
       const fetchMock = install()
       localStorage.clear()
-      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&state=the-state&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
@@ -392,26 +401,26 @@ describe('Auth callback failures', () => {
       await waitFor(() => expect(exchanged(fetchMock)).toBe(true))
       cleanup()
       fetchMock.mockClear()
-      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&state=the-state&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
     it('a callback with no state parameter is refused without an exchange', async () => {
       const fetchMock = install()
-      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
     it('a callback with no state parameter and nothing recorded is refused without an exchange', async () => {
       const fetchMock = install()
       localStorage.clear()
-      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&kind=${kind}`)
       await expectRefused(fetchMock)
     })
 
     it('a mismatched state is refused without an exchange', async () => {
       const fetchMock = install()
-      renderCallback(`/auth?code=the-code&state=another-state&kind=${kind}`)
+      renderRefused(`/auth?code=the-code&state=another-state&kind=${kind}`)
       await expectRefused(fetchMock)
     })
   })
