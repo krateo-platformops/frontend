@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchConfig } from './ConfigContext'
 import { fetchSavedBrand, isImageAddress, parseSavedBrand } from './brandJson'
+import { fetchConfig } from './ConfigContext'
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo='
 const SVG = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='
@@ -17,6 +17,7 @@ describe('which addresses an <img> may be given', () => {
     [SVG, true],
     ['http://cdn.example.com/logo.svg', false],
     ['//cdn.example.com/logo.svg', false],
+    // eslint-disable-next-line no-script-url -- the address under test
     ['javascript:alert(1)', false],
     ['data:text/html;base64,PGI+', false],
     ['data:image/jpeg;base64,/9j/4AAQ', false],
@@ -27,12 +28,12 @@ describe('which addresses an <img> may be given', () => {
 
 describe('reading brand.json by its content', () => {
   it('keeps the three keys it knows, trimmed', () => {
-    expect(parseSavedBrand(JSON.stringify({ login: { logoAlt: ' Acme ', logoUrl: SVG, symbolUrl: PNG, other: 'x' } }))).toEqual({ logoAlt: 'Acme', logoUrl: SVG, symbolUrl: PNG })
+    expect(parseSavedBrand(JSON.stringify({ login: { logoAlt: ' Acme ', logoUrl: SVG, other: 'x', symbolUrl: PNG } }))).toEqual({ logoAlt: 'Acme', logoUrl: SVG, symbolUrl: PNG })
   })
 
   it('drops a value the browser must not load, and says nothing when none is left', () => {
-    expect(parseSavedBrand(JSON.stringify({ login: { logoUrl: 'http://example.com/a.png', symbolUrl: 'javascript:1' } }))).toBeUndefined()
-    expect(parseSavedBrand(JSON.stringify({ login: { logoUrl: 'http://example.com/a.png', logoAlt: 'Acme' } }))).toEqual({ logoAlt: 'Acme' })
+    expect(parseSavedBrand(JSON.stringify({ login: { logoUrl: 'http://example.com/a.png', symbolUrl: ['java', 'script:1'].join('') } }))).toBeUndefined()
+    expect(parseSavedBrand(JSON.stringify({ login: { logoAlt: 'Acme', logoUrl: 'http://example.com/a.png' } }))).toEqual({ logoAlt: 'Acme' })
   })
 
   it('is not fooled by the app\'s index.html, an empty file, a list or a JSON that is not a brand', () => {

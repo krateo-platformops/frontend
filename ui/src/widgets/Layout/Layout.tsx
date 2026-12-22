@@ -15,8 +15,8 @@ import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 
 import styles from './Layout.module.css'
-import { savedBrandMark } from './savedBrandMark'
 import type { Layout as WidgetType } from './Layout.type'
+import { savedBrandMark } from './savedBrandMark'
 
 export type LayoutWidgetData = WidgetType['spec']['widgetData']
 

@@ -20,7 +20,7 @@ describe('the mark saved in Settings, in the menu\'s brand band', () => {
   })
 
   it('open: the saved logo; collapsed: the saved symbol', () => {
-    render(<>{savedBrandMark(config({ logoUrl: SVG, symbolUrl: PNG, logoAlt: 'Acme' }), false)}{savedBrandMark(config({ logoUrl: SVG, symbolUrl: PNG, logoAlt: 'Acme' }), true)}</>)
+    render(<>{savedBrandMark(config({ logoAlt: 'Acme', logoUrl: SVG, symbolUrl: PNG }), false)}{savedBrandMark(config({ logoAlt: 'Acme', logoUrl: SVG, symbolUrl: PNG }), true)}</>)
     const [logo, symbol] = screen.getAllByRole('img')
     expect(logo?.getAttribute('src')).toBe(SVG)
     expect(symbol?.getAttribute('src')).toBe(PNG)

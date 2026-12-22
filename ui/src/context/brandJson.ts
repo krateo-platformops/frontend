@@ -25,13 +25,21 @@ export const isImageAddress = (value: string): boolean => {
   if (value.length === 0 || value.length > MAX_ADDRESS) { return false }
   if (value.startsWith('data:')) { return DATA_IMAGE.test(value) }
   if (value.startsWith('/')) { return !value.startsWith('//') }
-  try { return new URL(value).protocol === 'https:' } catch { return false }
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 /** The saved brand a brand.json text holds, or undefined when the text is not one (a missing file, the app's index.html, bad JSON). */
 export const parseSavedBrand = (text: string): SavedBrand | undefined => {
   let parsed: unknown
-  try { parsed = JSON.parse(text) } catch { return undefined }
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return undefined
+  }
   const login = (parsed as { login?: unknown } | null)?.login
   if (!login || typeof login !== 'object' || Array.isArray(login)) { return undefined }
   const { logoAlt, logoUrl, symbolUrl } = login as Record<string, unknown>
