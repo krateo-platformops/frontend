@@ -147,7 +147,7 @@ describe('R2 — a tablet (768–991 px): the open rail is a sheet over the page
 
   it('focus moves into the sheet on open, to the composer', () => {
     renderShellAt(900)
-    expect(document.activeElement).toBe(screen.getByPlaceholderText('Ask Agentiko to do something…'))
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('Ask Agentiko anything…'))
   })
 
   it('focus stays in the sheet: Tab from its last control wraps to its first', () => {

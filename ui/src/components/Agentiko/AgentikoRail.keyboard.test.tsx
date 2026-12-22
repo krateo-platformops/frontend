@@ -130,7 +130,7 @@ describe('the words of the empty rail', () => {
     at(1440)
     const { container } = render(<AgentikoRail />)
     expect(container.textContent).toMatch(/answer questions about your compositions.+do things in the portal when you ask/)
-    expect(screen.getByPlaceholderText('Ask Agentiko to do something…')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Ask Agentiko anything…')).toBeTruthy()
     expect(container.textContent).not.toMatch(/never bypasses the UI|Docked & collapsible/)
   })
 })

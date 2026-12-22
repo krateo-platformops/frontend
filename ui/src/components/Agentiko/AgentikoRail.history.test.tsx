@@ -112,7 +112,7 @@ describe('rename', () => {
   it('CONTROL: Escape anywhere else in the rail still folds it', () => {
     seed()
     openList()
-    fireEvent.keyDown(screen.getByPlaceholderText('Ask Agentiko to do something…'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByPlaceholderText('Ask Agentiko anything…'), { key: 'Escape' })
     expect(setOpen).toHaveBeenCalledWith(false)
   })
   it('Cancel leaves the name as it was', () => {

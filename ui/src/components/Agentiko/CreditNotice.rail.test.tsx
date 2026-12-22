@@ -87,7 +87,7 @@ describe('the rail while the LLM credit is suspended', () => {
     expect(queryByTestId('agentiko-credit-notice')).toBeNull()
     // Send is disabled only because the draft is empty.
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(true)
-    expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko to do something…')
+    expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko anything…')
   })
 
   it('a trial: the red notice, no date, the paused placeholder', () => {
@@ -127,7 +127,7 @@ describe('the rail while the LLM credit is suspended', () => {
     expect(notice.textContent).toMatch(/^↻Monthly LLM credit renewedThe allowance renewed on .*2027.+ You can use Agentiko again\.$/)
     expect(notice.className).toMatch(/apCreditBlue/)
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(false)
-    expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko to do something…')
+    expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko anything…')
   })
 
   it.each([['trial', TRIAL], ['monthly', MONTHLY]])('%s: Send is disabled, the text box stays editable and the draft is kept', (_name, state) => {
