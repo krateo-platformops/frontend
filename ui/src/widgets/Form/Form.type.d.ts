@@ -2861,6 +2861,20 @@ export interface Form {
          * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
          */
         requiredMessageKey?: string
+        /**
+         * shown when the value does not match the field's `pattern`, in place of the expression itself: say the rule in words (what is allowed, what it must start with)
+         */
+        patternMessage?: string
+        /**
+         * the values for the placeholders of the message `patternMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `patternMessageKey`; if the message needs a value that is not here, `patternMessage` is shown.
+         */
+        patternMessageParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `patternMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `patternMessage` is shown, so keep writing it.
+         */
+        patternMessageKey?: string
       }[]
     }
     /**
