@@ -1511,7 +1511,7 @@
   "app.audit.user.privileged-access": "{name} (accesso privilegiato)",
   "app.audit.unknown.one": "{count, plural, one {# record di una fonte che questa pagina non conosce non è mostrato: {source}.} other {# record di una fonte che questa pagina non conosce non sono mostrati: {source}.}}",
   "app.audit.unknown.many": "{count} record di {sources} fonti che questa pagina non conosce non sono mostrati: {more, plural, =0 {{list}} other {{list} e altre #}}.",
-  "app.audit.unknown.detail-note": "Non compaiono nell’elenco né nei totali. La fonte va aggiunta a questa pagina.",
+  "app.audit.unknown.detail-note": "Non compaiono nell’elenco né nei totali. Ogni fonte va aggiunta a questa pagina.",
   "app.audit.unknown.failed": "Non è stato possibile verificare se altre fonti hanno record.",
   "app.auth.brand.to-product": "a Krateo PlatformOps",
   "app.auth.callback.generic-problem": "Sembra esserci un problema di autenticazione con questo metodo",

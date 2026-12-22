@@ -1511,7 +1511,7 @@
   "app.audit.user.privileged-access": "{name} (privileged access)",
   "app.audit.unknown.one": "{count, plural, one {# record from a source this page doesn’t know isn’t shown: {source}.} other {# records from a source this page doesn’t know aren’t shown: {source}.}}",
   "app.audit.unknown.many": "{count} records from {sources} sources this page doesn’t know aren’t shown: {more, plural, =0 {{list}} other {{list} and # more}}.",
-  "app.audit.unknown.detail-note": "They aren’t in the list or in the totals. The source has to be added to this page.",
+  "app.audit.unknown.detail-note": "They aren’t in the list or in the totals. Each source has to be added to this page.",
   "app.audit.unknown.failed": "Couldn’t check whether other sources have records.",
   "app.auth.brand.to-product": "to Krateo PlatformOps",
   "app.auth.callback.generic-problem": "There seems to be an authentication problem using this method",
