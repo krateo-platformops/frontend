@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lint-no-personal-names — no tracked text file carries a person's name.
+"""lint-no-personal-names — no tracked text file carries a person's or a customer's name.
 
 WHY. This repository is public and its owner's rule is that no person's name appears in it: not in an
 attribution comment, not in test data. Test data uses a neutral identity (jordan.lee); a decision is
@@ -21,10 +21,11 @@ import re
 import subprocess
 import sys
 
-# sha256 of the lowercase token. Two names, 5 letters each (the affix check below relies on NAME_LEN).
+# sha256 of the lowercase token. Two person names of 5 letters (the affix check below relies on NAME_LEN) and one customer name, matched as a whole token only.
 BLOCKED = frozenset({
     '00e48a815525529ba9d33f8761a167588fe00c47bc82f515cf791c482ed99ecc',
     'ef376b8f315b030ebdbe2a586de3d11052faa92b8a9c58c72c98324b2a54a6c6',
+    'eea2b4be577127834ce30c5fecbee21878354f59d7d7713f2059945c127c6133',
 })
 NAME_LEN = 5
 WORD = re.compile(r'[A-Za-z0-9]+')
