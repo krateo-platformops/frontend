@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { alternatingNames, CHANGES_TO_STOP, markPersonAction, noteCommit, observeReadKey, resetReadKeyGuard, REST_AFTER_QUIET_COMMITS, retryReadKey, RETURNS_TO_STOP } from './readKeyGuard'
+import { alternatingNames, CHANGES_TO_STOP, firstReport, markPersonAction, noteCommit, observeReadKey, resetReadKeyGuard, REST_AFTER_QUIET_COMMITS, retryReadKey, RETURNS_TO_STOP } from './readKeyGuard'
 
 const WIDGET = '/call?name=costs-month'
 let owner: object
@@ -41,6 +41,15 @@ describe('the read-loop guard', () => {
     expect(reports[0]).toMatchObject({ names: ['month'], page: '/costs', widget: WIDGET })
     expect(JSON.stringify(reports[0])).not.toContain('2026-12')
     expect(JSON.stringify(reports[0])).not.toContain('ada')
+  })
+
+  it('reports once per widget and page, also when Try again starts the loop again; another page reports again', () => {
+    const owner = {}
+    const report = { changes: 5, names: ['month'], page: '/costs', returns: 3, widget: WIDGET }
+    expect(firstReport(owner, report)).toBe(true)
+    retryReadKey(owner, WIDGET)
+    expect(firstReport(owner, report)).toBe(false)
+    expect(firstReport(owner, { ...report, page: '/other' })).toBe(true)
   })
 
   it('names the parameters whose value differs between keys', () => {

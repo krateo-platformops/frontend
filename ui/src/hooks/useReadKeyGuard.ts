@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 
+import { RoutesContext } from '../context/routesContextObject'
+import { templatedRouteOf } from '../otel/route'
 import { firstReport, installActionListeners, noteCommit, observeReadKey, type ReadLoopReport, retryReadKey } from '../utils/readKeyGuard'
 
 import { recordReadLoop } from './readLoopTelemetry'
@@ -17,6 +19,7 @@ export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { 
   installActionListeners()
   const queryClient = useQueryClient()
   const [, setRetried] = useState(0)
+  const routes = useContext(RoutesContext)?.routes
   const widget = canonicalWidgetEndpoint(widgetEndpoint)
   const hasContent = (key: string): boolean => queryClient.getQueryCache().findAll({ queryKey: ['widgets', widget, key] }).some((query) => query.state.data !== undefined)
   const observation = observeReadKey(queryClient, widget, extrasParam, hasContent, typeof window === 'undefined' ? '' : window.location.pathname)
@@ -25,8 +28,8 @@ export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { 
     if (!report || !firstReport(queryClient, report)) { return }
     // The browser's log: widget, page and the names of the parameters that alternated; and one span, marked as a fault.
     console.error(describe(report))
-    recordReadLoop(report)
-  }, [queryClient, report])
+    recordReadLoop(report, templatedRouteOf(routes, report.page))
+  }, [queryClient, report, routes])
   // Every render tells the guard whether the page is at rest: nothing in flight, no key changed anywhere for a while.
   useEffect(() => { noteCommit(queryClient.isFetching() === 0) })
   if (report && import.meta.env.MODE === 'test') {

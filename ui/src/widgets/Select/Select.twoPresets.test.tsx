@@ -63,11 +63,18 @@ const ONE_CONTAINER = { ...SELECTS, filters: flex('filters', [['selects', 'month
 const TWO_CONTAINERS = { ...SELECTS, left: flex('left', [['selects', 'month']]), page: flex('page', [['flexes', 'left'], ['flexes', 'right']]), right: flex('right', [['selects', 'range']]) }
 
 // A slow, abort-aware fetch, like the browser's: a read that loses its observer is cancelled and never settles.
-const answerFrom = (bodies: Record<string, unknown>, after: () => number) => (input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
-  const body = bodies[new URL(input).searchParams.get('name') ?? '']
+type Body = unknown | ((extras: Record<string, unknown>) => unknown)
+const extrasOf = (input: string): Record<string, unknown> => {
+  const raw = new URL(input).searchParams.get('extras')
+  return raw ? JSON.parse(raw) as Record<string, unknown> : {}
+}
+const answerFrom = (bodies: Record<string, Body>, after: (name: string) => number) => (input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
+  const name = new URL(input).searchParams.get('name') ?? ''
+  const made = bodies[name]
+  const body = typeof made === 'function' ? (made as (extras: Record<string, unknown>) => unknown)(extrasOf(input)) : made
   const timer = setTimeout(() => {
     resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 }))
-  }, after())
+  }, after(name))
   init?.signal?.addEventListener('abort', () => {
     clearTimeout(timer)
     reject(new DOMException('aborted', 'AbortError'))
@@ -82,8 +89,8 @@ afterEach(() => { cleanup() })
 
 const readsOf = (name: string) => fetchMock.mock.calls.map(([input]) => new URL(input as string)).filter((url) => url.searchParams.get('name') === name).length
 
-const draw = (bodies: Record<string, unknown>, ms: number) => {
-  fetchMock.mockImplementation(answerFrom(bodies, () => ms))
+const draw = (bodies: Record<string, Body>, ms: number | ((name: string) => number)) => {
+  fetchMock.mockImplementation(answerFrom(bodies, typeof ms === 'number' ? () => ms : ms))
   const { container } = render(
     <MemoryRouter initialEntries={['/costs']}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
@@ -109,5 +116,45 @@ describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TW
     expect(readsOf('month')).toBeLessThanOrEqual(2)
     expect(readsOf('range')).toBeLessThanOrEqual(2)
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(10)
+  }, 40_000)
+})
+
+describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TWO_CONTAINERS]] as const)('two defaulted Selects %s, answers in every order', (_where, bodies) => {
+  // The three answers arrive in every one of the six orders.
+  const ORDERS: Array<[string, Record<string, number>]> = [
+    ['month, page, range', { month: 0, page: 400, range: 800 }],
+    ['month, range, page', { month: 0, page: 800, range: 400 }],
+    ['page, month, range', { month: 400, page: 0, range: 800 }],
+    ['page, range, month', { month: 800, page: 0, range: 400 }],
+    ['range, month, page', { month: 400, page: 800, range: 0 }],
+    ['range, page, month', { month: 800, page: 400, range: 0 }],
+  ]
+  it.each(ORDERS)('%s', async (_order, ms) => {
+    const container = draw(bodies, (name) => ms[name] ?? 0)
+    await waitFor(() => { expect(shownIn(container)).toEqual(['December 2026', 'Last day']) }, { timeout: 8000 })
+    await new Promise((resolve) => { setTimeout(resolve, 2500) })
+    expect(shownIn(container)).toEqual(['December 2026', 'Last day'])
+    expect(readsOf('page')).toBe(1)
+    expect(readsOf('month')).toBeLessThanOrEqual(2)
+    expect(readsOf('range')).toBeLessThanOrEqual(2)
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(10)
+  }, 40_000)
+})
+
+describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TWO_CONTAINERS]] as const)('presets that depend on each other %s', (_where, bodies) => {
+  // The range Select's own answer names another default when the month is on the page (a cascade, as a range that depends on the month
+  // would): it must settle on that other default, not loop between the two.
+  const both = { ...bodies, range: (extras: Record<string, unknown>) => (extras.month
+    ? { ...SELECTS.range, status: { ...SELECTS.range.status, widgetData: { ...SELECTS.range.status.widgetData, defaultValue: '7d', options: [{ label: 'Last day', value: '1d' }, { label: 'Last 7 days', value: '7d' }] } } }
+    : SELECTS.range) }
+  it.each([0, 700])('settles on the cascaded default when every answer takes %i ms', async (ms) => {
+    const container = draw(both, ms)
+    await waitFor(() => { expect(shownIn(container)).toEqual(['December 2026', 'Last 7 days']) }, { timeout: ms * 10 + 5000 })
+    await new Promise((resolve) => { setTimeout(resolve, ms * 3 + 1500) })
+    expect(shownIn(container)).toEqual(['December 2026', 'Last 7 days'])
+    expect(readsOf('page')).toBe(1)
+    expect(readsOf('month')).toBeLessThanOrEqual(3)
+    expect(readsOf('range')).toBeLessThanOrEqual(3)
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(12)
   }, 40_000)
 })

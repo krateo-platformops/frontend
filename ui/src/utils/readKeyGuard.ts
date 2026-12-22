@@ -36,7 +36,14 @@
 export const RETURNS_TO_STOP = 3
 /** Changes of one widget's key within one stretch that stop it whatever they are. The deployed pages are at 2 to 4. */
 export const CHANGES_TO_STOP = 25
-/** Renders in a row, of any widget, with nothing in flight and no key change, that mean the page is at rest. A loop's turn has at most two or three renders. */
+/**
+ * Renders in a row, of any widget, with nothing in flight and no key change anywhere, that mean the page is at rest.
+ * WHY EIGHT AND NOT TWO. One loop turn is a key change and the one to three renders that follow it (the Select's, its container's,
+ * the renderer's loading state), and a turn with its answer already in the cache has nothing in flight. Two quiet renders in a row
+ * therefore happen INSIDE a loop and would let it count itself as at rest. Eight is more than three times the longest turn measured
+ * (2-3 renders, costs page, 2026-12-22) and still small enough that a page which really rests does so within a blink of renders.
+ * If a loop is ever seen to slip through with turns longer than this, raise it, and add the case to readKeyGuard.test.ts first.
+ */
 export const REST_AFTER_QUIET_COMMITS = 8
 /** The keys a stopped widget remembers to find its last good one in. */
 const REMEMBERED = 12
@@ -170,16 +177,17 @@ export const observeReadKey = (owner: object, widget: string, key: string, hasCo
 
 /** "Try again": the widget counts afresh and follows its key again. */
 export const retryReadKey = (owner: object, widget: string): void => {
-  const { reported, tracks } = scopeOf(owner)
-  tracks.delete(widget)
-  reported.delete(widget)
+  // `reported` is kept: a loop that starts again after "Try again" is the same fault on the same visit, and is not reported twice.
+  scopeOf(owner).tracks.delete(widget)
 }
 
 /** The reports already made, so one stopped widget is logged once. */
 export const firstReport = (owner: object, report: ReadLoopReport): boolean => {
   const { reported } = scopeOf(owner)
-  if (reported.has(report.widget)) { return false }
-  reported.add(report.widget)
+  // Per widget and page: a visit to another page reports again.
+  const id = `${report.widget}\n${report.page}`
+  if (reported.has(id)) { return false }
+  reported.add(id)
   return true
 }
 
