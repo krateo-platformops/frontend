@@ -2311,6 +2311,10 @@ Input is a form-control widget wrapping Ant Design Input. It renders inside a Fo
 | disabled | no | antd Input `disabled` | boolean |
 | allowClear | no | antd Input `allowClear` | boolean |
 | maxLength | no | antd Input `maxLength` | integer |
+| pattern | no | a regular expression (JavaScript, read with the Unicode flag) the typed value must match, as in a Form field's `pattern`. An empty field passes (use `required` for that); a value that does not match is refused with `patternMessage`, or with a sentence that names the expression. Ignored in a `queryParam` search box. An expression the browser cannot compile is ignored. | string |
+| patternMessage | no | shown when the value does not match `pattern`, in place of the expression itself: say the rule in words (what is allowed, what it must start with) | string |
+| patternMessageParams | no | the values for the placeholders of the message `patternMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `patternMessageKey`; if the message needs a value that is not here, `patternMessage` is shown. | object |
+| patternMessageKey | no | the i18n message key for `patternMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `patternMessage` is shown, so keep writing it. | string |
 | commitWhileTyping | no | with `queryParam`: commit the search while the person types, 300 ms after the last key, as well as on Enter and the search button (at once) and when the box is emptied (at once), to the same URL parameter, so a list filters live. A pause commits by replacing the history entry, so typing does not fill the Back button. Absent or false: the value is committed only on Enter or the search button, as before. | boolean |
 | queryParam | no | when set, the Input is a STANDALONE URL-query-bound SEARCH box (antd Input.Search), NOT a Form control: submitting (Enter / search button) writes ?<queryParam>= into the URL → extras, so a data source can filter server-side in its RESTAction jq (e.g. `.q`). Clearing removes the param. | string |
 
