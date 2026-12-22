@@ -1,8 +1,8 @@
 import { SpanStatusCode, trace } from '@opentelemetry/api'
 import { ATTR_HTTP_ROUTE } from '@opentelemetry/semantic-conventions'
 
-import { ATTR_WIDGET_NAME, ATTR_WIDGET_NAMESPACE, ATTR_WIDGET_RESOURCE, widgetIdentityOfUrl } from '../otel/widgetIdentity'
 import { COUNTED_SPAN_NAMES } from '../otel/spanContract'
+import { ATTR_WIDGET_NAME, ATTR_WIDGET_NAMESPACE, ATTR_WIDGET_RESOURCE, widgetIdentityOfUrl } from '../otel/widgetIdentity'
 import { CHANGES_TO_STOP, type ReadLoopReport } from '../utils/readKeyGuard'
 
 export const READ_LOOP_SPAN = COUNTED_SPAN_NAMES.widgetReadLoop

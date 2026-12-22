@@ -75,7 +75,11 @@ export interface ReadLoopReport {
 /** The parameter names whose value is not the same in every one of `keys` (a read key is the JSON of the extras, or ''). */
 export const alternatingNames = (keys: readonly string[]): string[] => {
   const parsed = keys.map((key): Record<string, unknown> => {
-    try { return key ? JSON.parse(key) as Record<string, unknown> : {} } catch { return {} }
+    try {
+      return key ? JSON.parse(key) as Record<string, unknown> : {}
+    } catch {
+      return {}
+    }
   })
   const names = new Set(parsed.flatMap((entry) => Object.keys(entry)))
   return [...names].filter((name) => new Set(parsed.map((entry) => JSON.stringify(entry[name]))).size > 1).sort()
@@ -106,7 +110,11 @@ export const markPersonAction = (): void => { stretch += 1 }
  * (nothing in flight, no key changed anywhere) end the stretch: the page has come to rest.
  */
 export const noteCommit = (nothingInFlight: boolean): void => {
-  if (nothingInFlight && allChanges === seenChanges) { quietCommits += 1 } else { quietCommits = 0 }
+  if (nothingInFlight && allChanges === seenChanges) {
+    quietCommits += 1
+  } else {
+    quietCommits = 0
+  }
   seenChanges = allChanges
   if (quietCommits >= REST_AFTER_QUIET_COMMITS) {
     quietCommits = 0

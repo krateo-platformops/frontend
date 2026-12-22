@@ -63,7 +63,7 @@ const ONE_CONTAINER = { ...SELECTS, filters: flex('filters', [['selects', 'month
 const TWO_CONTAINERS = { ...SELECTS, left: flex('left', [['selects', 'month']]), page: flex('page', [['flexes', 'left'], ['flexes', 'right']]), right: flex('right', [['selects', 'range']]) }
 
 // A slow, abort-aware fetch, like the browser's: a read that loses its observer is cancelled and never settles.
-type Body = unknown | ((extras: Record<string, unknown>) => unknown)
+type Body = object | ((extras: Record<string, unknown>) => object)
 const extrasOf = (input: string): Record<string, unknown> => {
   const raw = new URL(input).searchParams.get('extras')
   return raw ? JSON.parse(raw) as Record<string, unknown> : {}
@@ -71,7 +71,7 @@ const extrasOf = (input: string): Record<string, unknown> => {
 const answerFrom = (bodies: Record<string, Body>, after: (name: string) => number) => (input: string, init?: RequestInit): Promise<Response> => new Promise((resolve, reject) => {
   const name = new URL(input).searchParams.get('name') ?? ''
   const made = bodies[name]
-  const body = typeof made === 'function' ? (made as (extras: Record<string, unknown>) => unknown)(extrasOf(input)) : made
+  const body = typeof made === 'function' ? (made as (extras: Record<string, unknown>) => object)(extrasOf(input)) : made
   const timer = setTimeout(() => {
     resolve(new Response(JSON.stringify(body ?? {}), { headers: { 'Content-Type': 'application/json' }, status: body ? 200 : 404 }))
   }, after(name))
@@ -144,9 +144,8 @@ describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TW
 describe.each([['in one container', ONE_CONTAINER], ['in sibling containers', TWO_CONTAINERS]] as const)('presets that depend on each other %s', (_where, bodies) => {
   // The range Select's own answer names another default when the month is on the page (a cascade, as a range that depends on the month
   // would): it must settle on that other default, not loop between the two.
-  const both = { ...bodies, range: (extras: Record<string, unknown>) => (extras.month
-    ? { ...SELECTS.range, status: { ...SELECTS.range.status, widgetData: { ...SELECTS.range.status.widgetData, defaultValue: '7d', options: [{ label: 'Last day', value: '1d' }, { label: 'Last 7 days', value: '7d' }] } } }
-    : SELECTS.range) }
+  const cascaded = { ...SELECTS.range, status: { ...SELECTS.range.status, widgetData: { ...SELECTS.range.status.widgetData, defaultValue: '7d', options: [{ label: 'Last day', value: '1d' }, { label: 'Last 7 days', value: '7d' }] } } }
+  const both = { ...bodies, range: (extras: Record<string, unknown>) => (extras.month ? cascaded : SELECTS.range) }
   it.each([0, 700])('settles on the cascaded default when every answer takes %i ms', async (ms) => {
     const container = draw(both, ms)
     await waitFor(() => { expect(shownIn(container)).toEqual(['December 2026', 'Last 7 days']) }, { timeout: ms * 10 + 5000 })

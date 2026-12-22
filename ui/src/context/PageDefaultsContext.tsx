@@ -163,7 +163,11 @@ export const useRegisterPageDefault = (key: string | undefined, value: string | 
     }
     register(key, value, chain)
     return () => {
-      if (leaving.current) { retain(key, owner) } else { unregister(key, owner) }
+      if (leaving.current) {
+        retain(key, owner)
+      } else {
+        unregister(key, owner)
+      }
     }
   }, [register, unregister, retain, key, value, chain, owner])
 }

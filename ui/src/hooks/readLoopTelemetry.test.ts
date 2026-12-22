@@ -48,8 +48,8 @@ describe('the read-loop span', () => {
   it('carries the widget, the page without its query, the names of the parameters and the count: nothing else', () => {
     recordReadLoop(report, '/costs/:id')
     expect(recorded[0].attributes).toEqual({
-      'krateo.read_loop.changes': 9,
       'http.route': '/costs/:id',
+      'krateo.read_loop.changes': 9,
       'krateo.read_loop.params': ['month', 'range'],
       'krateo.widget.name': 'costs-month',
       'krateo.widget.namespace': 'tenant-acme',
