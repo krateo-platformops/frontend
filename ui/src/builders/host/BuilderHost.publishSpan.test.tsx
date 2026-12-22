@@ -230,7 +230,8 @@ const stubWrite = () => {
   claimWrites.length = 0
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     // Anything but the claim is not this test's subject: unreachable, as it is with no cluster.
-    if (!String(url).includes('builderpublishes')) {
+    // A write names no object (`name=-`); the stages under the answer READ the claim by its name, and a read is not a write.
+    if (!String(url).includes('builderpublishes') || new URL(String(url)).searchParams.get('name') !== '-') {
       return Promise.reject(new TypeError('fetch failed'))
     }
     claimWrites.push(String(url))
