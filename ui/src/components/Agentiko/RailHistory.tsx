@@ -42,7 +42,7 @@ import { MAX_THREAD_NAME, relativeTime, type ThreadSummary } from './sessionHist
  * at width:0 rather than unmounting (see the rail's own convention), and without it Tab would
  * still walk through search + rows that are invisible and `aria-hidden`.
  */
-export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, open, sessions }: {
+export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, open, sessions, stacked = false }: {
   currentSessionId: string
   /** Remove a thread from the list kept in this browser. */
   onDelete: (sessionId: string) => void
@@ -51,6 +51,8 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   onSwitch: (sessionId: string) => void
   open: boolean
   sessions: () => ThreadSummary[]
+  /** The panel has no room for the list beside the conversation: the open list takes the whole panel. */
+  stacked?: boolean
 }) => {
   const { t } = useTranslation()
   const [rows, setRows] = useState<ThreadSummary[]>([])
@@ -168,7 +170,7 @@ export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, 
   }
 
   return (
-    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}`} data-testid='agentiko-history-panel'>
+    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}${open && stacked ? ` ${styles.apHistoryColStacked}` : ''}`} data-testid='agentiko-history-panel'>
       <div className={styles.apHistoryHead}>{t('app.agentiko.history.title')}</div>
       {rows.length > 0 ? (
         <div className={styles.apHistorySearchWrap}>

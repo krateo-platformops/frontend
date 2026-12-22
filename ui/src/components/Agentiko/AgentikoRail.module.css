@@ -393,6 +393,16 @@
   width: 220px;
 }
 
+/* The panel has no room for the list beside the conversation: the open list takes the whole panel (the conversation is out of sight until it closes), and its actions are always there, large enough to hit. */
+.apHistoryColStacked {
+  flex: 1;
+  width: auto;
+}
+
+.apChatColHidden {
+  display: none;
+}
+
 .apHistorySearchWrap {
   align-items: center;
   background: var(--background-color);
@@ -488,6 +498,16 @@
   gap: var(--spacing-xxs);
   margin-left: auto;
   opacity: 0;
+}
+
+/* In the stacked list the actions are always there; every action is at least 32 px to hit. */
+.apHistoryColStacked .apHistoryActions {
+  opacity: 1;
+}
+
+.apHistoryActions :global(.ant-btn) {
+  min-height: 32px;
+  min-width: 32px;
 }
 
 .apHistoryRow:hover .apHistoryActions,

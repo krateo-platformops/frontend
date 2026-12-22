@@ -25,6 +25,13 @@ const RAIL_DEFAULT_WIDTH = 384
 // byte-identical to the old fixed-width behavior.
 export const HISTORY_EXTRA_WIDTH = 256
 
+/**
+ * Whether the history list and the conversation have room side by side, judged by the panel's own width and not the window's: the
+ * panel as docked (or the whole width, on a phone or full width) minus the list's extra leaves less than the narrowest panel. Then the
+ * open history takes the whole panel and the conversation is out of sight until it is closed, so neither is squeezed.
+ */
+export const historyStacks = (panelWidth: number): boolean => panelWidth - HISTORY_EXTRA_WIDTH < RAIL_MIN_WIDTH
+
 export const clampRailWidth = (value: number) => Math.min(RAIL_MAX_WIDTH, Math.max(RAIL_MIN_WIDTH, value))
 
 // Responsive guard: on a narrow viewport, a persisted-wide `railWidth` (dragged on a bigger

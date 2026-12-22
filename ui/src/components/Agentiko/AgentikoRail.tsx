@@ -44,7 +44,7 @@ import { HistoryColumn } from './RailHistory'
 import { useRailLayout } from './railLayout'
 import { useRailStatusWords } from './railStatusWords'
 import { MessageBubble } from './RailTranscript'
-import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_MAX_WIDTH, RAIL_MIN_WIDTH, RAIL_WIDTH_STORAGE_KEY, widthAfterKey } from './railWidth'
+import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, historyStacks, maxDockableWidth, RAIL_MAX_WIDTH, RAIL_MIN_WIDTH, RAIL_WIDTH_STORAGE_KEY, widthAfterKey } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
 import { useScreenShared } from './screenShareStore'
 import { removeArchivedThread, renameArchivedThread } from './sessionHistoryStore'
@@ -122,6 +122,10 @@ const AgentikoRail = () => {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+  // Where the panel has no room for the list beside the conversation (its own width, see historyStacks), the open list takes the whole
+  // panel and the conversation waits behind it; otherwise the list docks beside it and widens the panel, as before.
+  const stacked = licensed && historyOpen && historyStacks(fill ? viewportWidth : Math.min(railWidth + HISTORY_EXTRA_WIDTH, maxDockableWidth(viewportWidth)))
+  const split = licensed && historyOpen && !stacked
   // W4 KOG (FE-K2): the over-cap paste rejection note (cleared on the next successful attach).
   const [oasError, setOasError] = useState<string | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -147,18 +151,30 @@ const AgentikoRail = () => {
     setOpen(false)
   }
 
+  // Where the list has the whole panel: back to the conversation (Escape, a chosen conversation, New). The focus follows in the effect below.
+  const leaveHistory = () => setHistoryOpen(false)
+  const wasStacked = useRef(false)
+  useEffect(() => {
+    if (stacked) {
+      railRef.current?.querySelector<HTMLElement>('[data-testid=agentiko-history-panel] input, [data-testid=agentiko-history-panel] button')?.focus()
+    } else if (wasStacked.current) {
+      textareaRef.current?.focus()
+    }
+    wasStacked.current = stacked
+  }, [stacked])
+
   // Publish the rail's actual width as a :root CSS var so body-portalled overlays (the
   // Filters Drawer) can inset their right edge and never sit over the rail — 0 when
   // closed/disabled, `railWidth` (user-resizable, defaults 384) open, +HISTORY_EXTRA_WIDTH
   // when the history split view widens it further, 100% in full-width mode.
   useEffect(() => {
     // The rail docks whenever it is open: live when licensed, the licence panel when not.
-    const rawWidth = open ? railWidth + (licensed && historyOpen ? HISTORY_EXTRA_WIDTH : 0) : 0
+    const rawWidth = open ? railWidth + (split ? HISTORY_EXTRA_WIDTH : 0) : 0
     const dockedWidth = Math.min(rawWidth, maxDockableWidth(viewportWidth))
     const width = open && fill ? '100%' : `${dockedWidth}px`
     document.documentElement.style.setProperty('--agentiko-rail-width', width)
     return () => { document.documentElement.style.setProperty('--agentiko-rail-width', '0px') }
-  }, [licensed, open, historyOpen, fill, railWidth, viewportWidth])
+  }, [licensed, open, split, fill, railWidth, viewportWidth])
 
   // Keyboard nav: Tab cycles within the rail while it's open (see focusTrap.ts). Autofocus
   // lands in the composer on open, mirroring CommandPalette's own autofocus-on-open.
@@ -178,9 +194,13 @@ const AgentikoRail = () => {
   // pending approval is untouched at every layer; only its own dismiss/deny/5-minute
   // governor resolves it.
   useRailFocusTrap(open, railRef, () => {
-    if (!escapeInterruptsVoice()) {
-      collapse()
+    if (escapeInterruptsVoice()) { return }
+    // Where the list has the whole panel, Escape goes back to the conversation before it folds the rail.
+    if (stacked) {
+      leaveHistory()
+      return
     }
+    collapse()
   })
   useEffect(() => {
     if (open) {
@@ -189,10 +209,19 @@ const AgentikoRail = () => {
   }, [open])
   // ⇧⌘O / Ctrl+Shift+O (keyboardShortcut.ts): a new thread with the cursor in the composer, so the
   // next question can be typed straight away. Only while the live rail is open.
+  const newThreadFromHeader = () => {
+    newThread()
+    if (stacked) { leaveHistory() }
+  }
+  const switchFromList = (id: string) => {
+    switchToThread(id)
+    if (stacked) { leaveHistory() }
+  }
   const newThreadFromKeyboard = useCallback(() => {
     newThread()
+    if (stacked) { setHistoryOpen(false) }
     textareaRef.current?.focus()
-  }, [newThread])
+  }, [newThread, stacked])
   useNewThreadShortcut(licensed && open, newThreadFromKeyboard)
   // R2: the tablet sheet lies over the page, so while it is open everything outside it is inert
   // (utils/focus.ts, as the session-expired surface does). `collapse` hands focus to the header
@@ -252,7 +281,7 @@ const AgentikoRail = () => {
   const onResizeStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault()
     const anchorRight = railRef.current?.getBoundingClientRect().right ?? window.innerWidth
-    const extra = historyOpen ? HISTORY_EXTRA_WIDTH : 0
+    const extra = split ? HISTORY_EXTRA_WIDTH : 0
     setResizing(true)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
@@ -281,7 +310,7 @@ const AgentikoRail = () => {
 
   // The same resize from the keyboard: the handle is a focusable separator; Left/Right move the edge, Shift a larger step, Home/End the ends.
   const onResizeKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const next = widthAfterKey(railWidth, event.key, event.shiftKey, historyOpen ? HISTORY_EXTRA_WIDTH : 0, window.innerWidth)
+    const next = widthAfterKey(railWidth, event.key, event.shiftKey, split ? HISTORY_EXTRA_WIDTH : 0, window.innerWidth)
     if (next === null) { return }
     event.preventDefault()
     setRailWidth(next)
@@ -394,13 +423,13 @@ const AgentikoRail = () => {
       <span className={styles.apLiveDot} /><span className={styles.apLiveWord}>{pillWord}</span>
     </span>
   ) : null
-  const dockedWidth = Math.min(railWidth + (historyOpen ? HISTORY_EXTRA_WIDTH : 0), maxDockableWidth(viewportWidth))
+  const dockedWidth = Math.min(railWidth + (split ? HISTORY_EXTRA_WIDTH : 0), maxDockableWidth(viewportWidth))
 
   return (
     // C8 exception: the rail's keyboard shortcuts, delegated from the controls inside it; the <aside> itself is not a control.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <aside
-      className={`${styles.apRail} ${open ? styles.open : ''} ${open && historyOpen ? styles.split : ''} ${open && fill ? styles.full : ''} ${open && sheet ? styles.sheet : ''} ${resizing ? styles.resizing : ''}`}
+      className={`${styles.apRail} ${open ? styles.open : ''} ${open && split ? styles.split : ''} ${open && fill ? styles.full : ''} ${open && sheet ? styles.sheet : ''} ${resizing ? styles.resizing : ''}`}
       inert={!open}
       onKeyDown={onRailKeyDown}
       ref={railRef}
@@ -432,7 +461,7 @@ const AgentikoRail = () => {
             aria-keyshortcuts={newThreadKeyShortcuts}
             aria-label={t('app.agentiko.rail.new-thread')}
             className={styles.apIc}
-            onClick={newThread}
+            onClick={newThreadFromHeader}
             title={`${t('app.agentiko.rail.new-thread')} (${newThreadShortcutHint})`}
             type='button'
           >
@@ -467,10 +496,10 @@ const AgentikoRail = () => {
         </div>
 
         <div className={styles.apMain}>
-          <HistoryColumn currentSessionId={sessionId} onDelete={deleteThread} onRename={renameArchivedThread} onSwitch={switchToThread} open={historyOpen} sessions={sessions} />
+          <HistoryColumn currentSessionId={sessionId} onDelete={deleteThread} onRename={renameArchivedThread} onSwitch={switchFromList} open={historyOpen} sessions={sessions} stacked={stacked} />
           {/* The chat column: transcript + composer share this width, so the composer never
               spans under the history column when the split view is open. */}
-          <div className={styles.apChatCol}>
+          <div className={stacked ? `${styles.apChatCol} ${styles.apChatColHidden}` : styles.apChatCol} inert={stacked}>
             {/* Above the scrolling transcript, so the reason is never scrolled out of sight. */}
             <AgentikoStatusPanel state={availability || !reachable ? { cause: causeOf, checkedAt: availability?.checkedAt, recheck: availability?.recheck ?? (() => undefined), rechecking: availability?.rechecking ?? false, status: availability?.status } : null} />
             <div className={styles.apBody} onScroll={onBodyScroll} ref={bodyRef}>
