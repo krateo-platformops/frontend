@@ -6,6 +6,7 @@ import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabled
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
+import { joinList, splitList } from '../../utils/queryList'
 import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import styles from './Select.module.css'
@@ -116,7 +117,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const standsForDefault = !!queryParam && mode !== 'multiple' && mode !== 'tags' && defaultValue !== undefined && defaultValue !== '' && !searchParams.has(queryParam)
   useRegisterPageDefault(standsForDefault ? queryParam : undefined, defaultValue)
   useEffect(() => {
-    if (!open) { setStaged(urlRaw ? urlRaw.split(',') : []) }
+    if (!open) { setStaged(splitList(urlRaw)) }
   }, [urlRaw, open])
 
   if (queryParam) {
@@ -143,7 +144,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         const params = new URLSearchParams(prev)
         // Empty OR every-option-selected both collapse to "all" → clear the param (master lit).
         const all = selected.length === 0 || (optionValues.length > 0 && selected.length >= optionValues.length)
-        const joined = all ? '' : selected.join(',')
+        const joined = all ? '' : joinList(selected)
         if (joined) {
           params.set(queryParam, joined)
         } else {
