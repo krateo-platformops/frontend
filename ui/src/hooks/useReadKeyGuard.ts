@@ -32,9 +32,11 @@ export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { 
   }, [queryClient, report, routes])
   // Every render tells the guard whether the page is at rest: nothing in flight, no key changed anywhere for a while.
   useEffect(() => { noteCommit(queryClient.isFetching() === 0) })
-  if (report && import.meta.env.MODE === 'test') {
-    // A loop in a page under test is a fault to fix, never to hide.
-    throw new Error(describe(report))
+  if (observation.stopped && import.meta.env.MODE === 'test') {
+    // A loop in a page under test is a fault to fix, never to hide. It throws on EVERY render while the widget is stopped, not once:
+    // React renders again at once after a throw, and a second render that found nothing wrong would let the page go on as if nothing
+    // had happened. The log and the span above stay once.
+    throw new Error(report ? describe(report) : `A widget kept changing its read key without anybody acting, and was stopped: ${widget}`)
   }
   const retry = useCallback(() => {
     retryReadKey(queryClient, widget)

@@ -163,9 +163,11 @@ describe('a default goes when its container answers without the widget', () => {
   // carries month and range; when the filters' answer no longer lists the month Select, the month default is withdrawn and the note
   // reads again with the range only.
   const note = { apiVersion: 'widgets.templates.krateo.io/v1beta1', kind: 'Paragraph', metadata: { name: 'note', namespace: 'tenant-a' }, status: { resourcesRefs: { items: [] }, widgetData: { text: 'note' } } }
+  let monthListed = true
+  const dropMonth = () => { monthListed = false }
   const bodies: Record<string, Body> = {
     ...SELECTS,
-    filters: flex('filters', [['selects', 'month'], ['selects', 'range']]),
+    filters: () => flex('filters', monthListed ? [['selects', 'month'], ['selects', 'range']] : [['selects', 'range']]),
     note,
     page: flex('page', [['flexes', 'filters'], ['paragraphs', 'note']]),
   }
@@ -187,7 +189,7 @@ describe('a default goes when its container answers without the widget', () => {
       </MemoryRouter>,
     )
     await waitFor(() => { expect(lastNoteExtras()).toMatchObject({ month: '2026-12', range: '1d' }) })
-    bodies.filters = flex('filters', [['selects', 'range']])
+    dropMonth()
     await client.invalidateQueries()
     await waitFor(() => {
       expect(lastNoteExtras()).toMatchObject({ range: '1d' })
