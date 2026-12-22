@@ -42,10 +42,18 @@ const substituteEndpointParams = (endpoint: string, routerParams: Record<string,
   }
 }
 
+/** The route objects `createRoute` made: the navigation's pages, as opposed to the pages the app
+ * serves itself (sign-in, profile, public pages, Builders). Registered navigation routes are never
+ * removed from the table, so whether such a page is still the person's is read from `menuRoutes`. */
+const navigationRoutes = new WeakSet<object>()
+
+/** Whether a route of the table is a navigation page (made by `createRoute`). */
+export const isNavigationRoute = (route: object): boolean => navigationRoutes.has(route)
+
 export function createRoute({ endpoint, path }: { endpoint: string; path: string }) {
   const reactRouterPath = normalizeRouteParameters(path)
 
-  return {
+  const route = {
     Component: () => {
       const routerParams = useParams()
       const widgetEndpoint = substituteEndpointParams(endpoint, routerParams as Record<string, string>)
@@ -53,6 +61,8 @@ export function createRoute({ endpoint, path }: { endpoint: string; path: string
     },
     path: reactRouterPath,
   }
+  navigationRoutes.add(route)
+  return route
 }
 
 export const useRoutesContext = () => {
