@@ -10,6 +10,10 @@
  * publish check tests: unique non-empty ids, every edge end a declared id, `topology.json` a STRING
  * (hence `| quote`), at most one labelled ConfigMap in a render.
  *
+ * A node that ranges (forEach) is ONE node for all its items: the annotation sits inside the range, so every item
+ * carries the same id, and the portal draws the node once with the state of all of them (graphOf takes every
+ * object that carries an id as that node's members). Rule 23 has one id per node, never one per item.
+ *
  * THE NAME carries the release name, so two compositions of one blueprint in a namespace never share
  * (and fight over) one ConfigMap; Helm limits a release name to 53 characters, so the name stays far under
  * Kubernetes' 253.

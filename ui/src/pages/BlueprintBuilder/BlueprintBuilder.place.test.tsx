@@ -150,7 +150,8 @@ describe('BlueprintBuilder — placing (screen 5)', () => {
     expect(panel.getByText('repository')).toBeTruthy()
     expect(panel.getByText('custom')).toBeTruthy()
     expect(panel.getByText('no readyWhen — declare one')).toBeTruthy()
-    expect(panel.getByTestId('placed-note').textContent).toBe('Placing this node changed the chart, so publishing is off until Preview renders it again. The chart has 5 files, and there is no cap on how many it can have.')
+    // Six: the chart's five and the topology file that placing the node made (it follows every write, in the same one).
+    expect(panel.getByTestId('placed-note').textContent).toBe('Placing this node changed the chart, so publishing is off until Preview renders it again. The chart has 6 files, and there is no cap on how many it can have.')
   })
 
   it('4. Chart files reveals the new template', async () => {

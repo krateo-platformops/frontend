@@ -4,6 +4,8 @@ kind: Repository
 metadata:
   name: {{ printf "%s-repository" $.Release.Name | trunc 63 | trimSuffix "-" }}
   namespace: {{ $.Release.Namespace }}
+  annotations:
+    krateo.io/topology-node: repository
 spec:
   configurationRef: {}
   name: ""
