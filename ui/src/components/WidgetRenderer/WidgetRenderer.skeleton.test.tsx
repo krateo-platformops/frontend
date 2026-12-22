@@ -57,6 +57,8 @@ const flex = (widgetData: Record<string, unknown>): Widget => ({
   status: { resourcesRefs: { items: [] }, widgetData },
 } as unknown as Widget)
 
+const drawn = (container: HTMLElement) => container.querySelector('.ant-app')?.innerHTML ?? ''
+
 const shell = (node: React.ReactNode) => render(
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter>
@@ -75,7 +77,7 @@ const item = (skeleton?: boolean) => (
 describe('skeleton: false on an item', () => {
   it('while waiting, draws nothing; with no flag or true, the skeleton', () => {
     state.pending = true
-    expect(shell(item(false)).container.innerHTML).toBe('')
+    expect(drawn(shell(item(false)).container)).toBe('')
     cleanup()
     expect(shell(item()).container.querySelector('.ant-skeleton')).not.toBeNull()
     cleanup()
@@ -92,7 +94,7 @@ describe('skeleton: false on an item', () => {
 
   it('once the answer is there the item is drawn', () => {
     state.data = flex({ allowedResources: ['paragraphs'], items: [{ resourceRefId: 'x' }], role: 'status' })
-    expect(shell(item(false)).container.innerHTML).not.toBe('')
+    expect(drawn(shell(item(false)).container)).not.toBe('')
   })
 })
 
@@ -101,11 +103,11 @@ describe('hidden on a Flex and on a Row', () => {
     const w = flex({ allowedResources: [], hidden: true, items: [{ resourceRefId: 'x' }], role: 'status' })
     ;(w as unknown as { kind: string }).kind = kind
     state.data = w
-    expect(shell(<WidgetRenderer widgetEndpoint={ENDPOINT} />).container.innerHTML).toBe('')
+    expect(drawn(shell(<WidgetRenderer widgetEndpoint={ENDPOINT} />).container)).toBe('')
   })
 
   it('CONTROL: the same Flex with hidden false is drawn', () => {
     state.data = flex({ allowedResources: [], hidden: false, items: [{ resourceRefId: 'x' }], role: 'status' })
-    expect(shell(<WidgetRenderer widgetEndpoint={ENDPOINT} />).container.innerHTML).not.toBe('')
+    expect(drawn(shell(<WidgetRenderer widgetEndpoint={ENDPOINT} />).container)).not.toBe('')
   })
 })
