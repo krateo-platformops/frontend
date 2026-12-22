@@ -29,7 +29,11 @@ import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
 import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
 import type { SlotFailureKind } from '../WidgetStates'
 
+import { LoopStoppedNote } from './LoopStoppedNote'
 import styles from './WidgetRenderer.module.css'
+
+/** What a read hook that says nothing about the read-loop guard (a stand-in in a test) means: not stopped. */
+const NOT_STOPPED = { retry: () => undefined, stopped: false }
 
 type WidgetRendererProps = {
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
@@ -161,7 +165,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const { exportRequestFor, isFetchingResourcesRefs, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
@@ -503,11 +507,15 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     </RenderChainProvider>
   )
 
+  // A widget the read-loop guard stopped keeps its last content and says so, once, under it. The fragment is
+  // there whether or not the line is, so the widget's own subtree never changes shape when it appears.
+  const stoppedLine = readLoop.stopped ? <LoopStoppedNote onRetry={readLoop.retry} /> : null
+
   if (wrapper) {
-    return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}</wrapper.component>
+    return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}{stoppedLine}</wrapper.component>
   }
 
-  return withChain(withFreshness(renderedWidget))
+  return <>{withChain(withFreshness(renderedWidget))}{stoppedLine}</>
 }
 
 export default WidgetRenderer
