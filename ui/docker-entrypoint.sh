@@ -20,16 +20,7 @@
 set -e
 CONF=/etc/nginx/conf.d/default.conf
 
-# 1. Listen port from the environment (chart service.port -> FRONTEND_CONTAINER_PORT).
-PORT="${FRONTEND_CONTAINER_PORT:-8080}"
-sed -i "s/__NGINX_PORT__/${PORT}/g" "$CONF"
-
-# 2. Cluster DNS resolver for the request-time /autopilot/ upstream.
-RESOLVER="$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf 2>/dev/null || true)"
-: "${RESOLVER:=169.254.20.10}"   # NodeLocal DNSCache fallback if resolv.conf is unreadable
-sed -i "s/__NGINX_RESOLVER__/${RESOLVER}/g" "$CONF"
-
-# 3. The origins that may frame the portal. Each must be an origin (scheme, host, optional port; a leading
+# 0. FIRST, the origins that may frame the portal. Each must be an origin (scheme, host, optional port; a leading
 # `*.` on the host is allowed): nothing that could end the header value or add a directive, so a quote,
 # a semicolon, a path or a line break is refused, not dropped. The list is separated by spaces or commas.
 ANCESTORS="${FRONTEND_FRAME_ANCESTORS:-}"
@@ -53,3 +44,14 @@ else
   sed -i "s|__FRAME_ANCESTORS__|${LIST}|g; s|__X_FRAME_OPTIONS__||g" "$CONF"
 fi
 set +f
+# Any refusal above exits before the listen port is substituted, so even where the image's entrypoint went on
+# after a failing hook, nginx would find `listen __NGINX_PORT__` and refuse to start: a bad origin never serves.
+
+# 1. Listen port from the environment (chart service.port -> FRONTEND_CONTAINER_PORT).
+PORT="${FRONTEND_CONTAINER_PORT:-8080}"
+sed -i "s/__NGINX_PORT__/${PORT}/g" "$CONF"
+
+# 2. Cluster DNS resolver for the request-time /autopilot/ upstream.
+RESOLVER="$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf 2>/dev/null || true)"
+: "${RESOLVER:=169.254.20.10}"   # NodeLocal DNSCache fallback if resolv.conf is unreadable
+sed -i "s/__NGINX_RESOLVER__/${RESOLVER}/g" "$CONF"
