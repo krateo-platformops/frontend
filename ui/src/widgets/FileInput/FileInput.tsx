@@ -68,6 +68,17 @@ const decodedSize = (bytes: Uint8Array, media: string): Promise<{ height: number
     image.src = url
   })
 
+/** A file's bytes: `arrayBuffer()` where the browser has it, a FileReader where it does not. */
+const readBuffer = (file: File): Promise<ArrayBuffer> => {
+  if (typeof file.arrayBuffer === 'function') { return file.arrayBuffer() }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => { resolve(reader.result as ArrayBuffer) }
+    reader.onerror = () => { reject(reader.error ?? new Error('unreadable')) }
+    reader.readAsArrayBuffer(file)
+  })
+}
+
 /**
  * What is wrong with a chosen file, as the sentence shown under the field, or the data address to hold. The size
  * is judged before the file is read; the type from its first bytes and its extension; an SVG is cleaned; the
@@ -82,7 +93,7 @@ export const judgeFile = async (file: File, rules: Rules): Promise<{ address: st
 
   let bytes: Uint8Array
   try {
-    bytes = new Uint8Array(await file.arrayBuffer())
+    bytes = new Uint8Array(await readBuffer(file))
   } catch {
     return { message: t('app.widgets.fileinput.unreadable', { name }) }
   }
