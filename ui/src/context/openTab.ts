@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useSyncExternalStore } from 'react'
 
 /**
  * The tab the page's Tabs widget has open, as the names a tab goes by (lower-cased: its stable `key`, its label, its
@@ -11,9 +11,19 @@ import { useSyncExternalStore } from 'react'
  * is mounted (a header row, a Flex above the Tabs), and a change re-renders only the controls that read it.
  */
 let open: readonly string[] | null = null
+let owner: string | null = null
 const listeners = new Set<() => void>()
 
-export const publishOpenTab = (names: readonly string[] | null): void => {
+/** Who is inside a Tabs: a Tabs that finds one above it (a tab body holding tabs of its own) stays silent, so only the outermost speaks for the page. */
+export const InsideTabs = createContext(false)
+
+/**
+ * `by` is the Tabs speaking. Naming no tabs clears the store only when `by` is the one who published: two Tabs side by side on
+ * a page do not clear each other's.
+ */
+export const publishOpenTab = (by: string, names: readonly string[] | null): void => {
+  if (names === null && owner !== by) { return }
+  owner = names === null ? null : by
   if (open === names || (open && names && open.length === names.length && open.every((name, index) => name === names[index]))) { return }
   open = names
   listeners.forEach((listener) => { listener() })

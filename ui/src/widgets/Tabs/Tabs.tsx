@@ -1,10 +1,10 @@
 import type { TabsProps } from 'antd'
 import { Tabs as AntdTabs } from 'antd'
-import { useEffect, useId, useMemo } from 'react'
+import { useContext, useEffect, useId, useMemo } from 'react'
 
 import RefChild from '../../components/RefChild'
 import { WidgetEmpty } from '../../components/WidgetStates'
-import { publishOpenTab } from '../../context/openTab'
+import { InsideTabs, publishOpenTab } from '../../context/openTab'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -19,6 +19,7 @@ const namesOf = ({ key, label, resourceRefId }: TabsWidgetData['items'][number])
 
 const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
   const { t } = useTranslation()
+  const inside = useContext(InsideTabs)
   const { centered, items = [], size, tabPlacement, type } = widgetData
 
   const tabItems = useMemo(() => {
@@ -73,7 +74,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     const index = tabItems.findIndex((item) => item.key === key)
     const named = items[index]
     // The controls above the tabs hear which one is open (context/openTab), with no request made.
-    publishOpenTab(named ? namesOf(named) : null)
+    if (!inside) { publishOpenTab(uid, named ? namesOf(named) : null) }
     // The tab's stable key when it has one: the address then reads the same in every language.
     const name = (named?.key ?? '').trim() || (named?.label ?? '').trim()
     if (!name) { return }
@@ -107,15 +108,16 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   const firstOpen = defaultActiveKey ? items[Number(defaultActiveKey.slice(defaultActiveKey.lastIndexOf('-') + 1))] : items[0]
   const firstNames = firstOpen ? namesOf(firstOpen).join('\u0000') : ''
   useEffect(() => {
-    publishOpenTab(firstNames ? firstNames.split('\u0000') : null)
-    return () => { publishOpenTab(null) }
-  }, [firstNames])
+    if (inside) { return undefined }
+    publishOpenTab(uid, firstNames ? firstNames.split('\u0000') : null)
+    return () => { publishOpenTab(uid, null) }
+  }, [firstNames, inside, uid])
 
   if (!items.length) {
     return <WidgetEmpty description={t('app.widgets.tabs.none')} />
   }
 
-  return <AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} id={tabsId} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} />
+  return <InsideTabs.Provider value><AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} id={tabsId} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} /></InsideTabs.Provider>
 }
 
 export default Tabs
