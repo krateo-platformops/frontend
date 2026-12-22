@@ -6,7 +6,7 @@
 /* eslint-disable sort-keys/sort-keys-fix -- the keys are written in the order a schema would have them */
 import { describe, expect, it } from 'vitest'
 
-import { formSections, locationKeys, nameIn } from './sections'
+import { FRAME_FROM_SECTIONS, FRAME_TWO_SECTIONS_ABOVE, formSections, isFramed, locationKeys, nameIn } from './sections'
 
 const text = { type: 'string' } as const
 
@@ -36,5 +36,15 @@ describe('the name a form is creating', () => {
     expect(nameIn({ __composition_name__: 'b' })).toBe('b')
     expect(nameIn({ metadata: { name: 'c' } })).toBe('c')
     expect(nameIn({ name: '' })).toBeUndefined()
+  })
+})
+
+describe('the frame threshold', () => {
+  it('is three sections, or two sections with more than eight fields in all', () => {
+    expect([FRAME_FROM_SECTIONS, FRAME_TWO_SECTIONS_ABOVE]).toEqual([3, 8])
+    expect(isFramed(1, 40)).toBe(false)
+    expect(isFramed(2, 8)).toBe(false)
+    expect(isFramed(2, 9)).toBe(true)
+    expect(isFramed(3, 3)).toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 import { describe, expect, it } from 'vitest'
 
-import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
+import { buildOutline, isFramedSchema, requiredFields, sectionFieldCounts } from './outlineModel'
 import { formSections, GENERAL_SECTION, LOCATION_SECTION } from './sections'
 
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the section order */
@@ -92,5 +92,34 @@ describe('the outline states', () => {
     const owed = (values: unknown) => requiredFields({ hidden: [], hide: [], schema: lists, values }).map((field) => [field.label, field.filled])
     expect(owed({ agree: false, hosts: [] })).toEqual([['Agree', false], ['Hosts', false]])
     expect(owed({ agree: true, hosts: ['a'] })).toEqual([['Agree', true], ['Hosts', true]])
+  })
+})
+
+describe('when a form is framed (sections.ts isFramed)', () => {
+  const text = { type: 'string' } as const
+  // `n` loose fields besides name and namespace: two sections (Name and location, General) for any n >= 1
+  const withFields = (n: number): Record<string, JSONSchema4> => ({
+    name: text,
+    namespace: text,
+    ...Object.fromEntries(Array.from({ length: n }, (_, index) => [`field${index}`, text])),
+  })
+  const group: JSONSchema4 = { type: 'object', properties: { a: text } }
+
+  it('two sections with 8 fields in all stay compact, with 9 they are framed', () => {
+    expect(isFramedSchema(withFields(6), [], [])).toBe(false)
+    expect(isFramedSchema(withFields(7), [], [])).toBe(true)
+  })
+
+  it('three sections are framed however small the form is', () => {
+    expect(isFramedSchema({ name: text, namespace: text, replicas: text, database: group }, [], [])).toBe(true)
+  })
+
+  it('one section is never framed, and a form of four fields (the composition form) is compact', () => {
+    expect(isFramedSchema({ owner: text, replicas: text }, [], [])).toBe(false)
+    expect(isFramedSchema({ __composition_name__: text, __composition_namespace__: text, owner: text, replicas: text }, [], [])).toBe(false)
+  })
+
+  it('counts the fields the form hides by `propertiesToHide` out', () => {
+    expect(isFramedSchema(withFields(7), ['field0', 'field1'], [])).toBe(false)
   })
 })

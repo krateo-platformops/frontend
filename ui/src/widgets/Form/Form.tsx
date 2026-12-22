@@ -38,6 +38,7 @@ import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { withHiddenFields } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
+import { isFramedSchema } from './outlineModel'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { ReviewButtons } from './ReviewButtons'
@@ -49,7 +50,6 @@ import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
 import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
-import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
@@ -595,7 +595,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const heading = typeof title === 'string' ? title.trim() : ''
   const eyebrow = reviewSubject && reviewSubject !== heading ? t(reviewVerb === 'update' ? 'app.widgets.form.eyebrow-edit' : 'app.widgets.form.eyebrow-new', { label: reviewSubject }) : undefined
   const subtitle = typeof jsonSchema?.description === 'string' && jsonSchema.description.trim() ? jsonSchema.description : undefined
-  const framed = !!jsonSchema?.properties && formSections(jsonSchema.properties, propertiesToHide ?? [], []).length > 1
+  const framed = !!jsonSchema?.properties && isFramedSchema(jsonSchema.properties, propertiesToHide ?? [], [])
   if (framed && !inBrandFrame && !reviewing && (heading || eyebrow || subtitle)) {
     frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
   }

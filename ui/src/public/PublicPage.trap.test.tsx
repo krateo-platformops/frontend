@@ -21,6 +21,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { telemetryAuthHeaders } from '../otel/telemetryCredential'
 import { invalidateAccessTokenCache } from '../utils/getAccessToken'
+import { askToLeave } from '../utils/leaveGuard'
 
 /**
  * Under vitest, `antd/es/app/useApp` (what the widgets import) and the `antd` App the app mounts
@@ -439,5 +440,19 @@ describe('what an anonymous read answered decides what the page shows', () => {
     const url = new URL(snowplowRequests()[0].url)
     expect(url.searchParams.get('name')).toBe('page-demo')
     expect(url.searchParams.get('namespace')).toBe('team-a')
+  })
+})
+
+describe('a public page holding a changed form', () => {
+  it('draws the leave question: the host is mounted outside the signed-in shell too', async () => {
+    await open('/public/demo')
+    const note = await screen.findByLabelText(/note/i)
+    fireEvent.change(note, { target: { value: 'half written' } })
+
+    const proceed = vi.fn()
+    await act(async () => { askToLeave('page', proceed) })
+
+    await screen.findByRole('dialog')
+    expect(proceed).not.toHaveBeenCalled()
   })
 })

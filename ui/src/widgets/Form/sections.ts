@@ -40,6 +40,23 @@ export const hasConditionalRequired = (node: JSONSchema4): boolean =>
 export interface FormSection { id: string; label: string }
 
 /**
+ * WHEN THE FORM IS FRAMED (a section menu on the left, each section a card) AND WHEN IT IS COMPACT. One rule, for every form, by what the
+ * frame buys: a menu is for finding your way in a long form, and each card costs a heading, a hint and its padding. A form of four fields
+ * (name, namespace, owner, replicas) in two cards with a menu is a screen of empty space around four inputs. So:
+ *   - from `FRAME_FROM_SECTIONS` sections on, it is framed whatever its size;
+ *   - with two sections, only when it holds more than `FRAME_TWO_SECTIONS_ABOVE` fields in all;
+ *   - otherwise compact: no frame, no menu, the name and the namespace first, the optional settings folded.
+ * The fields counted are the ones the schema declares (a list is one), those a condition may hide included, so the layout does not
+ * jump while a person types.
+ */
+export const FRAME_FROM_SECTIONS = 3
+export const FRAME_TWO_SECTIONS_ABOVE = 8
+
+/** Whether a form with this many sections and visible fields gets the frame and the section menu. */
+export const isFramed = (sectionCount: number, fieldCount: number): boolean =>
+  sectionCount >= FRAME_FROM_SECTIONS || (sectionCount === 2 && fieldCount > FRAME_TWO_SECTIONS_ABOVE)
+
+/**
  * What the first section says about itself. It is "Name and location" only when the form has a
  * namespace to place the thing in; a form with just a name is "Name", and its hint talks about the
  * name alone, so the heading never promises a field the form does not have.
