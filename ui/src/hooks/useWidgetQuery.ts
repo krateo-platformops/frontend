@@ -266,7 +266,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // The read-loop guard (utils/readKeyGuard): the key this widget reads with is the one it wants, unless the widget's
   // key has gone back and forth without anybody acting, and then it is the last key with content, and it reads no more.
   const readLoop = useReadKeyGuard(widgetEndpoint, wantedExtrasParam)
-  const extrasParam = readLoop.extrasParam
+  const { extrasParam } = readLoop
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
   // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the

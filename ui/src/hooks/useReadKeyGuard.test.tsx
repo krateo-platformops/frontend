@@ -15,13 +15,19 @@ const withClient = (client: QueryClient) => ({ children }: { children: ReactNode
 
 describe('useReadKeyGuard', () => {
   beforeEach(() => { resetReadKeyGuard() })
-  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
 
   it('in a test a loop THROWS: a page under test must not hide it', () => {
     const client = new QueryClient()
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { rerender } = renderHook(({ key }) => useReadKeyGuard(ENDPOINT, key), { initialProps: { key: LOOP[0] }, wrapper: withClient(client) })
-    expect(() => { for (const key of LOOP.slice(1)) { rerender({ key }) } }).toThrow(/kept changing its read key without anybody acting/)
+    const loop = () => {
+      for (const key of LOOP.slice(1)) { rerender({ key }) }
+    }
+    expect(loop).toThrow(/kept changing its read key without anybody acting/)
     expect(error).toHaveBeenCalled()
   })
 

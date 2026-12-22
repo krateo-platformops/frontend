@@ -33,6 +33,9 @@ export const useReadKeyGuard = (widgetEndpoint: string, extrasParam: string): { 
     // A loop in a page under test is a fault to fix, never to hide.
     throw new Error(describe(report))
   }
-  const retry = useCallback(() => { retryReadKey(queryClient, widget); setRetried((count) => count + 1) }, [queryClient, widget])
+  const retry = useCallback(() => {
+    retryReadKey(queryClient, widget)
+    setRetried((count) => count + 1)
+  }, [queryClient, widget])
   return { extrasParam: observation.stopped ? (observation.holdKey ?? extrasParam) : extrasParam, retry, stopped: observation.stopped }
 }
