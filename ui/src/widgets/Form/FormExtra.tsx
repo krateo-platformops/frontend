@@ -7,8 +7,8 @@ import { dismissButtonProps } from '../../components/DismissButton'
 import ReasonNote from '../../components/RowActions/ReasonNote'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
-import { askToReset } from '../../utils/leaveGuard'
 import type { ResourcesRefs } from '../../types/Widget'
+import { askToReset } from '../../utils/leaveGuard'
 import { carryScopeParams } from '../../utils/navigation'
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
@@ -113,8 +113,11 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         icon={buttonConfig?.secondary?.icon ? <FontAwesomeIcon icon={buttonConfig?.secondary?.icon as IconProp} /> : undefined}
         onClick={onDismiss ?? ((event) => {
           // A plain Reset on a changed form asks first (utils/leaveGuard.ts askToReset); an unchanged one just resets.
-          const native = event.currentTarget.form
-          if (askToReset(insideDrawer ? 'drawer' : 'page', () => { native?.reset() })) { event.preventDefault() }
+          const native = (event.currentTarget as HTMLButtonElement).form
+          const reset = () => {
+            native?.reset()
+          }
+          if (askToReset(insideDrawer ? 'drawer' : 'page', reset)) { event.preventDefault() }
         })}
         type='default'
       >
