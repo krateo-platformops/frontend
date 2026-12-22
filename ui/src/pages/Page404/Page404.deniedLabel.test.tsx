@@ -4,7 +4,7 @@
  * the renderer resolves the key before the Menu sees the items, so the refused route's title is the translated label.
  * Here the real resolver and the real nav model feed the real page, for an Italian viewer.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,9 +37,9 @@ describe('the refused page for an Italian viewer', () => {
         ] },
       },
     } as unknown as Widget
-    const resolved = resolveWidgetKeys(menu, 'Menu @ test')
-    const items = (resolved.status as { widgetData: { items: InlineNavItem[] } }).widgetData.items
-    mockDenied = buildNavModel(items, (resolved.status as { resourcesRefs: never }).resourcesRefs, 'ns', ['refused'], {}).denied
+    const { status } = resolveWidgetKeys(menu, 'Menu @ test')
+    if (typeof status === 'string') { throw new Error('the menu has no status') }
+    mockDenied = buildNavModel((status.widgetData as { items: InlineNavItem[] }).items, status.resourcesRefs ?? { items: [] }, 'ns', ['refused'], {}).denied
 
     render(<MemoryRouter initialEntries={['/agents/one']}><Page404 /></MemoryRouter>)
     expect(document.body.textContent).toMatch(/Agenti/)

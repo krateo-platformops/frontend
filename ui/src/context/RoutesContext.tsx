@@ -11,6 +11,7 @@ import { useParams, type RouteObject } from 'react-router'
 
 import WidgetPage from '../components/WidgetPage'
 import type { ResourceRef } from '../types/Widget'
+
 import { normalizeRouteParameters } from './routePath'
 
 export interface AppRoute {
