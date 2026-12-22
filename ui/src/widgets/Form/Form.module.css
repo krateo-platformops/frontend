@@ -2276,9 +2276,16 @@
 .drawerFooter {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
   justify-content: space-between;
   width: 100%;
+}
+
+/* The buttons stay on the right and wrap under each other when the drawer is too narrow for them (390 px). */
+.drawerButtons {
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .unsaved {

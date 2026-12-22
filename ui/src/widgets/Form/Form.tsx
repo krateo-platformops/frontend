@@ -336,9 +336,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // wins, while fresh schema/options still flow in through the normal re-render.
   const lastSeededInitialsRef = useRef(effectiveInitialValues)
   useEffect(() => {
-    if (lastSeededInitialsRef.current === effectiveInitialValues) {
-      return
-    }
+    if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
     lastSeededInitialsRef.current = effectiveInitialValues
     if (form.isFieldsTouched()) {
       return
@@ -532,6 +530,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }
 
   const busy = isActionLoading || posting
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget })
   // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
   const drawerFooter = insideDrawer && footerSlot && liveChanges
     ? createPortal(
@@ -548,6 +547,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
         onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
+        secondaryActions={secondaryButtons}
         submitDisabled={submitBlocked || awaitingEvent}
       />,
       footerSlot,
@@ -576,8 +576,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const reviewButtons = (
     <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
-
-  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget })
 
   // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
   const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
