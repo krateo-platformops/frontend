@@ -23,6 +23,9 @@ body {
 .ant-result-title {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
+
+  /* The wider face and a long title (a resource's name) must wrap inside a card on a phone, never push it wider. */
+  overflow-wrap: anywhere;
 }
 
 .ant-statistic-content-value {
