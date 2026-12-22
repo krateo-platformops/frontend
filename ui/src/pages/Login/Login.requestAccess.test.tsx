@@ -6,7 +6,7 @@
  * form does not wait, and the line is there, empty, before the answer so the page does not move.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,11 +31,14 @@ const toUrl = (input: RequestInfo | URL): string => (input instanceof Request ? 
 
 /** What the public page's root answers: a status, or nothing at all (the network failed). */
 const install = (publicAnswer: number | 'unreachable' | 'never') => {
-  const fetchMock = vi.fn<typeof fetch>((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn<typeof fetch>((input: RequestInfo | URL, init?: RequestInit) => {
     const url = toUrl(input)
     if (url.endsWith('/strategies')) { return Promise.resolve(new Response(JSON.stringify([{ kind: 'basic', path: '/basic/login' }]), { status: 200 })) }
     if (publicAnswer === 'unreachable') { return Promise.reject(new TypeError('fetch failed')) }
-    if (publicAnswer === 'never') { return new Promise<Response>(() => undefined) }
+    // No answer ever, but it ends when the caller gives up, as the real fetch does.
+    if (publicAnswer === 'never') {
+      return new Promise<Response>((_, reject) => { init?.signal?.addEventListener('abort', () => { reject(new DOMException('aborted', 'AbortError')) }) })
+    }
     return Promise.resolve(new Response('{}', { status: publicAnswer }))
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -121,7 +124,7 @@ describe('the Request access link to this portal\'s own public page', () => {
       </App>,
     )
     expect(screen.queryByRole('link', { name: REQUEST_LINK })).toBeNull()
-    await vi.advanceTimersByTimeAsync(5100)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
     expect(screen.getByRole('link', { name: REQUEST_LINK })).toBeTruthy()
   })
 
