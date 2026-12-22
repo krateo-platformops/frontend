@@ -86,4 +86,10 @@ describe('a choice with one option', () => {
     show(['shop'], [{ name: 'ns', options: [{ disabled: true, disabledReason: 'No', label: 'Shop Co', value: 'shop' }] }])
     expect(await screen.findByRole('combobox')).toBeTruthy()
   })
+
+  it('CONTROL: a choice with no option at all is a greyed Select, not one that opens to nothing', async () => {
+    show([], [])
+    const box = await screen.findByRole('combobox')
+    expect((box as HTMLInputElement).disabled).toBe(true)
+  })
 })
