@@ -37,7 +37,8 @@ const TITLES = [
 const fixturesFor = (required: number): Record<string, unknown> => {
   const keys = TITLES.map((_, index) => `field${index}`)
   const stringSchema = JSON.stringify({
-    properties: Object.fromEntries(keys.map((key, index) => [key, { title: TITLES[index], type: 'string' }])),
+    // A second section (the optional one) makes the form framed, which is what shows the action bar's list of what is left.
+    properties: { ...Object.fromEntries(keys.map((key, index) => [key, { title: TITLES[index], type: 'string' }])), extra: { properties: { note: { type: 'string' } }, title: 'Altro', type: 'object' } },
     required: keys.slice(0, required),
     type: 'object',
   })
@@ -83,6 +84,7 @@ for (const width of [1240, 600, 400, 320]) {
       await expect(status).toContainText(TITLES[0])
       const names = status.locator('[class*="attentionNames"]')
       const shown = Math.min(required, 3)
+      // eslint-disable-next-line no-await-in-loop -- a handful of reads in order
       for (const title of TITLES.slice(0, shown)) { await expect(names).toContainText(title) }
       if (required > 3) { await expect(names).toContainText(`+${required - 3}`) }
       // Nothing is cut: the text fits its box, no ellipsis is set, and the box stays inside the screen.
