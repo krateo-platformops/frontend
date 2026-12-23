@@ -3938,7 +3938,7 @@
   "app.compositions.requests.none": "Ancora nessuna richiesta al service desk per questa composition.",
   "app.compositions.requests.read-failed": "Non è stato possibile leggere le richieste del service desk aperte per questa composition{reason, select, timeout { (la lettura è scaduta)} unreachable { (non è stato possibile raggiungere la fonte)} other { (errore imprevisto)}}.",
   "app.compositions.resume.denied": "Non hai il permesso di riprendere questa composition.",
-  "app.compositions.share.confirm-message": "Questo dà alla persona o al gruppo indicato il livello scelto su {composition}, e nient’altro nel namespace. Crea un ruolo e un role binding. Resta condiviso finché qualcuno non smette di condividere, anche se tu non hai più accesso.",
+  "app.compositions.share.confirm-message": "Questo dà alla persona o al gruppo indicato il livello scelto su {composition}, e nient’altro nel namespace. Crea un ruolo e un role binding. Resta condiviso finché qualcuno non interrompe la condivisione, anche se nel frattempo tu perdi l’accesso.",
   "app.compositions.share.confirm-title": "Condividere {composition}?",
   "app.compositions.share.denied": "Non hai il permesso di creare ruoli nel namespace di questa composition.",
   "app.compositions.share.manage": "Gestisci gli accessi ›",
