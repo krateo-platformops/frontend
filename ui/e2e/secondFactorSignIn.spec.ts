@@ -219,7 +219,7 @@ const checkRounds = (world: World, rounds: number) => {
   expect(new Set(states).size, 'a new state each round').toBe(rounds)
   expect(new Set(challenges).size, 'a new challenge each round').toBe(rounds)
   for (const url of world.idp) {
-    expect(url.searchParams.get('state')).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(url.searchParams.get('state')).toMatch(/^(resume\.)?[A-Za-z0-9_-]{43}$/)
     expect(url.searchParams.get('code_challenge_method')).toBe('S256')
   }
   world.logins.forEach((login, index) => {
