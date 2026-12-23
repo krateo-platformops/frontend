@@ -118,9 +118,9 @@
   align-items: center;
   background: var(--krateo-color-action-primary-fill, #7c3aed);
   border-radius: 8px;
-  color: #fff;
+  color: var(--krateo-color-action-on-primary, #fff);
   display: flex;
-  font-size: 16px;
+  font-size: var(--krateo-text-body);
   font-weight: 700;
   height: 28px;
   justify-content: center;

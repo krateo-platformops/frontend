@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 're
 import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../../context/pageFragment'
+import { useReportStopped } from '../../context/PageLoopNoticeContext'
 import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
@@ -167,6 +168,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
   const { exportRequestFor, isFetchingResourcesRefs, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const pageSpeaks = useReportStopped(readLoop.stopped, readLoop.retry)
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
@@ -512,9 +514,9 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     </RenderChainProvider>
   )
 
-  // A widget the read-loop guard stopped keeps its last content and says so, once, under it. The fragment is
+  // A widget the read-loop guard stopped keeps its last content. On a page the page says so once for all of them (context/PageLoopNoticeContext); with no page around it, it says so under itself. The fragment is
   // there whether or not the line is, so the widget's own subtree never changes shape when it appears.
-  const stoppedLine = readLoop.stopped ? <LoopStoppedNote onRetry={readLoop.retry} /> : null
+  const stoppedLine = readLoop.stopped && !pageSpeaks ? <LoopStoppedNote onRetry={readLoop.retry} /> : null
 
   if (wrapper) {
     return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}{stoppedLine}</wrapper.component>

@@ -72,6 +72,12 @@ describe('the signed-in transport', () => {
     expect(raiseSessionExpired).toHaveBeenCalledTimes(1)
   })
 
+  it('its session raises the sign-in surface for an ended sign-in, with that cause and no other', () => {
+    signedInTransport.session?.sessionEnded()
+    expect(raiseSessionExpired).toHaveBeenCalledTimes(1)
+    expect(raiseSessionExpired).toHaveBeenCalledWith({ action: 'reauthenticate', reason: 'SessionEnded' })
+  })
+
   it('its session carries the signed-in reactions: the resume state, and the trip back to sign in', () => {
     const replace = vi.fn()
     vi.stubGlobal('location', { ...window.location, replace })
