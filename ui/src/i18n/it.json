@@ -6275,7 +6275,6 @@
   "app.service-desk.table.column-zendesk": "Zendesk",
   "app.service-desk.toolbar.range-aria": "Intervallo di tempo",
   "app.service-desk.toolbar.range-label": "Intervallo di tempo",
-  "app.service-desk.toolbar.range-label-opened": "Aperte negli ultimi",
   "app.service-desk.toolbar.range-label-raised": "Presentate negli ultimi",
   "app.service-desk.toolbar.search-placeholder": "Cerca nelle richieste · premi Invio",
   "app.service-desk.unavailable-absent.body": "Il provider Zendesk non è installato qui. Chiedi all’amministratore della piattaforma di installarlo, oppure usa l’indirizzo di supporto che la tua organizzazione ti ha dato.",

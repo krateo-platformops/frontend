@@ -6275,7 +6275,6 @@
   "app.service-desk.table.column-zendesk": "Zendesk",
   "app.service-desk.toolbar.range-aria": "Time range",
   "app.service-desk.toolbar.range-label": "Time range",
-  "app.service-desk.toolbar.range-label-opened": "Opened in the last",
   "app.service-desk.toolbar.range-label-raised": "Raised in the last",
   "app.service-desk.toolbar.search-placeholder": "Search requests · press Enter",
   "app.service-desk.unavailable-absent.body": "The Zendesk provider is not installed here. Ask your platform admin to install it, or use the support address your organisation gave you.",
