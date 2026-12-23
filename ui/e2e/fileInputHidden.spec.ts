@@ -2,14 +2,15 @@
  * THE BROWSER'S OWN FILE CONTROL IS NOT SHOWN (FileInput): only our button is. The native `<input type="file">`
  * draws "Choose File / No file chosen" if nothing hides it, so it is hidden by the `hidden` attribute AND the
  * class, and this checks, in the real built app, that it takes no space and that our button still opens the
- * browser's file chooser. snowplow and the config are mocked with `page.route`; nothing leaves the machine.
+ * browser's file chooser, and that the file chosen through it is held by the Form. With `FILEINPUT_NO_HIDDEN=1` the
+ * attribute is stripped again as it is drawn, so only the class hides the control: the same spec then shows whether
+ * the class alone is enough (and prints the computed style and the matching rules if it is not). snowplow and the config are mocked with `page.route`; nothing leaves the machine.
  */
 import { expect, test } from '@playwright/test'
 
 const PORT = process.env.E2E_PORT ?? '4174'
 const api = 'widgets.templates.krateo.io/v1beta1'
 const INIT = `/call?resource=layouts&apiVersion=${api}&name=app-shell&namespace=krateo-system`
-const ROWS = 12
 
 const widget = (kind: string, name: string, widgetData: Record<string, unknown>, refs: unknown[] = []) => ({
   apiVersion: api,
@@ -20,10 +21,13 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
 })
 const ref = (id: string, resource: string, name: string) => ({ allowed: true, id, path: `/call?resource=${resource}&apiVersion=${api}&name=${name}&namespace=krateo-system`, payload: {}, verb: 'GET' })
 
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
 const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content')]),
   'file-field': widget('FileInput', 'file-field', { accept: ['image/png'], label: 'Logo', name: 'logo' }),
-  'page-new': widget('Flex', 'page-new', { allowedResources: ['fileinputs'], items: [{ resourceRefId: 'file-field' }], vertical: true }, [ref('file-field', 'fileinputs', 'file-field')]),
+  'file-form': widget('Form', 'file-form', { buttonConfig: { primary: { label: 'Save' } }, items: [{ resourceRefId: 'file-field' }], layout: 'vertical' }, [ref('file-field', 'fileinputs', 'file-field')]),
+  'page-new': widget('Flex', 'page-new', { allowedResources: ['forms'], items: [{ resourceRefId: 'file-form' }], vertical: true }, [ref('file-form', 'forms', 'file-form')]),
   'sidebar-nav': widget('Menu', 'sidebar-nav', { items: [{ label: 'New', order: 1, path: '/new', resourceRefId: 'page' }] }, [ref('page', 'flexes', 'page-new')]),
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 }
@@ -34,6 +38,13 @@ test.describe('FileInput hides the native control', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
     })
+    if (process.env.FILEINPUT_NO_HIDDEN) {
+      // the control: strip the attribute as it is drawn, so only the class hides the input
+      await page.addInitScript(() => {
+        new MutationObserver(() => { document.querySelectorAll('input[type=file][hidden]').forEach((element) => { element.removeAttribute('hidden') }) })
+          .observe(document, { attributes: true, childList: true, subtree: true })
+      })
+    }
     await page.route('**/config/config.json', (route) => route.fulfill({
       body: JSON.stringify({
         api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, NAV: `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system` },
@@ -49,12 +60,26 @@ test.describe('FileInput hides the native control', () => {
     const choose = page.getByRole('button', { name: /choose/i })
     await expect(choose).toBeVisible()
     const native = page.getByTestId('file-input')
+    const seen = await native.evaluate((element) => {
+      const style = getComputedStyle(element)
+      const rules: string[] = []
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          for (const rule of Array.from(sheet.cssRules)) {
+            if (rule instanceof CSSStyleRule && element.matches(rule.selectorText)) { rules.push(`${rule.selectorText} { display: ${rule.style.display} }`) }
+          }
+        } catch { /* a cross-origin sheet */ }
+      }
+      return { display: style.display, hasHiddenAttribute: element.hasAttribute('hidden'), height: element.getBoundingClientRect().height, rules }
+    })
+    // a red run shows the computed style and the rules that match, as the diff of the expected object
+    expect({ display: seen.display, height: seen.height, rules: seen.rules }).toEqual({ display: 'none', height: 0, rules: seen.rules })
     await expect(native).toBeHidden()
-    expect(await native.evaluate((element) => ({ display: getComputedStyle(element).display, height: element.getBoundingClientRect().height }))).toEqual({ display: 'none', height: 0 })
     // the only "No file chosen" on the page is our own hint, not the browser's
     await expect(page.getByText('No file chosen', { exact: false }).filter({ visible: true })).toHaveCount(1)
     const chooser = page.waitForEvent('filechooser')
     await choose.click()
-    expect(await chooser).toBeTruthy()
+    await (await chooser).setFiles({ buffer: PNG, mimeType: 'image/png', name: 'mark.png' })
+    await expect(page.getByText(/mark\.png/)).toBeVisible()
   })
 })
