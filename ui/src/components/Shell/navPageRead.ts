@@ -21,8 +21,8 @@ import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import type { WidgetTransport } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
 import { carryScopeParams } from '../../utils/navigation'
-import { partitionRefs } from '../RefChild/partitionRefs'
 import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
+import { partitionRefs } from '../RefChild/partitionRefs'
 
 /**
  * The routes, the landing and the refused pages a NAV answer declares; null when it declares no route (or is not an answer).

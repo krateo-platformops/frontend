@@ -61,7 +61,9 @@ const answers: Record<string, unknown> = {
 let go: (to: string) => void = () => undefined
 const Go = () => {
   const navigate = useNavigate()
-  useEffect(() => { go = (to) => { void navigate(to) } }, [navigate])
+  useEffect(() => {
+    go = (to) => { void navigate(to) }
+  }, [navigate])
   return null
 }
 
