@@ -1,8 +1,8 @@
 import { Alert, Button, Space } from 'antd'
 import { useState } from 'react'
 
-import { useTranslation } from '../../i18n'
 import { useSignOut } from '../../hooks/useSignOut'
+import { useTranslation } from '../../i18n'
 import { clearSignedInNote, readSignedInNote } from '../../utils/signedInNote'
 
 import styles from './Shell.module.css'

@@ -50,7 +50,7 @@ describe('Login after a sign-out that authn could not confirm', () => {
     render(page())
     expect(await screen.findByText('You’re signed out on this device')).toBeTruthy()
     expect(screen.getByText(/couldn’t confirm that your other devices were signed out too/)).toBeTruthy()
-    expect((await screen.findByLabelText('Username') as HTMLInputElement).value).toBe('')
+    expect((await screen.findByLabelText<HTMLInputElement>('Username')).value).toBe('')
     // Gone from storage as soon as it is on screen: a reload, or the next person on this tab, does not see it again.
     expect(sessionStorage.getItem('KrateoSignedOutHere')).toBeNull()
   })

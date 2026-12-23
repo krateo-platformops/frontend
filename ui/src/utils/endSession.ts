@@ -37,7 +37,7 @@ const storedToken = (): string | null => {
 }
 
 const REAL: EndDeps = {
-  fetch: (...args) => fetch(...args),
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
   token: storedToken,
   wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms) }),
 }

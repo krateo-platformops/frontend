@@ -4,16 +4,23 @@ import { END_BUDGET_MS, endSessionEverywhere, type EndDeps } from './endSession'
 
 const answer = (status: number, headers: Record<string, string> = {}): Response => new Response(status === 200 ? '{"ended":true}' : '{}', { headers, status })
 
+const urlOf = (input: RequestInfo | URL): string => {
+  if (typeof input === 'string') { return input }
+  if (input instanceof URL) { return input.href }
+
+  return input.url
+}
+
 const run = (replies: (Response | Error)[], over: Partial<EndDeps> = {}) => {
   const calls: { url: string; init: RequestInit | undefined }[] = []
   const waits: number[] = []
   const deps: EndDeps = {
     fetch: vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({ init, url: String(url) })
+      calls.push({ init, url: urlOf(url) })
       const next = replies.shift()
 
       return next instanceof Error || next === undefined ? Promise.reject(next ?? new Error('no reply')) : Promise.resolve(next)
-    }) as unknown as typeof fetch,
+    }),
     token: () => 'person-token',
     wait: (ms) => { waits.push(ms); return Promise.resolve() },
     ...over,
@@ -86,7 +93,7 @@ describe('endSessionEverywhere', () => {
       const deps: EndDeps = {
         fetch: ((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => { reject(new DOMException('aborted', 'AbortError')) })
-        })) as unknown as typeof fetch,
+        })),
         token: () => 't',
         wait: () => Promise.resolve(),
       }
