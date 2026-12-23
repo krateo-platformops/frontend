@@ -47,12 +47,15 @@ const row = (name: string, plain: boolean) => [
 ]
 const dataSource = [row('ada', true), row('bruno', true)]
 
-const renderTable = (width: number, rows = dataSource) => {
+const exportRequestFor = (query: string) => ({ extras: null, url: `http://sp/export?${query}` })
+
+const renderTable = (width: number, rows = dataSource, actionsOf = rowActions, withExport = false) => {
   containerWidth = width
   return render(
     <MemoryRouter>
       <App>
         <Table
+          exportRequestFor={withExport ? exportRequestFor : undefined}
           resourcesRefs={{ items: [] }}
           uid='narrow-actions'
           widgetData={{
@@ -61,7 +64,7 @@ const renderTable = (width: number, rows = dataSource) => {
             columns: [{ title: 'Username', valueKey: 'username' }],
             dataSource: rows,
             fitContent: true,
-            rowActions,
+            rowActions: actionsOf,
             rowActionsDisplay: 'buttons',
           } as unknown as TableWidgetData}
         />
@@ -101,5 +104,27 @@ describe('Table row actions on a narrow container', () => {
     expect(buttonLabels(container)).toEqual([''])
     expect(container.querySelector('tbody tr.ant-table-row button')?.getAttribute('aria-label')).toBeTruthy()
     expect(actionsColumnWidth(container)).toBeLessThan(80)
+  })
+
+  // A table whose rows carry an action only where one applies: here no row does.
+  const hiddenEverywhere = [
+    { actionId: 'approve', label: 'Approve', visibleWhenKey: 'plain' },
+    { actionId: 'newTrial', label: 'New trial', visibleWhenKey: 'choice' },
+  ]
+  const nobody = [row('ada', false).map((cell) => (cell.valueKey === 'choice' ? { ...cell, stringValue: 'false' } : cell)), row('bruno', false).map((cell) => (cell.valueKey === 'choice' ? { ...cell, stringValue: 'false' } : cell))]
+  it('no row shows an action: with an export control the column is as wide as the control alone', () => {
+    const { container } = renderTable(390, nobody, hiddenEverywhere, true)
+    expect(container.querySelectorAll('tbody tr.ant-table-row button')).toHaveLength(0)
+    expect(actionsColumnWidth(container)).toBeLessThan(80)
+  })
+
+  it('control: the same table with one row that shows an action keeps the room for it', () => {
+    const { container } = renderTable(900, [nobody[0], row('cleo', true)], hiddenEverywhere, true)
+    expect(actionsColumnWidth(container)).toBeGreaterThan(80)
+  })
+
+  it('no row shows an action and there is no export control: the column is not drawn at all', () => {
+    const { container } = renderTable(390, nobody, hiddenEverywhere)
+    expect(container.querySelectorAll('colgroup')[0].querySelectorAll('col')).toHaveLength(1)
   })
 })
