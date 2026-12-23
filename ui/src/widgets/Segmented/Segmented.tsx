@@ -1,6 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Segmented as AntdSegmented } from 'antd'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
@@ -48,6 +49,21 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   const fallback = defaultValue ?? options[0]?.value
   const value = searchParams.get(queryParam) ?? fallback
 
+  // A row of segments wider than its container scrolls inside its own box, and the chosen segment is brought into view in it (the box's own
+  // scroll, never the page's: scrollIntoView would also move every scrolling ancestor).
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const selected = box.current?.querySelector<HTMLElement>('.ant-segmented-item-selected')
+    if (!box.current || !selected) { return }
+    const outer = box.current.getBoundingClientRect()
+    const inner = selected.getBoundingClientRect()
+    if (inner.left < outer.left) {
+      box.current.scrollLeft += inner.left - outer.left
+    } else if (inner.right > outer.right) {
+      box.current.scrollLeft += inner.right - outer.right
+    }
+  }, [value, options.length])
+
   const onChange = (next: string) => {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev)
@@ -62,24 +78,26 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
 
   return (
     <TabDisabledNote off={offOnTab} reason={disabledOnTabsReason}>
-      <AntdSegmented<string>
-        aria-label={ariaLabel}
-        block={block}
-        className={block ? undefined : styles.fit}
-        disabled={disabled}
-        key={uid}
-        onChange={onChange}
-        options={options.map((option) => ({
-          disabled: option.disabled,
-          label: labelOf(option),
-          tooltip: option.tooltip,
-          value: option.value,
-        }))}
-        shape={shape}
-        size={size}
-        value={value}
-        vertical={vertical}
-      />
+      <div className={block ? `${styles.scroll} ${styles.scrollBlock}` : styles.scroll} ref={box}>
+        <AntdSegmented<string>
+          aria-label={ariaLabel}
+          block={block}
+          className={block ? styles.wide : styles.fit}
+          disabled={disabled}
+          key={uid}
+          onChange={onChange}
+          options={options.map((option) => ({
+            disabled: option.disabled,
+            label: labelOf(option),
+            tooltip: option.tooltip,
+            value: option.value,
+          }))}
+          shape={shape}
+          size={size}
+          value={value}
+          vertical={vertical}
+        />
+      </div>
     </TabDisabledNote>
   )
 }
