@@ -274,9 +274,10 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
         accept={(accept ?? []).join(',')}
         className={styles.input}
         data-testid='file-input'
-        hidden
         onChange={(event) => { void take(event.target.files?.[0]); event.target.value = '' }}
         ref={input}
+        // antd's `.ant-form input[type=file] { display: block }` outranks the class inside every Form, so the control is hidden inline
+        style={{ display: 'none' }}
         tabIndex={-1}
         type='file'
       />
