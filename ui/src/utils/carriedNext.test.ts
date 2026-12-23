@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { carryNextThroughProvider, SESSION_RESUME_NEXT_FOR_KEY, startAgainTarget, takeCarriedNext } from './carriedNext'
+import { clearClientSession } from './logout'
 import { SESSION_RESUME_NEXT_KEY } from './nextPath'
 
 const signedInAs = (username: string) => localStorage.setItem('K_user', JSON.stringify({ accessToken: 't', user: { username } }))
@@ -63,5 +64,14 @@ describe('the page somebody wanted, carried through a provider sign-in', () => {
     expect(startAgainTarget()).toBe(`/login?next=${encodeURIComponent('/profile?tab=2')}`)
     localStorage.setItem(SESSION_RESUME_NEXT_KEY, 'https://evil.test')
     expect(startAgainTarget()).toBe('/login')
+  })
+
+  it('signing out clears it, so the next person never lands on somebody else’s page', async () => {
+    signedInAs('ada')
+    carryNextThroughProvider('?next=%2Fprofile')
+    await clearClientSession()
+    expect(localStorage.getItem(SESSION_RESUME_NEXT_KEY)).toBeNull()
+    expect(localStorage.getItem(SESSION_RESUME_NEXT_FOR_KEY)).toBeNull()
+    expect(takeCarriedNext('bob')).toBeNull()
   })
 })

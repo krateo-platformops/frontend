@@ -1669,6 +1669,7 @@
   "app.auth.login-failure.needs-another-step": "Per completare l’accesso serve un altro passaggio da parte tua. Ricomincia.",
   "app.auth.login-failure.no-sign-in": "Qui non c’è alcun accesso da completare: questa pagina è stata aperta senza una risposta del provider di identità. Avvia di nuovo l’accesso.",
   "app.auth.login-failure.not-admitted": "Il provider di identità ha eseguito l’accesso, ma l’account non è autorizzato a entrare in questo control plane. Chiedi al responsabile di concedere l’accesso.",
+  "app.auth.login-failure.page-expired": "Questa pagina di accesso è rimasta aperta troppo a lungo ed è scaduta. Ricomincia.",
   "app.auth.login-failure.platform": "Accesso non disponibile: la piattaforma non ha potuto verificare le credenziali. Non è un errore nei dati inseriti: riprova a breve e, se il problema persiste, informa un amministratore.",
   "app.auth.login-failure.platform-fault": "Impossibile completare l’accesso a causa di un guasto lato piattaforma. Non è un errore nei dati inseriti e riprovare non serve: informa un amministratore.",
   "app.auth.login-failure.policy-refused": "L’accesso è stato rifiutato da una policy del cluster. Rivolgiti a un amministratore.",

@@ -101,6 +101,8 @@ const SocialAuthCallback = () => {
   const state = searchParams.get('state')
   const kind = searchParams.get('kind')
   const idpError = searchParams.get('error')
+  // Compared with one fixed word in callbackFailureOf, never shown.
+  const idpDescription = searchParams.get('error_description')
   // An empty `?code=` is no code: there is nothing to exchange, and sending it would only earn
   // authn's MissingAuthorizationCode for a fault that is not the install's.
   const hasCode = code !== null && code !== ''
@@ -146,11 +148,12 @@ const SocialAuthCallback = () => {
    */
   useEffect(() => {
     if (hasCode) { return }
-    takeSocialLoginState()
+    // The trip this answer ends: the second round of a sign-in is told from the sign-in itself by what was recorded when it started.
+    const { secondRound } = takeSocialLoginAttempt()
     takeSocialLoginVerifier()
-    setFailure(callbackFailureOf(idpError))
+    setFailure(callbackFailureOf(idpError, { description: idpDescription, trip: secondRound ? 'second-round' : 'sign-in' }))
     setShowError(true)
-  }, [hasCode, idpError])
+  }, [hasCode, idpDescription, idpError])
 
   const { config } = useConfigContext()
 

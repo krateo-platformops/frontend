@@ -385,6 +385,25 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
     }
   })
 
+  it('login_required is decided by the trip: a start again after the second round or the sign-in, not on the sign-out trip, where it is the normal answer', () => {
+    expect(callbackFailureOf('login_required', { trip: 'second-round' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-in' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).action).not.toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).text).not.toMatch(/another step/i)
+  })
+
+  it('a sign-in page left open too long (temporarily_unavailable + authentication_expired) says it expired, and the description is never shown', () => {
+    const cause = callbackFailureOf('temporarily_unavailable', { description: 'authentication_expired' })
+    expect(cause.action).toBe('restart')
+    expect(cause.text).toMatch(/expired/i)
+    expect(cause.text).not.toMatch(/authentication_expired|busy|just now/i)
+    expect(JSON.stringify(cause)).not.toContain('authentication_expired')
+    // Any other description, or none, keeps the busy-provider text; a description alone changes no other error.
+    expect(callbackFailureOf('temporarily_unavailable', { description: 'something else' }).text).toMatch(/just now/i)
+    expect(callbackFailureOf('temporarily_unavailable').text).toMatch(/just now/i)
+    expect(callbackFailureOf('invalid_request', { description: 'authentication_expired' }).action).toBe('escalate')
+  })
+
   it('a refused request (RFC 6749 §4.1.2.1) is configuration: tell an administrator, no retry', () => {
     for (const error of ['invalid_request', 'unauthorized_client', 'unsupported_response_type', 'invalid_scope']) {
       const cause = callbackFailureOf(error)

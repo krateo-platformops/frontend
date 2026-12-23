@@ -652,6 +652,7 @@ const ERROR_CODE_SHAPE = /^[a-z_]{1,40}$/
 const NO_SIGN_IN: AppMessageKey = 'app.auth.login-failure.no-sign-in'
 const DECLINED: AppMessageKey = 'app.auth.login-failure.declined'
 const NEEDS_ANOTHER_STEP: AppMessageKey = 'app.auth.login-failure.needs-another-step'
+const PAGE_EXPIRED: AppMessageKey = 'app.auth.login-failure.page-expired'
 const IDP_BUSY: AppMessageKey = 'app.auth.login-failure.idp-busy'
 const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
 
@@ -666,7 +667,15 @@ const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
  * An unrecognised `error` is read like an unrecognised refusal on the redirect flow: escalate, no
  * promise that a retry helps.
  */
-export const callbackFailureOf = (error: string | null): LoginFailureCause => {
+/** The trip the browser was on when the provider answered: the sign-in, its second round, or the sign-out round trip (`prompt=none`, where `login_required` is the normal answer). */
+export type CallbackTrip = 'second-round' | 'sign-in' | 'sign-out'
+
+/**
+ * `description` is the provider's `error_description`. It is compared with ONE fixed word and never shown, never echoed and never kept:
+ * the URL is anyone's to write. authn answers a sign-in page left open too long with `temporarily_unavailable` and the description
+ * `authentication_expired`; that is an expired page, not a busy provider.
+ */
+export const callbackFailureOf = (error: string | null, options: { description?: string | null; trip?: CallbackTrip } = {}): LoginFailureCause => {
   if (error === null || error === '') {
     return { action: 'restart', reason: null, text: t(NO_SIGN_IN) }
   }
@@ -674,7 +683,11 @@ export const callbackFailureOf = (error: string | null): LoginFailureCause => {
   if (error === 'access_denied') {
     return { action: 'restart', reason, text: t(DECLINED) }
   }
-  if (IDP_NEEDS_THE_PERSON.has(error)) {
+  if (error === 'temporarily_unavailable' && options.description === 'authentication_expired') {
+    return { action: 'restart', reason, text: t(PAGE_EXPIRED) }
+  }
+  // Decided by the trip, not by the code alone: on the sign-out trip `login_required` means "no session at the provider", which is fine.
+  if (IDP_NEEDS_THE_PERSON.has(error) && options.trip !== 'sign-out') {
     return { action: 'restart', reason, text: t(NEEDS_ANOTHER_STEP) }
   }
   if (IDP_TRANSIENT_ERRORS.has(error)) {
