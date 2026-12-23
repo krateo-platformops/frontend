@@ -684,6 +684,7 @@
   "app.agentiko.transport.http-403": "Il tuo utente non è autorizzato a usare questo agente.",
   "app.agentiko.transport.http-failed": "Agentiko non ha risposto. Riprova tra un momento.",
   "app.agentiko.transport.rate-limited": "Agentiko è temporaneamente limitato dal provider di IA. Riprova tra un momento.",
+  "app.agentiko.transport.stopped": "La risposta è stata interrotta prima della fine.",
   "app.agentiko.transport.stream-lost": "Connessione persa prima che Agentiko finisse di rispondere. Il turno potrebbe essere ancora in corso: chiedi di nuovo tra un momento.",
   "app.agentiko.transport.turn-failed": "Agentiko non è riuscito a completare questa risposta. Riprova tra un momento; se succede ancora, chiedi al tuo amministratore della piattaforma.",
   "app.agentiko.transport.unreachable": "Impossibile raggiungere Agentiko. Controlla la connessione e riprova tra un momento.",

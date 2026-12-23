@@ -306,6 +306,31 @@ describe('a task the agent ended as FAILED (a refused model call is reported as 
     expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain('llm.example')
   })
 
+  const withState = (state: string) => ({ id: 1, jsonrpc: '2.0', result: { contextId: 'c', final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: `raw text at ${ADDRESS}` }], role: 'agent' }, state }, taskId: 't' } })
+
+  it('a rejected task is the same error as a failed one, without its raw text', async () => {
+    stubFetchSequence([{ sse: [live(streamed), withState('rejected')] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ kind: 'error', message: turnFailedNotice() }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+  })
+
+  it('a canceled task keeps what arrived and says it was stopped, as a break-off, without its raw text', async () => {
+    stubFetchSequence([{ sse: [live(streamed), withState('canceled')] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ brokeOff: true, kind: 'error', message: 'The answer was stopped before the end.' }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(frames.some((frame) => frame.kind === 'text' && frame.delta === 'Here is what I found so far.')).toBe(true)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+  })
+
   it('a failed task read back after the stream died is the same error, not the answer', async () => {
     const frames = await collectOrError([
       { sse: [taskIdOnly] },

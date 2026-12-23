@@ -199,7 +199,7 @@ const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSigna
       }
     }
     // A task that FAILED has no answer: its status message is the error, which is never shown as one.
-    if (asRecord(result?.status)?.state === 'failed') {
+    if (['failed', 'rejected'].includes(String(asRecord(result?.status)?.state))) {
       return { failed: true, ...(text ? { text } : {}) }
     }
     if (text) {
@@ -298,9 +298,15 @@ const handleKagentPayload = (
   // A FAILED task (kagent reports a refused model call this way: state `failed`, `final`, the raw error as the agent's text) is the turn's own
   // failure: one error frame with our sentence, and no `done` after it. The agent's text is the error (it names the model's address), so it is
   // neither shown nor logged; what had streamed before stays.
-  if (status?.state === 'failed') {
+  if (status?.state === 'failed' || status?.state === 'rejected') {
     state.done = true
     handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
+    return
+  }
+  // A CANCELED task is not an error: what had arrived stays, and the notice says it was stopped (with Try again).
+  if (status?.state === 'canceled') {
+    state.done = true
+    handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.stopped') })
     return
   }
   const message = asRecord(status?.message)
