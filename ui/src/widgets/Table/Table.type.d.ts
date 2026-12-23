@@ -426,7 +426,7 @@ export interface Table {
          */
         disabledReasonParamsField?: string
         /**
-         * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
+         * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the default `menu` display, where when every action of the row is inline the kebab is not drawn; in the `buttons` display (every verb already a button) an inline action is drawn as the link and the others stay buttons, so a row can carry a quiet "Open" beside an outlined "Rename". A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
          */
         inline?: boolean
         /**
