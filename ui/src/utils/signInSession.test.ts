@@ -171,13 +171,14 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  it('a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace, and the tab reloads', () => {
+  it('a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace: the tab drops Ada’s memory and says so, and does NOT reload (the caller loads the page it goes to)', () => {
     adaWasHere()
     graceSignedInElsewhere()
     expect(writeSignIn(answer('grace'))).toBe(true)
     expect(agentikoConversationStore.getSnapshot().messages).toEqual([])
     expect(agentikoComposerDraftStore.getSnapshot().text).toBe('')
-    expect(reload).toHaveBeenCalledTimes(1)
+    // A reload here would win over the navigation that follows the sign-in and load the OLD address.
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('the same person signing in elsewhere keeps the draft and the conversation, with no reload', () => {

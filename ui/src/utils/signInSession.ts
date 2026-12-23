@@ -127,7 +127,8 @@ let reloader: () => void = () => { window.location.reload() }
 /** Tests replace the page reload (jsdom has none to run). */
 export const setReloaderForTests = (reload: () => void): void => { reloader = reload }
 
-const reloadTab = (): void => {
+/** Loads the current page again; the one place that does (also used by the sign-in dialog, which stays on its page). */
+export const reloadTab = (): void => {
   try { reloader() } catch { /* a runtime with no page to reload */ }
 }
 
@@ -144,8 +145,9 @@ const dropTabState = (): void => {
 /**
  * Write the sign-in. When it is another person's, what belonged to the earlier one is cleared BEFORE the write, so there is no
  * moment at which the new person's token sits beside the old person's data. When this TAB was opened with another person (another tab
- * signed the new one in, so `localStorage` is already theirs), the tab drops what it holds and reloads, so nothing of the earlier
- * person is left on its page. Returns true when something was cleared.
+ * signed the new one in, so `localStorage` is already theirs), the tab drops what it holds. Returns true when something was cleared:
+ * the caller then LOADS the page it goes to (utils/landAfterSignIn) as the last thing it does, so nothing of the earlier person is left
+ * on the page. This function never reloads: a reload here would win over the navigation that follows and load the old address.
  */
 export const writeSignIn = (answer: unknown): boolean => {
   const next = answer as Pick<AuthResponseType, 'user'>
@@ -159,7 +161,6 @@ export const writeSignIn = (answer: unknown): boolean => {
   }
   localStorage.setItem('K_user', JSON.stringify(answer))
   tabPerson = after ?? ''
-  if (tabOther) { reloadTab() }
 
   return storageOther || tabOther
 }

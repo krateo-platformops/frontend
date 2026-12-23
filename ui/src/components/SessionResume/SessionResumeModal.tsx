@@ -43,7 +43,7 @@ import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { clearSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
-import { writeSignIn } from '../../utils/signInSession'
+import { reloadTab, writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
@@ -194,7 +194,7 @@ const SessionResumeModal = () => {
       const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       // Another person may have signed in on this browser after the first one's session ran out: writeSignIn clears the earlier person's data first.
-      writeSignIn(data)
+      const anotherPerson = writeSignIn(data)
       // A different person may have signed in here: the note of who an earlier automatic sign-in opened is no longer true.
       clearSignedInNote()
       rememberIdpLogout(undefined)
@@ -207,6 +207,8 @@ const SessionResumeModal = () => {
       // Resume in place: invalidate everything — active queries (including the 401-errored
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
+      // Another person: the page still holds the earlier one's memory, so it is loaded again. After the last line of the resume, nothing follows.
+      if (anotherPerson) { reloadTab() }
     } catch {
       setSubmitError(t('app.shell.session-resume.unreachable-retry'))
     } finally {
