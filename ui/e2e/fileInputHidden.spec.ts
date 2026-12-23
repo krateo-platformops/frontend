@@ -1,9 +1,9 @@
 /**
  * THE BROWSER'S OWN FILE CONTROL IS NOT SHOWN (FileInput): only our button is. The native `<input type="file">`
- * draws "Choose File / No file chosen" if nothing hides it, so it is hidden by the `hidden` attribute AND the
- * class, and this checks, in the real built app, that it takes no space and that our button still opens the
- * browser's file chooser, and that the file chosen through it is held by the Form. With `FILEINPUT_NO_HIDDEN=1` the
- * attribute is stripped again as it is drawn, so only the class hides the control: the same spec then shows whether
+ * draws "Choose File / No file chosen" if nothing hides it, so it is hidden by an inline `display: none` AND the
+ * class (antd's `.ant-form input[type=file] { display: block }` outranks the class inside every Form), and this checks, in the real built app, that it takes no space and that our button still opens the
+ * browser's file chooser, and that the file chosen through it is held by the Form. With `FILEINPUT_NO_INLINE=1` the
+ * inline style is stripped again as it is drawn, so only the class hides the control: the same spec then shows whether
  * the class alone is enough (and prints the computed style and the matching rules if it is not). snowplow and the config are mocked with `page.route`; nothing leaves the machine.
  */
 import { expect, test } from '@playwright/test'
@@ -38,10 +38,10 @@ test.describe('FileInput hides the native control', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
     })
-    if (process.env.FILEINPUT_NO_HIDDEN) {
-      // the control: strip the attribute as it is drawn, so only the class hides the input
+    if (process.env.FILEINPUT_NO_INLINE) {
+      // the control: strip the inline style as it is drawn, so only the class hides the input
       await page.addInitScript(() => {
-        new MutationObserver(() => { document.querySelectorAll('input[type=file][hidden]').forEach((element) => { element.removeAttribute('hidden') }) })
+        new MutationObserver(() => { document.querySelectorAll<HTMLElement>('input[type=file]').forEach((element) => { element.style.removeProperty('display') }) })
           .observe(document, { attributes: true, childList: true, subtree: true })
       })
     }
@@ -70,7 +70,7 @@ test.describe('FileInput hides the native control', () => {
           }
         } catch { /* a cross-origin sheet */ }
       }
-      return { display: style.display, hasHiddenAttribute: element.hasAttribute('hidden'), height: element.getBoundingClientRect().height, rules }
+      return { display: style.display, inline: element.style.display, height: element.getBoundingClientRect().height, rules }
     })
     // a red run shows the computed style and the rules that match, as the diff of the expected object
     expect({ display: seen.display, height: seen.height, rules: seen.rules }).toEqual({ display: 'none', height: 0, rules: seen.rules })
