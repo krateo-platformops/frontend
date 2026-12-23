@@ -27,4 +27,39 @@ describe('FailureNotice', () => {
     const { container } = render(<FailureNotice disabled={false} message={{ ...failed, failure: undefined }} onTryAgain={vi.fn()} />)
     expect(container.textContent).toBe('')
   })
+
+  it('a double click sends one question: the button is spent at the first press', () => {
+    const again = vi.fn()
+    render(<FailureNotice disabled={false} message={failed} onTryAgain={again} />)
+    const button = screen.getByRole('button', { name: 'Try again' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(again).toHaveBeenCalledTimes(1)
+  })
+
+  it('a session that has ended offers Sign in again, not a second failure', () => {
+    const again = vi.fn()
+    const signIn = vi.fn()
+    render(<FailureNotice disabled={false} message={{ ...failed, failure: { brokeOff: false, message: 'Your session is no longer valid. Sign in again.', status: 401 } }} onSignIn={signIn} onTryAgain={again} />)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in again' }))
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(again).not.toHaveBeenCalled()
+  })
+
+  it('says that what the turn already did stays done, and keeps the technical words behind Details', () => {
+    const withActions: AgentikoMessage = { ...failed, actions: [{ label: 'applied the change', verb: 'apply' }], failure: { brokeOff: false, details: 'HTTP 503', message: 'Agentiko did not answer. Try again in a moment.' } }
+    render(<FailureNotice disabled={false} message={withActions} onTryAgain={vi.fn()} />)
+    const notice = screen.getByRole('alert')
+    expect(notice.textContent).toContain('What the answer above already did stays done')
+    expect(notice.querySelector('details summary')?.textContent).toBe('Details')
+    expect(notice.querySelector('details code')?.textContent).toBe('HTTP 503')
+    // the sentence itself carries nothing technical
+    expect(notice.querySelector('.ant-alert-title, .ant-alert-message')?.textContent).not.toContain('503')
+  })
+
+  it('offers nothing to press on an old failure (no handler)', () => {
+    render(<FailureNotice disabled={false} message={failed} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

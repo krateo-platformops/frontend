@@ -271,7 +271,8 @@ const handleKagentPayload = (
       // support/debug session can still read it, but never render it in the chat bubble.
       console.warn('[agentiko] provider rate-limited:', rpcError.message)
     }
-    handlers.onFrame({ kind: 'error', message: friendly ?? rpcError.message })
+    // The sentence is plain; the agent's own words are the technical detail, shown only behind Details.
+    handlers.onFrame(friendly ? { kind: 'error', message: friendly } : { details: rpcError.message, kind: 'error', message: turnFailedNotice() })
     return
   }
   const result = asRecord(root.result)
@@ -464,7 +465,7 @@ const streamJsonRpc = (
       }
 
       if (!response.ok || !response.body) {
-        observed.onFrame({ kind: 'error', message: describeHttpFailure(response.status), status: response.status })
+        observed.onFrame({ details: `HTTP ${response.status}`, kind: 'error', message: describeHttpFailure(response.status), status: response.status })
         return
       }
 

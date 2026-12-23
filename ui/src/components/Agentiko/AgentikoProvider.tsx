@@ -579,7 +579,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         finalizedRef.current.add(assistantId)
         setMessages((prev) => prev.map((message) => (
           message.id === assistantId
-            ? { ...message, failure: { brokeOff: frame.brokeOff === true, message: frame.message }, streaming: false }
+            ? { ...message, failure: { brokeOff: frame.brokeOff === true, ...(frame.details ? { details: frame.details } : {}), message: frame.message, ...(frame.status ? { status: frame.status } : {}) }, streaming: false }
             : message
         )))
         setStreaming(false)
