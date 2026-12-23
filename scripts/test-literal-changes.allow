@@ -490,3 +490,10 @@
 {"literal": "'No ops were applied'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
 {"literal": "'style'", "reason": "a text box that grows with its text carries an inline height, so the test no longer expects the style attribute to be absent; it now checks that the fill layout variable is not set, which is what it meant"}
 {"literal": "'interaction_required'", "reason": "interaction_required is now a start again like login_required, so it is no longer the sample of an unrecognised error code; the test uses a code that is unrecognised"}
+
+{"literal": "'Op 1 of 1'", "reason": "The write-set failure now says step instead of op, so the test reads the new word"}
+{"literal": "'a value without a second text stays exactly the plain span it was (no tag, no block)'", "reason": "A stacked column is drawn by its own renderer, so each stacked part is now a block (DIV) and no longer a plain span; the test reads the block it draws"}
+{"literal": "'SPAN:Current: small'", "reason": "A stacked column is drawn by its own renderer, so each stacked part is now a block (DIV) and no longer a plain span; the test reads the block it draws"}
+{"literal": "'SPAN:Default: small'", "reason": "A stacked column is drawn by its own renderer, so each stacked part is now a block (DIV) and no longer a plain span; the test reads the block it draws"}
+{"literal": "'The first 1 op was already applied'", "reason": "The write-set failure now says step instead of op and says what stays; the test reads the new words"}
+{"literal": "'The remaining 1 op was NOT executed'", "reason": "The write-set failure now says step instead of op and says what stays; the test reads the new words"}

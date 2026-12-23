@@ -418,6 +418,25 @@ export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus =
 const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
   keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
 
+/**
+ * The item as the row SHOWS it, for what a row action reads from it (a drawer's title, a confirmation's sentence). A text slot whose template
+ * is exactly one field (`primaryText: '{action}'`) and that names a catalog key (`primaryTextKeyField`) shows the key's words in the viewer's
+ * language, while the item's own field holds the English text. The action gets the words the row shows for that field, so a card says
+ * what the same row of a Table says (a Table's cell is already the translated text). Every other field is the item's own.
+ */
+export const itemAsShown = (template: ItemTemplate | undefined, item: unknown): unknown => {
+  if (!template || !item || typeof item !== 'object' || Array.isArray(item)) { return item }
+  const shown: Record<string, unknown> = { ...(item as Record<string, unknown>) }
+  const slots: Array<RowSlot | 'description'> = [...ROW_SLOTS, 'description']
+  slots.forEach((slot) => {
+    const field = /^\{([^{}|.]+)\}$/.exec((template[slot] ?? '').trim())?.[1]?.trim()
+    if (!field) { return }
+    const words = keyedText(template, slot, item, interpolate(template[slot], item))
+    if (words !== undefined) { shown[field] = words }
+  })
+  return shown
+}
+
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   // The caption's link placeholders stay in its text, for the tile to put the links there.
   const keep = slot === 'subPrimaryText' && template.subPrimaryTextLinks?.length ? new Set(template.subPrimaryTextLinks.map((link) => link.token)) : undefined
