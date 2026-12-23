@@ -2889,11 +2889,16 @@ spec:
                           fill:
                             description: when true, the TextArea grows to take the height left in the form's container (a drawer's body), never shorter than `rows`; the form's other fields keep their size. Outside a container with a bounded height it is drawn `rows` high
                             type: boolean
+                          maxRows:
+                            description: the most rows the TextArea grows to; past it the text scrolls inside the box. Absent, the TextArea grows to show all of its text. Never less than `rows`. Not used with `fill`, whose TextArea takes the height left in the container
+                            maximum: 50
+                            minimum: 1
+                            type: integer
                           name:
                             description: the dotted path of a string field
                             type: string
                           rows:
-                            description: the TextArea's height in rows; 3 when absent
+                            description: the TextArea's height in rows when it holds little text, and its smallest height as the text grows; 3 when absent
                             maximum: 50
                             minimum: 1
                             type: integer

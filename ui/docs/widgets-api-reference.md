@@ -2236,7 +2236,8 @@ name of the k8s Custom Resource
 | suggestions[].options[].groupKey | no | the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it. | string |
 | textareas | no | string fields drawn as a multi-line TextArea instead of a one-line Input. An entry naming a field that is not a string, or that has an `enum` or a `oneOf`, is ignored | array |
 | textareas[].name | yes | the dotted path of a string field | string |
-| textareas[].rows | no | the TextArea's height in rows; 3 when absent | integer |
+| textareas[].maxRows | no | the most rows the TextArea grows to; past it the text scrolls inside the box. Absent, the TextArea grows to show all of its text. Never less than `rows`. Not used with `fill`, whose TextArea takes the height left in the container | integer |
+| textareas[].rows | no | the TextArea's height in rows when it holds little text, and its smallest height as the text grows; 3 when absent | integer |
 | textareas[].fill | no | when true, the TextArea grows to take the height left in the form's container (a drawer's body), never shorter than `rows`; the form's other fields keep their size. Outside a container with a bounded height it is drawn `rows` high | boolean |
 | title | no | a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
