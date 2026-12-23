@@ -532,7 +532,8 @@ export const ListView = ({
                       <div className={styles.cardDescNote}>{row.descriptionNote}</div>
                     </div>
                   )
-                  : (row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null)}
+                  : null}
+                {!row.descriptionNote && row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
                 {row.cardInstalled && (
                   <div className={styles.cardInstalled}>
                     {[t('app.widgets.list.installed-here', { version: row.cardInstalled.version }), row.cardInstalled.latest ? t('app.widgets.list.update-available', { version: row.cardInstalled.latest }) : ''].filter(Boolean).join(' · ')}
