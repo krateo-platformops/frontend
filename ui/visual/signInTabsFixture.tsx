@@ -23,7 +23,7 @@ const Tab = () => {
       <button onClick={() => { writeSignIn(answerOf('ada')) }} type='button'>Sign in as ada</button>
       <button onClick={() => { writeSignIn(answerOf('grace')) }} type='button'>Sign in as grace</button>
       <button onClick={() => { writeSignIn({ accessToken: 't', groups: [], user: null }) }} type='button'>Sign in with no name</button>
-      <button onClick={() => { agentikoConversationStore.setMessages([{ id: 'u1', role: 'user', text: 'a question that only ada asked' }]) }} type='button'>Ask as the one signed in</button>
+      <button onClick={() => { agentikoConversationStore.setMessages([{ createdAt: 1, id: 'u1', role: 'user', text: 'a question that only ada asked' }]) }} type='button'>Ask as the one signed in</button>
     </div>
   )
 }

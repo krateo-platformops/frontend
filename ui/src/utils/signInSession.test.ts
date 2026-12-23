@@ -137,14 +137,14 @@ describe('another person signs in on a browser whose session ran out', () => {
 
 /** A tab opened with Ada; `localStorage` is shared by the browser's tabs, the tab's memory is its own. */
 describe('a tab that was opened with one person while another signs in elsewhere', () => {
-  let reload: ReturnType<typeof vi.fn>
+  let reload: ReturnType<typeof vi.fn<() => void>>
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
     agentikoConversationStore.reset()
     agentikoComposerDraftStore.clear()
     adoptStoredPerson()
-    reload = vi.fn()
+    reload = vi.fn<() => void>()
     setReloaderForTests(reload)
   })
   afterEach(() => { vi.restoreAllMocks() })
