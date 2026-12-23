@@ -1,4 +1,5 @@
 import type { AuthRequestType } from '../pages/Login/Login.types'
+import { parseRetryAfter } from '../widgets/Form/postOutcome'
 
 import { withLimit } from './signInLimit'
 
@@ -13,7 +14,7 @@ import { withLimit } from './signInLimit'
  * The body is read ONCE, as `unknown`, and only then is it decided what it is: on a refusal authn sends a Kubernetes Status, not a token, and a
  * proxy between may answer with something that is not JSON at all (`parsed` is then null); the failure classifier takes `unknown` and never throws.
  */
-export const exchangeAuthorizationCode = (authnBase: string, request: AuthRequestType): Promise<{ ok: boolean; parsed: unknown; status: number }> => withLimit(async (signal) => {
+export const exchangeAuthorizationCode = (authnBase: string, request: AuthRequestType): Promise<{ ok: boolean; parsed: unknown; retryAfter: number | undefined; status: number }> => withLimit(async (signal) => {
   const response = await fetch(`${authnBase}${request.url}?name=${encodeURIComponent(request.name)}`, {
     headers: {
       'X-Auth-Code': request.code,
@@ -29,5 +30,5 @@ export const exchangeAuthorizationCode = (authnBase: string, request: AuthReques
     signal,
   })
   const parsed: unknown = await response.json().catch(() => null)
-  return { ok: response.ok, parsed, status: response.status }
+  return { ok: response.ok, parsed, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
 })

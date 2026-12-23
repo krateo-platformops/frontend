@@ -1,9 +1,9 @@
 import { App } from 'antd'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { useSignOut } from '../../hooks/useSignOut'
 import { isSupportedLocale, setLocale, useLocale, useTranslation } from '../../i18n'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
-import { signOut } from '../../utils/logout'
 
 /**
  * What the account menu and the Profile page both do for a person: choose a language and sign out. One
@@ -21,6 +21,7 @@ export const useAccountActions = () => {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const { refetch } = useConfigContext()
+  const { signOut, signingOut } = useSignOut()
   const locale = useLocale()
   const { available: languageAvailable, save: saveLocale } = usePersonalLocale()
 
@@ -37,5 +38,5 @@ export const useAccountActions = () => {
 
   const onSignOut = () => signOut('/login', async () => { await refetch() })
 
-  return { chooseLanguage, languageAvailable, locale, onSignOut }
+  return { chooseLanguage, languageAvailable, locale, onSignOut, signingOut }
 }

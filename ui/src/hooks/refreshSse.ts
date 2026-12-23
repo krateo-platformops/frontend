@@ -53,6 +53,7 @@
  */
 
 import type { Config } from '../context/ConfigContext'
+import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import { drainSseEvents, parseSseBlock } from './sseFrames'
@@ -548,6 +549,8 @@ export class RefreshManager {
     this.controller = undefined
     this.clearRetryTimer()
     this.warnedTruncation = false
+    // This tab is ending the session (Sign out): the stream was closed by the click and is not opened again.
+    if (isSessionEnding()) { return }
 
     const coords = this.subCoords()
     if (coords.length === 0 || !this.baseUrl) { return }
@@ -681,6 +684,8 @@ export class RefreshManager {
       return
     }
     if (response.status === 401) {
+      // The end this tab itself began answers its own stream 401: no dialog, no retry.
+      if (isSessionEnding()) { return }
       // An expired token is not a transport fault, and treating it as one is why the gateway saw
       // 553 edge rejections in a single window: every attempt re-presents the SAME dead token,
       // fails, and backs off to the 30 s ceiling — forever, with no path back to a live stream.
@@ -831,6 +836,15 @@ export class RefreshManager {
     }
   }
 
+  /** The click on Sign out: close the stream and every timer that would reopen it. `connect` then refuses to open another. */
+  stopForSessionEnd(): void {
+    this.controller?.abort()
+    this.controller = undefined
+    this.clearReconnectTimer()
+    this.clearRetryTimer()
+    this.clearRevalidateTimers()
+  }
+
   /** Test-only: tear down timers + the stream and forget all state. */
   reset(): void {
     this.controller?.abort()
@@ -857,6 +871,7 @@ export class RefreshManager {
 
 /** App-wide singleton: every widget arms against this one stream-per-tab. */
 export const refreshManager = new RefreshManager()
+onSessionEnding(() => { refreshManager.stopForSessionEnd() })
 
 /**
  * Whether the given widget currently has a live `/refreshes` subscription armed on

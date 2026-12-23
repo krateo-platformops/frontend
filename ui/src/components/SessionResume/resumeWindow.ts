@@ -16,7 +16,7 @@
 import type { AuthModeType, AuthResponseType } from '../../pages/Login/Login.types'
 import { codeChallengeOf, newCodeVerifier, newSocialLoginState, socialLoginURL, usesPkce } from '../../pages/Login/SocialLogin/SocialLogin'
 import { cancelVerifyPopup } from '../../stepup/popupVerify'
-import { loginFailureCauseOf } from '../../utils/loginFailureCause'
+import { failureTitleOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 
 /** The `state` of every sign-in window request starts with this, so the callback can tell it from a login return and a step-up one. */
@@ -111,15 +111,17 @@ export const openResumeWindow = (method: AuthModeType, authnBase: string, deps: 
 
   const exchange = async (code: string, sentVerifier: string | null): Promise<ResumeOutcome> => {
     try {
-      const { ok, parsed, status } = await exchangeAuthorizationCode(authnBase, {
+      const { ok, parsed, retryAfter, status } = await exchangeAuthorizationCode(authnBase, {
         code,
         name: method.name,
         url: method.path,
         ...(sentVerifier === null ? {} : { codeVerifier: sentVerifier }),
       })
       if (ok) { return isLogin(parsed) ? { kind: 'signed-in', login: parsed } : { kind: 'failed' } }
-      const cause = loginFailureCauseOf(status, parsed, 'redirect')
+      const cause = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
       if (cause.reason === 'SecondFactorRequired') { return { kind: 'second-step' } }
+      // A session another device had just ended: said as the page says it, its title and its one sentence, with the way on the dialog already has.
+      if (cause.reason === 'SessionEnded') { return { kind: 'failed', refusal: `${failureTitleOf(cause)}. ${cause.text}` } }
       return cause.action === 'policy-refused' ? { kind: 'failed', refusal: cause.text } : { kind: 'failed' }
     } catch {
       return { kind: 'failed' }
