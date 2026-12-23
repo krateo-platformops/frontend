@@ -7946,7 +7946,7 @@
   "app.settings.access-share.compositions-description": "Condivise una per una: nient’altro nel namespace diventa visibile.",
   "app.settings.access-share.compositions-title": "Composition",
   "app.settings.access-share.confirm-kind": "Se hai scelto un intero blueprint, le composition create in seguito sono incluse finché non smetti di condividere.",
-  "app.settings.access-share.confirm-message": "Questo dà alla persona o al gruppo indicato il livello scelto su ciò che hai selezionato, e nient’altro nel namespace. Crea un ruolo e un role binding per ogni composition, oppure una sola coppia per un intero blueprint.",
+  "app.settings.access-share.confirm-message": "Questo dà alla persona o al gruppo indicato il livello scelto su ciò che hai selezionato, e nient’altro nel namespace. Crea un ruolo e un role binding per ogni composition, oppure una sola coppia per un intero blueprint. Resta condiviso finché qualcuno non smette di condividere, anche se tu non hai più accesso.",
   "app.settings.access-share.confirm-title": "Condividere l’accesso?",
   "app.settings.access-share.conflict": "{subject} ha già accesso a questa composition. Per cambiarlo, smetti di condividere nell’elenco qui sotto e condividi di nuovo.",
   "app.settings.access-share.error": "La condivisione non è terminata. Una parte potrebbe essere già scritta: apri l’elenco qui sotto, mostra cosa resta da completare.",

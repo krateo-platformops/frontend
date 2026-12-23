@@ -7946,7 +7946,7 @@
   "app.settings.access-share.compositions-description": "Shared one by one: nothing else in the namespace becomes visible.",
   "app.settings.access-share.compositions-title": "Compositions",
   "app.settings.access-share.confirm-kind": "If you chose a whole blueprint, compositions created later are included until you stop sharing.",
-  "app.settings.access-share.confirm-message": "This gives the person or group you named the level you chose on what you picked, and nothing else in the namespace. It creates a role and a role binding for each composition, or one pair for a whole blueprint.",
+  "app.settings.access-share.confirm-message": "This gives the person or group you named the level you chose on what you picked, and nothing else in the namespace. It creates a role and a role binding for each composition, or one pair for a whole blueprint. It stays shared until someone stops it, even if you no longer have access yourself.",
   "app.settings.access-share.confirm-title": "Share access?",
   "app.settings.access-share.conflict": "{subject} already has access to this composition. To change it, stop sharing in the list below, then share again.",
   "app.settings.access-share.error": "Sharing did not finish. Part of it may be written: open the list below, it shows what is left to finish.",
