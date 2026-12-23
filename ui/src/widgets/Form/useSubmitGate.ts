@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import type { WidgetAction, WidgetActions } from '../../types/Widget'
 
-import { usePostReadiness } from './postReadiness'
+import { usePostReadinessState } from './postReadiness'
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
 interface SubmitGate {
@@ -52,7 +52,7 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
   const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
-  const postUnavailable = usePostReadiness({ needsSource: postCheck?.needsSource, paths: postCheck?.path ? [postCheck.path] : [], sourcePath: postCheck?.sourcePath })
+  const { reason: postUnavailable, retry: submitRetry } = usePostReadinessState({ needsSource: postCheck?.needsSource, paths: postCheck?.path ? [postCheck.path] : [], sourcePath: postCheck?.sourcePath })
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
     if (!submitDisabledWhenPristine) { return false }
@@ -80,6 +80,7 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
     submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
     submitDisabledReason: unavailable ?? postUnavailable,
+    submitRetry: unavailable === undefined ? submitRetry : undefined,
     typed,
   }
 }

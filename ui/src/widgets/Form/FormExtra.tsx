@@ -41,6 +41,7 @@ interface FormExtraProps {
   submitDisabled?: boolean | undefined
   // Why the primary is disabled, when it is (a service the installation does not list): reachable by hand and by assistive tech.
   submitDisabledReason?: string | undefined
+  submitRetry?: (() => void) | undefined
   // Overrides the primary (submit) button label — used by review-before-submit so the
   // Configure step's button reads "Review →" while the final Review-step button keeps
   // the real create label.
@@ -63,7 +64,7 @@ export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: Resou
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel, submitRetry }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -129,7 +130,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       {submitLabel ?? (primaryConfig?.label || t('app.widgets.form.submit'))}
     </Button>
   )
-  const primary = submitDisabled ? <ReasonNote reason={submitDisabledReason}>{primaryButton}</ReasonNote> : primaryButton
+  const primary = submitDisabled ? <ReasonNote reason={submitDisabledReason} retry={submitRetry}>{primaryButton}</ReasonNote> : primaryButton
 
   if (primaryConfig?.block) {
     return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>

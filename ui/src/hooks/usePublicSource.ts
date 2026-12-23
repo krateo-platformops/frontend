@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { PublicPostRefused } from '../transport/allowlistedPost'
 import { useWidgetTransport } from '../transport/widgetTransport'
@@ -47,10 +47,16 @@ const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>
 
 /**
  * The read of `path` and its verdict, or undefined while it is loading (and for no path). Widgets of one page that name the same path share ONE request.
+ *
+ * While the verdict is `down` the read is made again when the window gets the focus or the connection comes back (`online`), and `retry` makes it
+ * on demand: a service that was away for a moment does not leave a page locked for good. No timer: it reads when the person or the browser says
+ * something changed. Two widgets on one path share the one new read. A read made again that fails keeps the verdict; one that answers lifts it.
  */
-export const usePublicSourceRead = (path: string | undefined): SourceRead | undefined => {
+export const usePublicSourceRead = (path: string | undefined): (SourceRead & { retry: () => void }) | undefined => {
   const { get } = useWidgetTransport()
   const [read, setRead] = useState<{ path: string; result: SourceRead } | undefined>()
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => { setAttempt((count) => count + 1) }, [])
 
   useEffect(() => {
     if (!path || !get) { return undefined }
@@ -72,9 +78,20 @@ export const usePublicSourceRead = (path: string | undefined): SourceRead | unde
       if (live) { setRead({ path, result }) }
     })
     return () => { live = false }
-  }, [path, get])
+  }, [path, get, attempt])
 
-  return read && read.path === path ? read.result : undefined
+  const down = read !== undefined && read.path === path && read.result.verdict === 'down'
+  useEffect(() => {
+    if (!down) { return undefined }
+    window.addEventListener('focus', retry)
+    window.addEventListener('online', retry)
+    return () => {
+      window.removeEventListener('focus', retry)
+      window.removeEventListener('online', retry)
+    }
+  }, [down, retry])
+
+  return read && read.path === path ? { ...read.result, retry } : undefined
 }
 
 /** A widget's `publicSource`: the JSON at `path`, or undefined while loading and for good when the read failed. */
