@@ -25,6 +25,7 @@ import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
+import TableCellLink from './TableCellLink'
 import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
@@ -235,6 +236,15 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       default:
         return <TableCellTooltip display='inline' title={tooltip}>{node}</TableCellTooltip>
     }
+  }
+
+  // A cell's own `href` makes the cell's content a link (TableCellLink): one rule for every kind, like the tooltip.
+  // A cell without one gets the node back untouched.
+  const withCellLink = (valueKey: string, render: CellRender): CellRender => (value, row) => {
+    const node = render(value, row)
+    const href = row.find((candidate) => candidate.valueKey === valueKey)?.href
+
+    return href ? <TableCellLink go={(path) => navigateOrExternal(navigate, path)} href={href}>{node}</TableCellLink> : node
   }
 
   // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
@@ -553,7 +563,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
-          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, withCellLink(valueKey, (_: unknown, row: TableRow) => {
             const cell = row.find((cell) => cell.valueKey === valueKey)
 
             if (!cell) {
@@ -743,7 +753,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 console.error('Table rendering error: unknown kind')
                 return <span>{EMPTY_CELL}</span>
             }
-          })), utcColumns),
+          }))), utcColumns),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))

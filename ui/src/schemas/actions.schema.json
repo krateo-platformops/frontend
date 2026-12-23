@@ -152,6 +152,10 @@
                     "type": "string",
                     "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                   },
+                  "itemsFrom": {
+                    "type": "string",
+                    "description": "the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href` and `tag` (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. \"Removing this registry affects\" the blueprints that use it. The list is the row's whole list, so \"and N more\" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell \"nothing is affected\" from \"the list could not be read\": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows."
+                  },
                   "items": {
                     "type": "array",
                     "description": "the objects the Alert is about, one line each under its text",
@@ -292,6 +296,25 @@
           "errorMessageKey": {
             "type": "string",
             "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
+          },
+          "errorDetails": {
+            "x-krateo-translatable": true,
+            "type": "string",
+            "description": "what the person can do about a refused write, shown under \"Details\" of the refusal toast ahead of the status and the server's own text, e.g. which permission is missing or whom to ask. The toast's one sentence stays the action's `errorMessage` (or the standard one); this is the longer help behind it. Omit it for no change."
+          },
+          "errorDetailsParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "the values for the placeholders of the message `errorDetailsKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown."
+          },
+          "errorDetailsKey": {
+            "type": "string",
+            "description": "the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it."
           },
           "errorMessageCases": {
             "type": "array",
@@ -869,6 +892,10 @@
                   "messageKey": {
                     "type": "string",
                     "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                  },
+                  "itemsFrom": {
+                    "type": "string",
+                    "description": "the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href` and `tag` (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. \"Removing this registry affects\" the blueprints that use it. The list is the row's whole list, so \"and N more\" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell \"nothing is affected\" from \"the list could not be read\": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows."
                   },
                   "items": {
                     "type": "array",

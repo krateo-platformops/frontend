@@ -366,6 +366,10 @@
                       "maximum": 100,
                       "description": "used if kind = span: how long the bar is, as a percentage (0-100) of the cell's width, e.g. span duration / trace length * 100; cut at the cell's end, and never drawn thinner than 2px."
                     },
+                    "href": {
+                      "type": "string",
+                      "description": "optional link for this cell: the cell's content becomes a real link (a tab stop, Enter follows it, a middle click or the context menu opens it in a new tab, a screen reader says \"link\"). Like a navigate action it takes an in-app route (one leading `/`, e.g. `/observability/component/snowplow`) or an http(s) URL, which opens in a new tab; any other value (`javascript:`, `data:`, `//host`) is not a link and the cell is drawn as plain content. Omitted or empty, the cell renders exactly as without it."
+                    },
                     "tooltip": {
                       "x-krateo-translatable": true,
                       "type": "string",
