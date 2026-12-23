@@ -14,6 +14,18 @@ const open = async (page: Page, fixture: string, width: number) => {
   await page.evaluate(() => document.fonts.ready)
 }
 
+test('stacked lines end left of the pinned actions column, longest texts · 390', async ({ page }) => {
+  await open(page, 'table-row-stack-pinned', 390)
+  const pinned = (await page.locator('td').filter({ has: page.locator('[class*="ant-dropdown-trigger"], button') }).first().boundingBox())!
+  const rights = await page.locator('[class*="stackedPart"]').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().right))
+  expect(rights.length, 'the columns are stacked at 390').toBeGreaterThan(0)
+  for (const right of rights) {
+    expect(right).toBeLessThanOrEqual(pinned.x + 1)
+  }
+  const overflowing = await page.locator('[class*="stackedPart"]').evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth + 1).length)
+  expect(overflowing, 'no stacked text is wider than its own box').toBe(0)
+})
+
 for (const width of [390, 1240]) {
   test(`stacked lines end inside the visible edge · ${width}`, async ({ page }) => {
     await open(page, 'table-row-stack', width)
