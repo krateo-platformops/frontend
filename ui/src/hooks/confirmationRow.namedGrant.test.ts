@@ -41,8 +41,8 @@ describe('the named access-review confirmations', () => {
     ['it', 'approve', WHOLE, 'Confermare l’accesso di Ada?', 'Con l’approvazione si registra che Ada ha ancora bisogno del ruolo view su tutta la piattaforma (assegnato da platform-readers).'],
     ['en', 'revoke', ROW, 'Revoke Ada’s access?', 'Ada loses the role view in the namespace shop. Krateo removes them from the role binding readers-binding'],
     ['en', 'revoke', WHOLE, 'Revoke Ada’s access?', 'Ada loses the role view on the whole platform. Krateo removes them from the role binding platform-readers'],
-    ['it', 'revoke', ROW, 'Revocare l’accesso di Ada?', 'Ada perde il ruolo view nel namespace shop. Krateo lo toglie dall’assegnazione readers-binding'],
-    ['it', 'revoke', WHOLE, 'Revocare l’accesso di Ada?', 'Ada perde il ruolo view su tutta la piattaforma. Krateo lo toglie dall’assegnazione platform-readers'],
+    ['it', 'revoke', ROW, 'Revocare l’accesso di Ada?', 'Ada perde il ruolo view nel namespace shop. Krateo rimuove questo soggetto dal role binding readers-binding'],
+    ['it', 'revoke', WHOLE, 'Revocare l’accesso di Ada?', 'Ada perde il ruolo view su tutta la piattaforma. Krateo rimuove questo soggetto dal role binding platform-readers'],
   ] as const)('%s %s %#: the row’s own name and values reach the title and the message', async (lang, kind, row, title, start) => {
     await setLocale(lang)
     const resolved = resolveMessageKeys({ confirmation: confirmationOf(kind) }).confirmation
