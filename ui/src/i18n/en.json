@@ -3853,7 +3853,7 @@
   "app.compositions.requests.access-unconfirmed": "Your access to service desk requests could not be confirmed.",
   "app.compositions.requests.no-zendesk-number": "No Zendesk # yet",
   "app.compositions.requests.none": "No service desk request for this composition yet.",
-  "app.compositions.requests.read-failed": "The service desk requests raised for this composition could not be read ({cause}).",
+  "app.compositions.requests.read-failed": "The service desk requests raised for this composition could not be read{reason, select, timeout { (the read timed out)} unreachable { (the source could not be reached)} other { (an unexpected error)}}.",
   "app.controller.canvas.aria": "Resources canvas — drop a resource group here to map it as a Kind",
   "app.controller.canvas.card-aria": "{kind} — {verbs}{hasConflicts, select, yes {; {conflicts} to choose} other {}}",
   "app.controller.canvas.choose": " · {verbs}: choose",
