@@ -37,17 +37,25 @@ const formatGvr = (gvr: Gvr): string => {
   return gvr.version ? `${head}/${gvr.version}` : head
 }
 
+/** A payload that says nothing: absent, null, an empty string, an empty object or an empty list. A DELETE sends none, and a box holding `{}` would suggest a body that is not there. */
+export const isEmptyPayload = (value: unknown): boolean => {
+  if (value === undefined || value === null) { return true }
+  if (typeof value === 'string') { return value.trim() === '' }
+  if (Array.isArray(value)) { return value.length === 0 }
+  return typeof value === 'object' && Object.keys(value).length === 0
+}
+
 /** The shared YAML block, placed inside the modal's op list. */
 const YamlBlock = ({ value }: { value: unknown }) => <SharedYamlBlock className={styles.yamlBlock} value={value} />
 
 /** One labelled mono code block (a diff side); omitted by the caller when its value is absent. */
-const DiffBlock = ({ label, tone, value }: { label: string; tone: 'before' | 'after'; value: unknown }) => (
+const DiffBlock = ({ label, tone, value }: { label: string; tone: 'before' | 'after'; value: unknown }) => (isEmptyPayload(value) ? null : (
   <div className={styles.diffSide}>
     <div className={tone === 'before' ? styles.diffLabelBefore : styles.diffLabelAfter}>{label}</div>
     {/* Flush with its label: the op list's YamlBlock is indented under its op row, and a diff side has no row to sit under. */}
     <SharedYamlBlock className={styles.diffYaml} value={value} />
   </div>
-)
+))
 
 /** The verb-specific diff surface: create body, before↔after update, or delete identity. */
 const DiffView = ({ diff }: { diff: BlastRadiusDiff }) => {
@@ -210,7 +218,7 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
                 <span className={styles.opNs}>{op.namespace || '—'}</span>
                 {op.irreversible && <span className={styles.irreversible}>{t('app.common.blast-radius.irreversible')}</span>}
               </div>
-              {op.payloadPreview !== undefined && (
+              {!isEmptyPayload(op.payloadPreview) && (
                 <YamlBlock value={op.payloadPreview} />
               )}
             </li>
