@@ -199,6 +199,17 @@ spec:
                           groupKey:
                             description: the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
                             type: string
+                          groupNote:
+                            description: a short note drawn under this option's group heading, in the normal font (the first option of a group that sets it supplies it). Without it the heading stands alone
+                            type: string
+                          groupNoteKey:
+                            description: the i18n message key for `groupNote`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `groupNote` is shown, so keep writing it.
+                            type: string
+                          groupNoteParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `groupNoteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupNoteKey`; if the message needs a value that is not here, `groupNote` is shown.'
+                            type: object
                           groupParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
@@ -226,6 +237,9 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
                             type: object
+                          standalone:
+                            description: this option stands for a whole class of things ("Platform"), not for one of a kind. In the multi-select panel it is drawn below the scrolling list, behind a line, always in view; in the closed control it is named by itself and the other picked values follow in `summaryWith`; and with such an option the master row shows no figure, since "all" is then more than the options listed
+                            type: boolean
                           value:
                             description: option value
                             type: string
@@ -244,6 +258,9 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `panelFooterKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `panelFooterKey`; if the message needs a value that is not here, `panelFooter` is shown.'
                       type: object
+                    panelHeading:
+                      description: whether the multi-select panel draws its heading (the `label`) above the master row. Default true; false when the master row already says what the list is
+                      type: boolean
                     placeholder:
                       description: antd Select `placeholder`
                       type: string
@@ -296,6 +313,20 @@ spec:
                     required:
                       description: add a required validation rule
                       type: boolean
+                    searchFrom:
+                      description: from this many options the multi-select panel has a search field and says how many there are. Absent, no search
+                      type: integer
+                    searchPlaceholder:
+                      description: the text of the search field, with {count} replaced by the number of options ("Search {count} tenants"); used with `searchFrom`
+                      type: string
+                    searchPlaceholderKey:
+                      description: the i18n message key for `searchPlaceholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `searchPlaceholder` is shown, so keep writing it.
+                      type: string
+                    searchPlaceholderParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `searchPlaceholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `searchPlaceholderKey`; if the message needs a value that is not here, `searchPlaceholder` is shown.'
+                      type: object
                     size:
                       description: antd Select `size`
                       enum:
@@ -313,6 +344,17 @@ spec:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `summaryKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `summaryKey`; if the message needs a value that is not here, `summary` is shown.'
+                      type: object
+                    summaryWith:
+                      description: 'how several picked values read in the closed control when one of them is `standalone`: `{standalone}` is that option''s label and `{rest}` the others, as `summary` ("{standalone} and {rest}" reads "Platform and 2 tenants"; one other reads as its own label)'
+                      type: string
+                    summaryWithKey:
+                      description: the i18n message key for `summaryWith`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summaryWith` is shown, so keep writing it.
+                      type: string
+                    summaryWithParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `summaryWithKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `summaryWithKey`; if the message needs a value that is not here, `summaryWith` is shown.'
                       type: object
                     visibleWhenSource:
                       description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.

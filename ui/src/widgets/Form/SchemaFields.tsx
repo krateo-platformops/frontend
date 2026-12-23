@@ -176,6 +176,8 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
     return (
       <Select
         allowClear
+        // A closed list with nothing in it has nothing to open: it is greyed, and the field's help says why.
+        disabled={node.enum.length === 0}
         optionFilterProp='label'
         options={getOptionsFromEnum(node.enum)}
         placeholder={selectPlaceholderFor(node)}

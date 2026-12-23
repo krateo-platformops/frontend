@@ -1202,6 +1202,10 @@ spec:
                           sortable:
                             description: 'optional: `false` takes this column out of sorting: its header has no sort control and a click on it sorts nothing, over the rows on the page or on the server (with `sortKey`, `sortable: false` wins). Unset or `true`: the column sorts as it always has, over the rows on the page (or on the server with `sortKey`). For a column whose rows have no order worth reading (a free-text note, a row of actions).'
                             type: boolean
+                          stackBelow:
+                            description: 'optional: a width in px. While the table is narrower than this (a phone), the column leaves the table and its value is written under the first text column of the row, as a small muted line `<title>: <value>`, so every fact stays in view without scrolling sideways. A row where the column holds no value writes no line. Wider, the column is drawn as ever. The export still carries it. Unset, the column is always drawn.'
+                            minimum: 1
+                            type: number
                           timeZoneToggle:
                             description: 'optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column''s times between the viewer''s own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer''s zone.'
                             type: boolean
@@ -1313,9 +1317,10 @@ spec:
                               description: 'the values for the placeholders of the message `secondaryTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `secondaryTextKey`; if the message needs a value that is not here, `secondaryText` is shown.'
                               type: object
                             secondaryVariant:
-                              description: 'optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant''s name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.'
+                              description: 'optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value, in the monospace of a code-like value; `note` is that same second line in the page''s own text font, for a sentence ("Billed only once the price list includes it."); `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant''s name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.'
                               enum:
                                 - line
+                                - note
                                 - chip
                                 - tag
                                 - inline
@@ -1482,7 +1487,7 @@ spec:
                             description: optional Font Awesome icon name for the menu item
                             type: string
                           inline:
-                            description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.'
+                            description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the default `menu` display, where when every action of the row is inline the kebab is not drawn; in the `buttons` display (every verb already a button) an inline action is drawn as the link and the others stay buttons, so a row can carry a quiet "Open" beside an outlined "Rename". A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.'
                             type: boolean
                           intent:
                             description: 'optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.'

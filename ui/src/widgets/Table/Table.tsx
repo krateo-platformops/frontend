@@ -33,6 +33,7 @@ import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
+import { foldedRowActions } from './tableFoldedActions'
 import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
@@ -40,6 +41,7 @@ import { tableRowValues } from './tableRowValues'
 import { withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { stackedParts, stackHostOf } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
@@ -151,16 +153,22 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const { t } = useTranslation()
   const locale = useLocale()
   const { bordered, columns: allColumns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
+  // The table's own width, which the text columns of a truncating table share (columnLayout).
+  const { ref: measureRef, width: containerWidth } = useMeasuredWidth<HTMLDivElement>()
   // `exportOnly` columns are for the export alone: the table draws, measures and sizes the others.
-  const columns = allColumns.filter(({ exportOnly }) => !exportOnly)
+  // A column with `stackBelow` leaves the table's own columns while the table is narrower than that many px (a width not yet measured
+  // stacks nothing): its value moves under the first text column of each row, behind the column's title and a colon, so a phone sees
+  // every fact in the row instead of scrolling sideways to it.
+  const stacked = (column: { stackBelow?: number }) => column.stackBelow !== undefined && containerWidth > 0 && containerWidth < column.stackBelow
+  const stackedColumns = allColumns.filter((column) => !column.exportOnly && stacked(column))
+  const columns = allColumns.filter((column) => !column.exportOnly && !stacked(column))
+  const stackHost = stackedColumns.length > 0 ? stackHostOf(columns, dataSource?.[0]) : undefined
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
   const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
   const navigate = useNavigate()
   const { token } = theme.useToken()
-  // The table's own width, which the text columns of a truncating table share (columnLayout).
-  const { ref: measureRef, width: containerWidth } = useMeasuredWidth<HTMLDivElement>()
   const tableElement = useRef<HTMLDivElement | null>(null)
   const tableRef = useCallback((table: TableRef | null) => {
     tableElement.current = table?.nativeElement ?? null
@@ -334,10 +342,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // the kebab's width. The author's `rowActionsDisplay` is the default, not a promise to overflow.
   const actionsDisplay = rowActionsDisplay === 'buttons' && containerWidth > 0 && buttonsWidth + MIN_DATA_WIDTH > containerWidth ? 'menu' : rowActionsDisplay
   const buttonsColumnWidth = buttonsWidth || (actionControls ? rowActionsColumnWidth(actionControls, 'buttons', actionTokens) : 0)
-  let actionsWidth: number | undefined
-  if (actionControls) {
-    actionsWidth = actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(actionControls, actionsDisplay, actionTokens)
-  }
+  // The buttons folded into the menu: the main actions stay beside the kebab and the links go into it, or all go in (tableFoldedActions.ts).
+  const shownActions = actionControls && foldedRowActions(actionControls, rowActionsDisplay === 'buttons' && actionsDisplay === 'menu', (beside) => rowActionsColumnWidth(beside, 'menu', actionTokens) + MIN_DATA_WIDTH <= containerWidth)
+  const actionsWidth = shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
   // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
   const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
   const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
@@ -446,7 +453,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         <RowActionControls
           display={actionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
-          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable)}
+          rowActions={visibleRowActions(shownActions ?? actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened
@@ -546,7 +553,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
-          render: dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
             const cell = row.find((cell) => cell.valueKey === valueKey)
 
             if (!cell) {
@@ -736,7 +743,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 console.error('Table rendering error: unknown kind')
                 return <span>{EMPTY_CELL}</span>
             }
-          })),
+          })), utcColumns, containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))

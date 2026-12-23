@@ -154,3 +154,43 @@ describe('an op of an ops set says its own failure', () => {
     expect(ctx.setActionExtras).toHaveBeenCalledWith({ fixed: 'plain', why: 'AlreadyExists' })
   })
 })
+
+describe('a refused write from a form in a drawer (the record guard, or a 409: somebody was faster)', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  const single = (): RestAction => ({
+    errorMessage: 'Version 1.1.0 was already decided.',
+    headers: [],
+    id: 'reject',
+    onErrorSetExtras: { lostRace: 'reject' },
+    payload: { data: {} },
+    resourceRefId: 'store',
+    type: 'rest',
+  } as unknown as RestAction)
+
+  it('leaves the drawer open, shows the sentence and hands the page the lost race (the page extra every widget reads again from); nothing is sent twice', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(409, { message: 'conflict', reason: 'Conflict' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const onSucceeded = vi.fn()
+    const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve('reject')) })
+
+    await dispatchAction(single(), { customPayload: { reason: 'The ingress is open to the whole internet.' }, onSucceeded, resourcesRefs: refs() }, ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(ctx.closeDrawer).not.toHaveBeenCalled()
+    expect(onSucceeded).not.toHaveBeenCalled()
+    // A single write draws its sentence in a RefusalDescription (the status line is its detail).
+    expect((errorToast(ctx).description as unknown as { props: { sentence: string } }).props.sentence).toBe('Version 1.1.0 was already decided.')
+    expect(ctx.setActionExtras).toHaveBeenCalledWith(expect.objectContaining({ lostRace: 'reject' }))
+  })
+
+  it('on success the drawer does close (the contrast)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(answer(200, {})))
+    const ctx = makeCtx()
+
+    await dispatchAction(single(), { customPayload: { reason: 'The ingress is open to the whole internet.' }, resourcesRefs: refs() }, ctx)
+
+    expect(ctx.closeDrawer).toHaveBeenCalledOnce()
+    expect(ctx.setActionExtras).not.toHaveBeenCalled()
+  })
+})
