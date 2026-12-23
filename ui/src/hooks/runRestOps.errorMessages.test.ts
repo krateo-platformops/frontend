@@ -85,7 +85,7 @@ describe('an op of an ops set says its own failure', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(errorToast(ctx).description).toBe('You are not allowed to do this.')
-    expect(errorToast(ctx).message).toBe('Write set not applied')
+    expect(errorToast(ctx).message).toBe('The change was not made')
   })
 
   it('cases choose by the refusal: a 409 and a 403 say different things, one op each', async () => {
