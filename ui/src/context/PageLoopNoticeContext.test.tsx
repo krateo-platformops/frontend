@@ -14,7 +14,7 @@ const Part = ({ retry, stopped }: { retry: () => void; stopped: boolean }) => {
 }
 
 // A page's title: it claims the slot and says the notice itself, under its own text.
-const Title = ({ name }: { name: string }) => {
+const PageTop = ({ name }: { name: string }) => {
   const holds = usePageNoticeSlot()
   return <header data-testid={name}>{name}{holds ? <PageLoopNotice /> : null}</header>
 }
@@ -49,7 +49,7 @@ describe('PageLoopNoticeProvider', () => {
   })
 
   it('is said under the first title on the page, and nowhere else', () => {
-    render(<PageLoopNoticeProvider><Title name='first' /><Title name='second' /><Part retry={vi.fn()} stopped /></PageLoopNoticeProvider>)
+    render(<PageLoopNoticeProvider><PageTop name='first' /><PageTop name='second' /><Part retry={vi.fn()} stopped /></PageLoopNoticeProvider>)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByTestId('first').querySelector('[role="status"]')).not.toBeNull()
     expect(screen.getByTestId('second').querySelector('[role="status"]')).toBeNull()

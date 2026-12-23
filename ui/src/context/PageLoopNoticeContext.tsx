@@ -29,6 +29,11 @@ interface PageNoticeStore {
 
 const PageLoopNoticeContext = createContext<PageNoticeStore | null>(null)
 
+// What a page with no provider reads: nothing stopped, no slot. Above the hooks that use them.
+const NO_SUBSCRIBE = () => () => undefined
+const EMPTY: Snapshot = { count: 0, slot: null }
+const NO_SNAPSHOT = () => EMPTY
+
 /** Reports a stopped widget to the page; the returned function withdraws the report. Null outside a page. */
 export const usePageLoopNotice = (): ReportStopped | null => useContext(PageLoopNoticeContext)?.report ?? null
 
@@ -65,10 +70,6 @@ export const usePageNoticeSlot = (): boolean => {
   const owner = useSyncExternalStore(store?.subscribe ?? NO_SUBSCRIBE, store?.snapshot ?? NO_SNAPSHOT).slot
   return owner === id
 }
-
-const NO_SUBSCRIBE = () => () => undefined
-const EMPTY: Snapshot = { count: 0, slot: null }
-const NO_SNAPSHOT = () => EMPTY
 
 export const PageLoopNoticeProvider = ({ children }: { children: ReactNode }) => {
   const store = useMemo<PageNoticeStore>(() => {

@@ -15,8 +15,8 @@ import type { BuilderGuideSpec } from '../builderSpec'
 import { BuilderGuide } from './BuilderGuide'
 import PublishedAlert, { type PublishedAnswer } from './PublishedAlert'
 
-const E = en as Record<string, string>
-const I = it_ as Record<string, string>
+const ENGLISH = en as Record<string, string>
+const ITALIAN = it_ as Record<string, string>
 
 beforeAll(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -35,21 +35,21 @@ const landed: PublishedAnswer = { deepLink: 'https://git.example.com/acme/demo/c
 describe('the builder host follows a language change on an open page', () => {
   it('BuilderGuide: the hide link and the rule line change in place', async () => {
     render(<BuilderGuide builderName='portal-builder' guide={guide} />)
-    for (const key of ['app.builder.host.guide-hide', 'app.builder.host.guide-rule']) { expect(screen.getByText(E[key]), `English ${key} before`).toBeTruthy() }
+    for (const key of ['app.builder.host.guide-hide', 'app.builder.host.guide-rule']) { expect(screen.getByText(ENGLISH[key]), `English ${key} before`).toBeTruthy() }
     await act(async () => { await setLocale('it') })
     for (const key of ['app.builder.host.guide-hide', 'app.builder.host.guide-rule']) {
-      expect(screen.queryByText(E[key]), `English ${key} left after the switch`).toBeNull()
-      expect(screen.getByText(I[key]), `Italian ${key} after the switch`).toBeTruthy()
+      expect(screen.queryByText(ENGLISH[key]), `English ${key} left after the switch`).toBeNull()
+      expect(screen.getByText(ITALIAN[key]), `Italian ${key} after the switch`).toBeTruthy()
     }
   })
 
   it('PublishedAlert: the title and the link to the change request change in place', async () => {
     render(<MemoryRouter><PublishedAlert draftKind='blueprint' onClose={() => undefined} published={landed} /></MemoryRouter>)
-    for (const key of ['app.builder.host.published', 'app.builder.host.open-change-request']) { expect(screen.getByText(E[key]), `English ${key} before`).toBeTruthy() }
+    for (const key of ['app.builder.host.published', 'app.builder.host.open-change-request']) { expect(screen.getByText(ENGLISH[key]), `English ${key} before`).toBeTruthy() }
     await act(async () => { await setLocale('it') })
     for (const key of ['app.builder.host.published', 'app.builder.host.open-change-request']) {
-      expect(screen.queryByText(E[key]), `English ${key} left after the switch`).toBeNull()
-      expect(screen.getByText(I[key]), `Italian ${key} after the switch`).toBeTruthy()
+      expect(screen.queryByText(ENGLISH[key]), `English ${key} left after the switch`).toBeNull()
+      expect(screen.getByText(ITALIAN[key]), `Italian ${key} after the switch`).toBeTruthy()
     }
   })
 })
