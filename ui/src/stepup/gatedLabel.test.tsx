@@ -29,7 +29,7 @@ const config = { apiBaseUrl: 'https://snowplow.example.com', authnBase: 'https:/
 const serve = (entries: unknown[]) => {
   resetGatedActionsCache()
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(String(input).includes('gated')
+  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve((input instanceof Request ? input.url : String(input)).includes('gated')
     ? { json: () => Promise.resolve({ data: { [GATED_ACTIONS_KEY]: JSON.stringify(entries) } }), ok: true, status: 200 } as Response
     : new Response(JSON.stringify([{ extensions: { stepUpAcrValues: 'gold', stepUpPath: '/oidc/stepup', stepUpAuthCodeURL: 'https://idp.example.com/auth', authCodeURL: 'https://idp.example.com/auth', redirectURL: 'https://portal.example.com/auth' }, kind: 'oidc', name: 'idp', path: '/oidc/login' }]), { status: 200 }))))
 }
