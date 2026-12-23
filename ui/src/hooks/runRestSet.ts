@@ -20,6 +20,8 @@
  * reference each other at CALL TIME only, so the import cycle is inert under ESM.
  */
 
+import type { ReactNode } from 'react'
+
 import { buildBlastRadiusSet, parseTargetFromPath, type WriteOp } from '../components/BlastRadius/buildBlastRadius'
 import { getLocale, t } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
@@ -33,6 +35,7 @@ import { handExtrasToPage } from './actionExtras'
 import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
 import { refusalNotice } from './refusalTitle'
+import { refusalSetDescription } from './refusalToast'
 import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
@@ -179,7 +182,7 @@ const opFailureWords = async (
   failed: WriteOpResult,
   body: RestApiResponse | null,
   ctx: RunRestSetContext,
-): Promise<{ extras?: () => Promise<void>; own?: string }> => {
+): Promise<{ details?: ReactNode; extras?: () => Promise<void>; own?: string }> => {
   const words = op.onError
   const { resolveJq } = ctx
   if (!words || !resolveJq || body === null || failed.status === 0) { return {} }
@@ -189,7 +192,7 @@ const opFailureWords = async (
   if (!words.errorMessage && !words.errorMessageCases?.length) { return { extras } }
   const notice = await refusalNotice(failed.status, { message: body.message, reason: body.reason }, scrub, words.errorMessage, evaluate, words.errorMessageCases)
 
-  return { extras, ...(notice.own ? { own: notice.description } : {}) }
+  return { extras, ...(notice.own ? { details: refusalSetDescription(notice.description, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub), own: notice.description } : {}) }
 }
 
 /**
@@ -279,7 +282,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
   // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
   const askedToVerify = failed !== undefined && refusal?.kind === 'require'
-  const { extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { extras: undefined, own: undefined }
+  const { details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { details: undefined, extras: undefined, own: undefined }
   if (extras) { await extras() }
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
@@ -293,7 +296,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // The failing op's own words (its `errorMessage` / `errorMessageCases`). The title still says whether anything was
       // applied before it: the writes already made are not rolled back, and the words say what to do about them.
       ctx.notification.error({
-        description: own,
+        description: details ?? own,
         message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })

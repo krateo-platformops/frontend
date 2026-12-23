@@ -240,6 +240,7 @@ export interface WriteOp {
 
 /** An op's own words for its failure, with what a `${…}` in them reads: the submitted values as `.json`. */
 export interface OpFailureWords {
+  errorDetails?: string
   errorMessage?: string
   errorMessageCases?: readonly RefusalCase[]
   onErrorSetExtras?: Readonly<Record<string, string>>
