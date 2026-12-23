@@ -37,6 +37,19 @@ describe('withBreaks', () => {
     expect(withBreaks(text)).toEqual(parts)
   })
 
+  it.each([
+    ['https://registry.example.com/charts/storefront.tgz', ['https://', 'registry.', 'example.', 'com/', 'charts/', 'storefront.', 'tgz']],
+    ['krateo-system/kafka-topic', ['krateo-system/', 'kafka-topic']],
+    ['db-2.4.1.tgz', ['db-2.4.1.', 'tgz']],
+    ['Jane.Doe@example.com', ['Jane.', 'Doe@', 'example.', 'com']],
+  ])('%s breaks after its slashes and dots with paths', (text, parts) => {
+    expect(withBreaks(text, true)).toEqual(parts)
+  })
+
+  it.each(['Read compositions in every namespace', '1.5', 'v1', 'trailing.', 'a space'])('%s has no break with paths', (text) => {
+    expect(withBreaks(text, true)).toEqual([text])
+  })
+
   it.each(['Read compositions in every namespace', '1.5 GB', 'krateo-system/kafka-topic', 'v1.2.3', '@mention', 'trailing@'])('%s has no break added', (text) => {
     expect(withBreaks(text)).toEqual([text])
   })
