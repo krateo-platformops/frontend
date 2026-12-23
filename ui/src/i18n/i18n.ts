@@ -32,8 +32,28 @@ export const DEFAULT_LOCALE: Locale = 'en'
 
 export const i18n = i18next.createInstance()
 
+/**
+ * The last message the ICU formatter could not format. i18next-icu SWALLOWS the error and returns the raw pattern
+ * (`{month, date, ::yyyyMMMM}`) for a value of the wrong kind (a text where a number belongs), which a viewer must never read:
+ * `resolve.ts` takes the error right after a call and treats the message as unfillable. The return value is left as the library gives it,
+ * so any other caller of `i18n.t` sees what it always saw.
+ */
+let lastFormatError: Error | undefined
+
+/** The formatting error of the call just made, if any; reading it clears it. */
+export const takeFormatError = (): Error | undefined => {
+  const error = lastFormatError
+  lastFormatError = undefined
+  return error
+}
+
 void i18n
-  .use(ICU)
+  .use(new ICU({
+    parseErrorHandler: (error: Error, _key: string, template: string) => {
+      lastFormatError = error
+      return template
+    },
+  }))
   .use(initReactI18next)
   .init({
     defaultNS: 'translation',
