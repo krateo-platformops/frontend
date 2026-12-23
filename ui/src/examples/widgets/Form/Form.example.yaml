@@ -278,7 +278,7 @@ spec:
 ---
 # Schema-driven Form with the presentation options: a `title` above the fields (it goes when a
 # Result replaces the form), no Reset and a full-width large primary button, a multi-line
-# `textareas` field, a labelled choice (`oneOf` of `{const, title}`: the titles are shown, the consts
+# `textareas` field (it grows with its text, from `rows` up to `maxRows`), a labelled choice (`oneOf` of `{const, title}`: the titles are shown, the consts
 # submitted; `enum` kept beside it must list the same values), a custom required message and no
 # required marks.
 kind: Form
@@ -294,7 +294,7 @@ spec:
       primary: { label: Send, block: true, size: large }
       secondary: { hidden: true }
     textareas:
-      - { name: description, rows: 5 }
+      - { name: description, rows: 5, maxRows: 12 }
     validationMessages:
       - { name: subject, requiredMessage: Say in a few words what the ticket is about. }
     stringSchema: '{"type":"object","required":["subject","priority","description"],"properties":{"subject":{"type":"string","title":"Subject"},"priority":{"type":"string","title":"Priority","enum":["low","normal","high"],"oneOf":[{"const":"low","title":"Low"},{"const":"normal","title":"Normal"},{"const":"high","title":"High"}]},"description":{"type":"string","title":"Description"}}}'

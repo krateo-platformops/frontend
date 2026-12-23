@@ -2910,7 +2910,11 @@ export interface Form {
          */
         name: string
         /**
-         * the TextArea's height in rows; 3 when absent
+         * the most rows the TextArea grows to; past it the text scrolls inside the box. Absent, the TextArea grows to show all of its text. Never less than `rows`. Not used with `fill`, whose TextArea takes the height left in the container
+         */
+        maxRows?: number
+        /**
+         * the TextArea's height in rows when it holds little text, and its smallest height as the text grows; 3 when absent
          */
         rows?: number
         /**

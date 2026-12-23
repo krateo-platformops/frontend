@@ -75,7 +75,7 @@ describe('runRestSet: the person changes while the set runs', () => {
     expect(ctx.notification.success).not.toHaveBeenCalled()
     const [shown] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
     expect(shown.message).toBe('The change was only partly made')
-    expect(shown.description).toBe('Change 2 of 3 wasn’t sent: someone else signed in on this browser. 1 change was already made and is not undone. The last change was not made either.')
+    expect(shown.description).toBe('Step 2 of 3 wasn’t sent: someone else signed in on this browser. 1 step was already done and stays. The last step was not run either.')
   })
 
   it('another person signing in while the confirmation is open: nothing is sent', async () => {
@@ -94,7 +94,7 @@ describe('runRestSet: the person changes while the set runs', () => {
     expect(results?.map((result) => result.ok)).toEqual([false])
     const [shown] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
     expect(shown.message).toBe('The change was not made')
-    expect(shown.description).toBe('Change 1 of 3 wasn’t sent: someone else signed in on this browser. Nothing was changed. The other 2 changes were not made either.')
+    expect(shown.description).toBe('Step 1 of 3 wasn’t sent: someone else signed in on this browser. Nothing was changed. The other 2 steps were not run either.')
   })
 
   it('the person signing out in the middle stops the set too', async () => {
