@@ -25,7 +25,7 @@ for (const width of [976, 358]) {
     const uneven = [...rows.values()].filter((row) => Math.max(...row.map((tile) => tile.content)) > Math.min(...row.map((tile) => tile.content)) + 4)
     expect(uneven.length, 'a row whose tiles need different heights').toBeGreaterThan(0)
     for (const row of rows.values()) {
-      expect(Math.max(...row.map((tile) => tile.card)) - Math.min(...row.map((tile) => tile.card)), 'tile heights in one row').toBeLessThanOrEqual(0.5)
+      expect(Math.max(...row.map((tile) => tile.card)) - Math.min(...row.map((tile) => tile.card)), 'tile heights in one row').toBe(0)
     }
     await page.screenshot({ fullPage: true, path: testInfo.outputPath(`list-stat-grid-${width}.png`) })
   })

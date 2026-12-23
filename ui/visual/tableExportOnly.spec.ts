@@ -21,14 +21,14 @@ for (const width of [390, 600, 1240]) {
       const trailing = heads[heads.length - 1]
       const cell = box.querySelector('tbody tr.ant-table-row td')!.getBoundingClientRect()
       const text = [...box.querySelectorAll('tbody tr.ant-table-row td *')].filter((element) => element.textContent?.includes('shown above the form')).pop()!.getBoundingClientRect()
-      return { boxWidth: box.getBoundingClientRect().width, cell: cell.width, control: control.width, first: heads[0].width, text: text.width, trailing: trailing.width }
+      return { boxWidth: box.getBoundingClientRect().width, cell: cell.width, control: control.width, data: heads.slice(0, -1).reduce((sum, head) => sum + head.width, 0), text: text.width, trailing: trailing.width }
     })
     await page.getByTestId('box').screenshot({ path: testInfo.outputPath(`table-export-only-${width}.png`) })
     expect(got.trailing, 'the trailing column is no wider than its control plus the cell padding').toBeLessThanOrEqual(got.control + 24)
+    expect(got.data, 'the data columns together fill the rest of the box').toBeGreaterThanOrEqual(got.boxWidth - got.trailing - 1)
     if (width < 600) {
-      // The value is stacked under the first column's text: the table is one column and the control.
-      expect(got.first, 'the first column keeps the rest of the box').toBeGreaterThanOrEqual(got.boxWidth - got.trailing - 1)
-      expect(got.text, 'the stacked text runs to the column\'s edge, not to half of it').toBeGreaterThanOrEqual(got.cell - 40)
+      // The value is stacked under the first column's text: that text runs to its column's edge, not to half of it.
+      expect(got.text, 'the stacked text runs to the column\'s edge').toBeGreaterThanOrEqual(got.cell - 40)
     }
   })
 }
