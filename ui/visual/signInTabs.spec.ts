@@ -34,10 +34,11 @@ test('another person signs in in one tab: the other tab drops the conversation a
   await adaInTwoTabs(first, second)
   await second.evaluate(() => { (window as unknown as { __notReloaded: boolean }).__notReloaded = true })
 
+  // the second tab was never touched by a person: it reloads by itself. Wait for that load, so the question below is never asked while the page is going away.
+  const reloaded = second.waitForEvent('load')
   await first.getByRole('button', { name: 'Sign in as grace' }).click()
-
-  // the second tab was never touched by a person: it reloads by itself
-  await expect.poll(() => second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded === true)).toBe(false)
+  await reloaded
+  expect(await second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBeUndefined()
   await expect(second.getByTestId('who')).toHaveText('grace')
   await expect(second.getByTestId('conversation')).toBeEmpty()
   expect(await storedText(second)).not.toContain('only ada asked')
