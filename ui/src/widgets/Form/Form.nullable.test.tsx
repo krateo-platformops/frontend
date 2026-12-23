@@ -4,11 +4,14 @@
  * stored (a stored null stays null, an object stays the same object), and send nothing for an optional block nobody filled.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { JSONSchema4 } from 'json-schema'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { pruneEmptyObjects } from '../../utils/pruneEmptyObjects'
 
+import { applyFieldConfig } from './fieldConfig'
 import Form, { type FormWidgetData } from './Form'
+import { requiredFields } from './outlineModel'
 
 const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
 
@@ -164,5 +167,50 @@ describe('an optional block with required fields and a default', () => {
     submit()
     await screen.findByText('Owner is required')
     expect(handleAction).not.toHaveBeenCalled()
+  })
+})
+
+// The shapes a real chart's edit form was reported with (issue #1497), with general names.
+const block = { properties: { p: { type: 'string' }, q: { type: 'string' } }, required: ['p', 'q'], type: 'object' }
+const reported = {
+  properties: {
+    big: { properties: Object.fromEntries(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9'].map((key) => [key, block])), required: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9'], type: 'object' },
+    entries: { additionalProperties: false, properties: { alpha: { type: 'object', 'x-kubernetes-preserve-unknown-fields': true }, beta: { type: 'object', 'x-kubernetes-preserve-unknown-fields': true } }, type: ['object', 'null'] },
+    kind: { properties: { virtType: { type: 'string' } }, type: ['object', 'null'] },
+    name: { type: 'string' },
+    pair: { properties: { item: { additionalProperties: false, properties: { key: { type: 'string' }, value: { type: 'string' } }, required: ['key', 'value'], type: 'object' } }, type: ['object', 'null'] },
+    plain: { properties: { one: { type: 'string' }, three: { type: 'string' }, two: { type: 'string' } }, type: ['object', 'null'] },
+  },
+  required: ['name'],
+  type: 'object',
+} as const
+const reportedStored = {
+  entries: { alpha: { x: 1, y: 'two' }, beta: { z: true } },
+  kind: { virtType: 'kvm' },
+  name: 'demo',
+  pair: { item: { key: 'k', value: 'v' } },
+  plain: { one: '1', three: '3', two: '2' },
+}
+
+describe('the shapes of a reported chart (a nullable group of free maps, plain groups, a nested optional pair, nine required blocks)', () => {
+  it('shows every stored value as fields, and an untouched save sends exactly what was stored, nothing for the absent big block', async () => {
+    renderForm(reported, reportedStored)
+    await screen.findByDisplayValue('kvm')
+    expect(document.body.textContent).not.toContain('[object Object]')
+    const shown = [...document.querySelectorAll('input, textarea')].map((element) => (element as HTMLInputElement).value)
+    expect(shown.filter((value) => value.includes('[object'))).toEqual([])
+    submit()
+    await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    expect(sent()).toEqual(reportedStored)
+    expect('big' in sent()).toBe(false)
+  })
+
+  it('owes no required field of the absent big block, and a nested pair owes key and value only once one of them is filled', () => {
+    const entered = applyFieldConfig(reported as unknown as JSONSchema4, {}) as JSONSchema4
+    const left = (values: unknown) => requiredFields({ hidden: [], hide: [], schema: entered, values }).filter((field) => !field.filled).map((field) => field.path.join('.'))
+    expect(left(reportedStored)).toEqual([])
+    expect(left({ name: 'a', pair: { item: {} } })).toEqual([])
+    expect(left({ name: 'a', pair: { item: { key: 'k' } } })).toEqual(['pair.item.value'])
+    expect(left({ name: 'a', big: { b1: { p: 'x' } } })).toContain('big.b1.q')
   })
 })
