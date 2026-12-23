@@ -8201,8 +8201,6 @@
   "app.groups.group-access.preset-title": "Cosa può fare il gruppo",
   "app.groups.group-access.preset-viewer-description": "Legge composition e blueprint in questo namespace. Nulla può essere modificato.",
   "app.groups.group-access.preset-viewer-title": "viewer",
-  "app.groups.group-access.role-different": "Il ruolo {name} in {namespace} esiste già con permessi diversi da questo livello. Non è stato concesso nulla. Chiedi a un amministratore di verificarlo.",
-  "app.groups.group-access.role-unreadable": "Il ruolo {name} in {namespace} esiste già e questa pagina non ha potuto leggerlo per confrontare i suoi permessi con questo livello. Non è stato concesso nulla. Chiedi a un amministratore di verificarlo.",
   "app.groups.group-access.submit": "Dai accesso",
   "app.groups.group-access.success": "Accesso concesso.",
   "app.groups.group-action.disabled-full-names": "Qui i gruppi non si possono ancora modificare: l’accesso di questa installazione invia nomi di gruppo brevi.",

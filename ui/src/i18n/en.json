@@ -8201,8 +8201,6 @@
   "app.groups.group-access.preset-title": "What the group may do",
   "app.groups.group-access.preset-viewer-description": "Read compositions and blueprints in this namespace. Nothing can be changed.",
   "app.groups.group-access.preset-viewer-title": "viewer",
-  "app.groups.group-access.role-different": "The role {name} in {namespace} already exists with different rights than this level. Nothing was given. Ask an administrator to check it.",
-  "app.groups.group-access.role-unreadable": "The role {name} in {namespace} already exists, and this page could not read it to compare its rights with this level. Nothing was given. Ask an administrator to check it.",
   "app.groups.group-access.submit": "Give access",
   "app.groups.group-access.success": "Access given.",
   "app.groups.group-action.disabled-full-names": "Groups can’t be changed here yet: this installation’s sign-in sends short group names.",
