@@ -78,7 +78,7 @@ interface World {
 }
 
 const newWorld = (answers: Answer[], withSecondFactor = process.env.E2E_NO_SECOND_FACTOR !== '1'): World => ({
-  answers, endSession: [], held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, userLocale: null, withSecondFactor,
+  answers, endSession: [], held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, userLocale: 'it', withSecondFactor,
 })
 
 /** authn's own state is in both addresses, as it prints them; ours must REPLACE it. */
