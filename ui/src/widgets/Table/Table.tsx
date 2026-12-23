@@ -335,9 +335,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const buttonsColumnWidth = buttonsWidth || (actionControls ? rowActionsColumnWidth(actionControls, 'buttons', actionTokens) : 0)
   // The buttons folded into the menu: the main actions stay beside the kebab and the links go into it, or all go in (tableFoldedActions.ts).
   const shownActions = actionControls && foldedRowActions(actionControls, rowActionsDisplay === 'buttons' && actionsDisplay === 'menu', (beside) => rowActionsColumnWidth(beside, 'menu', actionTokens) + MIN_DATA_WIDTH <= containerWidth)
-  const actionsWidth = noRowShowsAction
-    ? (exportControl ? token.controlHeightSM + cellPadding : 0)
-    : shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
+  const controlOnlyWidth = exportControl ? token.controlHeightSM + cellPadding : 0
+  const shownActionsWidth = shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
+  const actionsWidth = noRowShowsAction ? controlOnlyWidth : shownActionsWidth
   // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
   const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
   const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
