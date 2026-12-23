@@ -122,7 +122,7 @@ describe('resolveMessage: a sentence that needs arguments it was not given', () 
 })
 
 describe('resolveMessage: a month as an option label (an ICU date argument)', () => {
-  // The catalog entry of app.shared.month: one message, the month as ONE integer (epoch milliseconds).
+  // The catalog entry of app.shared.date.month-year: one message, the month as ONE integer (epoch milliseconds).
   const MONTH = '{month, date, ::yyyyMMMM}'
   // The 15th at 12:00 UTC: the same calendar month in every time zone from UTC-12 to UTC+14.
   const DEC_15 = Date.UTC(2026, 11, 15, 12, 0, 0)
