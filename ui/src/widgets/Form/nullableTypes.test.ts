@@ -24,14 +24,14 @@ describe('a type written "this or null"', () => {
       type: 'object',
     })
     const props = schema.properties as Record<string, JSONSchema4>
-    expect(props.thing).toMatchObject({ type: 'object', [NULLABLE_KEY]: true })
-    expect((props.thing.properties as Record<string, JSONSchema4>).inner).toMatchObject({ type: 'object', [NULLABLE_KEY]: true })
-    expect(props.flag).toMatchObject({ type: 'boolean', [NULLABLE_KEY]: true })
-    expect(props.deep).toMatchObject({ type: 'array', [NULLABLE_KEY]: true })
-    expect(props.deep.items).toMatchObject({ type: 'object', [NULLABLE_KEY]: true })
-    expect(((props.deep.items as JSONSchema4).properties as Record<string, JSONSchema4>).leaf).toMatchObject({ type: 'integer', [NULLABLE_KEY]: true })
-    expect(props.map.additionalProperties).toMatchObject({ type: 'string', [NULLABLE_KEY]: true })
-    expect((props.one.oneOf as JSONSchema4[])[0]).toMatchObject({ type: 'object', [NULLABLE_KEY]: true })
+    expect(props.thing).toMatchObject({ [NULLABLE_KEY]: true, type: 'object' })
+    expect((props.thing.properties as Record<string, JSONSchema4>).inner).toMatchObject({ [NULLABLE_KEY]: true, type: 'object' })
+    expect(props.flag).toMatchObject({ [NULLABLE_KEY]: true, type: 'boolean' })
+    expect(props.deep).toMatchObject({ [NULLABLE_KEY]: true, type: 'array' })
+    expect(props.deep.items).toMatchObject({ [NULLABLE_KEY]: true, type: 'object' })
+    expect(((props.deep.items as JSONSchema4).properties as Record<string, JSONSchema4>).leaf).toMatchObject({ [NULLABLE_KEY]: true, type: 'integer' })
+    expect(props.map.additionalProperties).toMatchObject({ [NULLABLE_KEY]: true, type: 'string' })
+    expect((props.one.oneOf as JSONSchema4[])[0]).toMatchObject({ [NULLABLE_KEY]: true, type: 'object' })
     expect((props.one.oneOf as JSONSchema4[])[1]).toEqual({ type: 'string' })
   })
 
@@ -52,13 +52,13 @@ describe('a type written "this or null"', () => {
 
   it('a property that is NAMED type is a property, not a type list', () => {
     const schema = normalized({ properties: { type: { type: ['string', 'null'] } }, type: 'object' })
-    expect((schema.properties as Record<string, JSONSchema4>).type).toMatchObject({ type: 'string', [NULLABLE_KEY]: true })
+    expect((schema.properties as Record<string, JSONSchema4>).type).toMatchObject({ [NULLABLE_KEY]: true, type: 'string' })
   })
 
   it('is done once, where the schema enters the form, and a mark an author wrote is not believed', () => {
     const entered = applyFieldConfig({ properties: { a: { [NULLABLE_KEY]: true, type: 'string' }, b: { type: ['object', 'null'] } }, type: 'object' }, {}) as JSONSchema4
     const props = entered.properties as Record<string, JSONSchema4>
     expect(isNullable(props.a)).toBe(false)
-    expect(props.b).toMatchObject({ type: 'object', [NULLABLE_KEY]: true })
+    expect(props.b).toMatchObject({ [NULLABLE_KEY]: true, type: 'object' })
   })
 })
