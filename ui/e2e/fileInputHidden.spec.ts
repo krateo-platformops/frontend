@@ -76,7 +76,7 @@ test.describe('FileInput hides the native control', () => {
           }
         } catch { /* a cross-origin sheet */ }
       }
-      return { display: style.display, inline: element.style.display, height: element.getBoundingClientRect().height, rules }
+      return { display: style.display, height: element.getBoundingClientRect().height, inline: element.style.display, rules }
     })
     // a red run shows the computed style and the rules that match, as the diff of the expected object
     expect({ display: seen.display, height: seen.height, rules: seen.rules }).toEqual({ display: 'none', height: 0, rules: seen.rules })
