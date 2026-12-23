@@ -1190,6 +1190,8 @@
   "app.alerts.create.sev-high": "Alta",
   "app.alerts.create.sev-medium": "Media",
   "app.alerts.create.sev-low": "Bassa",
+  "app.alerts.create.where-service-note": "{shape, select, logs {{logs, plural, one {# riga di log} other {# righe di log}}} spans {{spans, plural, one {# span} other {# span}}} both {{logs, plural, one {# riga di log} other {# righe di log}} · {spans, plural, one {# span} other {# span}}} other {}}{shape, select, none {Nell’ultima ora} other { nell’ultima ora}}",
+  "app.alerts.create.where-services-group": "Servizi con telemetria nell’ultima ora",
   "app.alerts.detail.ask-agentiko": "Chiedi ad Agentiko →",
   "app.alerts.detail.console-title": "Console",
   "app.alerts.detail.delete": "Elimina",
