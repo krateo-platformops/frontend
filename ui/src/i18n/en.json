@@ -7745,6 +7745,7 @@
   "app.settings.access-shared.title": "Shared compositions",
   "app.settings.brand-failed.description": "The portal could not load the saved logo and symbol, so the form is hidden to avoid saving over them.",
   "app.settings.brand-failed.title": "The logo and symbol can’t be read",
+  "app.settings.brand.absent": "This platform’s portal does not have the place for the logo and symbol yet. Update the portal, then reload this page.",
   "app.settings.brand.address-https": "Use an address that starts with https://.",
   "app.settings.brand.audit-link": "[**Changes to the brand →**]({url})",
   "app.settings.brand.audit-link-changed": "Last changed by `{user}`, {when} · [**Changes to the brand →**]({url})",
