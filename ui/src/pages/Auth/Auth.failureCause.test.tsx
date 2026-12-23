@@ -180,6 +180,8 @@ describe('Auth callback failures', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /return to the login page|start the sign-in again/i })).toBeNull()
     expect(catchError).not.toHaveBeenCalled()
+    // in the frame of the other sign-in results (the centred tile page), not a bare Result
+    expect(screen.getByTestId('sign-in-result')).toBeTruthy()
   })
 
   it('a person outside allowedGroups is told to ask for access, under its own title — not "Sign-in unavailable"', async () => {
@@ -305,7 +307,7 @@ describe('Auth callback failures', () => {
     renderCallback('/auth?error=access_denied&error_description=User%20cancelled&state=the-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/cancelled or declined at your identity provider/i)).toBeTruthy()
+    expect(screen.getByText(/canceled or declined at your identity provider/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(document.body.textContent).not.toMatch(/sign-in unavailable|platform/i)

@@ -20,12 +20,15 @@
  * reference each other at CALL TIME only, so the import cycle is inert under ESM.
  */
 
+import type { ReactNode } from 'react'
+
 import { buildBlastRadiusSet, parseTargetFromPath, type WriteOp } from '../components/BlastRadius/buildBlastRadius'
 import { getLocale, t } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
 import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
+import { signedInPerson } from '../utils/signInSession'
 import type { RestApiResponse } from '../utils/types'
 import { countNoun } from '../utils/utils'
 
@@ -33,6 +36,7 @@ import { handExtrasToPage } from './actionExtras'
 import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
 import { refusalNotice } from './refusalTitle'
+import { refusalSetDescription } from './refusalToast'
 import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
@@ -127,6 +131,20 @@ const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string })
   `${op.verb} ${op.gvr.resource || 'object'}${op.name ? `/${op.name}` : ''}`
 
 /**
+ * Kubernetes answers a create of an object that is on its way out with a 409 whose text says so ("object is being deleted: ... already exists").
+ * The text is the only place to read it: snowplow's /call keeps an upstream failure's `reason` and `message` and drops its `details` (which
+ * carry the deletionTimestamp), so the message is what there is to go on.
+ */
+const isStillBeingDeleted = (body: RestApiResponse): boolean => typeof body.message === 'string' && /being deleted/i.test(body.message)
+
+/**
+ * Whether a 409 means "it is already there, as wanted": the answer's `reason` is AlreadyExists (a conflict on an update is
+ * `Conflict`; snowplow keeps the upstream's reason and message and drops its details) and the object is not still being deleted.
+ * An answer with no readable reason is not known to be that, so it is a failure.
+ */
+const alreadyAsWanted = (body: RestApiResponse): boolean => body.reason === 'AlreadyExists' && !isStillBeingDeleted(body)
+
+/**
  * Dispatch ONE op through the same fetch path runRest uses; never throws (errors → result).
  * `provenanceHeader` is this op's X-Krateo-Provenance fragment (empty on the record path).
  */
@@ -152,13 +170,19 @@ const dispatchOp = async (
       method: op.verb,
     })
     const body = parseJsonResponse(await res.text())
-    const message = body.message ?? (res.ok ? 'OK' : `HTTP ${res.status}`)
+    // An op may name statuses that mean "already as wanted" (409 on a create, 404 on a delete): they count as applied. A 409 is
+    // applied only when the answer SAYS the object already exists and is not on its way out (alreadyAsWanted): a conflict on an
+    // update, an object still being deleted, or an answer that cannot be read wrote nothing.
+    const named = op.okStatuses?.includes(res.status) ?? false
+    const deleting = named && res.status === 409 && isStillBeingDeleted(body)
+    const applied = res.ok || (named && (res.status !== 409 || alreadyAsWanted(body)))
+    const message = deleting ? t('app.common.actions.set.still-deleting') : (body.message ?? (applied ? 'OK' : `HTTP ${res.status}`))
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
     const uid = res.ok ? body.metadata?.uid : undefined
     return {
       body,
-      refusal: res.ok ? null : refusalOfOp(ctx, res.status, body, credential),
-      result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) },
+      refusal: applied ? null : refusalOfOp(ctx, res.status, body, credential),
+      result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: applied, status: res.status, ...(uid ? { uid } : {}) },
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -177,17 +201,21 @@ const opFailureWords = async (
   failed: WriteOpResult,
   body: RestApiResponse | null,
   ctx: RunRestSetContext,
-): Promise<{ extras?: () => Promise<void>; own?: string }> => {
+): Promise<{ describe?: (sentence: string) => ReactNode; details?: ReactNode; extras?: () => Promise<void>; own?: string }> => {
   const words = op.onError
   const { resolveJq } = ctx
   if (!words || !resolveJq || body === null || failed.status === 0) { return {} }
   const evaluate = (expression: string): Promise<unknown> => resolveJq(expression, templateJqInput(words.json ?? {}, words.secretTargets ?? [], body, {}, op.secretValues))
   const scrub = (text: string): string => (op.secretValues ? redactSecretValues(text, op.secretValues) : text)
   const extras = words.onErrorSetExtras ? () => handExtrasToPage(words.onErrorSetExtras, evaluate, ctx.setActionExtras) : undefined
-  if (!words.errorMessage && !words.errorMessageCases?.length) { return { extras } }
+  // The entry's `errorDetails` is help behind "Details" of whatever sentence the toast shows: its own words, or the set's own when it has none.
+  const describe = words.errorDetails?.trim()
+    ? (sentence: string): ReactNode => refusalSetDescription(sentence, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub)
+    : undefined
+  if (!words.errorMessage && !words.errorMessageCases?.length) { return { describe, extras } }
   const notice = await refusalNotice(failed.status, { message: body.message, reason: body.reason }, scrub, words.errorMessage, evaluate, words.errorMessageCases)
 
-  return { extras, ...(notice.own ? { own: notice.description } : {}) }
+  return { describe, extras, ...(notice.own ? { details: refusalSetDescription(notice.description, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub), own: notice.description } : {}) }
 }
 
 /**
@@ -206,6 +234,10 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // sandbox AND every op's own path is confined to it (verified here, not trusted) —
   // any op outside the sandbox falls back to the full gate. Provenance still records.
   const radius = buildBlastRadiusSet(ops)
+  // Who the set belongs to: the person signed in when it began, before the confirm. The token is read for each op (a long set needs a
+  // fresh one), so another person signing in meanwhile (this tab's resume window, another tab) must not carry the rest of the set
+  // under their name: it stops there. The same person signing in again changes nothing.
+  const startedAs = signedInPerson()
   const sandboxConfined = options?.skipConfirmForSandbox !== undefined
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
   // Step-up: which ops are gated, decided before the confirm so it can show the Verified line.
@@ -243,8 +275,15 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const results: WriteOpResult[] = []
   let failedBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
+  let stoppedForPerson = false
   try {
     for (const [index, op] of ops.entries()) {
+      if (signedInPerson() !== startedAs) {
+        // Nothing is sent from here on. It is reported as the op that was not sent, with what was applied before it.
+        results.push({ index, message: t('app.common.actions.set.person-changed', { applied: index, index: index + 1, remaining: ops.length - index - 1, total: ops.length }), ok: false, status: 0 })
+        stoppedForPerson = true
+        break
+      }
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
       const sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(decisions, index))
       const { result } = sent
@@ -277,7 +316,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
   // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
   const askedToVerify = failed !== undefined && refusal?.kind === 'require'
-  const { extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { extras: undefined, own: undefined }
+  const { describe, details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { describe: undefined, details: undefined, extras: undefined, own: undefined }
   if (extras) { await extras() }
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
@@ -287,11 +326,18 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
         message: t('app.common.actions.set.applied'),
         placement: 'bottomLeft',
       })
+    } else if (stoppedForPerson) {
+      // Another person signed in: the sentence is the whole story (what was not sent, what was already made), in one place.
+      ctx.notification.error({
+        description: failed.message,
+        message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
+        placement: 'bottomLeft',
+      })
     } else if (own) {
       // The failing op's own words (its `errorMessage` / `errorMessageCases`). The title still says whether anything was
       // applied before it: the writes already made are not rolled back, and the words say what to do about them.
       ctx.notification.error({
-        description: own,
+        description: details ?? own,
         message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
@@ -300,8 +346,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // (NOT rolled back), and state that the remaining ops were NOT executed.
       const applied = failed.index
       const remaining = ops.length - failed.index - 1
+      const sentence = t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length })
       ctx.notification.error({
-        description: t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length }),
+        description: describe ? describe(sentence) : sentence,
         message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })

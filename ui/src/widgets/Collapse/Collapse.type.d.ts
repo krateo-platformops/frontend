@@ -239,6 +239,33 @@ export interface Collapse {
          */
         trailingTextParamsField?: string
         /**
+         * {dot.path} to a second, smaller line under a card's `description`, in the secondary colour (e.g. what a catalog tile creates, under its sentence); only rendered by the card rowVariant. Not clamped with the description, so a long description never hides it. Unset: the card is drawn as before.
+         */
+        descriptionNote?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the card's second line (`descriptionNote`), so words the data builds read in the viewer's language. Where the item's field is empty or the catalog has no entry for it, `descriptionNote` is shown.
+         */
+        descriptionNoteKeyField?: string
+        /**
+         * optional, with `descriptionNoteKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        descriptionNoteParamsField?: string
+        /**
+         * optional: which item field holds which catalog words, for what a row action reads from the item (a drawer's title, a confirmation's sentence). The key is the name of a field of each item; its value says where the catalog key for that field is (`keyField`) and where its ICU values are (`paramsField`). The action then gets the words in the viewer's language where the item holds the English text, as a Table's translated cell does. Where the item's key field is empty or the catalog has no entry for it, the field stays as the item has it.
+         */
+        fieldKeys?: {
+          [k: string]: {
+            /**
+             * the name of a field of each item that holds the catalog message KEY for the field this entry is under.
+             */
+            keyField: string
+            /**
+             * optional, with `keyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+             */
+            paramsField?: string
+          }
+        }
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
@@ -786,6 +813,10 @@ export interface Collapse {
                */
               messageKey?: string
               /**
+               * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer's language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row's whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows.
+               */
+              itemsFrom?: string
+              /**
                * the objects the Alert is about, one line each under its text
                */
               items?: {
@@ -883,6 +914,20 @@ export interface Collapse {
            */
           errorMessageKey?: string
           /**
+           * what the person can do about a refused write, shown under "Details" of the refusal toast ahead of the status and the server's own text, e.g. which permission is missing or whom to ask. The toast's one sentence stays the action's `errorMessage` (or the standard one); this is the longer help behind it. Omit it for no change.
+           */
+          errorDetails?: string
+          /**
+           * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+           */
+          errorDetailsParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+           */
+          errorDetailsKey?: string
+          /**
            * what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.
            */
           errorMessageCases?: {
@@ -926,6 +971,14 @@ export interface Collapse {
              */
             fanOutPath?: string
             /**
+             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401, 403, 408 and 429 are accepted (a refused sign-in, a missing right, a timeout or a rate limit is never `already as wanted`). A `409` counts as applied only when the answer says the object already exists (reason AlreadyExists) and is not still being deleted; a conflict on an update, an object still being deleted, or an answer that cannot be read fails the op. Absent: any failure stops the set
+             */
+            okStatuses?: string[]
+            /**
+             * a `${...}` jq expression over the submitted values (`.json`): the entry joins the set only when it evaluates to true, so one submit can choose between sets of writes (for example one pair of writes when a scope field says `namespace` and another when it says `some`). Decided before anything is sent; an expression that cannot be evaluated sends nothing. Absent: the entry always joins
+             */
+            when?: string
+            /**
              * static payload sent with this op's request
              */
             payload?: {
@@ -952,6 +1005,20 @@ export interface Collapse {
              * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
              */
             errorMessageKey?: string
+            /**
+             * what the person can do about it when THIS op is the one that fails, shown under "Details" of the toast ahead of the status and the server's own text. The toast's one sentence stays this op's `errorMessage`. Plain text. Omit it for no change.
+             */
+            errorDetails?: string
+            /**
+             * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+             */
+            errorDetailsParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+             */
+            errorDetailsKey?: string
             /**
              * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
              */
@@ -1251,6 +1318,10 @@ export interface Collapse {
                * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                */
               messageKey?: string
+              /**
+               * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer's language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row's whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows.
+               */
+              itemsFrom?: string
               /**
                * the objects the Alert is about, one line each under its text
                */

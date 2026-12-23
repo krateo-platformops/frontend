@@ -27,6 +27,8 @@ vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }),
 }))
 
+import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
+
 import Table from './Table'
 import type { TableWidgetData } from './Table'
 
@@ -122,5 +124,104 @@ describe('Table stackBelow', () => {
     const parts = [...container.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
     expect(parts.map((part) => part.textContent)).toEqual(['Ready: 8', 'Note: a value long enough to need a line of its own, wrapped', 'Drifting: 3'])
     expect(parts.map((part) => part.className.includes('stackedPartLong'))).toEqual([false, true, false])
+  })
+  describe('a stacked tag, a link and a sentence are drawn as they are drawn wide', () => {
+    const rows = [[text('name', 'orders'), { color: 'red', kind: 'tag', secondaryText: 'Fix what the message names: a failing resource, values the chart refuses, or a missing permission.', stringValue: 'Not ready', valueKey: 'status' }, { href: '/blueprints/shop', kind: 'jsonSchemaType', stringValue: 'shop', type: 'string', valueKey: 'blueprint' }]]
+    const cols = [{ title: 'Name', valueKey: 'name' }, { stackBelow: 520, title: 'Status', valueKey: 'status' }, { stackBelow: 520, title: 'Blueprint', valueKey: 'blueprint' }]
+    const draw = (width: number) => {
+      containerWidth = width
+      return render(
+        <MemoryRouter>
+          <App>
+            <Table resourcesRefs={{ items: [] }} uid='stack-kinds' widgetData={{ allowedResources: [], columns: cols, dataSource: rows, fitContent: true } as unknown as TableWidgetData} />
+          </App>
+        </MemoryRouter>,
+      )
+    }
+
+    it('narrow: only the first column stays; the status is a tag with its sentence under the name, the blueprint a link', () => {
+      const { container } = draw(358)
+      expect(headers(container)).toEqual(['Name'])
+      const [row] = container.querySelectorAll('tbody tr.ant-table-row')
+      expect(row.querySelector('.ant-tag')?.textContent).toBe('Not ready')
+      expect(row.textContent).toContain('Status: Not ready')
+      expect(row.textContent).toContain('Fix what the message names: a failing resource, values the chart refuses, or a missing permission.')
+      expect(row.querySelector('a')?.textContent).toBe('shop')
+    })
+
+    it('wide: the same cells in their own columns, nothing stacked', () => {
+      const { container } = draw(900)
+      expect(headers(container)).toEqual(['Name', 'Status', 'Blueprint'])
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].querySelectorAll('.ant-tag')).toHaveLength(1)
+      expect(container.querySelectorAll('[class*="stackedPart"]')).toHaveLength(0)
+    })
+  })
+
+  it('a long address stacked under the name may break after its slashes and dots, never inside a word first', () => {
+    const address = 'https://registry.example.com/charts/blueprints/storefront.tgz'
+    const rows = [[text('name', 'blueprints-eu'), text('address', address)]]
+    const cols = [{ title: 'Name', valueKey: 'name' }, { stackBelow: 520, title: 'Address', valueKey: 'address' }]
+    containerWidth = 358
+    const { container } = render(
+      <MemoryRouter>
+        <App>
+          <Table resourcesRefs={{ items: [] }} uid='stack-address' widgetData={{ allowedResources: [], columns: cols, dataSource: rows, fitContent: true } as unknown as TableWidgetData} />
+        </App>
+      </MemoryRouter>,
+    )
+    const part = container.querySelector('[class*="stackedPart"]:not([class*="stackedParts"])')!
+    expect(part.textContent).toBe(`Address: ${address}`)
+    // A break opportunity follows each slash and dot, and none sits inside a word.
+    const pieces = [...part.querySelectorAll('wbr')].map((mark) => mark.previousSibling?.textContent ?? '')
+    expect(pieces.length).toBeGreaterThan(3)
+    expect(pieces.every((piece) => /[./]$/.test(piece))).toBe(true)
+  })
+
+  describe('a stacked value that carries a second text of its own', () => {
+    const changed = (now: string, extra: Record<string, unknown> = {}) => ({ kind: 'jsonSchemaType', secondaryColor: 'orange', secondaryText: 'changed', secondaryVariant: 'tag', stringValue: now, type: 'string', valueKey: 'now', ...extra })
+    const secondCols = [{ title: 'Setting', valueKey: 'what' }, { stackBelow: 520, title: 'Current', valueKey: 'now' }, { stackBelow: 520, title: 'Default', valueKey: 'was' }]
+    const draw = (rows: unknown, width = 358) => {
+      containerWidth = width
+      return render(
+        <MemoryRouter>
+          <App>
+            <Table resourcesRefs={{ items: [] }} uid='stack-second' widgetData={resolveMessageKeys({ allowedResources: [], columns: secondCols, dataSource: rows, fitContent: true }) as unknown as TableWidgetData} />
+          </App>
+        </MemoryRouter>,
+      )
+    }
+    const rows = [[text('what', 'region'), changed('eu-south'), text('was', 'eu-west')], [text('what', 'tier'), text('now', 'small'), text('was', 'small')]]
+
+    it('the second text travels with the value: "Current: eu-south" and its tag, drawn as the wide cell draws it', () => {
+      const { container } = draw(rows)
+      const tags = container.querySelectorAll('tbody tr.ant-table-row')[0].querySelectorAll('.ant-tag')
+      expect(tags).toHaveLength(1)
+      expect(tags[0].textContent).toBe('changed')
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].textContent).toContain('Current: eu-southchanged')
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].textContent).toContain('Default: eu-west')
+    })
+
+    it('wide, the same cell is drawn in its own column with the same tag (one drawing)', () => {
+      const { container } = draw(rows, 900)
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].querySelectorAll('.ant-tag')).toHaveLength(1)
+      expect(container.querySelectorAll('[class*="stackedPart"]')).toHaveLength(0)
+    })
+
+    it('a value without a second text is just its text (no tag)', () => {
+      const { container } = draw(rows)
+      const [, second] = container.querySelectorAll('tbody tr.ant-table-row')
+      expect(second.querySelectorAll('.ant-tag')).toHaveLength(0)
+      const parts = [...second.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
+      expect(parts.map((part) => `${part.tagName}:${part.textContent}`)).toEqual(['DIV:Current: small', 'DIV:Default: small'])
+    })
+
+    it('the second text is the catalog\'s, in the viewer\'s language', async () => {
+      i18n.addResources('en', 'translation', { 'test.stack.changed': 'changed' })
+      i18n.addResources('it', 'translation', { 'test.stack.changed': 'modificato' })
+      await setLocale('it')
+      const { container } = draw([[text('what', 'region'), changed('eu-south', { secondaryTextKey: 'test.stack.changed' }), text('was', 'eu-west')]])
+      expect(container.querySelector('tbody tr.ant-table-row .ant-tag')?.textContent).toBe('modificato')
+      await setLocale('en')
+    })
   })
 })

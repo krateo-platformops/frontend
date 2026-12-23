@@ -1,5 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
+import { omitEmptySecretPaths, type SecretPath } from '../../utils/secretFields'
+
 import { LIST_ROWS_KEY } from './fieldKeys'
 import { isNullable } from './nullableTypes'
 import { hasValue } from './schemaRules'
@@ -58,3 +60,11 @@ export const withHiddenFields = (values: Record<string, unknown>, store: Record<
   }
   return restore(schema, values, store) as Record<string, unknown>
 }
+
+/**
+ * What the form SENDS, shows in its Review and counts as changed: the registered values completed with a list's hidden fields
+ * (`withHiddenFields`), without the secret fields that were typed into and cleared again (`omitEmptySecretPaths`). Every one of those
+ * reads the form through this, so none of them can disagree about it.
+ */
+export const submittedValues = (registered: Record<string, unknown>, store: Record<string, unknown>, schema: JSONSchema4 | undefined, secretPaths: readonly SecretPath[] | undefined): Record<string, unknown> =>
+  omitEmptySecretPaths(withHiddenFields(registered, store, schema), secretPaths ?? [])

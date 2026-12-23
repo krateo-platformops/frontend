@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Table as AntdTable, Progress, Result, Tag, theme, Typography } from 'antd'
+import { Table as AntdTable, Progress, Tag, theme, Typography } from 'antd'
 import type { TablePaginationConfig } from 'antd'
 import type { TableRef } from 'antd/es/table'
 import { useCallback, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
@@ -12,7 +12,7 @@ import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowA
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
-import { WidgetEmpty } from '../../components/WidgetStates'
+import { WidgetEmpty, WidgetError } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useLocale, useTranslation } from '../../i18n'
@@ -29,7 +29,7 @@ import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { conditionPills } from './tableConditions'
-import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
+import { columnHasNoValues, dimEmptyCells, dimmedHeader } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
@@ -41,10 +41,11 @@ import { tableRowValues } from './tableRowValues'
 import { withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
-import { stackedParts, stackHostOf } from './tableStacked'
+import { splitStacked, stackedParts } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
+import { withCellLink } from './withCellLink'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -159,10 +160,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // A column with `stackBelow` leaves the table's own columns while the table is narrower than that many px (a width not yet measured
   // stacks nothing): its value moves under the first text column of each row, behind the column's title and a colon, so a phone sees
   // every fact in the row instead of scrolling sideways to it.
-  const stacked = (column: { stackBelow?: number }) => column.stackBelow !== undefined && containerWidth > 0 && containerWidth < column.stackBelow
-  const stackedColumns = allColumns.filter((column) => !column.exportOnly && stacked(column))
-  const columns = allColumns.filter((column) => !column.exportOnly && !stacked(column))
-  const stackHost = stackedColumns.length > 0 ? stackHostOf(columns, dataSource?.[0]) : undefined
+  const { columns, stackHost, stackedColumns } = splitStacked(allColumns, containerWidth, dataSource?.[0])
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
@@ -238,13 +236,6 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }
   }
 
-  // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
-  const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: CellRender): CellRender => (
-    dimEmpty
-      ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
-      : render
-  )
-
   let dataTable: TableWidgetData['dataSource'] = data
   if (prefix && data?.length > 0) {
     dataTable = getFilteredData(data, prefix) as TableWidgetData['dataSource']
@@ -265,11 +256,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // TODO: check if this works with RESTAction, it should not be displayed
   if (!columns.length) {
     return (
-      <Result
-        status='error'
-        subTitle={t('app.widgets.table.no-columns')}
-        title={t('app.common.widget-states.error.title')}
-      />
+      <WidgetError technical={t('app.widgets.table.no-columns')} />
     )
   }
 
@@ -471,6 +458,199 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     : []
 
   const exportColumn = exportColumnOf(uid, exportControl, exportOnly, truncating || resized ? trailingWidth : undefined)
+  // The renderer of a column's cells: what the table draws in the column, and what a stacked column draws under the first one (stackedParts).
+  const cellRendererOf = ({ color, dimEmpty, numberFormat, title, valueKey, wrap }: (typeof allColumns)[number], stacked = false) => dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, withCellLink(valueKey, (_: unknown, row: TableRow) => {
+    const cell = row.find((cell) => cell.valueKey === valueKey)
+
+    if (!cell) {
+      console.error('Table rendering error: cell is undefined')
+      return <span>{EMPTY_CELL}</span>
+    }
+
+    const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
+
+    // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
+    // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+    const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
+
+    switch (kind) {
+      case 'tag':
+      // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
+      // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
+      // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
+      //
+      // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
+      // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
+      // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
+      //
+      // `secondaryText` is the muted second line under the tag (a NotReady tag with its reason), on the
+      // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
+      // truncating table. Without one the cell is the bare tag, exactly as before.
+      {
+        const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue && timeTokensAsText(stringValue)}>{withTimeTokens(stringValue) ?? EMPTY_CELL}</Tag>
+        if (!secondaryText) { return tag }
+        return withSecondary({ chipTitle: false, lineTitle: !explicitTooltip(cell), main: tag, secondaryColor, secondaryText, secondaryVariant, sentence: wrapsAsSentence(secondaryText) })
+      }
+
+      case 'bar': {
+      // Reconciliation-rail gauge cell (desired-vs-actual): cyan CONVERGED fill to
+      // `stringValue`%, + a state-coloured diagonal HATCH remainder (--rail-rem) + an
+      // amber target-tick at 100% (`.railBar`). Mirrors the List `rail` variant.
+        const pct = Number(stringValue)
+        const barColor = getColorCode(cellColor ?? color)
+        return (
+          <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
+            <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
+          </div>
+        )
+      }
+
+      case 'meter': {
+      // A quantity against its limit: a plain thin progress bar beneath the written reading. NOT `bar`
+      // (the reconciliation gauge, with a hatched remainder and a target tick at 100%): a meter has no
+      // goal at the end of it, so it draws neither, and carries colour only where the author flags an
+      // exception (the neutral gray otherwise). The reading is the bar's accessible name; antd's Progress
+      // brings role=progressbar and aria-valuenow.
+        const pct = Number(stringValue)
+        const value = Number.isFinite(pct) ? percent(pct) : 0
+        const fill = getColorCode(cellColor ?? color ?? 'gray')
+        return (
+          <div className={styles.meter}>
+            {label ? <span className={styles.meterLabel}>{label}</span> : null}
+            <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
+          </div>
+        )
+      }
+
+      case 'span': {
+      // A waterfall bar (the trace page's spans): it starts `offsetPercent` of the way along the cell
+      // and is `widthPercent` long, never thinner than 2px so a span of a few microseconds still shows,
+      // in the cell's colour (the column's, else the neutral grey). `stringValue` (the duration) is
+      // written after it, in a fixed-width slot so every row's track lines up. Quarter rules behind
+      // the bar read as the column title's scale ("0 … 5.81 s").
+        const offset = percent(offsetPercent)
+        const length = Math.min(percent(widthPercent), 100 - offset)
+        return (
+          <div className={styles.span}>
+            <div aria-hidden className={styles.spanTrack}>
+              <span
+                className={styles.spanBar}
+                style={{ background: getColorCode(cellColor ?? color ?? 'gray'), insetInlineStart: `min(${offset}%, calc(100% - 2px))`, width: `${length}%` }}
+              />
+            </div>
+            {stringValue ? <span className={styles.spanValue}>{stringValue}</span> : null}
+          </div>
+        )
+      }
+
+      case 'conditions': {
+      // The row's REAL status.conditions as small pills, each coloured by its own status —
+      // replaces a single derived "Healthy/Drift" Tag, so every condition shows honestly.
+      // Passed as a JSON string ([{type,status,color}]) in `stringValue` (avoids widening
+      // the `arrayValue: string[]` cell type). The per-condition `color` is computed
+      // SERVER-SIDE in jq (True=green / False=red / Unknown=gray, never cyan) — same nothing-hardcoded
+      // pattern as the sibling `bar` cell's railState colour; the widget never maps
+      // status→colour itself. A CR predating the field degrades gracefully to neutral gray. A pill's `type` may
+      // be named by a catalog key (`typeKey`), resolved here because the JSON string is opaque to the tree walk.
+        const conds = conditionPills(stringValue)
+        if (!conds.length) { return <span>{EMPTY_CELL}</span> }
+        return (
+          <div className={styles.conditions}>
+            {conds.map((cond, index) => <Tag key={index} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
+          </div>
+        )
+      }
+
+      case 'icon':
+        if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(color)} icon={stringValue as IconProp} /> }
+        console.error('Table rendering error: icon value has incorrect format')
+        return <span>{EMPTY_CELL}</span>
+
+      case 'widget':
+      // X4: these used to return the SAME empty mark this file renders at five other call sites
+      // for a genuinely empty value, so a broken ref was indistinguishable from no data.
+      // RefChild's inline density is a compact marker carrying the id in a tooltip — a full
+      // Result here would destroy row height. Denied refs still render as nothing.
+        if (!resourceRefId) {
+          console.error('Table rendering error: widget resourceRefId not found')
+          return <span>{EMPTY_CELL}</span>
+        }
+
+        return (
+          <RefChild
+            deniedRefIds={deniedRefIds} density='inline'
+            failedRefs={failedRefs}
+            label={t('app.widgets.noun.cell')}
+            resourceRefId={resourceRefId}
+            resourcesRefs={resourcesRefs}
+          />
+        )
+
+      case 'jsonSchemaType':
+        if (!type) {
+          console.error('Table rendering error: jsonSchemaType cell missing type')
+          return <span>{EMPTY_CELL}</span>
+        }
+
+        switch (type) {
+          case 'string': {
+          // Optional time form (utils/dateFormat): the RESTAction sends the ISO time, the cell writes it
+          // as an age, an ago, a moment or a day in the viewer's zone, full date on hover and focus. The
+          // raw value stays in the data (and sorts as a date); only the rendering changes. A cell's
+          // explicit `tooltip` stays its only tooltip (withCellTooltip), so it gets the words alone.
+            const textStyle = { color: resolveTextColor(cellColor ?? color) }
+            const timeForm = timeFormOf(format)
+            // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content: one
+            // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
+            // times its container's width, and the sentence that mattered was the one cut. A truncating
+            // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+            let main: ReactNode
+            if (!stringValue) {
+              main = <span style={textStyle}>{EMPTY_CELL}</span>
+            } else if (timeForm && !explicitTooltip(cell)) {
+              main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
+            } else {
+              const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
+              main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wrap && !virtual && !timeForm && !hasTimeTokens(text) ? breakable(text, stacked) : withTimeTokens(text)}</span>
+            }
+            if (!secondaryText) { return main }
+            // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
+            // wraps or ellipsizes as the cell's text does; in a truncating table rc-table cannot title two lines, so
+            // each carries its own full text on hover, unless the cell has its own `tooltip`, which stays its only one.
+            const titled = truncating && !explicitTooltip(cell)
+            return withSecondary({
+              chipTitle: titled,
+              lineTitle: !explicitTooltip(cell),
+              main,
+              mainTitle: titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined,
+              secondaryColor,
+              secondaryText,
+              secondaryVariant,
+              sentence: wrapsAsSentence(secondaryText),
+            })
+          }
+          case 'number':
+          case 'integer':
+            return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
+          case 'decimal':
+            return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
+          case 'boolean':
+            return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
+          case 'array':
+            return <span style={{ color: resolveTextColor(color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
+          case 'null':
+            return <span>{EMPTY_CELL}</span>
+          default:
+            console.error('Table rendering error: unknown jsonSchemaType')
+            return <span>{EMPTY_CELL}</span>
+        }
+
+      default:
+        console.error('Table rendering error: unknown kind')
+        return <span>{EMPTY_CELL}</span>
+    }
+  }, (path) => navigateOrExternal(navigate, path))))
+
   const table = (
     <AntdTable
       bordered={bordered}
@@ -553,197 +733,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
-          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
-            const cell = row.find((cell) => cell.valueKey === valueKey)
-
-            if (!cell) {
-              console.error('Table rendering error: cell is undefined')
-              return <span>{EMPTY_CELL}</span>
-            }
-
-            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
-
-            // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
-            // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
-            const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
-
-            switch (kind) {
-              case 'tag':
-              // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
-              // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
-              // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
-              //
-              // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
-              // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
-              // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
-              //
-              // `secondaryText` is the muted second line under the tag (a NotReady tag with its reason), on the
-              // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
-              // truncating table. Without one the cell is the bare tag, exactly as before.
-              {
-                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue && timeTokensAsText(stringValue)}>{withTimeTokens(stringValue) ?? EMPTY_CELL}</Tag>
-                if (!secondaryText) { return tag }
-                return withSecondary({ chipTitle: false, lineTitle: !explicitTooltip(cell), main: tag, secondaryColor, secondaryText, secondaryVariant, sentence: wrapsAsSentence(secondaryText) })
-              }
-
-              case 'bar': {
-              // Reconciliation-rail gauge cell (desired-vs-actual): cyan CONVERGED fill to
-              // `stringValue`%, + a state-coloured diagonal HATCH remainder (--rail-rem) + an
-              // amber target-tick at 100% (`.railBar`). Mirrors the List `rail` variant.
-                const pct = Number(stringValue)
-                const barColor = getColorCode(cellColor ?? color)
-                return (
-                  <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
-                    <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
-                  </div>
-                )
-              }
-
-              case 'meter': {
-              // A quantity against its limit: a plain thin progress bar beneath the written reading. NOT `bar`
-              // (the reconciliation gauge, with a hatched remainder and a target tick at 100%): a meter has no
-              // goal at the end of it, so it draws neither, and carries colour only where the author flags an
-              // exception (the neutral gray otherwise). The reading is the bar's accessible name; antd's Progress
-              // brings role=progressbar and aria-valuenow.
-                const pct = Number(stringValue)
-                const value = Number.isFinite(pct) ? percent(pct) : 0
-                const fill = getColorCode(cellColor ?? color ?? 'gray')
-                return (
-                  <div className={styles.meter}>
-                    {label ? <span className={styles.meterLabel}>{label}</span> : null}
-                    <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
-                  </div>
-                )
-              }
-
-              case 'span': {
-              // A waterfall bar (the trace page's spans): it starts `offsetPercent` of the way along the cell
-              // and is `widthPercent` long, never thinner than 2px so a span of a few microseconds still shows,
-              // in the cell's colour (the column's, else the neutral grey). `stringValue` (the duration) is
-              // written after it, in a fixed-width slot so every row's track lines up. Quarter rules behind
-              // the bar read as the column title's scale ("0 … 5.81 s").
-                const offset = percent(offsetPercent)
-                const length = Math.min(percent(widthPercent), 100 - offset)
-                return (
-                  <div className={styles.span}>
-                    <div aria-hidden className={styles.spanTrack}>
-                      <span
-                        className={styles.spanBar}
-                        style={{ background: getColorCode(cellColor ?? color ?? 'gray'), insetInlineStart: `min(${offset}%, calc(100% - 2px))`, width: `${length}%` }}
-                      />
-                    </div>
-                    {stringValue ? <span className={styles.spanValue}>{stringValue}</span> : null}
-                  </div>
-                )
-              }
-
-              case 'conditions': {
-              // The row's REAL status.conditions as small pills, each coloured by its own status —
-              // replaces a single derived "Healthy/Drift" Tag, so every condition shows honestly.
-              // Passed as a JSON string ([{type,status,color}]) in `stringValue` (avoids widening
-              // the `arrayValue: string[]` cell type). The per-condition `color` is computed
-              // SERVER-SIDE in jq (True=green / False=red / Unknown=gray, never cyan) — same nothing-hardcoded
-              // pattern as the sibling `bar` cell's railState colour; the widget never maps
-              // status→colour itself. A CR predating the field degrades gracefully to neutral gray. A pill's `type` may
-              // be named by a catalog key (`typeKey`), resolved here because the JSON string is opaque to the tree walk.
-                const conds = conditionPills(stringValue)
-                if (!conds.length) { return <span>{EMPTY_CELL}</span> }
-                return (
-                  <div className={styles.conditions}>
-                    {conds.map((cond, index) => <Tag key={index} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
-                  </div>
-                )
-              }
-
-              case 'icon':
-                if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(color)} icon={stringValue as IconProp} /> }
-                console.error('Table rendering error: icon value has incorrect format')
-                return <span>{EMPTY_CELL}</span>
-
-              case 'widget':
-              // X4: these used to return the SAME empty mark this file renders at five other call sites
-              // for a genuinely empty value, so a broken ref was indistinguishable from no data.
-              // RefChild's inline density is a compact marker carrying the id in a tooltip — a full
-              // Result here would destroy row height. Denied refs still render as nothing.
-                if (!resourceRefId) {
-                  console.error('Table rendering error: widget resourceRefId not found')
-                  return <span>{EMPTY_CELL}</span>
-                }
-
-                return (
-                  <RefChild
-                    deniedRefIds={deniedRefIds} density='inline'
-                    failedRefs={failedRefs}
-                    label={t('app.widgets.noun.cell')}
-                    resourceRefId={resourceRefId}
-                    resourcesRefs={resourcesRefs}
-                  />
-                )
-
-              case 'jsonSchemaType':
-                if (!type) {
-                  console.error('Table rendering error: jsonSchemaType cell missing type')
-                  return <span>{EMPTY_CELL}</span>
-                }
-
-                switch (type) {
-                  case 'string': {
-                  // Optional time form (utils/dateFormat): the RESTAction sends the ISO time, the cell writes it
-                  // as an age, an ago, a moment or a day in the viewer's zone, full date on hover and focus. The
-                  // raw value stays in the data (and sorts as a date); only the rendering changes. A cell's
-                  // explicit `tooltip` stays its only tooltip (withCellTooltip), so it gets the words alone.
-                    const textStyle = { color: resolveTextColor(cellColor ?? color) }
-                    const timeForm = timeFormOf(format)
-                    // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content: one
-                    // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
-                    // times its container's width, and the sentence that mattered was the one cut. A truncating
-                    // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
-                    let main: ReactNode
-                    if (!stringValue) {
-                      main = <span style={textStyle}>{EMPTY_CELL}</span>
-                    } else if (timeForm && !explicitTooltip(cell)) {
-                      main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
-                    } else {
-                      const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm && !hasTimeTokens(text) ? breakable(text) : withTimeTokens(text)}</span>
-                    }
-                    if (!secondaryText) { return main }
-                    // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
-                    // wraps or ellipsizes as the cell's text does; in a truncating table rc-table cannot title two lines, so
-                    // each carries its own full text on hover, unless the cell has its own `tooltip`, which stays its only one.
-                    const titled = truncating && !explicitTooltip(cell)
-                    return withSecondary({
-                      chipTitle: titled,
-                      lineTitle: !explicitTooltip(cell),
-                      main,
-                      mainTitle: titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined,
-                      secondaryColor,
-                      secondaryText,
-                      secondaryVariant,
-                      sentence: wrapsAsSentence(secondaryText),
-                    })
-                  }
-                  case 'number':
-                  case 'integer':
-                    return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
-                  case 'decimal':
-                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
-                  case 'boolean':
-                    return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
-                  case 'array':
-                    return <span style={{ color: resolveTextColor(color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
-                  case 'null':
-                    return <span>{EMPTY_CELL}</span>
-                  default:
-                    console.error('Table rendering error: unknown jsonSchemaType')
-                    return <span>{EMPTY_CELL}</span>
-                }
-
-              default:
-                console.error('Table rendering error: unknown kind')
-                return <span>{EMPTY_CELL}</span>
-            }
-          })), utcColumns, containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
+          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns.map((column) => ({ column, render: cellRendererOf({ ...column, wrap: true }, true) })) : [], cellRendererOf({ color, dimEmpty, numberFormat, title, valueKey, wrap }), containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))

@@ -44,6 +44,7 @@ import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { reloadTab, writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
@@ -231,7 +232,8 @@ const SessionResumeModal = () => {
       if (body === null) { throw new Error('sign-in answered 2xx with a body that is not JSON') }
       const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
-      localStorage.setItem('K_user', JSON.stringify(data))
+      // Another person may have signed in on this browser after the first one's session ran out: writeSignIn clears the earlier person's data first.
+      const anotherPerson = writeSignIn(data)
       // A different person may have signed in here: the note of who an earlier automatic sign-in opened is no longer true.
       clearSignedInNote()
       rememberIdpLogout(undefined)
@@ -242,6 +244,12 @@ const SessionResumeModal = () => {
       cancelWindow()
       setOpen(false)
       settleSessionResume('resumed')
+      // Another person: the page still holds the earlier one's memory, so it is loaded again, and nothing is refetched for a page that is going away.
+      // This is the last line of the resume: the tab saves nothing from the moment another person was noticed, so the load must follow.
+      if (anotherPerson) {
+        reloadTab()
+        return
+      }
       // Resume in place: invalidate everything — active queries (including the 401-errored
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()

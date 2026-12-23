@@ -10,3 +10,21 @@
   font-size: var(--krateo-text-caption);
   white-space: normal;
 }
+
+/* A group of entries that share one reason: its entries start on the same left edge as the entries
+   outside it and as the heading. antd insets a group's list by its own margin (4px); the reason
+   group takes none, so the three line up. */
+.reasonGroup :global(.ant-dropdown-menu-item-group-list),
+.reasonGroup :global(.ant-menu-item-group-list) {
+  margin: 0;
+}
+
+/* The reason of a grouped entry, read by a screen reader with the entry's name and drawn nowhere (the heading shows it once). */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

@@ -154,6 +154,10 @@ export interface Form {
                */
               messageKey?: string
               /**
+               * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer's language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row's whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows.
+               */
+              itemsFrom?: string
+              /**
                * the objects the Alert is about, one line each under its text
                */
               items?: {
@@ -251,6 +255,20 @@ export interface Form {
            */
           errorMessageKey?: string
           /**
+           * what the person can do about a refused write, shown under "Details" of the refusal toast ahead of the status and the server's own text, e.g. which permission is missing or whom to ask. The toast's one sentence stays the action's `errorMessage` (or the standard one); this is the longer help behind it. Omit it for no change.
+           */
+          errorDetails?: string
+          /**
+           * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+           */
+          errorDetailsParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+           */
+          errorDetailsKey?: string
+          /**
            * what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.
            */
           errorMessageCases?: {
@@ -294,6 +312,14 @@ export interface Form {
              */
             fanOutPath?: string
             /**
+             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401, 403, 408 and 429 are accepted (a refused sign-in, a missing right, a timeout or a rate limit is never `already as wanted`). A `409` counts as applied only when the answer says the object already exists (reason AlreadyExists) and is not still being deleted; a conflict on an update, an object still being deleted, or an answer that cannot be read fails the op. Absent: any failure stops the set
+             */
+            okStatuses?: string[]
+            /**
+             * a `${...}` jq expression over the submitted values (`.json`): the entry joins the set only when it evaluates to true, so one submit can choose between sets of writes (for example one pair of writes when a scope field says `namespace` and another when it says `some`). Decided before anything is sent; an expression that cannot be evaluated sends nothing. Absent: the entry always joins
+             */
+            when?: string
+            /**
              * static payload sent with this op's request
              */
             payload?: {
@@ -320,6 +346,20 @@ export interface Form {
              * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
              */
             errorMessageKey?: string
+            /**
+             * what the person can do about it when THIS op is the one that fails, shown under "Details" of the toast ahead of the status and the server's own text. The toast's one sentence stays this op's `errorMessage`. Plain text. Omit it for no change.
+             */
+            errorDetails?: string
+            /**
+             * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+             */
+            errorDetailsParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+             */
+            errorDetailsKey?: string
             /**
              * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
              */
@@ -619,6 +659,10 @@ export interface Form {
                * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                */
               messageKey?: string
+              /**
+               * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer's language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row's whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert's `message` computed from the same read. With `items` also set, `items` is what the Alert shows.
+               */
+              itemsFrom?: string
               /**
                * the objects the Alert is about, one line each under its text
                */
@@ -2276,6 +2320,10 @@ export interface Form {
         }
       }
       /**
+       * the form's `publicSource` has to answer for the form to be sent. Set on a form that posts to a service (`submitPost`) whose `publicSource` is a read-only address of that same service that files nothing. A CLEAR failure of that read (404, a 5xx, or no answer at all) greys the submit button from the start, with its reason underneath, so nobody fills in a form that cannot be sent. A 429 (busy), any other 4xx, a body that is not JSON, a read still loading, and a path off the allowlist leave the submit usable: the send itself still decides. Without a `publicSource` it does nothing. (A path the page's allowlist does not admit needs no field: every public form says so from the start.)
+       */
+      submitNeedsSource?: boolean
+      /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
        */
       submitPost?: {
@@ -2862,7 +2910,11 @@ export interface Form {
          */
         name: string
         /**
-         * the TextArea's height in rows; 3 when absent
+         * the most rows the TextArea grows to; past it the text scrolls inside the box. Absent, the TextArea grows to show all of its text. Never less than `rows`. Not used with `fill`, whose TextArea takes the height left in the container
+         */
+        maxRows?: number
+        /**
+         * the TextArea's height in rows when it holds little text, and its smallest height as the text grows; 3 when absent
          */
         rows?: number
         /**

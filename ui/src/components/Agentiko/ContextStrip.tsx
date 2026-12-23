@@ -41,14 +41,14 @@ export const ContextStrip = ({ context }: { context: PageContextEnvelope }) => {
       className={shared ? styles.apCtx : `${styles.apCtx} ${styles.apCtxOff}`}
       data-testid='agentiko-context-strip'
       onClick={() => agentikoScreenShareStore.toggle()}
-      title={shared ? t('app.agentiko.rail.context.hide') : t('app.agentiko.rail.context.show')}
+      title={shared ? t('app.agentiko.rail.context.hide-with-count', { widgets: context.widgets.length }) : t('app.agentiko.rail.context.show')}
       type='button'
     >
       {shared ? <EyeIcon className={styles.apCtxIcon} /> : <EyeOffIcon className={styles.apCtxIcon} />}
       {/* ONE inline text flow beside the icon: the strip is a flex row, so bare text and the <b> would each become a column. */}
       <span className={styles.apCtxText}>
         {shared
-          ? tRich('app.agentiko.rail.context.sees', { focus: <b>{name}</b>, widgets: context.widgets.length })
+          ? tRich('app.agentiko.rail.context.sees-page', { focus: <b>{name}</b> })
           : t('app.agentiko.rail.context.not-seen')}
         {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
         {username ? t('app.agentiko.rail.context.item', { value: username }) : null}

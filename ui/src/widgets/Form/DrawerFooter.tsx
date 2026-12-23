@@ -39,6 +39,7 @@ interface DrawerFooterProps {
   secondaryActions?: React.ReactNode
   submitDisabled: boolean
   submitDisabledReason?: string | undefined
+  submitRetry?: (() => void) | undefined
 }
 
 /**
@@ -47,7 +48,7 @@ interface DrawerFooterProps {
  * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
  * `navigateTo`, hidden), and with none of those leaves the drawer.
  */
-export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, secondaryActions, submitDisabled, submitDisabledReason }: DrawerFooterProps): React.ReactNode => {
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, secondaryActions, submitDisabled, submitDisabledReason, submitRetry }: DrawerFooterProps): React.ReactNode => {
   useTranslation()
   const navigate = useNavigate()
   const secondary = buttonConfig?.secondary
@@ -105,7 +106,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
       <>
         {secondaryActions}
         {cancel}
-        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined}><Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button></ReasonNote>
+        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined} retry={submitDisabled ? submitRetry : undefined}><Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button></ReasonNote>
       </>
     )
   }

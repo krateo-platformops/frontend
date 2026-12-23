@@ -40,6 +40,7 @@
  */
 
 import { t } from '../../../../i18n'
+import { mayWritePersonalData } from '../../../../utils/signInSession'
 import { SPEAK_BACK_NOTICE_KEY, SPEAK_BACK_PREF_KEY } from '../../storageKeys'
 import type { AgentikoActionChip, TurnModality } from '../../types'
 
@@ -165,6 +166,7 @@ const readFlag = (key: string, fallback: boolean): boolean => {
 }
 
 const writeFlag = (key: string, value: boolean): void => {
+  if (!mayWritePersonalData()) { return }
   try {
     storage()?.setItem(key, value ? 'on' : 'off')
   } catch {

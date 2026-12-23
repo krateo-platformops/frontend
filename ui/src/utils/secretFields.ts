@@ -14,7 +14,7 @@
  * (`['creds', '{*}']` for `additionalProperties: { type: string, format: password }`).
  */
 import type { JSONSchema4 } from 'json-schema'
-import { cloneDeep, get, has, set, unset } from 'lodash'
+import { cloneDeep, get, has, isEqual, set, unset } from 'lodash'
 
 /** The value the review step shows in place of a secret. */
 export const SECRET_MASK = '••••••'
@@ -172,6 +172,48 @@ const rewritePath = (value: unknown, path: readonly string[], replace: (existing
 /** `values` without any secret field. */
 export const omitSecretPaths = <T>(values: T, paths: readonly SecretPath[]): T =>
   paths.reduce<unknown>((acc, path) => rewritePath(acc, path, () => undefined), values) as T
+
+/**
+ * `after` with an object that is empty ONLY because of the removal taken out too: a parent that had keys in `before` and has none now is
+ * dropped, up the chain, so no empty object is left standing where the removal was the only thing in it. An object that was already empty
+ * stays, and so does a list entry (taking it out would change the list's length): it stays as `{}`.
+ */
+const pruneEmptied = (before: unknown, after: unknown): unknown => {
+  if (Array.isArray(before) && Array.isArray(after)) {
+    const rows: unknown[] = after
+    const earlier: unknown[] = before
+
+    return earlier.length === rows.length
+      ? rows.map((row, index) => pruneEmptied(earlier[index], row) ?? row)
+      : rows
+  }
+  if (isRecord(before) && isRecord(after)) {
+    const kept: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(after)) {
+      const inside = pruneEmptied(before[key], entry)
+      if (inside !== undefined) { kept[key] = inside }
+    }
+
+    return Object.keys(before).length > 0 && Object.keys(kept).length === 0 ? undefined : kept
+  }
+
+  return after
+}
+
+/**
+ * `values` without the secret fields that hold NOTHING (the empty string), and without the parents that held nothing else. A person typed
+ * into a password field and cleared it again: that is the same as not touching it, and sending `""` would overwrite the stored secret with
+ * nothing. Typed = replaces; empty or untouched = kept as it is. A value with anything in it, a lone space included, is a value and is sent.
+ * The same reference when there was nothing to remove. This is the ONE place that decides it: the request, the review and the count of
+ * changed values all take their values from the form through it (widgets/Form/hiddenFields `submittedValues`).
+ */
+export const omitEmptySecretPaths = <T>(values: T, paths: readonly SecretPath[]): T => {
+  const stripped = paths.reduce<unknown>((acc, path) => rewritePath(acc, path, (existing) => (existing === '' ? undefined : existing)), values)
+  if (isEqual(stripped, values)) { return values }
+  const pruned = pruneEmptied(values, stripped)
+
+  return (pruned === undefined ? {} : pruned) as T
+}
 
 /** `values` with every non-empty secret field shown as the mask. */
 export const maskSecretPaths = <T>(values: T, paths: readonly SecretPath[]): T =>

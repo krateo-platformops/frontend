@@ -53,6 +53,12 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 const SUFFIX = 'Key'
 const PARAMS_SUFFIX = 'Params'
 const LOCALES_SUFFIX = 'Locales'
+/**
+ * A LIST of texts takes a list of keys: the keys list names the catalog message for each position of the texts list, which stays the
+ * fallback for that one position. Only the pairs named here, keys field -> texts field (a Descriptions item's `tagKeys` for its `tags`):
+ * the rule is not guessed from a name that ends in `Keys`.
+ */
+const LIST_FIELDS: ReadonlyMap<string, string> = new Map([['tagKeys', 'tags']])
 const VERIFY_SUFFIX = 'Verify'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -98,7 +104,23 @@ export const literalOf = (node: unknown, field: string): unknown => {
   return literals?.has(field) ? literals.get(field) : (node as Record<string, unknown>)[field]
 }
 
-export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: ReadonlySet<string> = DEFAULT_NAMES): T => {
+/** A `${field}` placeholder in a text: a row's value that is filled in when the action is clicked. */
+const ROW_PLACEHOLDER = /\$\{[^}]+\}/
+
+/** True when a `fooParams` object hands a message a row's value, by placeholder, that is not there until a click. */
+const holdsRowPlaceholder = (params: unknown): boolean =>
+  isPlainObject(params) && Object.values(params).some((value) => typeof value === 'string' && ROW_PLACEHOLDER.test(value))
+
+/**
+ * 'draw': the page is being drawn. A message inside a `confirmation` whose parameters hold a row placeholder is NOT resolved: its key, its
+ * parameters and its literal stay as they are, because an ICU `select` or `plural` on a value that is not there yet would take its
+ * `other` branch and the click, which fills the value in, comes too late to choose another.
+ * 'click': the confirmation has been filled from the row; every key is resolved now, in the viewer's language of this moment, and the
+ * key, its parameters and its verify flag stay beside the text (nothing else reads them).
+ */
+type Mode = 'draw' | 'click'
+
+const resolveWith = <T>(tree: T, source: string | undefined, translatable: ReadonlySet<string>, mode: Mode): T => {
   const isMessageKeyField = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
     if (!name.endsWith(SUFFIX) || name.length === SUFFIX.length) { return false }
     if (typeof value !== 'string' || value === '') { return false }
@@ -134,11 +156,25 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return owner[stem] === undefined || typeof owner[stem] === 'string'
   }
 
-  const walk = (node: unknown): unknown => {
+  // A keys list beside the list of texts it is for: a list of strings (or nothing at all) beside a list of keys.
+  const isKeysOfList = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
+    const stem = LIST_FIELDS.get(name)
+    if (stem === undefined || !Array.isArray(value)) { return false }
+    const literal = owner[stem]
+    return literal === undefined || (Array.isArray(literal) && literal.every((entry) => typeof entry === 'string'))
+  }
+
+  /** Each position of the list: its key when it has a non-empty string one, else its literal. The literals decide how many there are: a key past the last one is ignored. */
+  const resolveList = (literals: unknown, keys: unknown[]): string[] => (Array.isArray(literals) ? literals as string[] : []).map((literal, index) => {
+    const key = keys[index]
+    return typeof key === 'string' && key !== '' ? resolveMessage(key, { literal, source }) : literal
+  })
+
+  const walk = (node: unknown, inConfirmation = false): unknown => {
     if (Array.isArray(node)) {
       let changed = false
       const next = node.map((item) => {
-        const resolved = walk(item)
+        const resolved = walk(item, inConfirmation)
         if (resolved !== item) { changed = true }
         return resolved
       })
@@ -158,20 +194,45 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
       if (isLocalesOf(name, value, node)) { localized.set(name.slice(0, -LOCALES_SUFFIX.length), value as Record<string, unknown>) }
     }
 
-    let changed = keyed.size > 0 || localized.size > 0
-    const next: Record<string, unknown> = {}
-    if (keyed.size > 0) { LITERALS.set(next, new Map([...keyed.keys()].map((field) => [field, node[field]]))) }
+    const listKeyed = new Map<string, unknown[]>()
     for (const [name, value] of Object.entries(node)) {
-      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isVerifyOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
+      if (isKeysOfList(name, value, node)) { listKeyed.set(LIST_FIELDS.get(name) ?? name, value as unknown[]) }
+    }
+    // The fields that wait for the click (see Mode), and the key, parameters and verify names that go with them or stay beside a resolved text.
+    const waiting = new Set<string>()
+    if (mode === 'draw' && inConfirmation) {
+      for (const field of keyed.keys()) {
+        if (holdsRowPlaceholder(node[`${field}${PARAMS_SUFFIX}`])) { waiting.add(field) }
+      }
+    }
+    const kept = new Set<string>()
+    for (const field of mode === 'click' ? keyed.keys() : waiting) { kept.add(`${field}${SUFFIX}`).add(`${field}${PARAMS_SUFFIX}`).add(`${field}${SUFFIX}${VERIFY_SUFFIX}`) }
+    let changed = keyed.size > 0 || localized.size > 0 || listKeyed.size > 0
+    const next: Record<string, unknown> = {}
+    if (keyed.size > 0 && mode === 'draw') { LITERALS.set(next, new Map([...keyed.keys()].filter((field) => !waiting.has(field)).map((field) => [field, node[field]]))) }
+    for (const [name, value] of Object.entries(node)) {
+      if (kept.has(name)) {
+        next[name] = value
+        continue
+      }
+      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isVerifyOfKey(name, value, node) || isLocalesOf(name, value, node) || isKeysOfList(name, value, node)) { continue }
+      if (listKeyed.has(name)) {
+        next[name] = resolveList(value, listKeyed.get(name)!)
+        continue
+      }
       if (localized.has(name)) {
         next[name] = localizedOf(localized.get(name)!) ?? value
+        continue
+      }
+      if (waiting.has(name)) {
+        next[name] = value
         continue
       }
       if (keyed.has(name)) {
         next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source, verifyLiteral: node[`${name}${SUFFIX}${VERIFY_SUFFIX}`] === true })
         continue
       }
-      const resolved = walk(value)
+      const resolved = walk(value, inConfirmation || name === 'confirmation')
       if (resolved !== value) { changed = true }
       next[name] = resolved
     }
@@ -181,9 +242,15 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
       if (!(field in next) && text !== undefined) { next[field] = text }
     }
     for (const [field, key] of keyed) {
-      if (!(field in next)) { next[field] = resolveMessage(key, { literal: undefined, params: paramsOf(node[`${field}${PARAMS_SUFFIX}`]), source }) }
+      if (!(field in next) && !waiting.has(field)) { next[field] = resolveMessage(key, { literal: undefined, params: paramsOf(node[`${field}${PARAMS_SUFFIX}`]), source }) }
     }
     return changed ? next : node
   }
   return walk(tree) as T
 }
+
+/** The sibling-key rule for a page being drawn (see the comment above `ROW_PLACEHOLDER`'s `Mode`, and the one at the top of this file). */
+export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: ReadonlySet<string> = DEFAULT_NAMES): T => resolveWith(tree, source, translatable, 'draw')
+
+/** The messages a confirmation held back for the click, resolved now that the row's values are in their parameters (see Mode). */
+export const resolveRowMessageKeys = <T>(tree: T, source?: string): T => resolveWith(tree, source, DEFAULT_NAMES, 'click')

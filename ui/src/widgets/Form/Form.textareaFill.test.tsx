@@ -78,7 +78,7 @@ describe('textareas fill', () => {
       expect(areaOf(container, 'Body').getAttribute('rows')).toBe('6')
       expect(areaOf(container, 'Note').getAttribute('rows')).toBe('3')
       expect(container.innerHTML).not.toMatch(/fill/i)
-      expect(areaOf(container, 'Body').getAttribute('style')).toBeNull()
+      expect(areaOf(container, 'Body').style.getPropertyValue('--fill-rows')).toBe('')
       unmount()
     }
   })

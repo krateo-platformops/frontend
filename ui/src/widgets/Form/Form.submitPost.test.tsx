@@ -147,9 +147,15 @@ describe('submitPost: what is sent', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ token: 'TOK-456' })
   })
 
-  it('a path off the allowlist is refused unsent, and the form says it cannot submit', async () => {
-    renderForm(CONFIRM, { extras: LINK, transport: anonymous([]) })
-    confirm()
+  it('a path off the allowlist is said from the start (Submit is disabled, with its reason), and a send forced anyway is refused unsent', async () => {
+    const { container } = renderForm(CONFIRM, { extras: LINK, transport: anonymous([]) })
+    const button = screen.getByText('Confirm and send request').closest('button') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    // The reason is in the tooltip of the wrapper a disabled button gets: opened the way a keyboard does.
+    fireEvent.focus(button.closest('[tabindex="0"]') as HTMLElement)
+    expect(await screen.findByText('This form can’t be sent from this page. Ask whoever maintains it.')).toBeTruthy()
+    // Enter in a field submits the form without the button: the last word is still the refusal, and nothing is sent.
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     expect(await screen.findByText('This form is not configured to submit.')).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -360,6 +366,14 @@ describe('fieldHelp', () => {
   })
 })
 
+/** The problem a Form names sits under the error card's closed "Details" (it is for whoever wrote the page): open it, then read the card. */
+const errorCardText = (container: HTMLElement): string => {
+  const header = container.querySelector('.ant-collapse-header')
+  if (header) { fireEvent.click(header) }
+
+  return container.querySelector('.ant-result-error')?.textContent ?? ''
+}
+
 describe('one way to submit', () => {
   const SCHEMA = JSON.stringify({ properties: { a: { type: 'string' } }, type: 'object' })
   const ACTIONS = { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' as const }] }
@@ -367,12 +381,12 @@ describe('one way to submit', () => {
   it.each([
     ['neither', { stringSchema: SCHEMA }, 'no way to submit'],
     ['both', { actions: ACTIONS, stringSchema: SCHEMA, submitActionId: 'submit', submitPost: { path: `${INTAKE}x` } }, 'two ways to submit'],
-    ['actions without submitActionId', { actions: ACTIONS, stringSchema: SCHEMA }, 'no `submitActionId`'],
-    ['submitActionId without actions', { stringSchema: SCHEMA, submitActionId: 'submit' }, 'no `actions`'],
+    ['actions without submitActionId', { actions: ACTIONS, stringSchema: SCHEMA }, 'no submitActionId'],
+    ['submitActionId without actions', { stringSchema: SCHEMA, submitActionId: 'submit' }, 'no actions'],
   ])('%s: the error state names the problem', (_name, widgetData, problem) => {
     const { container } = renderForm(widgetData)
     expect(container.querySelector('form')).toBeNull()
-    expect(container.querySelector('.ant-result-error')?.textContent).toContain(problem)
+    expect(errorCardText(container)).toContain(problem)
   })
 
   it('actions + submitActionId (every existing CR) renders the form', () => {

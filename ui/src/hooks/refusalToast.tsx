@@ -40,12 +40,25 @@ export const refusalSentence = (httpStatus: number, target?: RefusalTarget): str
   return t('app.common.actions.refused.forbidden-target', { hasNamespace: namespace ? 'yes' : 'no', namespace, resource, verb: target?.verb?.toUpperCase() ?? '' })
 }
 
-const RefusalDescription = ({ details, sentence }: { details: string; sentence: string }) => (
+/**
+ * "Details": what the action says the person can do about it (`errorDetails`), in plain words, then the
+ * status and the server's text for whoever needs to quote them.
+ */
+const RefusalDescription = ({ details, help, sentence }: { details: string; help?: string; sentence: string }) => (
   <div data-testid='plain-refusal'>
     <p style={{ margin: 0 }}>{sentence}</p>
     <Collapse
       ghost
-      items={[{ children: <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{details}</pre>, key: 'details', label: t('app.widgets.form.refusal.details') }]}
+      items={[{
+        children: (
+          <>
+            {help ? <p data-testid='plain-refusal-help' style={{ margin: '0 0 var(--spacing-sm)', whiteSpace: 'pre-wrap' }}>{help}</p> : null}
+            <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{details}</pre>
+          </>
+        ),
+        key: 'details',
+        label: t('app.widgets.form.refusal.details'),
+      }]}
       size='small'
     />
   </div>
@@ -62,11 +75,30 @@ export const refusalToast = (
   errorMessage: string | undefined,
   refusal: { description: string; message: string },
   target?: RefusalTarget,
+  help?: string,
 ): { description: ReactNode; message: string } => {
   const server = scrub(typeof body.message === 'string' ? body.message : '')
 
   return {
-    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus, target)} />,
+    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help?.trim() || undefined} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus, target)} />,
     message: t('app.common.actions.refused.title'),
   }
+}
+
+/**
+ * The toast description of ONE failed write of a set that has words of its own: the sentence, and behind
+ * "Details" the author's help first, then the status and the server's text. Without help it is the sentence alone,
+ * as it always was.
+ */
+export const refusalSetDescription = (
+  sentence: string,
+  help: string | undefined,
+  httpStatus: number,
+  body: { message?: string; reason?: unknown },
+  scrub: (text: string) => string,
+): ReactNode => {
+  if (!help?.trim()) { return sentence }
+  const server = scrub(typeof body.message === 'string' ? body.message : '')
+
+  return <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help.trim()} sentence={sentence} />
 }

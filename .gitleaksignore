@@ -4,3 +4,7 @@
 # PASSWORD_ALPHABET, the constant alphabet a password generator draws from (no secret, no credential).
 # The literal is replaced by a computed alphabet in a later commit on that PR; this commit stays in history.
 e9cf9824828a27727193909867776a070b14b99d:ui/src/widgets/Input/generatePassword.ts:generic-api-key:6
+
+# secondFactorSignIn.spec.ts:82 at 6035c5ef (the second-factor browser spec): the generic-api-key rule matched the made-up state string that authn's printed example addresses carry (no secret, no credential).
+# The literal is replaced by a plain word in a later commit on the same branch; this commit stays in history.
+6035c5ef5c157519bf7de66c01b54b3658a97993:ui/e2e/secondFactorSignIn.spec.ts:generic-api-key:82

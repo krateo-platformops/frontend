@@ -14,9 +14,11 @@ import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { isRedirectTripState, STEP_UP_STATE_PREFIX } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
+import { startAgainTarget, takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CALLBACK_NO_ANSWER,
@@ -28,11 +30,12 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
-import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { resolveNextPath } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
@@ -55,7 +58,7 @@ const callbackExtra = (
   labels: { back: string; signOut: string },
   onSignOut: () => void,
 ) => {
-  if (failure?.action === 'restart') { return <StartSignInAgain button /> }
+  if (failure?.action === 'restart') { return <StartSignInAgain button to={startAgainTarget()} /> }
   // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
   if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
@@ -100,6 +103,8 @@ const SocialAuthCallback = () => {
   const state = searchParams.get('state')
   const kind = searchParams.get('kind')
   const idpError = searchParams.get('error')
+  // Compared with one fixed word in callbackFailureOf, never shown.
+  const idpDescription = searchParams.get('error_description')
   // An empty `?code=` is no code: there is nothing to exchange, and sending it would only earn
   // authn's MissingAuthorizationCode for a fault that is not the install's.
   const hasCode = code !== null && code !== ''
@@ -145,11 +150,12 @@ const SocialAuthCallback = () => {
    */
   useEffect(() => {
     if (hasCode) { return }
-    takeSocialLoginState()
+    // The trip this answer ends: the second round of a sign-in is told from the sign-in itself by what was recorded when it started.
+    const { secondRound } = takeSocialLoginAttempt()
     takeSocialLoginVerifier()
-    setFailure(callbackFailureOf(idpError))
+    setFailure(callbackFailureOf(idpError, { description: idpDescription, trip: secondRound ? 'second-round' : 'sign-in' }))
     setShowError(true)
-  }, [hasCode, idpError])
+  }, [hasCode, idpDescription, idpError])
 
   const { config } = useConfigContext()
 
@@ -268,7 +274,7 @@ const SocialAuthCallback = () => {
       const userData = await socialsAuthentication(request).catch(() => undefined)
 
       if (userData) {
-        localStorage.setItem('K_user', JSON.stringify(userData))
+        const anotherPerson = writeSignIn(userData)
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
         if (saysWhoIsSignedIn) {
@@ -284,9 +290,9 @@ const SocialAuthCallback = () => {
         // If this OIDC round-trip was a mid-session re-auth (the SessionResume modal stashed the
         // pre-expiry route), land the user back where they were; otherwise home. Consume-once +
         // open-redirect-sanitized.
-        const stashedNext = localStorage.getItem(SESSION_RESUME_NEXT_KEY)
-        localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
-        void navigate(resolveNextPath(stashedNext))
+        const stashedNext = takeCarriedNext(userData.user?.username)
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(resolveNextPath(stashedNext), anotherPerson, (to) => { void navigate(to) })
       }
     }
 
@@ -430,8 +436,26 @@ const SocialAuthCallback = () => {
     )
   }
 
+  // The refused sign-in stored nothing, so say which provider this was before leaving through it.
+  const leaveRefusedSignIn = () => {
+    rememberIdpLogout(exchangedMethod.current?.extensions)
+    void signOut('/login')
+  }
+
   // The sign-in outcomes with a page of their own (the tile, the title, one sentence, the way on).
   if (showError && failure !== null) {
+    // A blocked account: the same frame as the others, with its one way on, Sign out. Nothing here retries.
+    if (failure.reason === 'AccountBlocked') {
+      return (
+        <SignInResult
+          actions={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
+          icon='user-lock'
+          kind='warning'
+          subTitle={failure.text}
+          title={LOGIN_FAILURE_TITLE[failure.action]}
+        />
+      )
+    }
     const second = exchangedMethod.current?.extensions?.secondFactorAuthCodeURL
     if (failure.action === 'second-factor' && second && exchangedMethod.current) {
       const method = exchangedMethod.current
@@ -481,7 +505,7 @@ const SocialAuthCallback = () => {
     if (failure.action === 'restart' || failure.action === 'second-factor') {
       return (
         <SignInResult
-          actions={<StartSignInAgain button />}
+          actions={<StartSignInAgain button to={startAgainTarget()} />}
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
           subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
@@ -500,11 +524,7 @@ const SocialAuthCallback = () => {
            * page" would describe the navigation rather than the action, and this is the one failure
            * on this page where the person can finish the job themselves.
            */
-          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, () => {
-            // The refused sign-in stored nothing, so say which provider this was before leaving through it.
-            rememberIdpLogout(exchangedMethod.current?.extensions)
-            void signOut('/login')
-          })}
+          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only

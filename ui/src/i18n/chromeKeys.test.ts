@@ -52,6 +52,9 @@ const CRD_HELP_KEY = /^app\.marketplace\.install\.crd\.(?:CompositionDefinition|
  * replaced keeps its old entry, listed here with what replaced it, until a release removes it on purpose.
  */
 const RETIRED_KEYS = new Set([
+  // Agentiko's context line no longer counts the widgets in the line: the count is in the tooltip (context.hide-with-count), the line is context.sees-page.
+  'app.agentiko.rail.context.sees',
+  'app.agentiko.rail.context.hide',
   // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
   'app.shell.notifications.type-unknown',
   'app.shell.notifications.row-unavailable',
@@ -127,6 +130,10 @@ const CHART_KEY_PREFIXES = [
   // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),
   // so one key set serves every chart that includes it.
   'app.shared.',
+  // The name of a gated action (step-up), named by `labelKey` in the platform's gated-actions list: the code reads whatever key the list names.
+  'app.stepup.action.',
+  // The Alert that takes the place of a form whose definition could not be read (portal.formUnread), shared by the charts that include it.
+  'app.common.form-unread.',
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
   // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
   'app.auth.social-login.krateo-account',

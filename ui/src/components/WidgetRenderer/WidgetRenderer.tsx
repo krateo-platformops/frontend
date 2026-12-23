@@ -358,10 +358,11 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     const failedToFetch = error instanceof Error && (error instanceof TypeError || error.message.includes('Failed to fetch'))
     // Prefer the backend's OWN words when the failure response carried them; `res.statusText`
     // alone is a generic HTTP phrase that says nothing about the cause.
-    const subtitle = failedToFetch
-      ? t('app.common.widget-renderer.unreachable')
-      : detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
-    return <WidgetError onRetry={() => { void refetch() }} subtitle={subtitle} />
+    if (failedToFetch) {
+      return <WidgetError onRetry={() => { void refetch() }} subtitle={t('app.common.widget-renderer.unreachable')} />
+    }
+    const technical = detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
+    return <WidgetError onRetry={() => { void refetch() }} technical={technical} />
   }
 
   if (!widget) {
@@ -379,7 +380,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   const { code, kind, message, status } = widget
 
   if (!status) {
-    return <WidgetError subtitle={t('app.common.widget-renderer.no-status', { kind })} />
+    return <WidgetError technical={t('app.common.widget-renderer.no-status', { kind })} />
   }
 
   if (typeof status === 'string') {
@@ -407,7 +408,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       const params = new URLSearchParams(widgetEndpoint)
 
       return (
-        <WidgetError subtitle={t('app.common.widget-renderer.spec-error')}>
+        <WidgetError technical={t('app.common.widget-renderer.spec-error')}>
           <div className={styles.content}>
             <pre className={styles.pre}>
               <b>{t('app.common.widget-renderer.spec.name')}</b> {params.get('name')}
@@ -427,7 +428,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       )
     }
 
-    return <WidgetError subtitle={t('app.common.widget-renderer.status-string', { kind, status })} />
+    return <WidgetError technical={t('app.common.widget-renderer.status-string', { kind, status })} />
   }
 
   if (prefix && isWidgetFilteredByProps(status.widgetData, prefix)) {
@@ -499,7 +500,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
 
   // A cycle names the two CRs involved, because that is the only thing the author can act on.
   if (chainVerdict.verdict !== 'render') {
-    return invisible ? null : <WidgetError subtitle={chainVerdict.reason} />
+    return invisible ? null : <WidgetError technical={chainVerdict.reason} />
   }
 
   // Every descendant sees this endpoint in its chain, so the check above fires one level down.

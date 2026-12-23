@@ -282,6 +282,9 @@ export interface Config {
     logoUrl?: string
     /** Accessible alt text for the logo. Falls back to 'Krateo | PlatformOps'. */
     logoAlt?: string
+    /** The installation's own name, set only by the saved brand: with an own logo the sign-in page says "to <name>" in place of the
+     * product name; without one it is the installation line, as `installationName`. Plain text, at most 40 characters. */
+    name?: string
     /** A small square mark: the collapsed menu's, and the browser tab's icon. Set only by the saved brand
      * (`brand`, below); absent, the collapsed menu shows the installation's first letter. */
     symbolUrl?: string

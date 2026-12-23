@@ -66,4 +66,36 @@ describe('refusalToast', () => {
     render(<>{toast.description}</>)
     expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toBe('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
   })
+
+  it('the action\'s errorDetails is the first thing behind Details, ahead of the status and the server\'s text', () => {
+    const toast = refusalToast(403, body, identity, undefined, refusal, undefined, 'Ask an owner of the namespace to add you to the admins group.')
+    render(<>{toast.description}</>)
+    const shown = screen.getByTestId('plain-refusal')
+    expect(shown.querySelector('p')!.textContent).toBe('You do not have permission to do this. Ask an admin for access.')
+    expect(shown.textContent).not.toContain('add you to the admins group')
+    fireEvent.click(screen.getByRole('button', { name: /Details/ }))
+    const text = shown.textContent ?? ''
+    expect(screen.getByTestId('plain-refusal-help').textContent).toBe('Ask an owner of the namespace to add you to the admins group.')
+    expect(text.indexOf('add you to the admins group')).toBeLessThan(text.indexOf('403 - Forbidden'))
+    expect(text).toContain('User cannot patch deployments')
+  })
+
+  it('without errorDetails, or with a blank one, Details is exactly what it was', () => {
+    for (const help of [undefined, '', '   ']) {
+      cleanup()
+      const toast = refusalToast(403, body, identity, undefined, refusal, undefined, help)
+      render(<>{toast.description}</>)
+      fireEvent.click(screen.getByRole('button', { name: /Details/ }))
+      expect(screen.queryByTestId('plain-refusal-help')).toBeNull()
+      expect(screen.getByTestId('plain-refusal').textContent).toContain('403 - Forbidden')
+    }
+  })
+
+  it('errorDetails is drawn as text, never as markup', () => {
+    const toast = refusalToast(403, body, identity, undefined, refusal, undefined, '<img src=x onerror=alert(1)>')
+    render(<>{toast.description}</>)
+    fireEvent.click(screen.getByRole('button', { name: /Details/ }))
+    expect(screen.getByTestId('plain-refusal-help').textContent).toBe('<img src=x onerror=alert(1)>')
+    expect(screen.getByTestId('plain-refusal').querySelector('img')).toBeNull()
+  })
 })

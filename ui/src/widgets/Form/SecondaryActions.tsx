@@ -10,7 +10,7 @@ import type { ResourcesRefs, Widget } from '../../types/Widget'
 import type { FieldPath } from './fieldDependencies'
 import type { Form as WidgetType } from './Form.type'
 import { convertDayjsToISOString } from './formDrafts'
-import { withHiddenFields } from './hiddenFields'
+import { submittedValues } from './hiddenFields'
 import { revealFailedField } from './scrollFailedField'
 
 export type SecondaryAction = NonNullable<WidgetType['spec']['widgetData']['secondaryActions']>[number]
@@ -81,7 +81,7 @@ export const secondaryActionButtons = ({ actions, attention, busy, declared, den
       (registered: Record<string, unknown>) => {
         const picked = (actions as Parameters<HandleAction>[0][]).find((candidate) => candidate.id === actionId)
         if (!picked) { return undefined }
-        return handleAction(picked, resourcesRefs, convertDayjsToISOString(withHiddenFields(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema)), widget, undefined, deniedRefIds, secretPaths)
+        return handleAction(picked, resourcesRefs, convertDayjsToISOString(submittedValues(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)), widget, undefined, deniedRefIds, secretPaths)
       },
       ({ errorFields }: { errorFields: Array<{ name: FieldPath }> }) => {
         setFailedFields(errorFields.map(({ name }) => name))

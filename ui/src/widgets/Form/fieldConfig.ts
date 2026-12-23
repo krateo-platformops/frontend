@@ -38,7 +38,8 @@ import { normalizeNullableTypes } from './nullableTypes'
  * optionLabels:           # the words a closed choice shows for its values; the value stays what is sent (below)
  *   - { name: target, options: [{ value: hub, label: This platform (hub) }] }
  * textareas:               # a string drawn as a multi-line TextArea
- *   - { name: description, rows: 4 }
+ *   - { name: description, rows: 4 }   # grows with its text, with no limit
+ *   - { name: notes, rows: 3, maxRows: 10 }   # grows to 10 rows, then scrolls
  *   - { name: body, rows: 6, fill: true }   # in a drawer: takes the height left, never under 6 rows
  * validationMessages:      # the message a required field shows when left empty
  *   - { name: email, requiredMessage: Enter your email address. }
@@ -284,7 +285,7 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   for (const entry of entries(config.textareas)) {
     const node = at(entry.name)
     if (node?.type !== 'string' || Array.isArray(node.enum) || Array.isArray(node.oneOf)) { continue }
-    node[TEXTAREA_KEY] = { ...(typeof entry.rows === 'number' ? { rows: entry.rows } : {}), ...(entry.fill === true ? { fill: true } : {}) }
+    node[TEXTAREA_KEY] = { ...(typeof entry.maxRows === 'number' ? { maxRows: entry.maxRows } : {}), ...(typeof entry.rows === 'number' ? { rows: entry.rows } : {}), ...(entry.fill === true ? { fill: true } : {}) }
   }
 
   // A field's input: a string-valued leaf that is not a secret takes its placeholder, type and typing
