@@ -8734,7 +8734,7 @@
   "app.blueprint-onboarding.reject.button": "Reject",
   "app.blueprint-onboarding.reject.cancel": "Cancel",
   "app.blueprint-onboarding.reject.drawer-title": "Reject this version",
-  "app.blueprint-onboarding.reject.lost": "{which, select, ra {Version {version} wasn’t rejected. {by} had approved it a moment earlier, at {at}.} rr {Version {version} was already rejected. {by} rejected it a moment earlier, at {at}.} aa {Version {version} was already approved. {by} approved it a moment earlier, at {at}.} other {Version {version} wasn’t approved. {by} had rejected it a moment earlier, at {at}.}}",
+  "app.blueprint-onboarding.reject.lost": "{which, select, ra {Version {version} wasn’t rejected. {by} had approved it a moment earlier, on {at}.} rr {Version {version} was already rejected. {by} rejected it a moment earlier, on {at}.} aa {Version {version} was already approved. {by} approved it a moment earlier, on {at}.} other {Version {version} wasn’t approved. {by} had rejected it a moment earlier, on {at}.}}",
   "app.blueprint-onboarding.reject.rail-rejected": "Rejected by {by} · {at}",
   "app.blueprint-onboarding.reject.reason-help": "The submitter and the other approvers read this. Don’t put passwords or other secrets in it. The approved version stays approved and in use. You will be asked for your code.",
   "app.blueprint-onboarding.reject.reason-old": "Rejecting needs a newer platform release.",
