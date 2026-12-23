@@ -5,6 +5,7 @@ import { isSecretSchemaNode } from '../../utils/secretFields'
 import { ROW } from './fieldDependencies'
 import { fieldInputOf, passwordInputOf, takesFieldInput } from './fieldInputs'
 import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY, LIST_ROWS_KEY, OPTIONS_KEY, PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
+import { normalizeNullableTypes } from './nullableTypes'
 
 /**
  * The field configuration of a schema form, as `widgetData` carries it — the format of the
@@ -175,6 +176,8 @@ export const hasFillTextarea = (node: JSONSchema4 | undefined): boolean => {
 export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): JSONSchema4 | undefined => {
   if (!schema) { return schema }
   const root = cleanCopy(schema) as JSONSchema4
+  // A type of one kind plus "null" becomes that kind and a mark, at every depth, before anything below reads a `type` (nullableTypes.ts).
+  normalizeNullableTypes(root)
   const at = (name: unknown): JSONSchema4 | undefined => {
     const dotted = text(name)
     const path = dotted ? templatePathOf(root, dotted) : undefined
