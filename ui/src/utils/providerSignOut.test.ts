@@ -60,7 +60,7 @@ describe('what is kept from /strategies', () => {
 describe('sign-out against today’s authn (no sign-out extensions): exactly what it was', () => {
   it('leaves through the provider’s own address after the one POST /logout, records no trip and calls nothing else', async () => {
     rememberIdpLogout({ clientID: 'portal', endSessionURL: `${PROVIDER}/logout` }, 'keycloak')
-    const fetchMock = vi.fn(() => Promise.resolve(json(200, { ended: true })))
+    const fetchMock = vi.fn((_url: string) => Promise.resolve(json(200, { ended: true })))
     vi.stubGlobal('fetch', fetchMock)
     await signOut('/login', undefined, { authnBase: 'https://authn.test' })
     expect(replaced).toEqual([PROVIDER_PAGE])
