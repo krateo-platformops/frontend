@@ -116,7 +116,7 @@ describe('the title of a drawer opened from a row, in a Table and in a card list
 
   it('a field with no key, or a key the catalog lacks, stays as the item has it; the item is never mutated', () => {
     const shown = itemAsShown({ ...itemTemplate, fieldKeys: { action: { keyField: 'actionKey' }, name: { keyField: 'nameKey' }, ns: { keyField: 'nsKey' } } },
-      { ...item, nsKey: 'app.no.such.key', ns: 'team' }) as Record<string, unknown>
+      { ...item, ns: 'team', nsKey: 'app.no.such.key' }) as Record<string, unknown>
     expect(shown.name).toBe('g-7')
     expect(shown.ns).toBe('team')
     expect(item.action).toBe('Raised by')
