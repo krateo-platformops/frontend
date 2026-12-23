@@ -147,7 +147,7 @@ describe('a redirect method signs in again in a window, and the page stays', () 
     expect(openMock).toHaveBeenCalledTimes(1)
     // CONTROL: the page's own redirect is what loses typed text; it is not used.
     expect(startSocialSignIn).not.toHaveBeenCalled()
-    expect(await screen.findByText('Finish signing in in the other window. This page stays as it is.')).toBeTruthy()
+    expect(await screen.findByText('Go to the other window to finish signing in. This page stays as it is.')).toBeTruthy()
     await comeBack()
     await expect(outcome).resolves.toBe('resumed')
     expect(screen.getByLabelText<HTMLTextAreaElement>('Notes').value).toBe('half a sentence I typed')
@@ -244,7 +244,7 @@ describe('when the window does not finish', () => {
     renderPage()
     await raise()
     await pressSignIn()
-    expect(await screen.findByText('Finish signing in in the other window. This page stays as it is.')).toBeTruthy()
+    expect(await screen.findByText('Go to the other window to finish signing in. This page stays as it is.')).toBeTruthy()
     expect(screen.queryByText('Your page and what you were doing stay as they are.')).toBeNull()
   })
 

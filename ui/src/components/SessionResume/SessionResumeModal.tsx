@@ -34,6 +34,7 @@ import AuthMethods from '../../pages/Login/AuthMethods'
 import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '../../pages/Login/Login.types'
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
+import { takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
@@ -158,12 +159,11 @@ const SessionResumeModal = () => {
   const onSignedIn = useCallback((login: AuthResponseType, method: AuthModeType) => {
     const before = getUserInfo().username
     const samePerson = Boolean(before) && before === login.user?.username
-    localStorage.setItem('K_user', JSON.stringify(login))
+    // The one writer of the sign-in (it also tells another person's data apart); the page to land on is taken once.
+    writeSignIn(login)
     rememberIdpLogout(method.extensions)
     invalidateAccessTokenCache()
-    let next: string | null = null
-    try { next = localStorage.getItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
-    try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+    const next = takeCarriedNext(login.user?.username)
     if (samePerson) {
       clearSignedInNote()
       setOpen(false)

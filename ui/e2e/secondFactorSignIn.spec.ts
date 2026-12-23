@@ -24,9 +24,9 @@ const LOCALE = process.env.E2E_LOCALE ?? 'en-US'
 const SHOTS = process.env.E2E_SHOTS ?? ''
 const WIDTH = Number(process.env.E2E_WIDTH ?? 1240)
 
-const WORDS: Record<string, { again: RegExp; continue: string; step: string; title: RegExp }> = {
-  'en-US': { again: /Start the sign-in again/, continue: 'Continue', step: 'One more step', title: /Sign-in not completed/ },
-  'it-IT': { again: /Avvia di nuovo l’accesso/, continue: 'Continua', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
+const WORDS: Record<string, { again: RegExp; continue: string; onThisPage: string; step: string; title: RegExp }> = {
+  'en-US': { again: /Start the sign-in again/, continue: 'Continue', onThisPage: 'Sign in on this page instead', step: 'One more step', title: /Sign-in not completed/ },
+  'it-IT': { again: /Avvia di nuovo l’accesso/, continue: 'Continua', onThisPage: 'Accedi invece in questa pagina', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
 }
 const SAY = WORDS[LOCALE] ?? WORDS['en-US']
 
@@ -444,8 +444,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     await expect(startAgain(page)).toBeVisible()
   })
 
-  test('6. the page somebody wanted to open is where they land, in the window over it', async ({ page }) => {
-    const world = newWorld(['second-factor', 'ok'])
+  test('6. the page somebody wanted to open is where they land: the window over it signs in in a small window, which cannot do the second step, so the page does', async ({ page }) => {
+    const world = newWorld(['second-factor', 'second-factor', 'ok'])
     await mock(page, world)
     await page.addInitScript(() => {
       if (window.localStorage.getItem('K_user') !== null || window.sessionStorage.getItem('seeded') !== null) { return }
@@ -455,16 +455,22 @@ test.describe('a sign-in that asks for a second factor', () => {
     await page.goto('/profile')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
+    const opened = page.waitForEvent('popup')
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
+    await opened
+    // The small window came back with a code and authn asked for a second factor: the dialog says it cannot be done in the window.
+    await expect(dialog.getByRole('button', { name: SAY.onThisPage })).toBeVisible()
+    await shot(page, 'window-second-step')
+    await dialog.getByRole('button', { name: SAY.onThisPage }).click()
     await expect(page.getByText(SAY.step)).toBeVisible()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
     await signedInAsBob(page)
-    checkRounds(world, 2)
+    checkRounds(world, 3)
   })
 
   test('6b. the page somebody wanted to open survives a second 403 and starting again', async ({ page }) => {
-    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'ok'])
+    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'second-factor', 'ok'])
     await mock(page, world)
     await page.addInitScript(() => {
       if (window.localStorage.getItem('K_user') !== null || window.sessionStorage.getItem('seeded') !== null) { return }
@@ -473,7 +479,10 @@ test.describe('a sign-in that asks for a second factor', () => {
     })
     await page.goto('/profile')
     const dialog = page.getByRole('dialog')
+    const opened = page.waitForEvent('popup')
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
+    await opened
+    await dialog.getByRole('button', { name: SAY.onThisPage }).click()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page.getByText(SAY.title)).toBeVisible()
     await startAgain(page).click()
