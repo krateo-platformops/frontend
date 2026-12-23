@@ -105,7 +105,7 @@ const Login = () => {
   // Config-driven branding. The logo and its alt fall back to the bundled ones; the rest is absent
   // unless an install sets it.
   const branding = config?.login
-  const { installationName, logoAlt, logoSrc } = brandOf(branding)
+  const { installationName, logoAlt, logoSrc, ownName } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
@@ -317,7 +317,7 @@ const Login = () => {
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>
           <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
-          <InstallationLine installationName={installationName} />
+          <InstallationLine installationName={installationName} ownName={ownName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
           {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}

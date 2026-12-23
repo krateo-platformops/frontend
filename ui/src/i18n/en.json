@@ -1573,6 +1573,7 @@
   "app.audit.unknown.detail-note": "They aren’t in the list or in the totals. Each source has to be added to this page.",
   "app.audit.unknown.detail-note-who": "They aren’t in the list or in the totals. Ask a platform administrator to add each source to the Audit page.",
   "app.audit.unknown.failed": "Couldn’t check whether other sources have records.",
+  "app.auth.brand.to-name": "to {name}",
   "app.auth.brand.to-product": "to Krateo PlatformOps",
   "app.auth.callback.generic-problem": "There seems to be an authentication problem using this method",
   "app.auth.callback.in-progress": "Authentication in progress...",

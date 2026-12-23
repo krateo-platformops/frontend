@@ -1573,6 +1573,7 @@
   "app.audit.unknown.detail-note": "Non compaiono nell’elenco né nei totali. Ogni fonte va aggiunta a questa pagina.",
   "app.audit.unknown.detail-note-who": "Non compaiono nell’elenco né nei totali. Chiedi a un amministratore della piattaforma di aggiungere ogni fonte alla pagina Audit.",
   "app.audit.unknown.failed": "Non è stato possibile verificare se altre fonti hanno record.",
+  "app.auth.brand.to-name": "a {name}",
   "app.auth.brand.to-product": "a Krateo PlatformOps",
   "app.auth.callback.generic-problem": "Sembra esserci un problema di autenticazione con questo metodo",
   "app.auth.callback.in-progress": "Autenticazione in corso...",
