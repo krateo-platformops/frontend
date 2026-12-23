@@ -114,8 +114,8 @@ export const runRestOps = async (
       const namespace = payload?.metadata?.namespace
       const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
       // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
-      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras)
-        ? { errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
+      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras || op.errorDetails)
+        ? { errorDetails: op.errorDetails, errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
         : undefined
       writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(secrets ? { secretValues: secrets } : {}) })
     }

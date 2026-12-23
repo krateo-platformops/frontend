@@ -287,6 +287,20 @@ export interface WidgetActions {
        */
       errorMessageKey?: string
       /**
+       * what the person can do about it when THIS op is the one that fails, shown under "Details" of the toast ahead of the status and the server's own text. The toast's one sentence stays this op's `errorMessage`. Plain text. Omit it for no change.
+       */
+      errorDetails?: string
+      /**
+       * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+       */
+      errorDetailsParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+       */
+      errorDetailsKey?: string
+      /**
        * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
        */
       errorMessageParams?: {

@@ -84,3 +84,21 @@ export const refusalToast = (
     message: t('app.common.actions.refused.title'),
   }
 }
+
+/**
+ * The toast description of ONE failed write of a set that has words of its own: the sentence, and behind
+ * "Details" the author's help first, then the status and the server's text. Without help it is the sentence alone,
+ * as it always was.
+ */
+export const refusalSetDescription = (
+  sentence: string,
+  help: string | undefined,
+  httpStatus: number,
+  body: { message?: string; reason?: unknown },
+  scrub: (text: string) => string,
+): ReactNode => {
+  if (!help?.trim()) { return sentence }
+  const server = scrub(typeof body.message === 'string' ? body.message : '')
+
+  return <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help.trim()} sentence={sentence} />
+}
