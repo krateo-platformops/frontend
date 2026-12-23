@@ -54,7 +54,8 @@ const callbackExtra = (
   onSignOut: () => void,
 ) => {
   if (failure?.action === 'restart') { return <StartSignInAgain button /> }
-  if (failure?.action === 'policy-refused') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
+  // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
+  if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
 }
 

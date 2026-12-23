@@ -136,6 +136,15 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
             showStepUpNotice({ kind: outcome.reason })
             end(close, false)
             return
+          case 'blocked':
+            // The account is blocked: said once, with no Verify again, whatever the method.
+            showStepUpNotice({ kind: 'failed', text: t('app.auth.login-failure.account-blocked'), title: t('app.auth.login-failure.title.escalate') })
+            end(close, false)
+            return
+          case 'session-ended':
+            // The sign-in was ended: the portal's own sign-in surface is already up; this dialog has nothing more to offer.
+            end(close, false)
+            return
           case 'unreachable':
             show('unreachable')
             return
