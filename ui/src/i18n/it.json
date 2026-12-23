@@ -7280,6 +7280,7 @@
   "app.shared.composition-state.not-synced": "Non allineata",
   "app.shared.composition-state.creating": "In creazione",
   "app.shared.composition-state.deleting": "In eliminazione",
+  "app.shared.date.month-year": "{month, date, ::yyyyMMMM}",
   "app.shared.operator-text.localized": "{text_it}",
   "app.shared.filters.chip": "{facet}: {value}",
   "app.shared.filters.search": "Cerca: {q}",
