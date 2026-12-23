@@ -1666,6 +1666,7 @@
   "app.auth.login-failure.idp-busy": "Your identity provider could not complete the sign-in just now. This is not a problem with anything you did — start the sign-in again in a moment, and tell an administrator if it keeps happening.",
   "app.auth.login-failure.idp-refused": "Your identity provider refused the sign-in request, which means this sign-in method is not set up correctly. This is not a problem with anything you did, and retrying will not help — tell an administrator.",
   "app.auth.login-failure.misconfigured": "Sign-in could not be completed: the platform rejected the response from your identity provider. Retrying will not help — an administrator needs to check how this sign-in method is configured.",
+  "app.auth.login-failure.needs-another-step": "Your sign-in needs another step from you. Start again.",
   "app.auth.login-failure.no-sign-in": "There is no sign-in to finish here: this page was opened without an answer from your identity provider. Start the sign-in again.",
   "app.auth.login-failure.not-admitted": "Your identity provider signed you in, but your account is not allowed into this control plane. Ask its owner to give you access.",
   "app.auth.login-failure.platform": "Sign-in is unavailable: the platform could not check your credentials. This is not a problem with what you typed — retry shortly, and tell an administrator if it persists.",
