@@ -4694,7 +4694,6 @@
   "app.marketplace.detail.about-title": "About",
   "app.marketplace.detail.about-type": "Type",
   "app.marketplace.detail.about-where": "Where it runs",
-  "app.marketplace.detail.cert-approved-after-install": "Your platform’s own approval comes after installing: validate and approve it on the blueprint page.",
   "app.marketplace.detail.cert-approved-installed": "Approved here is recorded on the blueprint page, where it is validated and approved.",
   "app.marketplace.detail.cert-approved-new": "Approved here cannot exist before install: the records are kept per registered blueprint. Install it, then validate and approve it on the blueprint page.",
   "app.marketplace.detail.cert-approved-no": "Not Approved here yet: the onboarding evidence for this exact version is incomplete. See the blueprint page for what is missing.",
