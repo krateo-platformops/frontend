@@ -18,7 +18,10 @@ for (const width of [1240, 390]) {
     await page.evaluate(() => document.fonts.ready)
 
     // opened with 14 lines in it: every line is shown, nothing hidden below
-    await expect.poll(async () => { const { client, scroll } = await sizeOf(page, 'Request'); return scroll - client }).toBeLessThanOrEqual(1)
+    await expect.poll(async () => {
+      const { client, scroll } = await sizeOf(page, 'Request')
+      return scroll - client
+    }).toBeLessThanOrEqual(1)
     const request = await sizeOf(page, 'Request')
     expect(request.client).toBeGreaterThan(14 * 18)
 
@@ -50,10 +53,9 @@ test('a long message in a request form keeps the button reachable by scrolling Â
   await expect.poll(async () => message.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1)
   const button = page.getByRole('button', { name: 'Send request' })
   await page.mouse.move(200, 20)
-  for (let step = 0; step < 40 && !(await button.evaluate((element) => element.getBoundingClientRect().bottom <= window.innerHeight)); step += 1) {
-    await page.mouse.wheel(0, 400)
-    await page.waitForTimeout(50)
-  }
+  // one wheel turn as long as the way down to the button, then the page itself shows whether the button is reached
+  const wayDown = await button.evaluate((element) => Math.max(0, element.getBoundingClientRect().bottom - window.innerHeight))
+  await page.mouse.wheel(0, wayDown)
   await expect(button).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: testInfo.outputPath('form-textarea-request-390.png') })
 })
