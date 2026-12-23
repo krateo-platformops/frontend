@@ -239,6 +239,18 @@ export interface Collapse {
          */
         trailingTextParamsField?: string
         /**
+         * {dot.path} to a second, smaller line under a card's `description`, in the secondary colour (e.g. what a catalog tile creates, under its sentence); only rendered by the card rowVariant. Not clamped with the description, so a long description never hides it. Unset: the card is drawn as before.
+         */
+        descriptionNote?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the card's second line (`descriptionNote`), so words the data builds read in the viewer's language. Where the item's field is empty or the catalog has no entry for it, `descriptionNote` is shown.
+         */
+        descriptionNoteKeyField?: string
+        /**
+         * optional, with `descriptionNoteKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        descriptionNoteParamsField?: string
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
