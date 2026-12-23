@@ -62,4 +62,9 @@ describe('FailureNotice', () => {
     render(<FailureNotice disabled={false} message={failed} />)
     expect(screen.queryByRole('button')).toBeNull()
   })
+
+  it('a failure marked final has no Try again', () => {
+    render(<FailureNotice disabled={false} message={{ ...failed, failure: { brokeOff: false, message: 'Agentiko couldn’t take this question.', noRetry: true, status: 422 } }} onTryAgain={vi.fn()} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

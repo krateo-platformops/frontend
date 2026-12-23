@@ -75,7 +75,7 @@ export interface AgentikoMessage {
    * The turn ended without an answer (the request failed, or the stream broke off): what the person is told, and whether some of the
    * answer had already arrived (`brokeOff`). The text so far is kept as it was; the rail shows the sentence under it with "Try again".
    */
-  failure?: { brokeOff: boolean; details?: string; message: string; status?: number }
+  failure?: { brokeOff: boolean; details?: string; message: string; noRetry?: boolean; status?: number }
   /** The person pressed Retry on the claim notice — the hidden re-ask was sent once. */
   claimRetried?: boolean
   createdAt: number
@@ -496,7 +496,7 @@ export type AgentikoFrame =
   /** `status` is the HTTP status when the failure was an HTTP one — carried structurally so a
    *  consumer can act on it. Parsing it back out of `message` would be reading prose for control
    *  flow. Absent for in-band JSON-RPC errors and network faults, which have no status. */
-  | { kind: 'error'; message: string; status?: number; brokeOff?: boolean; details?: string }
+  | { kind: 'error'; message: string; status?: number; brokeOff?: boolean; details?: string; noRetry?: boolean }
 
 /** Per-stream callbacks. The transport invokes these as frames arrive. */
 export interface AgentikoStreamHandlers {

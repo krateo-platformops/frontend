@@ -270,14 +270,26 @@ describe('an HTTP failure before the stream ever opens', () => {
   // reading prose for control flow — the message is written for a person and is free to change.
   it('carries the status structurally, beside the message a person reads', async () => {
     expect(await failWith(403)).toEqual([{
+      details: '403',
       kind: 'error',
       message: 'Your user is not allowed to use this agent.',
+      noRetry: true,
       status: 403,
     }])
   })
 
   it('carries a status it has no opinion about just the same', async () => {
     expect(await failWith(500)).toEqual([{ kind: 'error', message: 'Agentiko did not answer (500). Try again in a moment.', status: 500 }])
+  })
+
+  it.each([500, 502, 503, 408])('a %i can be asked again: the sentence says so and nothing marks it as final', async (status) => {
+    const frames = await failWith(status)
+    expect(frames[0]).toMatchObject({ kind: 'error', status })
+    expect(frames[0]).not.toHaveProperty('noRetry')
+  })
+
+  it.each([400, 404, 422])('a %i gets the same answer when asked again: its own sentence, no Try again, the status behind Details', async (status) => {
+    expect(await failWith(status)).toEqual([{ details: `${status}`, kind: 'error', message: 'Agentiko couldn’t take this question. If it keeps happening, ask your platform administrator.', noRetry: true, status }])
   })
 })
 
@@ -328,6 +340,20 @@ describe('a task the agent ended as FAILED (a refused model call is reported as 
     expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ kind: 'error', message: turnFailedNotice() }])
     expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
     expect(JSON.stringify(frames)).not.toContain('llm.example')
+  })
+
+  it.each([[true], [false]])('an auth-required task (final: %s) ends the turn with a sentence and no Try again; what arrived stays, nothing after it is read', async (final) => {
+    const authRequired = { id: 1, jsonrpc: '2.0', result: { contextId: 'c', final, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: `sign in at ${ADDRESS}` }], role: 'agent' }, state: 'auth-required' }, taskId: 't' } }
+    stubFetchSequence([{ sse: [live(streamed), authRequired, live({ ...streamed, status: { ...streamed.status, message: { parts: [{ kind: 'text', text: 'late text' }], role: 'agent' } } })] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ brokeOff: true, kind: 'error', message: 'This step needs a sign-in that isn’t available here yet.', noRetry: true }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(frames.some((frame) => frame.kind === 'text' && frame.delta === 'Here is what I found so far.')).toBe(true)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+    expect(JSON.stringify(frames)).not.toContain('late text')
   })
 
   it('a canceled task keeps what arrived and says it was stopped, as a break-off, without its raw text', async () => {

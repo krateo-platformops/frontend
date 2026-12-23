@@ -306,6 +306,13 @@ const handleKagentPayload = (
     return
   }
   // A CANCELED task is not an error: what had arrived stays, and the notice says it was stopped (with Try again).
+  // An `auth-required` task (only an agent on another runtime sends it) needs a sign-in this portal cannot give: the turn ends like a canceled
+  // one, with a sentence and no Try again (it would only lead to the same place). Whether or not `final` is set, what comes after is ignored.
+  if (status?.state === 'auth-required') {
+    state.done = true
+    handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.sign-in-needed'), noRetry: true })
+    return
+  }
   if (status?.state === 'canceled') {
     state.done = true
     handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.stopped') })
@@ -367,8 +374,14 @@ const describeHttpFailure = (status: number): string => {
   if (status === 429) {
     return rateLimitMessage()
   }
+  // A request the gateway refused for what it said (400, 404, 422 ...) gets the same answer when asked again: no "try again", no button.
+  if (status >= 400 && status < 500 && status !== 408) {
+    return t('app.agentiko.transport.http-rejected')
+  }
   return t('app.agentiko.transport.http-failed', { status })
 }
+
+const retryable = (status: number): boolean => status < 400 || status >= 500 || status === 408 || status === 429 || status === 401
 
 /** Pull complete SSE events out of a rolling buffer, returning [events, remainder]. */
 const drainSseEvents = (buffer: string): { events: string[]; rest: string } => {
@@ -473,7 +486,7 @@ const streamJsonRpc = (
       }
 
       if (!response.ok || !response.body) {
-        observed.onFrame({ kind: 'error', message: describeHttpFailure(response.status), status: response.status })
+        observed.onFrame({ ...(retryable(response.status) ? {} : { details: `${response.status}`, noRetry: true }), kind: 'error', message: describeHttpFailure(response.status), status: response.status })
         return
       }
 

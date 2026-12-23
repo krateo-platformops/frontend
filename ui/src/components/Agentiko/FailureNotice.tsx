@@ -22,7 +22,7 @@ export const FailureNotice = ({ disabled, message, onSignIn, onTryAgain }: { dis
   const failure = message.failure
   if (!failure) { return null }
   const signedOut = failure.status === 401
-  const act = signedOut ? onSignIn : onTryAgain
+  const act = signedOut ? onSignIn : failure.noRetry ? undefined : onTryAgain
   const done = (message.actions?.length ?? 0) > 0
 
   return (
