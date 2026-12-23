@@ -63,7 +63,8 @@ test.describe('FileInput hides the native control', () => {
     await page.goto('/new')
     await page.getByRole('button', { name: 'Logo' }).click()
     const body = page.locator('.ant-drawer-body')
-    const choose = body.getByRole('button', { name: /choose/i })
+    // a <button>, not the role: a file input that is drawn counts as a button too, and the control run must reach the measurement
+    const choose = body.locator('button').filter({ hasText: /choose/i })
     await expect(choose).toBeVisible()
     const native = body.getByTestId('file-input')
     const seen = await native.evaluate((element) => {
