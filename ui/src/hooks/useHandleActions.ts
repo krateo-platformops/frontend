@@ -27,6 +27,7 @@ import { handExtrasToPage } from './actionExtras'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
+import { schedulePostWriteRevalidation } from './actionRevalidate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
@@ -64,14 +65,8 @@ import { carriesBody, contentTypeOf, declaresContentType } from './writeContentT
  */
 const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 
-/**
- * Background re-invalidation delays (ms) after a successful mutating rest action.
- * snowplow can read the just-written object through an informer/watch-cache that
- * lags the write, so the single immediate refetch can land on pre-write state.
- * These staggered background refetches converge the UI without a manual refresh;
- * the spread covers both fast and slow (loaded-node) propagation.
- */
-export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
+// The post-write revalidation moved to ./actionRevalidate (max-lines); the delays are re-exported for their importer.
+export { POST_WRITE_REVALIDATE_DELAYS_MS } from './actionRevalidate'
 
 // fetchWithTimeout and parseJsonResponse moved to ./actionFetch (max-lines); re-exported for their importers.
 export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
@@ -638,20 +633,8 @@ const runRest = async (
     return
   }
 
-  // Read-after-write coherence: snowplow may read the just-written object through an
-  // informer/watch-cache that lags the write by a few hundred ms, so the immediate
-  // invalidate above can refetch PRE-write state and the UI looks unchanged until a
-  // manual refresh (e.g. a range chip that PATCHes its ConfigMap but doesn't flip to
-  // selected). Schedule a couple of background re-invalidations to converge the UI
-  // once the write has propagated — no skeleton flash (data already exists, so these
-  // refetch in the background). Cleared if the widget unmounts first. Skipped for
-  // event-driven actions: they navigate on their awaited event, not on a refetch.
-  if (!onEventNavigateTo) {
-    for (const ms of POST_WRITE_REVALIDATE_DELAYS_MS) {
-      const timer = setTimeout(() => { void ctx.invalidateQueries() }, ms)
-      ctx.registerCleanup(() => clearTimeout(timer))
-    }
-  }
+  // Skipped for event-driven actions: they navigate on their awaited event, not on a refetch.
+  if (!onEventNavigateTo) { schedulePostWriteRevalidation(ctx) }
 }
 
 /**
