@@ -16,6 +16,8 @@ export type ActionFailure =
     message: string
     /** what the action itself says in its place (`errorMessage`), when the author wrote one */
     note?: string
+    /** what the action's `errorDetails` says the person can do about it; shown behind the response, ahead of the status and the server's text */
+    help?: string
     /** what stands in the way, from a service's refusal (`details.causes`); shown under the sentence */
     causes?: FailureCause[]
     /** a `service` action's refusal: the `retryAfter` wait, when there is one, is said under the sentence */
@@ -53,10 +55,11 @@ export const networkFailure = (error: unknown, scrub: (text: string) => string):
 }
 
 /** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
-export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, answerHeaders?: Pick<Headers, 'get'>): ActionFailure => ({
+export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, answerHeaders?: Pick<Headers, 'get'>, help?: string): ActionFailure => ({
   kind: 'http',
   message: scrub(body.message ?? '') ?? '',
   ...(note ? { note } : {}),
+  ...(help?.trim() ? { help: help.trim() } : {}),
   ...(parseRetryAfter(answerHeaders?.get('Retry-After')) ? { retryAfter: parseRetryAfter(answerHeaders?.get('Retry-After')) } : {}),
   reason: refusalWords(status, body),
   status,

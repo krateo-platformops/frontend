@@ -7,6 +7,8 @@ export interface FailureText {
   advice: string
   /** the label of the collapsed raw response */
   detailsLabel: string
+  /** what the action's `errorDetails` says the person can do about it; the first thing behind the response */
+  help?: string
   /** the server's own text, as it came */
   raw: string
   /** whether trying again is the thing to do (not for a refusal of permission) */
@@ -44,7 +46,7 @@ export const failureText = (failure: ActionFailure): FailureText => {
       title: t(failure.timeout ? 'app.widgets.form.failure.timeout.title' : 'app.widgets.form.failure.network.title'),
     }
   }
-  const { message, note, reason, status } = failure
+  const { help, message, note, reason, status } = failure
   const detailsLabel = t('app.widgets.form.failure.response', { reason, status })
   const raw = message || reason
   if (status === 403) {
@@ -52,6 +54,7 @@ export const failureText = (failure: ActionFailure): FailureText => {
     return {
       advice: t('app.widgets.form.failure.forbidden.what'),
       detailsLabel,
+      help,
       raw,
       retry: false,
       title: target
@@ -67,6 +70,7 @@ export const failureText = (failure: ActionFailure): FailureText => {
     // The action's own words (`errorMessage`) replace the generic advice, never the title.
     advice: note || t(words.what),
     detailsLabel,
+    help,
     raw,
     retry: true,
     title: t(words.title),
