@@ -68,7 +68,8 @@ const fill = (locale: Locale, key: string, params: MessageParams | undefined, so
   const text = format(locale, key, params)
   // The formatter swallows a failure (a text where a number or a date belongs) and answers the raw pattern: never shown, whatever the argument.
   const failure = takeFormatError()
-  if (failure) {
+  const entry: unknown = i18n.getResource(locale, 'translation', key)
+  if (failure && argumentsOf(typeof entry === 'string' ? entry : '').every((name) => params?.[name] !== undefined)) {
     const tag = `${source ?? 'unknown widget'}|${key}|format`
     if (!warned.has(tag)) {
       warned.add(tag)
@@ -78,7 +79,7 @@ const fill = (locale: Locale, key: string, params: MessageParams | undefined, so
     return undefined
   }
   if (!judge) { return text }
-  const template: unknown = i18n.getResource(locale, 'translation', key)
+  const template = entry
   if (typeof template !== 'string' || text !== template) { return text }
   const missing = argumentsOf(template).filter((name) => params?.[name] === undefined)
   if (missing.length === 0) { return text }
