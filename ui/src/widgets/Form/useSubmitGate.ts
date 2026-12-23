@@ -17,6 +17,8 @@ interface SubmitGate {
   submitDanger: boolean
   /** why the submit is disabled when it goes through a `service` action that cannot be used here; undefined otherwise */
   submitDisabledReason: string | undefined
+  /** asks the public source again, when the reason is that it did not answer; undefined otherwise */
+  submitRetry: (() => void) | undefined
   typed: string
 }
 

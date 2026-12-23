@@ -32,6 +32,6 @@ export const timelineLongTitle = (lang: 'en' | 'it', width: number) => {
 }
 
 export const fixtures: Fixtures = {
-  'timeline-long-title': (params) => timelineLongTitle(params.get('lang') === 'it' ? 'it' : 'en', Number(params.get('width') ?? 342)),
   'timeline-labels': (params) => timelineLabels(params.get('lang') === 'it' ? 'it' : 'en'),
+  'timeline-long-title': (params) => timelineLongTitle(params.get('lang') === 'it' ? 'it' : 'en', Number(params.get('width') ?? 342)),
 }

@@ -588,8 +588,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       loading={isActionLoading || posting}
       onDraft={drafts.save}
       secondaryActions={secondaryButtons}
-      submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry}
+      submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
+      submitRetry={submitRetry}
     />
   )
 
