@@ -483,8 +483,8 @@
 {"literal": "'Write set not applied'", "reason": "the title of a write set that applied nothing now reads The change was not made (the old words were jargon); the condition under which it shows is unchanged"}
 {"literal": "'Write set partially applied'", "reason": "the title of a write set that applied only part of itself now reads The change was only partly made (the old words were jargon); the condition under which it shows is unchanged"}
 {"literal": "'a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace, and the tab reloads'", "reason": "writeSignIn no longer reloads the tab (the caller loads the page it goes to); the test now asserts that it does not"}
-{"literal": "Op 2 of 3", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
-{"literal": "already applied", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
-{"literal": "NOT executed", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
-{"literal": "Op 1 of 3", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
-{"literal": "No ops were applied", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
+{"literal": "'Op 2 of 3'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
+{"literal": "'already applied'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
+{"literal": "'NOT executed'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
+{"literal": "'Op 1 of 3'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
+{"literal": "'No ops were applied'", "reason": "The write-set failure now says step instead of op and says what stays; the tests read the new words"}
