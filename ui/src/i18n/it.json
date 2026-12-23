@@ -4780,7 +4780,7 @@
   "app.incidents.requests.access-unconfirmed": "Non è stato possibile confermare il tuo accesso alle richieste del service desk.",
   "app.incidents.requests.no-zendesk-number": "Ancora nessun # Zendesk",
   "app.incidents.requests.none": "Nessuna richiesta al service desk per ora.",
-  "app.incidents.requests.read-failed": "Non è stato possibile leggere le richieste del service desk aperte per questo incidente ({cause}).",
+  "app.incidents.requests.read-failed": "Non è stato possibile leggere le richieste del service desk aperte per questo incidente{reason, select, timeout { (la lettura è scaduta)} unreachable { (non è stato possibile raggiungere la fonte)} other { (errore imprevisto)}}.",
   "app.incidents.scripts-refused.text": "Copia i passaggi ed eseguili tu, oppure chiedi a un amministratore di farlo.",
   "app.incidents.scripts-refused.title": "Questa correzione non viene eseguita automaticamente",
   "app.marketplace.action.ask-agentiko": "Chiedi ad Agentiko →",
