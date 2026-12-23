@@ -7091,6 +7091,8 @@
   "app.widgets.form.not-configured": "This form is not configured to submit. Ask whoever maintains this page.",
   "app.widgets.form.not-configured-description": "Ask whoever maintains this page.",
   "app.widgets.form.not-configured-title": "This form is not configured to submit.",
+  "app.widgets.form.post-unavailable": "This form can’t be sent from this page. Ask whoever maintains it.",
+  "app.widgets.form.service-unreachable": "The service this form sends to isn’t answering. Try again later, or ask whoever maintains this page.",
   "app.widgets.form.nothing": "The Form widget has nothing to render — provide a `schema` (schema-driven) or `items` (composable form-control widgets)",
   "app.widgets.form.optional-changed": "{value} · changed",
   "app.widgets.form.optional-chip": "{label}: {value}",

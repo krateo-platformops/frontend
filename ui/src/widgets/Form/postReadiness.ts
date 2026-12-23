@@ -1,0 +1,32 @@
+import { useEffect, useMemo } from 'react'
+
+import { usePublicSourceRead } from '../../hooks/usePublicSource'
+import { useTranslation } from '../../i18n'
+import { useWidgetTransport } from '../../transport/widgetTransport'
+
+/**
+ * WHY A PUBLIC FORM CANNOT BE SENT, said before anybody fills it in (undefined when nothing says so).
+ *
+ *  - The page's allowlist (config `PUBLIC_POST_PATHS`) does not admit the path the form posts to (`submitPost`, and each `fieldChecks`
+ *    path): known at once, with no request, from the transport's own check (`postRefusal`).
+ *  - The form says its service has to answer (`submitNeedsSource`) and the read of its `publicSource` CLEARLY failed: a 404, a 5xx
+ *    or no answer at all. A 429 (busy), another 4xx, a body that is not JSON, a path off the allowlist and a read still loading
+ *    leave the form usable: the send itself still decides, and says so with its own answer.
+ */
+export const usePostReadiness = ({ paths, sourcePath, needsSource }: { paths: readonly string[]; sourcePath: string | undefined; needsSource: boolean | undefined }): string | undefined => {
+  const { t } = useTranslation()
+  const { postRefusal } = useWidgetTransport()
+  const read = usePublicSourceRead(needsSource === true ? sourcePath : undefined)
+  const key = paths.join('\n')
+  const refused = useMemo(() => {
+    if (!postRefusal) { return undefined }
+    return key.split('\n').filter(Boolean).map((path) => postRefusal(path)).find((reason) => reason !== undefined)
+  }, [postRefusal, key])
+  // The reason names a path and an allowlist: for whoever maintains the page, so it goes to the console, once, not to the visitor.
+  useEffect(() => {
+    if (refused !== undefined) { console.error(`This form cannot be sent from this page: ${refused}`) }
+  }, [refused])
+  if (refused !== undefined) { return t('app.widgets.form.post-unavailable') }
+  if (needsSource === true && read?.verdict === 'down') { return t('app.widgets.form.service-unreachable') }
+  return undefined
+}

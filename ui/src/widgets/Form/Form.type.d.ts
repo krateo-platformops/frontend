@@ -2278,6 +2278,10 @@ export interface Form {
       /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
        */
+      /**
+       * the form's `publicSource` has to answer for the form to be sent. Set on a form that posts to a service (`submitPost`) whose `publicSource` is a read-only address of that same service that files nothing. A CLEAR failure of that read (404, a 5xx, or no answer at all) greys the submit button from the start, with its reason underneath, so nobody fills in a form that cannot be sent. A 429 (busy), any other 4xx, a body that is not JSON, a read still loading, and a path off the allowlist leave the submit usable: the send itself still decides. Without a `publicSource` it does nothing. (A path the page's allowlist does not admit needs no field: every public form says so from the start.)
+       */
+      submitNeedsSource?: boolean
       submitPost?: {
         /**
          * the same-origin path to POST JSON to. Sent through the page transport's allow-listed post: the path must be under one of the installation's PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent

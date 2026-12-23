@@ -7091,6 +7091,8 @@
   "app.widgets.form.not-configured": "Questo form non è configurato per l’invio. Rivolgiti a chi gestisce questa pagina.",
   "app.widgets.form.not-configured-description": "Rivolgiti a chi gestisce questa pagina.",
   "app.widgets.form.not-configured-title": "Questo form non è configurato per l’invio.",
+  "app.widgets.form.post-unavailable": "Questo modulo non può essere inviato da questa pagina. Chiedi a chi la gestisce.",
+  "app.widgets.form.service-unreachable": "Il servizio a cui questo modulo invia non risponde. Riprova più tardi, oppure chiedi a chi gestisce questa pagina.",
   "app.widgets.form.nothing": "Il widget Form non ha nulla da mostrare: fornisci uno `schema` (guidato dallo schema) oppure `items` (widget di controllo del form componibili)",
   "app.widgets.form.optional-changed": "{value} · modificato",
   "app.widgets.form.optional-chip": "{label}: {value}",

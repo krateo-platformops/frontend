@@ -32,7 +32,7 @@ import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
-import type { AllowlistedGet, AllowlistedPost } from './allowlistedPost'
+import type { AllowlistedGet, AllowlistedPost, PostRefusal } from './allowlistedPost'
 import type { ServiceCall } from './serviceCall'
 
 /**
@@ -96,6 +96,12 @@ export interface WidgetTransport {
    * (transport/allowlistedPost.ts); `signal` cancels it.
    */
   readonly post?: AllowlistedPost
+  /**
+   * Whether a `post` to a path would be refused (its reason) or admitted (undefined), said without sending anything: how a
+   * form knows at once that it cannot be sent. Both transports carry it beside `post`, from the same allowlist. Absent: the
+   * transport says nothing, and a form is not held back.
+   */
+  readonly postRefusal?: PostRefusal
   /**
    * A plain same-origin JSON GET to a path under the same allowlist, with no credential: a widget's
    * `publicSource`. Both transports carry the same one (transport/allowlistedPost.ts).
