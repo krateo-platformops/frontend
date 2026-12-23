@@ -26,7 +26,7 @@ vi.mock('../../context/ConfigContext', () => ({
 vi.mock('../../utils/logout', () => ({ forceLogout: vi.fn(() => Promise.resolve()) }))
 vi.mock('../../stepup/popupVerify', () => ({ cancelVerifyPopup: vi.fn() }))
 vi.mock('../../pages/Login/SocialLogin/SocialLogin', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../pages/Login/SocialLogin/SocialLogin')>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   codeChallengeOf: vi.fn(() => Promise.resolve('the-challenge')),
   startSocialSignIn: vi.fn(() => Promise.resolve(true)),
   usesPkce: vi.fn(() => Promise.resolve(true)),
@@ -150,7 +150,7 @@ describe('a redirect method signs in again in a window, and the page stays', () 
     expect(await screen.findByText('Finish signing in in the other window. This page stays as it is.')).toBeTruthy()
     await comeBack()
     await expect(outcome).resolves.toBe('resumed')
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('half a sentence I typed')
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Notes').value).toBe('half a sentence I typed')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect((JSON.parse(localStorage.getItem('K_user')!) as { accessToken: string }).accessToken).toBe('token-of-jordan')
     expect(invalidate).toHaveBeenCalled()

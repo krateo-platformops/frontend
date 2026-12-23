@@ -50,7 +50,9 @@ const returned = (state: string, code = 'the-code') => ({ code, state, type: RES
 const storageSnapshot = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
 
 let fetchMock: ReturnType<typeof vi.fn>
-const answer = (status: number, body: unknown) => { fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status }))) }
+const answer = (status: number, body: unknown) => {
+  fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
+}
 
 /** Opens, waits for the window to be sent to the provider, and gives its state. */
 const openAndWait = async (popup: FakeWindow) => {
@@ -90,7 +92,7 @@ describe('opening the sign-in window', () => {
     expect(popup.location.href).toContain('code_challenge=the-challenge')
   })
 
-  it('a second call while one window is open brings it forward and opens no other', async () => {
+  it('a second call while one window is open brings it forward and opens no other', () => {
     const popup = fakeWindow()
     const deps = depsFor(popup)
     const first = openResumeWindow(METHOD, 'http://authn.test', deps)
