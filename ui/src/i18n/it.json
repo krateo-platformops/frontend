@@ -3546,6 +3546,7 @@
   "app.compositions.detail.raise-request": "Apri una richiesta al service desk",
   "app.compositions.detail.raise-request-denied": "Non puoi aprire richieste per questa organizzazione.",
   "app.compositions.detail.raise-subject": "Composition {name}: {state, select, healthy {Pronta} failed {Non pronta} paused {In pausa} degraded {Degradata} drift {Drift} unknown {Sconosciuta} other {In attesa}}",
+  "app.compositions.detail.support-request": "Apri una richiesta di supporto",
   "app.compositions.edit.denied": "Non hai il permesso di modificare questa composition.",
   "app.compositions.edit.save": "Salva le modifiche",
   "app.compositions.edit.saved": "Composition aggiornata",
