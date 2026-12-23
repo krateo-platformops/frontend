@@ -22,11 +22,16 @@ const UNREACHABLE = 'The service this form sends to isn’t answering. Try again
 const CANNOT = 'This form can’t be sent from this page. Ask whoever maintains it.'
 
 beforeAll(() => { void i18n.changeLanguage('en') })
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 const readiness = (props: Parameters<typeof usePostReadiness>[0], allowlist: string[] = ALLOW) => {
   const transport = createAnonymousTransport({ postAllowlist: allowlist })
-  const wrapper = ({ children }: { children: ReactNode }) => <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
+  )
   return renderHook(() => usePostReadiness(props), { wrapper })
 }
 

@@ -40,7 +40,6 @@ import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { withHiddenFields } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
-import { usePostReadiness } from './postReadiness'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { ReviewButtons } from './ReviewButtons'
@@ -121,7 +120,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, publicSource, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, publicSource, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -349,10 +348,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  // A public form that cannot be sent from this page (its `submitPost` path is not on the install's allowlist; a refused field check does not stop a send), or whose service clearly does not answer,
-  // says so on its button from the start, not after everything is typed (widgets/Form/postReadiness).
-  const postUnavailable = usePostReadiness({ needsSource: submitNeedsSource, paths: submitPost ? [submitPost.path] : [], sourcePath: publicSource?.path })
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postUnavailable, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride

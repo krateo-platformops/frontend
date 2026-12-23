@@ -41,7 +41,7 @@ const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>
     return typeof body === 'object' && body !== null && !Array.isArray(body) ? { data: body as Record<string, unknown>, verdict: 'ok' } : { data: undefined, verdict: 'unclear' }
   } catch (error) {
     // The allowlist refused it: nothing was sent, so nothing is known about the service. Any other failure is no answer.
-    return { data: undefined, verdict: error instanceof PublicPostRefused ? 'unclear' : error instanceof SyntaxError ? 'unclear' : 'down' }
+    return { data: undefined, verdict: error instanceof PublicPostRefused || error instanceof SyntaxError ? 'unclear' : 'down' }
   }
 }
 

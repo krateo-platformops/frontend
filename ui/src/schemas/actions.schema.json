@@ -438,7 +438,7 @@
                       "string"
                     ]
                   },
-                  "description": "the values for the placeholders of the message `errorDetailsKey` names, e.g. `{\"count\": 46}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown."
+                  "description": "the values for the placeholders of the message `errorDetailsKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown."
                 },
                 "errorDetailsKey": {
                   "type": "string",

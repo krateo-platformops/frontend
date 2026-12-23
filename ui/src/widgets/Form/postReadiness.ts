@@ -14,14 +14,17 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
  *    or no answer at all. A 429 (busy), another 4xx, a body that is not JSON, a path off the allowlist and a read still loading
  *    leave the form usable: the send itself still decides, and says so with its own answer.
  */
-export const usePostReadiness = ({ paths, sourcePath, needsSource }: { paths: readonly string[]; sourcePath: string | undefined; needsSource: boolean | undefined }): string | undefined => {
+export const usePostReadiness = ({ needsSource, paths, sourcePath }: { needsSource: boolean | undefined; paths: readonly string[]; sourcePath: string | undefined }): string | undefined => {
   const { t } = useTranslation()
   const { postRefusal } = useWidgetTransport()
   const read = usePublicSourceRead(needsSource === true ? sourcePath : undefined)
   const key = paths.join('\n')
   const refused = useMemo(() => {
     if (!postRefusal) { return undefined }
-    return key.split('\n').filter(Boolean).map((path) => postRefusal(path)).find((reason) => reason !== undefined)
+    return key.split('\n')
+      .filter(Boolean)
+      .map((path) => postRefusal(path))
+      .find((reason) => reason !== undefined)
   }, [postRefusal, key])
   // The reason names a path and an allowlist: for whoever maintains the page, so it goes to the console, once, not to the visitor.
   useEffect(() => {

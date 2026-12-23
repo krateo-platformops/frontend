@@ -196,7 +196,8 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
     } else if (rowAction.icon) {
       icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
     }
-    let label: ReactNode = rowAction.label
+    const { label: plainLabel } = rowAction
+    let label: ReactNode = plainLabel
     if ((rowAction.disabled || looked.agentiko) && reason && showReason) {
       label = <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
     } else if (hiddenReason !== undefined) {
