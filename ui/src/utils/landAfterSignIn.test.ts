@@ -31,7 +31,10 @@ describe('landAfterSignIn', () => {
   const load = vi.fn<(to: string) => void>()
   const navigate = vi.fn<(to: string) => void>()
   beforeEach(() => { setLoaderForTests(load) })
-  afterEach(() => { load.mockReset(); navigate.mockReset() })
+  afterEach(() => {
+    load.mockReset()
+    navigate.mockReset()
+  })
 
   it('the same person: the router moves to the target and nothing is loaded', () => {
     landAfterSignIn('/compositions/x', false, navigate)

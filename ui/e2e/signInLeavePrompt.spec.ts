@@ -22,10 +22,11 @@ const TYPED_URL = 'oci://registry.example/charts/ADA-TYPED-THIS'
 const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=forms&apiVersion=${api}&name=install&namespace=krateo-system`, payload: {}, verb: 'GET' }]),
   install: widget('Form', 'install', {
-    buttonConfig: { primary: { label: 'Install blueprint' } },
+    buttonConfig: { primary: { label: 'Install blueprint' }, secondary: { hidden: true } },
     initialValues: { url: STARTING_URL },
     layout: 'vertical',
     stringSchema: '{"type":"object","properties":{"url":{"type":"string","title":"Chart URL"}}}',
+    submitPost: { path: '/request-access/api/v1/requests', responses: [{ result: { status: 'info', title: 'Done' }, when: { status: [202] } }] },
   }),
 }
 
@@ -50,7 +51,10 @@ const mockBackend = async (page: Page) => {
 /** Ada's tab with her form changed. Any dialog is recorded and dismissed ("Stay"), so a prompt that appears is seen and does its harm. */
 const adaWithChangedForm = async (page: Page): Promise<string[]> => {
   const dialogs: string[] = []
-  page.on('dialog', (dialog) => { dialogs.push(dialog.type()); void dialog.dismiss() })
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.type())
+    void dialog.dismiss()
+  })
   await mockBackend(page)
   await page.addInitScript((ada) => {
     if (window.localStorage.getItem('K_user') === null) { window.localStorage.setItem('K_user', JSON.stringify(ada)) }
