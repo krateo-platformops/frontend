@@ -274,6 +274,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
         accept={(accept ?? []).join(',')}
         className={styles.input}
         data-testid='file-input'
+        hidden
         onChange={(event) => { void take(event.target.files?.[0]); event.target.value = '' }}
         ref={input}
         tabIndex={-1}
