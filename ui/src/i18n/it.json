@@ -7284,7 +7284,6 @@
   "app.shared.filters.chip": "{facet}: {value}",
   "app.shared.filters.search": "Cerca: {q}",
   "app.shared.filters.clear-all": "Cancella tutto",
-  "app.shared.month": "{month, date, ::yyyyMMMM}",
   "app.reviews.admin-request.label": "Copia la richiesta per l’amministratore della piattaforma",
   "app.reviews.admin-request.copied": "Richiesta copiata",
   "app.reviews.docs-link.install": "Come installarla",

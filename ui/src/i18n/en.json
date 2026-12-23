@@ -7284,7 +7284,6 @@
   "app.shared.filters.chip": "{facet}: {value}",
   "app.shared.filters.search": "Search: {q}",
   "app.shared.filters.clear-all": "Clear all",
-  "app.shared.month": "{month, date, ::yyyyMMMM}",
   "app.reviews.admin-request.label": "Copy request for your platform admin",
   "app.reviews.admin-request.copied": "Request copied",
   "app.reviews.docs-link.install": "How to install it",
