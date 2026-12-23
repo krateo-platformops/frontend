@@ -16,6 +16,7 @@ import {
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
+  failureTitleOf,
   LOGIN_FAILURE_TITLE,
   LOGIN_NO_ANSWER,
   loginFailureCauseOf,
@@ -179,6 +180,16 @@ describe('loginFailureCauseOf', () => {
       const cause = loginFailureCauseOf(401, body('SessionEnded'), flow)
       expect(cause).toEqual({ action: 'restart', reason: 'SessionEnded', text: 'Your sign-in was ended. Please sign in again.' })
     }
+  })
+
+  it('SessionEnded at a SIGN-IN right after a sign-out: its own title, the wait authn names, never a number of ours', () => {
+    const waiting = loginFailureCauseOf(401, body('SessionEnded'), 'password', { retryAfter: 3 })
+    expect(waiting).toEqual({ action: 'restart', reason: 'SessionEnded', text: 'Try again in 3 seconds.', title: 'You’ve just been signed out' })
+    expect(loginFailureCauseOf(401, body('SessionEnded'), 'redirect', { retryAfter: 1 }).text).toBe('Try again in 1 second.')
+    // No Retry-After: the plain sentence, not a made-up wait.
+    expect(loginFailureCauseOf(401, body('SessionEnded'), 'redirect', {}).text).toBe('Please sign in again.')
+    expect(failureTitleOf(waiting)).toBe('You’ve just been signed out')
+    expect(failureTitleOf({ action: 'restart' })).toBe(LOGIN_FAILURE_TITLE.restart)
   })
 
   // authn's NAME GUARD (0.41.0, 0.42.0): "Refusals every login shares", all "Tell an administrator".

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Result, Skeleton } from 'antd'
+import { Alert, Result, Skeleton } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
@@ -12,18 +12,19 @@ import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
   credentialUrlFailureOf,
-  LOGIN_FAILURE_TITLE,
+  failureTitleOf,
   LOGIN_NO_ANSWER,
   loginFailureCauseOf,
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { clearSignedInNote } from '../../utils/signedInNote'
-import { clearSignedOut } from '../../utils/signedOutMark'
+import { clearSignedOut, peekSignedOutHere, takeSignedOutHere } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
+import { parseRetryAfter } from '../../widgets/Form/postOutcome'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
@@ -80,6 +81,9 @@ const Login = () => {
   // A counter, not the previous alert's: the alert is cleared on every submit.
   const [alert, setAlert] = useState<LoginFormAlert | null>(null)
   const attempts = useRef(0)
+  // After a sign-out authn could not confirm: this device is signed out, the others may not be. Said once, on the page the sign-out sent this tab to.
+  const [signedOutHere] = useState(peekSignedOutHere)
+  useEffect(() => { takeSignedOutHere() }, [])
   const showAlert = useCallback((method: AuthModeType, cause: LoginFailureCause, retype = false) => {
     attempts.current += 1
     setAlert({
@@ -87,7 +91,7 @@ const Login = () => {
       method,
       retype,
       text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
-      title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
+      title: retype ? t(WRONG_CREDENTIALS.title) : failureTitleOf(cause),
     })
   }, [t])
 
@@ -153,7 +157,7 @@ const Login = () => {
        * it fails as the no-answer case below, and the person chooses whether to sign in again. The body is
        * read inside the limit, since an answer that stalls mid-body is no answer.
        */
-      const { body: answer, ok, status } = await withLimit(async (signal) => {
+      const { body: answer, ok, retryAfter, status } = await withLimit(async (signal) => {
         const response = await fetch(credentials.url, {
           headers: {
             Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
@@ -162,7 +166,7 @@ const Login = () => {
           signal,
         })
         const text: unknown = await response.json().catch(() => null)
-        return { body: text, ok: response.ok, status: response.status }
+        return { body: text, ok: response.ok, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
       })
 
       if (ok) {
@@ -186,7 +190,7 @@ const Login = () => {
         // The body is read defensively because a proxy between us and authn may answer with
         // something that is not a Kubernetes Status at all; the classifier takes `unknown` and
         // never throws, so a failed parse still produces the right advice from the status code.
-        const cause = loginFailureCauseOf(status, answer, 'password')
+        const cause = loginFailureCauseOf(status, answer, 'password', { retryAfter })
         /*
          * Shown inline, above the button of the form that was submitted. It used to be a toast: away
          * from the fields it was about, and gone after a few seconds. authn's reason goes with it,
@@ -278,7 +282,7 @@ const Login = () => {
           />}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
           subTitle={pageFailure.text}
-          title={LOGIN_FAILURE_TITLE[pageFailure.action]}
+          title={failureTitleOf(pageFailure)}
         />
       )
     }
@@ -320,6 +324,9 @@ const Login = () => {
           <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
           <InstallationLine installationName={installationName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
+          {signedOutHere && (
+            <Alert description={t('app.auth.signed-out-here.body')} message={t('app.auth.signed-out-here.title')} role='status' showIcon type='info' />
+          )}
           {content}
           {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}
           {slow && <p className={styles.waiting} role='status'>{t('app.auth.login.slow')}</p>}

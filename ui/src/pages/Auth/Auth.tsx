@@ -22,6 +22,7 @@ import {
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
+  failureTitleOf,
   LOGIN_FAILURE_TITLE,
   loginFailureCauseOf,
   strategiesFailureOf,
@@ -35,6 +36,7 @@ import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimi
 import { writeSignIn } from '../../utils/signInSession'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
+import { parseRetryAfter } from '../../widgets/Form/postOutcome'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
@@ -215,14 +217,14 @@ const SocialAuthCallback = () => {
            * produces the right advice from the status code.
            */
           const parsed: unknown = await response.json().catch(() => null)
-          return { ok: response.ok, parsed, status: response.status }
+          return { ok: response.ok, parsed, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
         })
       } catch (thrown) {
         // Only the limit is the no-answer case here; any other rejection keeps the path it always had.
         if (thrown instanceof SignInTimedOut) { setFailure(CALLBACK_NO_ANSWER) }
         throw thrown
       }
-      const { ok, parsed, status } = answer
+      const { ok, parsed, retryAfter, status } = answer
 
       if (ok) {
         return parsed as AuthResponseType
@@ -233,7 +235,7 @@ const SocialAuthCallback = () => {
        * an unrecognised 4xx — including every cause authn adds after this file — from telling the
        * person to check credentials on a page that has no password field.
        */
-      const classified = loginFailureCauseOf(status, parsed, 'redirect')
+      const classified = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
       /*
        * A second factor asked for AGAIN, right after the second round, is not one more step a second time: the sign-in service did not report
        * a second factor, so the person is told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
@@ -257,7 +259,7 @@ const SocialAuthCallback = () => {
       if (!PAGE_SAYS_IT.has(cause.action) && cause.reason !== 'AccountBlocked') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
           status,
         }, 'notification')
       }
@@ -435,7 +437,7 @@ const SocialAuthCallback = () => {
       if (cause.action !== 'restart') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
         }, 'notification')
       }
     }
@@ -476,7 +478,7 @@ const SocialAuthCallback = () => {
           icon='user-lock'
           kind='warning'
           subTitle={failure.text}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -499,7 +501,7 @@ const SocialAuthCallback = () => {
           icon='mobile-screen-button'
           kind='info'
           subTitle={failure.text}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -522,7 +524,7 @@ const SocialAuthCallback = () => {
           icon='key'
           kind='warning'
           subTitle={offered.length === 0 ? failure.text : t('app.auth.method-not-allowed.with', { names: names.join(` ${t('app.auth.method-not-allowed.or')} `) })}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -555,7 +557,7 @@ const SocialAuthCallback = () => {
            * so the page can never render an empty subtitle if a future path forgets to.
            */
           subTitle={failure?.text ?? t('app.auth.callback.generic-problem')}
-          title={failure === null ? t('app.auth.login-failure.title.retype') : LOGIN_FAILURE_TITLE[failure.action]}
+          title={failure === null ? t('app.auth.login-failure.title.retype') : failureTitleOf(failure)}
         />
       )
       : (

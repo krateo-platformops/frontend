@@ -103,7 +103,12 @@ export interface LoginFailureCause {
   reason: string | null
   /** What to show the person. Never authn's own `message`: see below. */
   text: string
+  /** A heading of its own, in place of the one the action has (`failureTitleOf`). */
+  title?: string
 }
+
+/** The heading of a failure: its own when it has one, else the action's. */
+export const failureTitleOf = (cause: Pick<LoginFailureCause, 'action' | 'title'>): string => cause.title ?? LOGIN_FAILURE_TITLE[cause.action]
 
 /*
  * The causes authn documents for the login routes.
@@ -482,6 +487,9 @@ const ACCOUNT_BLOCKED: AppMessageKey = 'app.auth.login-failure.account-blocked'
  * again, by the person's own click on "Start the sign-in again". Nothing here retries by itself, and nothing loops.
  */
 const SESSION_ENDED: AppMessageKey = 'app.auth.login-failure.session-ended'
+const SESSION_ENDED_TITLE: AppMessageKey = 'app.auth.session-ended.title'
+const SESSION_ENDED_AGAIN: AppMessageKey = 'app.auth.session-ended.sign-in-again'
+const RETRY_AFTER: AppMessageKey = 'app.common.actions.service.retry-after'
 const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
 const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
 const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
@@ -516,6 +524,7 @@ export const loginFailureCauseOf = (
   status: number,
   body: unknown,
   flow: LoginFlow,
+  signIn?: { retryAfter?: number },
 ): LoginFailureCause => {
   const reason = causeOf(body)
 
@@ -544,6 +553,17 @@ export const loginFailureCauseOf = (
     return { action: 'escalate', reason, text: t(ACCOUNT_BLOCKED) }
   }
   if (status === 401 && reason === 'SessionEnded') {
+    // A SIGN-IN (the caller says so with `signIn`) that began in the second or two after a sign-out ended everything. One sentence: the wait
+    // authn names (its own number, never one of ours) or, with none, to sign in again. The title says what happened. The way on is the
+    // person's own click, from the beginning. Any other caller (a step-up, the dialog) keeps its sentence.
+    if (signIn) {
+      return {
+        action: 'restart',
+        reason,
+        text: signIn.retryAfter === undefined ? t(SESSION_ENDED_AGAIN) : t(RETRY_AFTER, { seconds: signIn.retryAfter }),
+        title: t(SESSION_ENDED_TITLE),
+      }
+    }
     return { action: 'restart', reason, text: t(SESSION_ENDED) }
   }
   if (reason !== null && RESTART_REASONS.has(reason)) {
