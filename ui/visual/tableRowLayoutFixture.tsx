@@ -32,7 +32,7 @@ const rows = [
 
 const longRows = [
   [cell('name', '4f0c9a17-2b6e-4c1d-9e55-0a1f3c8d7b42'), cell('client', 'Nome (come inviato): OpenClaw MCP'), cell('callback', '127.0.0.1:53682'), cell('scope', 'mcp,offline_access,openid,profile,email,roles,groups,web-origins')],
-  [cell('name', '7a1d3e55-9c02-4b8f-a6d1-2e0b5c4f9a10'), cell('client', 'Cursor MCP'), cell('callback', 'Approvata'), cell('scope', 'Abilitato')],
+  [cell('name', '7a1d3e55-9c02-4b8f-a6d1-2e0b5c4f9a10'), cell('client', 'Cursor MCP'), cell('callback', '127.0.0.1:53690'), cell('scope', 'mcp,offline_access')],
 ]
 
 export const fixtures: Fixtures = {
