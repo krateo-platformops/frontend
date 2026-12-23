@@ -3,7 +3,7 @@
  * An item's `tags` take a list of catalog keys, `tagKeys`, in the same order: `tagKeys[i]` names the message for `tags[i]`, and the
  * literal at that position stays the fallback. It works without the widget knowing: the list is resolved before the widget sees it.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
