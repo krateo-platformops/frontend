@@ -549,11 +549,12 @@
   white-space: nowrap;
 }
 
-/* Version badge — bordered mono pill (mockup `.ver-badge`). It stays one line, and a value longer
-   than the card (the dashboard's "Blueprint install failures, ClickHouse disk below 20% free, …")
-   ends in an ellipsis, the whole of it in a tooltip, instead of running past the card and the panel:
-   it may shrink to the meta line (min-width: 0, max-width: 100%). A short value (a version) hugs its
-   text as before. */
+/* Version badge — bordered mono pill (mockup `.ver-badge`). A value longer than the card (the dashboard's
+   "Blueprint install failures, ClickHouse disk below 20% free, …", a service-desk card's "Bug · High
+   priority · #48213 · raised by …") wraps onto the next line inside the pill, whole, instead of being cut
+   at the card's edge: the pill may shrink to the meta line (min-width: 0, max-width: 100%) and a word
+   longer than the line breaks (overflow-wrap: anywhere). A short value (a version) hugs its text as
+   before. */
 .verBadge {
   border: 1px solid var(--border-color, rgb(230 237 243 / 16%));
   border-radius: var(--radius-sm);
@@ -563,9 +564,17 @@
   font-size: var(--krateo-text-label-sm);
   max-width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   padding: 0 var(--spacing-xsm);
-  white-space: nowrap;
+  white-space: normal;
+}
+
+/* The text inside the pill is not clipped (the tags' `.clipped` rule is): it flows with the pill. */
+.verBadge .clipped {
+  display: inline;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: inherit;
 }
 
 /* Category tag in a card: hug its content + left-align (a flex-column child would otherwise
