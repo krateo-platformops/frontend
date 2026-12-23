@@ -407,9 +407,9 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
   })
 
   it('an unrecognised error code escalates without promising a retry, and keeps the code for the administrator', () => {
-    const cause = callbackFailureOf('interaction_required')
+    const cause = callbackFailureOf('some_new_provider_error')
     expect(cause.action).toBe('escalate')
-    expect(cause.reason).toBe('interaction_required')
+    expect(cause.reason).toBe('some_new_provider_error')
     expect(cause.text).toMatch(/retrying will not help/i)
   })
 

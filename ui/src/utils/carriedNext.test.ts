@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { carryNextThroughProvider, SESSION_RESUME_NEXT_FOR_KEY, startAgainTarget, takeCarriedNext } from './carriedNext'
@@ -6,7 +7,9 @@ import { SESSION_RESUME_NEXT_KEY } from './nextPath'
 const signedInAs = (username: string) => localStorage.setItem('K_user', JSON.stringify({ accessToken: 't', user: { username } }))
 
 describe('the page somebody wanted, carried through a provider sign-in', () => {
-  afterEach(() => { localStorage.clear() })
+  afterEach(() => {
+    localStorage.clear()
+  })
 
   it('an address of this portal is written, for whoever was signed in', () => {
     signedInAs('ada')
