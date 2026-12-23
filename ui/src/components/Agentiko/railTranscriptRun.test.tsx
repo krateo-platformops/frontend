@@ -50,3 +50,17 @@ describe('MessageBubble with a run', () => {
     expect(screen.queryByTestId('agentiko-run')).toBeNull()
   })
 })
+
+describe('a link an answer\'s action carries', () => {
+  const withUrl = (url: string): AgentikoMessage => ({ actions: [{ label: 'Open it', url }], createdAt: 1, id: 'a2', role: 'assistant', text: 'Done.' } as AgentikoMessage)
+  it('one of the portal\'s own pages opens in the app, in the same tab', () => {
+    render(<MessageBubble message={withUrl(`${window.location.origin}/compositions/alex/web`)} onRetryClaims={() => undefined} streaming={false} />)
+    const link = screen.getByRole('link', { name: 'Open it' })
+    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual(['/compositions/alex/web', null])
+  })
+  it('CONTROL: another site still opens in a new tab, without opener', () => {
+    render(<MessageBubble message={withUrl('https://other.example.test/x')} onRetryClaims={() => undefined} streaming={false} />)
+    const link = screen.getByRole('link', { name: 'Open it' })
+    expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['https://other.example.test/x', '_blank', 'noreferrer'])
+  })
+})

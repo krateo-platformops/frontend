@@ -46,3 +46,44 @@ export const useLicenceFavicon = (api: Partial<Config['api']> | null | undefined
     applyFavicon(licensed ? 'agentiko' : 'krateo')
   }, [licensed])
 }
+
+const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** A tab icon drawn from one letter: the installation's first letter, white on the product's violet. */
+export const letterIconHref = (letter: string): string => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#7c3aed"/><text x="16" y="23" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#fff">${escapeXml(letter)}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+/**
+ * The tab's icon for a SAVED brand: the saved symbol; with a saved logo and no symbol, the installation's first
+ * letter; otherwise nothing (undefined), so the licence's icon stands. A preset `login.logoUrl` alone changes no icon.
+ */
+export const savedIconHref = (config: Config | undefined): string | undefined => {
+  const brand = config?.brand
+  if (!brand) { return undefined }
+  if (brand.symbolUrl) { return brand.symbolUrl }
+  const letter = [...(config?.login?.installationName?.trim() ?? '')][0]?.toLocaleUpperCase()
+  return brand.logoUrl && letter ? letterIconHref(letter) : undefined
+}
+
+/** Point the document's icon links at one address. An SVG is not an apple-touch icon, so those links keep what they have. */
+export const applyIconHref = (href: string, doc: Document = document): void => {
+  const svg = href.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(href)
+  doc.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+    if (link.rel === 'apple-touch-icon' && svg) { return }
+    const next = link.cloneNode() as HTMLLinkElement
+    next.setAttribute('href', href)
+    next.removeAttribute('sizes')
+    if (link.rel === 'icon') { next.setAttribute('type', svg ? 'image/svg+xml' : 'image/png') }
+    link.replaceWith(next)
+  })
+}
+
+/** Keep the tab's icon in step with the brand saved in Settings. Declared after useLicenceFavicon, so it has the last word. */
+export const useSavedFavicon = (config: Config | undefined): void => {
+  const href = savedIconHref(config)
+  useEffect(() => {
+    if (href) { applyIconHref(href) }
+  }, [href])
+}

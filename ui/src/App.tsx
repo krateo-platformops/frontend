@@ -17,7 +17,7 @@ import '../index.css'
 import './widgets/load'
 
 import styles from './App.module.css'
-import { useLicenceFavicon } from './components/Agentiko/favicon'
+import { useLicenceFavicon, useSavedFavicon } from './components/Agentiko/favicon'
 import { onPreviewApplied } from './components/Agentiko/previewApplied'
 import FiltersProvider from './components/FiltesProvider/FiltersProvider'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
@@ -42,6 +42,8 @@ export const AppInitializer: React.FC = () => {
 
   // Agentiko's icon in the tab when the agent is licensed, Krateo's otherwise (index.html's default).
   useLicenceFavicon(config?.api)
+  // A logo or symbol saved in Settings has the last word on the tab icon.
+  useSavedFavicon(config)
 
   // A preview apply changes what the sandbox SERVES without changing the URL the rendered pane
   // FETCHES, so the widget cache has to be told or the pane keeps answering from it. Subscribed

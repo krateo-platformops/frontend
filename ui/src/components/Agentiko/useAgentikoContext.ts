@@ -105,12 +105,12 @@ export const loadStateOfQuery = (
   return absent ? 'ready' : loadStateFromStatus(state.status, state.fetchStatus)
 }
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+export const asRecord = (value: unknown): Record<string, unknown> | undefined =>
   (value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined)
 
 /** The widget cache uses useInfiniteQuery, so each entry is `{ pages: Widget[], … }`
  * (cumulative-slice pagination). Unwrap the last page — the fullest widget state. */
-const unwrapWidget = (data: unknown): unknown => {
+export const unwrapWidget = (data: unknown): unknown => {
   const pages = asRecord(data)?.pages
   return Array.isArray(pages) && pages.length ? pages[pages.length - 1] : data
 }
