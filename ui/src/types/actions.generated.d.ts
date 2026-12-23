@@ -887,7 +887,7 @@ export interface WidgetActions {
      */
     size?: 'default' | 'large'
     /**
-     * title shown in the drawer header
+     * title shown in the drawer header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
      */
     title?: string
     /**
@@ -949,7 +949,7 @@ export interface WidgetActions {
      */
     requireConfirmation?: boolean
     /**
-     * title shown in the modal header
+     * title shown in the modal header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
      */
     title?: string
     /**
