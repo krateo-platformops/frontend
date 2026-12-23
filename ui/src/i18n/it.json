@@ -174,7 +174,7 @@
   "app.access-reviews.grants-table.column-role": "Ruolo",
   "app.access-reviews.grants-table.column-who": "Chi",
   "app.access-reviews.grants-table.revoke-confirm.message": "La persona perde questo accesso. Krateo la rimuove dal role binding entro pochi minuti ed elimina il binding se era il suo ultimo soggetto. Il tuo nome viene registrato come revisore e la decisione non può più essere modificata.",
-  "app.access-reviews.grants-table.revoke-confirm.message-named": "{subject} perde il ruolo {role} {where, select, cluster {su tutta la piattaforma} other {nel namespace {namespace}}}. Krateo rimuove {subject} dal role binding {binding} entro pochi minuti, ed elimina il binding se non restano altri soggetti. Il tuo nome viene registrato come revisore e la decisione non può più essere modificata.",
+  "app.access-reviews.grants-table.revoke-confirm.message-named": "{subject} perde il ruolo {role} {where, select, cluster {su tutta la piattaforma} other {nel namespace {namespace}}}. Krateo rimuove questo soggetto dal role binding {binding} entro pochi minuti, ed elimina il binding se non restano altri soggetti. Il tuo nome viene registrato come revisore e la decisione non può più essere modificata.",
   "app.access-reviews.grants-table.revoke-confirm.ok": "Revoca",
   "app.access-reviews.grants-table.revoke-confirm.title": "Revocare questa concessione?",
   "app.access-reviews.grants-table.revoke-confirm.title-named": "Revocare l’accesso di {subject}?",
