@@ -74,7 +74,7 @@ describe('runRestSet: the person changes while the set runs', () => {
     expect(results?.map((result) => [result.index, result.ok])).toEqual([[0, true], [1, false]])
     expect(ctx.notification.success).not.toHaveBeenCalled()
     const [shown] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
-    expect(shown.message).toBe('Write set partially applied')
+    expect(shown.message).toBe('The change was only partly made')
     expect(shown.description).toBe('Change 2 of 3 wasn’t sent: someone else signed in on this browser. 1 change was already made and is not undone. The last change was not made either.')
   })
 
