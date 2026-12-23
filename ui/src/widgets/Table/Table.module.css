@@ -463,6 +463,7 @@
 /* A long value takes its own line and may wrap; label and a short value never part. */
 .stackedPartLong {
   flex-basis: 100%;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
