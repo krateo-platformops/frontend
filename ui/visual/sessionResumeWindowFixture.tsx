@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect } from 'react'
 import SessionResumeModal from '../src/components/SessionResume/SessionResumeModal'
 import { ConfigContext } from '../src/context/ConfigContext'
 import { registerLeaveEntry } from '../src/utils/leaveGuard'
-import { __resetSessionResume, raiseSessionExpired } from '../src/utils/sessionResume'
+import { raiseSessionExpired } from '../src/utils/sessionResume'
 
 import { config, type Fixtures } from './harness'
 
@@ -44,7 +44,6 @@ const Scene = ({ dirty, state }: { dirty: boolean; state: string }) => {
     }
   }, [state])
   useEffect(() => {
-    __resetSessionResume()
     const unregister = dirty ? registerLeaveEntry({ changed: () => 2, name: () => undefined, saveDraft: undefined, scope: 'page', verb: () => 'create' }) : undefined
     void raiseSessionExpired()
     return () => { unregister?.() }

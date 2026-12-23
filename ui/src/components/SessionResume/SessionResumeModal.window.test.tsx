@@ -78,11 +78,12 @@ const renderPage = () => {
   )
 }
 
-const raise = async () => {
+/** The outcome comes WRAPPED so `await raise()` does not wait for the pending resume itself. */
+const raise = async (): Promise<{ outcome: Promise<'logout' | 'resumed'> }> => {
   let outcome!: Promise<'logout' | 'resumed'>
   act(() => { outcome = raiseSessionExpired() })
   await act(async () => { await Promise.resolve() })
-  return outcome
+  return { outcome }
 }
 
 /** The sign-in button is pressed, the window goes to the provider, and the provider's return comes back to the dialog's page. */
@@ -141,7 +142,7 @@ describe('a redirect method signs in again in a window, and the page stays', () 
     renderPage()
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'half a sentence I typed' } })
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    const outcome = await raise()
+    const { outcome } = await raise()
     await pressSignIn()
     expect(openMock).toHaveBeenCalledTimes(1)
     // CONTROL: the page's own redirect is what loses typed text; it is not used.
@@ -159,7 +160,7 @@ describe('a redirect method signs in again in a window, and the page stays', () 
 
   it('pressing the button twice opens one window; two expired requests raise one dialog', async () => {
     renderPage()
-    void raise()
+    await raise()
     await raise()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     await pressSignIn()
@@ -176,7 +177,7 @@ describe('whose session came back', () => {
     localStorage.setItem('K_sessionResumeNext', '/forms/new')
     renderPage()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    const outcome = await raise()
+    const { outcome } = await raise()
     let resolved: string | null = null
     void outcome.then((value) => { resolved = value })
     await pressSignIn()
