@@ -287,7 +287,7 @@ describe('defaults inside a list of objects', () => {
   } as const
   const base = { cluster: 'staging', region: 'eu', size: 3 }
   const counts = (pools: unknown) => {
-    const model = buildReview({ schema: listSchema as never, values: { ...base, pools } })
+    const model = buildReview({ schema: listSchema, values: { ...base, pools } })
     return { defaults: model.defaults, set: model.set }
   }
 
@@ -296,7 +296,7 @@ describe('defaults inside a list of objects', () => {
   })
 
   it('marks the rows of an untouched entry as defaults', () => {
-    const model = buildReview({ schema: listSchema as never, values: { ...base, pools: entries } })
+    const model = buildReview({ schema: listSchema, values: { ...base, pools: entries } })
     const rows = model.groups.flatMap((group) => group.rows).filter((row) => row.kind === 'row' && row.path.startsWith('pools.'))
     expect(rows).toHaveLength(6)
     expect(rows.every((row) => row.kind === 'row' && row.isDefault)).toBe(true)
