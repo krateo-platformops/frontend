@@ -497,3 +497,8 @@
 {"literal": "'SPAN:Default: small'", "reason": "A stacked column is drawn by its own renderer, so each stacked part is now a block (DIV) and no longer a plain span; the test reads the block it draws"}
 {"literal": "'The first 1 op was already applied'", "reason": "The write-set failure now says step instead of op and says what stays; the test reads the new words"}
 {"literal": "'The remaining 1 op was NOT executed'", "reason": "The write-set failure now says step instead of op and says what stays; the test reads the new words"}
+
+{"literal": "'!LLM credit used upAgentiko can’t answer until the plan is upgraded. Contact your platform admin to upgrade.'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
+{"literal": "'Agentiko is paused: LLM credit used up'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
+{"literal": "'!Monthly LLM credit used upAgentiko can’t answer until the monthly allowance renews. Contact your platform admin to upgrade.'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
+{"literal": "'!LLM credit used upAgentiko can’t answer right now. Contact your platform admin to upgrade.'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
