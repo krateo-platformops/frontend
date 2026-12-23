@@ -82,7 +82,11 @@ describe('runRestSet: the person changes while the set runs', () => {
     signIn('ada', 'tok-ada')
     const fetchMock = vi.fn(() => Promise.resolve(ok()))
     vi.stubGlobal('fetch', fetchMock)
-    const ctx = makeCtx({ confirm: vi.fn(() => { signIn('bob', 'tok-bob'); return Promise.resolve(true) }) })
+    const confirm = vi.fn(() => {
+      signIn('bob', 'tok-bob')
+      return Promise.resolve(true)
+    })
+    const ctx = makeCtx({ confirm })
 
     const results = await runRestSet(OPS, ctx)
 
