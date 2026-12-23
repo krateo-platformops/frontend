@@ -20,6 +20,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'disabledOnTabsReason',
   'disabledReason',
   'emptyText',
+  'errorDetails',
   'errorMessage',
   'expandLabel',
   'extra',

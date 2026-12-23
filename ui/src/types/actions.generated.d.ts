@@ -299,7 +299,7 @@ export interface WidgetActions {
        */
       errorDetails?: string
       /**
-       * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
+       * the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.
        */
       errorDetailsParams?: {
         [k: string]: number | string
