@@ -50,14 +50,6 @@ describe('the path the form posts to', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('is refused when ANY path of the form is (a field check), and the reason goes to the console once', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const { result, rerender } = readiness({ needsSource: undefined, paths: [POST, '/other/check'], sourcePath: undefined })
-    expect(result.current).toBe(CANNOT)
-    rerender()
-    expect(error).toHaveBeenCalledTimes(1)
-  })
-
   it('an empty allowlist refuses every form', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { result } = readiness({ needsSource: undefined, paths: [POST], sourcePath: undefined }, [])

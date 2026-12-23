@@ -95,6 +95,12 @@ describe('the submit button says so from the start', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('only a field check\'s path is refused (the submit path is admitted): the form can still be sent, so Submit is usable', () => {
+    renderForm({ ...CONFIRM_FORM, initialValues: { username: 'jane-doe' } }, { extras: LINK, transport: anonymous([`${INTAKE}confirmations`]) })
+    expect(button().disabled).toBe(false)
+    expect(screen.queryByText(CANNOT)).toBeNull()
+  })
+
   it('the path is admitted: enabled, nothing said', () => {
     renderForm(CONFIRM, { extras: LINK })
     expect(button().disabled).toBe(false)

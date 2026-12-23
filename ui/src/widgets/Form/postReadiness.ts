@@ -7,8 +7,9 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
 /**
  * WHY A PUBLIC FORM CANNOT BE SENT, said before anybody fills it in (undefined when nothing says so).
  *
- *  - The page's allowlist (config `PUBLIC_POST_PATHS`) does not admit the path the form posts to (`submitPost`, and each `fieldChecks`
- *    path): known at once, with no request, from the transport's own check (`postRefusal`).
+ *  - The page's allowlist (config `PUBLIC_POST_PATHS`) does not admit the path the form posts to (`submitPost`): known at once, with no
+ *    request, from the transport's own check (`postRefusal`). A `fieldChecks` path the allowlist refuses does NOT lock the form: that check
+ *    simply gives no answer (fieldCheck.tsx mapCheckOutcome) and a send does not wait for it, so the form can still be sent.
  *  - The form says its service has to answer (`submitNeedsSource`) and the read of its `publicSource` CLEARLY failed: a 404, a 5xx
  *    or no answer at all. A 429 (busy), another 4xx, a body that is not JSON, a path off the allowlist and a read still loading
  *    leave the form usable: the send itself still decides, and says so with its own answer.

@@ -349,9 +349,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  // A public form that cannot be sent from this page (its path is not on the install's allowlist), or whose service clearly does not answer,
+  // A public form that cannot be sent from this page (its `submitPost` path is not on the install's allowlist; a refused field check does not stop a send), or whose service clearly does not answer,
   // says so on its button from the start, not after everything is typed (widgets/Form/postReadiness).
-  const postUnavailable = usePostReadiness({ needsSource: submitNeedsSource, paths: [...(submitPost ? [submitPost.path] : []), ...(fieldChecks ?? []).map(({ path }) => path)], sourcePath: publicSource?.path })
+  const postUnavailable = usePostReadiness({ needsSource: submitNeedsSource, paths: submitPost ? [submitPost.path] : [], sourcePath: publicSource?.path })
   const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postUnavailable, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
