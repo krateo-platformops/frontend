@@ -477,3 +477,5 @@
 {"literal": "'a path off the allowlist is refused unsent, and the form says it cannot submit'", "reason": "the test title was widened: Submit is now disabled from the start with its reason in the tooltip, and a send forced anyway is still refused unsent; the old assertions remain and the new ones are added"}
 {"literal": "'no `submitActionId`'", "reason": "the name is drawn as a code element without backticks; the expected text is the same words, read under Details"}
 {"literal": "'no `actions`'", "reason": "the name is drawn as a code element without backticks; the expected text is the same words, read under Details"}
+{"literal": "'Write set not applied'", "reason": "the title of a write set that applied nothing now reads The change was not made (the old words were jargon); the condition under which it shows is unchanged"}
+{"literal": "'Write set partially applied'", "reason": "the title of a write set that applied only part of itself now reads The change was only partly made (the old words were jargon); the condition under which it shows is unchanged"}

@@ -289,7 +289,7 @@ describe('runRestSet — honest partial-state reporting', () => {
     // Applied ops are NOT rolled back; subsequent ops were NOT executed.
     expect(errorArgs.description).toContain('already applied')
     expect(errorArgs.description).toContain('NOT executed')
-    expect(errorArgs.message).toBe('Write set partially applied')
+    expect(errorArgs.message).toBe('The change was only partly made')
     // The successful first op still converges the UI.
     expect(ctx.invalidateQueries).toHaveBeenCalledTimes(1)
   })
@@ -303,7 +303,7 @@ describe('runRestSet — honest partial-state reporting', () => {
     const [errorArgs] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
     expect(errorArgs.description).toContain('Op 1 of 3')
     expect(errorArgs.description).toContain('No ops were applied')
-    expect(errorArgs.message).toBe('Write set not applied')
+    expect(errorArgs.message).toBe('The change was not made')
     expect(ctx.invalidateQueries).not.toHaveBeenCalled()
   })
 })
