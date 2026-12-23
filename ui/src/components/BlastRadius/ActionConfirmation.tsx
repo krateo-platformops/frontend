@@ -17,6 +17,7 @@ import { Alert, Collapse, Tag, Typography } from 'antd'
 import type { BlastRadius, BlastRadiusSet } from '../../hooks/blastRadius.types'
 import { t, useTranslation } from '../../i18n'
 import type { RestActionConfirmation } from '../../types/Widget'
+import { isExternalUrl, isInAppRoute } from '../../utils/navigation'
 
 import styles from './ActionConfirmation.module.css'
 import BlastRadiusConfirm from './BlastRadiusConfirm'
@@ -33,7 +34,8 @@ type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items
  */
 const AlertItemRow = ({ item }: { item: AlertItem }) => (
   <li className={styles.item}>
-    {item.href ? <a href={item.href} rel='noopener noreferrer' target='_blank'>{item.label}</a> : <span>{item.label}</span>}
+    {/* An address from the data is a link only when it stays in the app or is http(s): `javascript:` and the like are drawn as the name. */}
+    {item.href && (isExternalUrl(item.href) || isInAppRoute(item.href)) ? <a href={item.href} rel='noopener noreferrer' target='_blank'>{item.label}</a> : <span>{item.label}</span>}
     {item.tag ? <Tag>{item.tag}</Tag> : null}
   </li>
 )

@@ -85,9 +85,59 @@ export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: u
     const { missing, text } = fillRowText(typed.value ?? '', row)
     if (missing || text.trim() === '') { return null }
   }
-  if (!JSON.stringify(confirmation).includes('${')) { return confirmation }
+  const filled = JSON.stringify(confirmation).includes('${') ? fillDeep(confirmation, row) as RestActionConfirmation : confirmation
 
-  return fillDeep(confirmation, row) as RestActionConfirmation
+  return withAlertItemsFromRow(filled, row)
+}
+
+/** How many objects the Alert names before it counts the rest: a long list buries the Confirm. */
+export const MAX_ALERT_ITEMS = 8
+
+type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items']>[number]
+
+/** One entry of a row's list as an Alert line: a name, or an object with a `label` (and its `href` and `tag`). Anything else is skipped. */
+const alertItemOf = (entry: unknown): AlertItem | undefined => {
+  if (isScalar(entry)) { return String(entry) === '' ? undefined : { label: String(entry) } }
+  if (typeof entry !== 'object' || entry === null) { return undefined }
+  const { href, label, tag } = entry as Record<string, unknown>
+  if (!isScalar(label) || String(label) === '') { return undefined }
+
+  return { label: String(label), ...(typeof href === 'string' && href !== '' ? { href } : {}), ...(isScalar(tag) && String(tag) !== '' ? { tag: String(tag) } : {}) }
+}
+
+/** The row's list: a real list, or a JSON string holding one (a Table cell carries a list as `arrayValue` or as JSON text). */
+const listOf = (value: unknown): unknown[] | undefined => {
+  if (Array.isArray(value)) { return value }
+  if (typeof value !== 'string' || !value.trim().startsWith('[')) { return undefined }
+  try {
+    const parsed: unknown = JSON.parse(value)
+
+    return Array.isArray(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The Alert's `itemsFrom`: the objects it names come from the row that was clicked. Applied AFTER the row's
+ * placeholders are filled, so a name that happens to contain `${...}` is shown as it is and never read as a
+ * placeholder. Without a list in the row, or when the author also wrote `items`, the Alert keeps what it had
+ * (without `itemsFrom`, which is not for the dialog). A long list shows its first entries and counts the rest.
+ */
+const withAlertItemsFromRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation => {
+  const alert = confirmation.alert
+  if (!alert || alert.itemsFrom === undefined) { return confirmation }
+  const { itemsFrom, ...rest } = alert
+  const list = (typeof row === 'object' && row !== null && Object.prototype.hasOwnProperty.call(row, itemsFrom))
+    ? listOf((row as Record<string, unknown>)[itemsFrom])
+    : undefined
+  if (!list || (alert.items?.length ?? 0) > 0) { return { ...confirmation, alert: rest } }
+  const entries = list.map(alertItemOf).filter((item): item is AlertItem => item !== undefined)
+  const shown = entries.slice(0, MAX_ALERT_ITEMS)
+  const more = entries.length - shown.length
+  const items = more > 0 ? [...shown, { label: t('app.common.action-confirmation.and-more', { count: more }) }] : shown
+
+  return { ...confirmation, alert: { ...rest, items } }
 }
 
 /** The action with its confirmation filled from the row, or `null` when its typed-name gate cannot be built. */

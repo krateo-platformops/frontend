@@ -114,6 +114,7 @@ describe('Table — a cell with `href`', () => {
   })
 
   it.each([
+    // eslint-disable-next-line no-script-url -- the refused address under test
     ['javascript:', 'javascript:alert(1)'],
     ['data:', 'data:text/html,<script>alert(1)</script>'],
     ['protocol-relative', '//evil.example/x'],

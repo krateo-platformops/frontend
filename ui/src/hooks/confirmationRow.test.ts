@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { RestActionConfirmation, WidgetAction } from '../types/Widget'
 
-import { fillConfirmationRow, fillRowText, withRowConfirmation } from './confirmationRow'
+import { fillConfirmationRow, fillRowText, MAX_ALERT_ITEMS, withRowConfirmation } from './confirmationRow'
 
 const confirmation = (over: Partial<RestActionConfirmation> = {}): RestActionConfirmation => ({
   message: 'This removes ${name} from ${meta.ns}.',
@@ -86,5 +86,59 @@ describe('row-aware confirmation: placeholders filled from the clicked row', () 
       expect(fillRowText('${t}', { t: ['a', 'b'] }).text).toBe('a e b')
       expect(fillRowText('${t}', { t: ['a', 'b', 'c', 'd'] }).text).toBe('a, b, c e altri 1')
     } finally { await setLocale('en') }
+  })
+})
+
+describe('row-aware confirmation: the Alert names the objects of the clicked row (itemsFrom)', () => {
+  const withList = (over: Partial<NonNullable<RestActionConfirmation['alert']>> = {}) => confirmation({ alert: { itemsFrom: 'blueprints', message: 'These use it.', type: 'warning', ...over } })
+
+  it('lists the names of the row\'s list, one line each, and drops itemsFrom', () => {
+    const alert = fillConfirmationRow(withList(), { blueprints: ['web', 'db'], name: 'r' })?.alert
+    expect(alert?.items).toEqual([{ label: 'web' }, { label: 'db' }])
+    expect(alert).not.toHaveProperty('itemsFrom')
+    expect(alert?.message).toBe('These use it.')
+  })
+
+  it('serves two rows from one definition, each with its own list', () => {
+    const one = withList()
+    expect(fillConfirmationRow(one, { blueprints: ['a'], name: 'x' })?.alert?.items).toEqual([{ label: 'a' }])
+    expect(fillConfirmationRow(one, { blueprints: ['b', 'c'], name: 'y' })?.alert?.items).toEqual([{ label: 'b' }, { label: 'c' }])
+  })
+
+  it('takes objects with a label, an href and a tag, or a JSON text holding such a list', () => {
+    const entries = [{ href: '/blueprints/a', label: 'a', tag: 'Ready' }, { label: 'b' }]
+    expect(fillConfirmationRow(withList(), { blueprints: entries, name: 'r' })?.alert?.items).toEqual(entries)
+    expect(fillConfirmationRow(withList(), { blueprints: JSON.stringify(entries), name: 'r' })?.alert?.items).toEqual(entries)
+  })
+
+  it('skips entries that are not a name, and counts the rest of a long list', () => {
+    const long = Array.from({ length: MAX_ALERT_ITEMS + 3 }, (_, index) => `bp-${index}`)
+    const items = fillConfirmationRow(withList(), { blueprints: [...long, null, {}, ''], name: 'r' })?.alert?.items ?? []
+    expect(items).toHaveLength(MAX_ALERT_ITEMS + 1)
+    expect(items[0]).toEqual({ label: 'bp-0' })
+    expect(items[MAX_ALERT_ITEMS]?.label).toContain('3')
+  })
+
+  it('shows a name that looks like a placeholder as it is, never filling it from the row', () => {
+    const items = fillConfirmationRow(withList(), { blueprints: ['${name}'], name: 'secret-row-name' })?.alert?.items
+    expect(items).toEqual([{ label: '${name}' }])
+  })
+
+  it('keeps the Alert without a list when the row has none, or something that is not a list', () => {
+    for (const row of [{ name: 'r' }, { blueprints: 'web', name: 'r' }, { blueprints: 3, name: 'r' }, { blueprints: '[not json', name: 'r' }, null]) {
+      const alert = fillConfirmationRow(withList(), row)?.alert
+      expect(alert?.items).toBeUndefined()
+      expect(alert).not.toHaveProperty('itemsFrom')
+    }
+  })
+
+  it('an Alert that also has items keeps its own', () => {
+    const alert = fillConfirmationRow(withList({ items: [{ label: 'fixed' }] }), { blueprints: ['x'], name: 'r' })?.alert
+    expect(alert?.items).toEqual([{ label: 'fixed' }])
+  })
+
+  it('a confirmation without itemsFrom comes back as the same object', () => {
+    const plain = confirmation({ alert: { items: [{ label: 'a' }], message: 'm', type: 'info' }, message: 'no placeholder', title: 'plain' })
+    expect(fillConfirmationRow(plain, { blueprints: ['x'] })).toBe(plain)
   })
 })

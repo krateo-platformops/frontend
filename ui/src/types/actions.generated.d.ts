@@ -102,6 +102,10 @@ export interface WidgetActions {
          */
         messageKey?: string
         /**
+         * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href` and `tag` (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. Without a list in the row, or with `items` also set, `items` is what the Alert shows.
+         */
+        itemsFrom?: string
+        /**
          * the objects the Alert is about, one line each under its text
          */
         items?: {
@@ -581,6 +585,10 @@ export interface WidgetActions {
          * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
          */
         messageKey?: string
+        /**
+         * the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href` and `tag` (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. Without a list in the row, or with `items` also set, `items` is what the Alert shows.
+         */
+        itemsFrom?: string
         /**
          * the objects the Alert is about, one line each under its text
          */
