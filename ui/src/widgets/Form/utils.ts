@@ -3,7 +3,7 @@ import type { JSONSchema4, JSONSchema4Type } from 'json-schema'
 
 import { t } from '../../i18n'
 
-import { SUGGESTIONS_KEY } from './fieldKeys'
+import { NULLABLE_KEY, SUGGESTIONS_KEY } from './fieldKeys'
 
 export const getDefaultsFromSchema = (schema: JSONSchema4): Record<string, unknown> => {
   const defaults: Record<string, unknown> = {}
@@ -11,7 +11,10 @@ export const getDefaultsFromSchema = (schema: JSONSchema4): Record<string, unkno
   if (schema.properties) {
     for (const [key, prop] of Object.entries(schema.properties)) {
       const node = prop
-      if (node.type === 'object' && node.properties) {
+      if (node[NULLABLE_KEY] === true && node.default === null) {
+        // An object the schema says is `null` unless a person fills it: its own default, not the defaults of its fields.
+        defaults[key] = null
+      } else if (node.type === 'object' && node.properties) {
         // Nested object with a known shape — recurse so its scalar defaults apply.
         defaults[key] = getDefaultsFromSchema(node)
       } else if (node.default !== undefined) {
