@@ -204,11 +204,15 @@ const SessionResumeModal = () => {
       try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
       setOpen(false)
       settleSessionResume('resumed')
+      // Another person: the page still holds the earlier one's memory, so it is loaded again, and nothing is refetched for a page that is going away.
+      // This is the last line of the resume: the tab saves nothing from the moment another person was noticed, so the load must follow.
+      if (anotherPerson) {
+        reloadTab()
+        return
+      }
       // Resume in place: invalidate everything — active queries (including the 401-errored
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
-      // Another person: the page still holds the earlier one's memory, so it is loaded again. After the last line of the resume, nothing follows.
-      if (anotherPerson) { reloadTab() }
     } catch {
       setSubmitError(t('app.shell.session-resume.unreachable-retry'))
     } finally {

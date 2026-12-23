@@ -192,6 +192,29 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(localStorage.getItem('K_user')).toContain('grace')
   })
 
+  it('from the moment another person is noticed until the page is gone the tab saves nothing: an answer for Ada still arriving is not written as Grace’s', () => {
+    adaWasHere()
+    expect(writeSignIn(answer('grace'))).toBe(true)
+    // The tab now holds Grace as its person, and K_user is hers: without the mark this would be allowed.
+    expect(mayWritePersonalData()).toBe(false)
+    agentikoConversationStore.setMessages([{ createdAt: 9, id: 'late', role: 'assistant', text: 'the late answer meant for ada' }])
+    expect(writeDraft('ada__ns__orders', { name: 'ada-order' }, 5)).toBe(false)
+    writeSeenAt(9)
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/late answer|ada-order/)
+    // what the sign-in itself wrote is there
+    expect(localStorage.getItem('K_user')).toContain('grace')
+  })
+
+  it('the same for the storage event of another tab: the tab leaves, and writes nothing before the reload', () => {
+    adaWasHere()
+    graceSignedInElsewhere()
+    storageEvent()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(mayWritePersonalData()).toBe(false)
+    agentikoConversationStore.setMessages([{ createdAt: 9, id: 'late', role: 'assistant', text: 'the late answer meant for ada' }])
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/late answer/)
+  })
+
   it('the same person signing in elsewhere keeps the draft and the conversation, with no reload', () => {
     adaWasHere()
     localStorage.setItem('K_user', JSON.stringify(answer('ada', 'Ada renamed')))

@@ -96,8 +96,19 @@ const storedPerson = (): string | null => {
  */
 let tabPerson: string | null = storedPerson()
 
+/**
+ * "This tab is leaving": another person was noticed, and the page will be loaded again (every path that sets this ends in a full load:
+ * `writeSignIn`'s callers Login, Auth and the sign-in window, and `onStorage`). From here on the tab saves nothing personal, whoever it
+ * thinks it holds: an answer still arriving for the earlier person must not be written as the new person's. Never taken back by the
+ * code; the load does it. What the sign-in itself writes (`K_user`, the note of who is signed in) does not ask.
+ */
+let leaving = false
+
 /** The tab takes the person `K_user` holds now as its own. Called when the tab is opened; tests call it to open a tab on what they stored. */
-export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
+export const adoptStoredPerson = (): void => {
+  tabPerson = storedPerson()
+  leaving = false
+}
 
 /**
  * Whether this tab may write what belongs to the person it holds (a conversation, a draft, recent pages, a seen-time, the menu's routes) into
@@ -106,6 +117,7 @@ export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
  * Every writer of personal data asks this immediately before it writes, and writes nothing when the answer is no.
  */
 export const mayWritePersonalData = (): boolean => {
+  if (leaving) { return false }
   // A tab that held nobody and now finds somebody signed in takes that person as its own (it has nothing to drop): from here on
   // it is compared with them, so a different person signing in later, with the event missed, is noticed.
   if (tabPerson === null) { tabPerson = storedPerson() }
@@ -154,6 +166,8 @@ export const writeSignIn = (answer: unknown): boolean => {
   const after = next.user?.username
   const storageOther = differsFrom(storedPerson(), after)
   const tabOther = differsFrom(tabPerson, after)
+  // BEFORE anything is dropped or the tab takes the new person: from here to the load the tab saves nothing.
+  if (storageOther || tabOther) { leaving = true }
   if (storageOther) {
     clearPersonData()
   } else if (tabOther) {
@@ -185,6 +199,7 @@ const onStorage = (event: StorageEvent): void => {
     return
   }
   if (!differsFrom(tabPerson, after)) { return }
+  leaving = true
   dropTabState()
   tabPerson = after ?? ''
   reloadTab()
