@@ -125,6 +125,13 @@ describe('Table row actions on a narrow container', () => {
 
   it('no row shows an action and there is no export control: the column is not drawn at all', () => {
     const { container } = renderTable(390, nobody, hiddenEverywhere)
-    expect(container.querySelectorAll('colgroup')[0].querySelectorAll('col')).toHaveLength(1)
+    const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent)
+    expect(headers).toContain('Username')
+    expect(headers, 'no actions column').not.toContain('Actions')
+  })
+
+  it('control: the same table with an action on one row draws the actions column', () => {
+    const { container } = renderTable(900, [nobody[0], row('cleo', true)], hiddenEverywhere)
+    expect([...container.querySelectorAll('thead th')].map((th) => th.textContent)).toContain('Actions')
   })
 })
