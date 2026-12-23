@@ -48,6 +48,7 @@ import { PublishTargetFormHost } from './publishTargetForm'
 import type { ThreadSummary } from './sessionHistoryStore'
 import { toolNotFoundNudge } from './toolNotFound'
 import { createEchoTransport, createKagentTransport } from './transport'
+import { createTurnTexts } from './turnText'
 import type { AgentikoActionChip, AgentikoFrame, AgentikoMessage, AgentikoTransport, EvidenceEntry, PageContextEnvelope, TurnModality } from './types'
 import { buildContextDelta, useAgentikoContext } from './useAgentikoContext'
 import { useApprovalLink } from './useApprovalLink'
@@ -214,7 +215,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // assigned by the server on the first turn, replayed on follow-ups, cleared on new-thread.
   // Accumulated raw assistant text + pending proposals per in-flight turn, used to
   // finalize (strip fenced proposals, auto-apply read-only actions) on `done`.
-  const assistantTextRef = useRef<Map<string, string>>(new Map())
+  // The text of each turn being answered, as pieces between tool calls (turnText.ts).
+  const assistantTextRef = useRef(createTurnTexts())
   // The turn's portal tool calls (portalTools.ts), each marked once its result says the server accepted it.
   const portalCallsRef = useRef<Map<string, PortalToolCall[]>>(new Map())
   const evidenceRef = useRef<Map<string, EvidenceEntry[]>>(new Map())
@@ -308,7 +310,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       return
     }
     finalizedRef.current.add(assistantId)
-    const rawText = assistantTextRef.current.get(assistantId) ?? ''
+    const rawText = assistantTextRef.current.text(assistantId)
     const { cleanedText, proposals: textProposals, suggestions: textSuggestions, tour: textTour } = parseAgentikoDirectives(rawText)
     // Acknowledged portal tool calls first; a fence in the text still runs after them.
     const portalTurn = portalToolTurn(portalCallsRef.current.get(assistantId) ?? [])
@@ -546,11 +548,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   const applyFrame = useCallback((assistantId: string, frame: AgentikoFrame, modality: TurnModality) => {
     switch (frame.kind) {
       case 'text': {
-        const current = assistantTextRef.current.get(assistantId) ?? ''
-        const next = frame.replace ? frame.delta : current + frame.delta
-        // Keep the RAW text in the buffer (finalize parses directive fences from it), but render a
+        const next = assistantTextRef.current.apply(assistantId, frame)
+        // The buffer keeps the RAW text (finalize parses directive fences from it); render a
         // sanitized view so a raw tool-call echo never flashes on screen mid-stream.
-        assistantTextRef.current.set(assistantId, next)
         const rendered = sanitizeChatText(next)
         setMessages((prev) => prev.map((message) => (
           message.id === assistantId ? { ...message, lastEventAt: Date.now(), text: rendered } : message
@@ -562,6 +562,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       case 'tool_call':
       case 'tool_result':
+        assistantTextRef.current.apply(assistantId, frame)
         if (isPortalTool(frame.name)) {
           portalCallsRef.current.set(assistantId, recordPortalFrame(portalCallsRef.current.get(assistantId) ?? [], frame))
         } else {

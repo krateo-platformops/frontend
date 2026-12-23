@@ -206,15 +206,25 @@ const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSigna
   }
 }
 
-/** Forward one message's tool frames (DataParts — see evidence.ts) and return its text. */
-const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers): string => {
+/**
+ * Forward one message's parts in their order and return the text after its last tool part. A tool part ends the text before it, which is
+ * handed to `flush` first: the text a model writes before a tool call reaches the reader before that call, so the turn's pieces (the
+ * text between tool calls, see turnText.ts) are told apart.
+ */
+const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers, flush: (text: string) => void): string => {
   let text = ''
   for (const part of parts) {
     const tool = readToolPart(part)
-    if (tool?.type === 'call') {
-      handlers.onFrame({ args: tool.args, id: tool.id, kind: 'tool_call', name: tool.name })
-    } else if (tool?.type === 'result') {
-      handlers.onFrame({ id: tool.id, isError: tool.isError, kind: 'tool_result', name: tool.name, output: tool.output, sessionId: tool.sessionId })
+    if (tool) {
+      if (text) {
+        flush(text)
+        text = ''
+      }
+      if (tool.type === 'call') {
+        handlers.onFrame({ args: tool.args, id: tool.id, kind: 'tool_call', name: tool.name })
+      } else {
+        handlers.onFrame({ id: tool.id, isError: tool.isError, kind: 'tool_result', name: tool.name, output: tool.output, sessionId: tool.sessionId })
+      }
     } else {
       const value = asRecord(part)?.text
       if (typeof value === 'string') {
@@ -277,10 +287,11 @@ const handleKagentPayload = (
   const status = asRecord(result.status)
   const message = asRecord(status?.message)
   if (message && message.role === 'agent' && Array.isArray(message.parts)) {
-    const text = emitParts(message.parts, handlers)
+    const partial = asRecord(message.metadata)?.kagent_adk_partial
+    const sendText = (text: string) => handlers.onFrame({ delta: text, kind: 'text', replace: partial === false })
+    const text = emitParts(message.parts, handlers, sendText)
     if (text) {
-      const partial = asRecord(message.metadata)?.kagent_adk_partial
-      handlers.onFrame({ delta: text, kind: 'text', replace: partial === false })
+      sendText(text)
     }
   }
 
@@ -293,9 +304,10 @@ const handleKagentPayload = (
   // the status stream was empty). Tool parts still surface as tool frames.
   const artifact = asRecord(result.artifact)
   if (artifact && Array.isArray(artifact.parts)) {
-    const artifactText = emitParts(artifact.parts, handlers)
+    const sendArtifact = (text: string) => handlers.onFrame({ artifact: true, delta: text, kind: 'text' })
+    const artifactText = emitParts(artifact.parts, handlers, sendArtifact)
     if (artifactText) {
-      handlers.onFrame({ delta: artifactText, kind: 'text', replace: true })
+      sendArtifact(artifactText)
     }
   }
 
@@ -428,7 +440,9 @@ const streamJsonRpc = (
         if (controller.signal.aborted) {
           return
         }
-        observed.onFrame({ kind: 'error', message: error instanceof Error ? error.message : 'network error' })
+        // The browser's own word for it ("Failed to fetch") says nothing to the person: it is our sentence, the cause stays in the console.
+        console.warn('[agentiko] request failed:', error)
+        observed.onFrame({ kind: 'error', message: t('app.agentiko.transport.unreachable') })
         return
       }
 

@@ -539,6 +539,13 @@
       "maxLength": 63,
       "description": "The namespace a short public address (/public/<slug>) reads its page (flexes/page-<slug>) from, rendered as config.json params.PUBLIC_NAMESPACE. By convention krateo-public: an isolated namespace whose only Role grants the public identity (krateo:public, snowplow#1334) its pages, rather than resourceNames grants in the release namespace. /public/<namespace>/<slug> reads in the namespace it names and is unaffected. The chart does not create the namespace. Not defaulted here: an unset key falls back to values.yaml (krateo-public)."
     },
+    "brandConfigMapName": {
+      "type": "string",
+      "title": "Saved brand ConfigMap",
+      "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$",
+      "maxLength": 253,
+      "description": "The ConfigMap, in this release's namespace, that holds the brand an administrator saves in Settings (the portal chart ships it empty as portal-brand). It is mounted read-only, as an OPTIONAL volume, at /app/brand, and nginx serves its brand.json key as /config/brand.json beside config.json; the frontend reads both at start and lets the saved brand's login.logoUrl, logoAlt and symbolUrl win over the login block. A pod starts without the ConfigMap, and without a brand.json the portal looks as it does without one. A changed ConfigMap reaches the mounted file after a short while, with no restart. Not defaulted here: an unset key falls back to values.yaml (portal-brand)."
+    },
     "agentgateway": {
       "type": "object",
       "title": "Agent gateway",

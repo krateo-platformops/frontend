@@ -147,12 +147,12 @@ describe('R2 — a tablet (768–991 px): the open rail is a sheet over the page
 
   it('focus moves into the sheet on open, to the composer', () => {
     renderShellAt(900)
-    expect(document.activeElement).toBe(screen.getByPlaceholderText('Ask Agentiko to do something…'))
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('Ask Agentiko anything…'))
   })
 
   it('focus stays in the sheet: Tab from its last control wraps to its first', () => {
     const { rail } = renderShellAt(900)
-    const focusable = rail().querySelectorAll<HTMLElement>('button:not([disabled]), textarea:not([disabled]), a[href]')
+    const focusable = rail().querySelectorAll<HTMLElement>('button:not([disabled]), textarea:not([disabled]), a[href], [role="separator"][tabindex="0"]')
     act(() => { focusable[focusable.length - 1].focus() })
     fireEvent.keyDown(rail(), { key: 'Tab' })
     expect(document.activeElement).toBe(focusable[0])

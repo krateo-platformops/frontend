@@ -84,6 +84,15 @@
   min-width: 0;
 }
 
+.headerChrome {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+  min-width: 0;
+}
+
 .headerRight {
   align-items: center;
   display: flex;

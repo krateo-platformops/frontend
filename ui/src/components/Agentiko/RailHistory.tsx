@@ -7,14 +7,16 @@
  * Tab would walk through a search box and rows that are invisible and `aria-hidden`.
  */
 
-import { useEffect, useState } from 'react'
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { Button, Input, type InputRef, Tooltip } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '../../i18n'
 import { formatFull } from '../../utils/dateFormat'
 
 import styles from './AgentikoRail.module.css'
 import { EvidenceIcon } from './icons'
-import { relativeTime, type ThreadSummary } from './sessionHistoryStore'
+import { MAX_THREAD_NAME, relativeTime, type ThreadSummary } from './sessionHistoryStore'
 
 /**
  * Session history (item P, split-view iteration). A persistent column docked beside
@@ -40,23 +42,65 @@ import { relativeTime, type ThreadSummary } from './sessionHistoryStore'
  * at width:0 rather than unmounting (see the rail's own convention), and without it Tab would
  * still walk through search + rows that are invisible and `aria-hidden`.
  */
-export const HistoryColumn = ({ currentSessionId, onSwitch, open, sessions }: {
+export const HistoryColumn = ({ currentSessionId, onDelete, onRename, onSwitch, open, sessions, stacked = false }: {
   currentSessionId: string
+  /** Remove a thread from the list kept in this browser. */
+  onDelete: (sessionId: string) => void
+  /** Give a thread a name; false when the name is empty. */
+  onRename: (sessionId: string, name: string) => boolean
   onSwitch: (sessionId: string) => void
   open: boolean
   sessions: () => ThreadSummary[]
+  /** The panel has no room for the list beside the conversation: the open list takes the whole panel. */
+  stacked?: boolean
 }) => {
   const { t } = useTranslation()
   const [rows, setRows] = useState<ThreadSummary[]>([])
   const [query, setQuery] = useState('')
+  // One row at a time is being renamed or asked about; opening the other one closes the first.
+  const [editing, setEditing] = useState<{ id: string; kind: 'delete' | 'rename'; name: string } | null>(null)
+  const renameInput = useRef<InputRef>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const focusedIn = useRef(false)
 
   useEffect(() => {
     if (open) {
       setRows(sessions())
     } else {
       setQuery('')
+      setEditing(null)
     }
   }, [sessions, currentSessionId, open])
+
+  // The list that has the whole panel takes focus when it opens: its search field, or its first conversation.
+  useEffect(() => {
+    if (!(open && stacked)) {
+      focusedIn.current = false
+      return
+    }
+    if (!focusedIn.current && rows.length > 0) {
+      focusedIn.current = true
+      panel.current?.querySelector<HTMLElement>('input, button')?.focus()
+    }
+  }, [open, stacked, rows.length])
+
+  useEffect(() => {
+    if (editing?.kind === 'rename') { renameInput.current?.select() }
+  }, [editing?.id, editing?.kind])
+
+  const reload = () => setRows(sessions())
+  const confirmDelete = (id: string) => {
+    setEditing(null)
+    onDelete(id)
+    reload()
+  }
+  const saveName = () => {
+    if (editing?.kind !== 'rename') { return }
+    if (onRename(editing.id, editing.name)) {
+      setEditing(null)
+      reload()
+    }
+  }
 
   const trimmedQuery = query.trim()
   const filteredRows = trimmedQuery
@@ -69,22 +113,78 @@ export const HistoryColumn = ({ currentSessionId, onSwitch, open, sessions }: {
   } else if (filteredRows.length === 0) {
     listContent = <div className={styles.apHistoryEmpty}>{t('app.agentiko.history.no-match', { query: trimmedQuery })}</div>
   } else {
-    listContent = filteredRows.map((row) => (
-      <button
-        className={`${styles.apHistoryRow} ${row.sessionId === currentSessionId ? styles.apHistoryRowActive : ''}`}
-        key={row.sessionId}
-        onClick={() => onSwitch(row.sessionId)}
-        tabIndex={open ? 0 : -1}
-        type='button'
-      >
-        <span className={styles.apHistoryTitle}>{row.title}</span>
-        <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
-      </button>
-    ))
+    const tab = open ? 0 : -1
+    listContent = filteredRows.map((row) => {
+      const mine = editing?.id === row.sessionId ? editing : null
+      const rowClass = `${styles.apHistoryRow} ${row.sessionId === currentSessionId ? styles.apHistoryRowActive : ''}`
+      if (mine?.kind === 'rename') {
+        const empty = mine.name.trim() === ''
+        return (
+          <div className={rowClass} key={row.sessionId}>
+            <Input
+              aria-invalid={empty}
+              aria-label={t('app.agentiko.history.rename-field-aria')}
+              data-keeps-escape=''
+              data-testid='agentiko-history-rename'
+              maxLength={MAX_THREAD_NAME}
+              onChange={(event) => setEditing({ ...mine, name: event.target.value })}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  saveName()
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setEditing(null)
+                }
+              }}
+              ref={renameInput}
+              size='small'
+              status={empty ? 'error' : undefined}
+              tabIndex={tab}
+              value={mine.name}
+            />
+            <span className={`${styles.apHistoryActions} ${styles.apHistoryActionsShown}`}>
+              <Button disabled={empty} onClick={saveName} size='small' tabIndex={tab} type='primary'>{t('app.agentiko.history.rename-save')}</Button>
+              <Button onClick={() => setEditing(null)} size='small' tabIndex={tab}>{t('app.agentiko.history.rename-cancel')}</Button>
+            </span>
+          </div>
+        )
+      }
+      if (mine?.kind === 'delete') {
+        return (
+          <div className={rowClass} key={row.sessionId}>
+            <span className={styles.apHistoryTitle}>{row.title}</span>
+            <span className={styles.apHistoryMeta} role='status'>{t('app.agentiko.history.delete-note')}</span>
+            <span className={`${styles.apHistoryActions} ${styles.apHistoryActionsShown}`}>
+              <Button danger data-testid='agentiko-history-delete-confirm' onClick={() => confirmDelete(row.sessionId)} size='small' tabIndex={tab} type='primary'>{t('app.agentiko.history.delete')}</Button>
+              <Button onClick={() => setEditing(null)} size='small' tabIndex={tab}>{t('app.agentiko.history.keep')}</Button>
+            </span>
+          </div>
+        )
+      }
+      return (
+        <div className={rowClass} key={row.sessionId}>
+          <button className={styles.apHistoryMain} onClick={() => onSwitch(row.sessionId)} tabIndex={tab} type='button'>
+            <span className={styles.apHistoryTitle}>{row.title}</span>
+            <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta-messages', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
+          </button>
+          <span className={styles.apHistoryActions}>
+            <Tooltip title={t('app.agentiko.history.rename')}>
+              <Button aria-label={t('app.agentiko.history.rename-aria', { title: row.title })} icon={<EditOutlined />} onClick={() => setEditing({ id: row.sessionId, kind: 'rename', name: row.title })} size='small' tabIndex={tab} type='text' />
+            </Tooltip>
+            <Tooltip title={t('app.agentiko.history.delete')}>
+              <Button aria-label={t('app.agentiko.history.delete-aria', { title: row.title })} icon={<DeleteOutlined />} onClick={() => setEditing({ id: row.sessionId, kind: 'delete', name: '' })} size='small' tabIndex={tab} type='text' />
+            </Tooltip>
+          </span>
+        </div>
+      )
+    })
   }
 
   return (
-    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}`} data-testid='agentiko-history-panel'>
+    <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}${open && stacked ? ` ${styles.apHistoryColStacked}` : ''}`} data-testid='agentiko-history-panel' ref={panel}>
       <div className={styles.apHistoryHead}>{t('app.agentiko.history.title')}</div>
       {rows.length > 0 ? (
         <div className={styles.apHistorySearchWrap}>

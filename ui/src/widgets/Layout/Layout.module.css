@@ -96,3 +96,33 @@
   justify-content: space-between;
   padding: 0 var(--spacing-md);
 }
+
+/* The mark an administrator saved (savedBrandMark): the logo as wide as it is, 24px high; the symbol a 28px square; and,
+   with no symbol, the installation's first letter on the product's own violet. */
+.brandLogo {
+  display: block;
+  height: 24px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.brandSymbol {
+  display: block;
+  height: 28px;
+  object-fit: contain;
+  width: 28px;
+}
+
+.brandLetter {
+  align-items: center;
+  background: var(--krateo-color-action-primary-fill, #7c3aed);
+  border-radius: 8px;
+  color: #fff;
+  display: flex;
+  font-size: 16px;
+  font-weight: 700;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}

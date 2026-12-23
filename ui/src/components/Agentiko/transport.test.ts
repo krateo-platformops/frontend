@@ -88,7 +88,7 @@ describe('tool DataParts become tool frames', () => {
       { result: { artifact: { parts: [{ kind: 'text', text: 'The final answer.' }] }, kind: 'artifact-update' } },
       { result: { final: true, kind: 'status-update', status: { state: 'completed' } } },
     ])
-    expect(frames[0]).toEqual({ delta: 'The final answer.', kind: 'text', replace: true })
+    expect(frames[0]).toEqual({ artifact: true, delta: 'The final answer.', kind: 'text' })
   })
 })
 
@@ -245,5 +245,16 @@ describe('an HTTP failure before the stream ever opens', () => {
 
   it('carries a status it has no opinion about just the same', async () => {
     expect(await failWith(500)).toEqual([{ kind: 'error', message: 'Agentiko request failed (500)', status: 500 }])
+  })
+})
+
+describe('a request that never reaches Agentiko', () => {
+  it('says our sentence, not the browser\'s own word for it', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'hello' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    expect(frames).toEqual([{ kind: 'error', message: 'Agentiko could not be reached. Check your connection and ask again in a moment.' }])
   })
 })
