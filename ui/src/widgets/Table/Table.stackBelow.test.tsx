@@ -157,7 +157,7 @@ describe('Table stackBelow', () => {
 
     it('a value without a second text stays exactly the plain span it was (no tag, no block)', () => {
       const { container } = draw(rows)
-      const second = container.querySelectorAll('tbody tr.ant-table-row')[1]
+      const [, second] = container.querySelectorAll('tbody tr.ant-table-row')
       expect(second.querySelectorAll('.ant-tag')).toHaveLength(0)
       const parts = [...second.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
       expect(parts.map((part) => `${part.tagName}:${part.textContent}`)).toEqual(['SPAN:Current: small', 'SPAN:Default: small'])
