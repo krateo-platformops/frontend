@@ -7983,7 +7983,7 @@
   "app.settings.access-shared.empty": "Non è ancora condiviso nulla.",
   "app.settings.access-shared.finish": "Completa la condivisione",
   "app.settings.access-shared.finish-error": "Il completamento non è riuscito. Potrebbe essere stato modificato un attimo fa: ricontrolla.",
-  "app.settings.access-shared.finish-message": "Questo scrive il role binding mancante, così {subject} ottiene l’accesso indicato nell’elenco. Se qualcuno ha tolto questo accesso di proposito, rimuovi invece la condivisione.",
+  "app.settings.access-shared.finish-message": "Questa condivisione ora non ha effetto. Il portale non può sapere se la scrittura si è interrotta o se qualcuno ha tolto l’accesso in seguito. Se è stato tolto di proposito, annulla e scegli Rimuovi. Se la completi, {subject} {level, select, change {può aprire e modificare} delete {può aprire, modificare ed eliminare} other {può aprire}} {composition}.",
   "app.settings.access-shared.finish-success": "Condivisione completata",
   "app.settings.access-shared.finish-title": "Completare la condivisione di {composition} con {subject}?",
   "app.settings.access-shared.remove": "Rimuovi",

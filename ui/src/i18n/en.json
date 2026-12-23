@@ -7983,7 +7983,7 @@
   "app.settings.access-shared.empty": "Nothing is shared yet.",
   "app.settings.access-shared.finish": "Finish sharing",
   "app.settings.access-shared.finish-error": "Finishing did not work. It may have been changed a moment ago: please look again.",
-  "app.settings.access-shared.finish-message": "This writes the missing role binding, so {subject} gets the access the list shows for this share. If someone ended this access on purpose, remove the share instead.",
+  "app.settings.access-shared.finish-message": "This share has no effect right now. The portal can’t tell whether writing it was interrupted or someone took the access away later. If it was taken away on purpose, cancel and choose Remove. If you finish it, {subject} {level, select, change {can open and change} delete {can open, change and delete} other {can open}} {composition}.",
   "app.settings.access-shared.finish-success": "Sharing finished",
   "app.settings.access-shared.finish-title": "Finish sharing {composition} with {subject}?",
   "app.settings.access-shared.remove": "Remove",
