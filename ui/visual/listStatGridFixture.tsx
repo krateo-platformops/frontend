@@ -19,7 +19,7 @@ export const fixtures: Fixtures = {
   'list-stat-grid': (params) => (
     <div data-testid='grid' style={{ width: Number(params.get('width') ?? 976) }}>
       <ListView
-        grid={{ column: 3, gutter: 16, xs: 2, sm: 3 }}
+        grid={{ column: 3, gutter: 16, sm: 3, xs: 2 }}
         itemTemplate={{ primaryText: '{title}', rowVariant: 'statistic', secondaryText: '{value}', subPrimaryText: '{detail}' } as never}
         items={items}
         rowKey='stat-grid'
