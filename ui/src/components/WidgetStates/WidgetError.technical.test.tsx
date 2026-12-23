@@ -24,6 +24,14 @@ describe('WidgetError with technical text', () => {
     expect(screen.getByText('The Form widget has nothing to render')).toBeTruthy()
   })
 
+  it('draws a field named in backticks as code, without the marks', () => {
+    const { container } = render(<WidgetError technical='provide a `schema` or `items`' />)
+    fireEvent.click(screen.getByText('Details'))
+
+    expect([...container.querySelectorAll('code')].map((node) => node.textContent)).toEqual(['schema', 'items'])
+    expect(container.textContent).not.toContain('`')
+  })
+
   it('puts the children inside Details too', () => {
     render(<WidgetError technical='spec'><pre>the widget as written</pre></WidgetError>)
 

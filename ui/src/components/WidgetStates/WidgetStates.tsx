@@ -40,6 +40,13 @@ export const WidgetEmpty = ({ children, description }: { children?: ReactNode; d
   </div>
 )
 
+/** A text with `marked` parts drawn as code, the marks left out: the technical text names fields in backticks. */
+const withCodeMarks = (text: string): ReactNode[] => {
+  const nodes: ReactNode[] = []
+  text.split(/`([^`]+)`/).forEach((part, position) => { nodes.push(position % 2 ? <code key={`code-${nodes.length}`}>{part}</code> : part) })
+  return nodes
+}
+
 /**
  * Shared error state for a widget. Optional `children` render extra detail; `onRetry` adds a Retry button.
  *
@@ -67,7 +74,7 @@ export const WidgetError = ({ children, onRetry, subtitle, technical }: { childr
               items={[{
                 children: (
                   <>
-                    {technical ? <p className={styles.technical}>{technical}</p> : null}
+                    {technical ? <p className={styles.technical}>{withCodeMarks(technical)}</p> : null}
                     {children}
                   </>
                 ),
