@@ -8,7 +8,7 @@
 import { expect, test } from '@playwright/test'
 
 for (const width of [390, 600, 1240]) {
-  test(`${width}px: the column that holds only the download control is as wide as the control`, async ({ page }) => {
+  test(`${width}px: the column that holds only the download control is as wide as the control`, async ({ page }, testInfo) => {
     await page.setViewportSize({ height: 700, width: 1440 })
     await page.goto(`/visual/index.html?fixture=table-export-only&width=${width}`)
     await page.getByTestId('box').locator('tbody tr.ant-table-row')
@@ -21,7 +21,7 @@ for (const width of [390, 600, 1240]) {
       const trailing = heads[heads.length - 1]
       return { boxWidth: box.getBoundingClientRect().width, control: control.width, first: heads[0].width, trailing: trailing.width }
     })
-    await page.getByTestId('box').screenshot({ path: `test-results/table-export-only-${width}.png` })
+    await page.getByTestId('box').screenshot({ path: testInfo.outputPath(`table-export-only-${width}.png`) })
     expect(got.trailing, 'the trailing column is no wider than its control plus the cell padding').toBeLessThanOrEqual(got.control + 24)
     expect(got.first, 'the first column keeps the rest of the box').toBeGreaterThanOrEqual(got.boxWidth - got.trailing - 1)
   })

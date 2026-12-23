@@ -457,7 +457,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }]
     : []
 
-  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, truncating || resized ? trailingWidth : undefined)
+  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, trailingWidth)
   // The renderer of a column's cells: what the table draws in the column, and what a stacked column draws under the first one (stackedParts).
   const cellRendererOf = ({ color, dimEmpty, numberFormat, title, valueKey, wrap }: (typeof allColumns)[number], stacked = false) => dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, withCellLink(valueKey, (_: unknown, row: TableRow) => {
     const cell = row.find((cell) => cell.valueKey === valueKey)
