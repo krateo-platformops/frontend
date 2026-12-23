@@ -370,7 +370,7 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
     const cause = callbackFailureOf('access_denied')
     expect(cause.action).toBe('restart')
     expect(cause.reason).toBe('access_denied')
-    expect(cause.text).toMatch(/cancelled or declined/i)
+    expect(cause.text).toMatch(/canceled or declined/i)
     expect(cause.text).toMatch(/start the sign-in again/i)
     expect(cause.text).not.toMatch(/platform|fault|unavailable|misconfigured/i)
   })
