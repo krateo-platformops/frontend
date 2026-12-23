@@ -10,7 +10,6 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type ActionContext, dispatchAction } from '../../hooks/useHandleActions'
-import type * as handleActions from '../../hooks/useHandleActions'
 import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
 import type { ResourcesRefs, RestActionConfirmation, WidgetAction } from '../../types/Widget'
 
@@ -60,7 +59,7 @@ const ctx = (): ActionContext => ({
 })
 const refs: ResourcesRefs = { items: [{ allowed: true, id: 'revoke-ref', path: '/call?resource=placeholder', payload: {}, verb: 'PATCH' }] }
 vi.mock('../../hooks/useHandleActions', async (importOriginal) => {
-  const original = await importOriginal<typeof handleActions>()
+  const original = await importOriginal<Record<string, unknown>>()
   return {
     ...original,
     useHandleAction: () => ({
