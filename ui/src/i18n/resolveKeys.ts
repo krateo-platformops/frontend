@@ -149,16 +149,11 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return literal === undefined || (Array.isArray(literal) && literal.every((entry) => typeof entry === 'string'))
   }
 
-  /** Each position of the list: its key when it has a non-empty string one, else its literal. Longer keys than literals are read too (a position with no literal shows its key's text). */
-  const resolveList = (literals: unknown, keys: unknown[]): string[] => {
-    const texts = Array.isArray(literals) ? literals as string[] : []
-    const length = Math.max(texts.length, keys.length)
-    return Array.from({ length }, (_unused, index) => {
-      const key = keys[index]
-      const literal = texts[index]
-      return typeof key === 'string' && key !== '' ? resolveMessage(key, { literal, source }) : literal
-    }).filter((text): text is string => typeof text === 'string')
-  }
+  /** Each position of the list: its key when it has a non-empty string one, else its literal. The literals decide how many there are: a key past the last one is ignored. */
+  const resolveList = (literals: unknown, keys: unknown[]): string[] => (Array.isArray(literals) ? literals as string[] : []).map((literal, index) => {
+    const key = keys[index]
+    return typeof key === 'string' && key !== '' ? resolveMessage(key, { literal, source }) : literal
+  })
 
   const walk = (node: unknown): unknown => {
     if (Array.isArray(node)) {
@@ -213,12 +208,6 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     for (const [field, map] of localized) {
       const text = localizedOf(map)
       if (!(field in next) && text !== undefined) { next[field] = text }
-    }
-    for (const [field, keys] of listKeyed) {
-      if (!(field in next)) {
-        const texts = resolveList(undefined, keys)
-        if (texts.length > 0) { next[field] = texts }
-      }
     }
     for (const [field, key] of keyed) {
       if (!(field in next)) { next[field] = resolveMessage(key, { literal: undefined, params: paramsOf(node[`${field}${PARAMS_SUFFIX}`]), source }) }

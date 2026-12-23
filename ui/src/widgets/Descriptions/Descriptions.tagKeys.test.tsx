@@ -66,10 +66,10 @@ describe('Descriptions item tagKeys', () => {
     expect(tagTexts()).toEqual(['Pronto', 'Second', 'Third'])
   })
 
-  it('more keys than tags: the extra keys are not dropped, they show their catalog text', async () => {
+  it('more keys than tags: the extra keys are ignored, so a mistake in a chart adds no label', async () => {
     await setLocale('it')
     show({ tagKeys: ['test.tag.ready', 'test.tag.waiting'], tags: ['Ready'] })
-    expect(tagTexts()).toEqual(['Pronto', 'In attesa'])
+    expect(tagTexts()).toEqual(['Pronto'])
   })
 
   it('no tagKeys: tags are shown exactly as written, and the data keeps its identity', () => {
