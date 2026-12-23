@@ -510,7 +510,7 @@ const SocialAuthCallback = () => {
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
           subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
-          title={LOGIN_FAILURE_TITLE.restart}
+          title={failure.title ?? LOGIN_FAILURE_TITLE.restart}
         />
       )
     }
