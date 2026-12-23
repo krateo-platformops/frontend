@@ -38,3 +38,22 @@ for (const width of [1240, 390]) {
     await page.screenshot({ fullPage: true, path: testInfo.outputPath(`form-textarea-grows-${width}.png`) })
   })
 }
+
+// A request form with a long message at a phone width: the box grows, the page grows with it, and the button is reached by ordinary scrolling.
+test('a long message in a request form keeps the button reachable by scrolling · 390', async ({ page }, testInfo) => {
+  await page.setViewportSize({ height: 700, width: 422 })
+  await page.goto('/visual/index.html?fixture=form-textarea-request&width=390&mode=light')
+  const message = page.getByLabel('Why do you need an account', { exact: true })
+  await expect(message).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await message.fill(Array.from({ length: 60 }, (_, index) => `Line ${index + 1}: our team needs access to the shared project to follow the migration.`).join('\n'))
+  await expect.poll(async () => message.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1)
+  const button = page.getByRole('button', { name: 'Send request' })
+  await page.mouse.move(200, 20)
+  for (let step = 0; step < 40 && !(await button.evaluate((element) => element.getBoundingClientRect().bottom <= window.innerHeight)); step += 1) {
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(50)
+  }
+  await expect(button).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: testInfo.outputPath('form-textarea-request-390.png') })
+})

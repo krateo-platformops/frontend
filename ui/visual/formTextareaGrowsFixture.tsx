@@ -36,4 +36,21 @@ export const fixtures: Fixtures = {
       />
     </div>
   ),
+  // A request form of the kind a public page offers: a few short fields, a message of 3 rows, and the button under it.
+  'form-textarea-request': (params) => (
+    <div style={{ width: Number(params.get('width') ?? 800) }}>
+      <FormWidget
+        resourcesRefs={{ items: [{ allowed: true, id: 'ref', path: '/call?resource=configmaps&apiVersion=v1&name=x&namespace=demo', payload: {}, verb: 'POST' }] }}
+        uid='textarea-request'
+        widget={{} as never}
+        widgetData={{
+          actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+          buttonConfig: { primary: { label: 'Send request' } },
+          schema: { properties: { email: { title: 'Email', type: 'string' }, message: { title: 'Why do you need an account', type: 'string' }, name: { title: 'Name', type: 'string' } }, type: 'object' },
+          submitActionId: 'submit',
+          textareas: [{ name: 'message', rows: 3 }],
+        } as never}
+      />
+    </div>
+  ),
 }
