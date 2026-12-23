@@ -6,7 +6,7 @@ import type { FieldPath } from './fieldDependencies'
 import { CHECKBOX_KEY } from './fieldKeys'
 import { fieldHelpOf, type Marks, requiredMarkFor } from './fieldPresentation'
 import styles from './Form.module.css'
-import { fieldLabel, hasValue } from './schemaRules'
+import { fieldLabel, startedBy } from './schemaRules'
 
 /**
  * A boolean field drawn as a Checkbox whose text is the field's label — a `checkboxes` entry of
@@ -95,8 +95,8 @@ const DEFAULT_REQUIRED_MESSAGE = 'Tick this box to continue.'
  * is right for a Switch and wrong for a box someone has to agree to. In an optional object (`group`)
  * it is owed only once the object holds something, as every required field there.
  */
-export const mustBeTicked = (spec: CheckboxSpec, group: Array<string | number> | undefined): Rule => ({ getFieldValue }) => ({
-  validator: (_rule, value: unknown) => (value === true || (group && !hasValue(getFieldValue(group)))
+export const mustBeTicked = (spec: CheckboxSpec, group: Array<string | number> | undefined, defaults?: unknown): Rule => ({ getFieldValue }) => ({
+  validator: (_rule, value: unknown) => (value === true || (group && !startedBy(getFieldValue(group), defaults))
     ? Promise.resolve()
     : Promise.reject(new Error(spec.requiredMessage ?? DEFAULT_REQUIRED_MESSAGE))),
 })
@@ -106,7 +106,7 @@ export const mustBeTicked = (spec: CheckboxSpec, group: Array<string | number> |
  * one link), and, when required, it must be ticked. The label is the checkbox's own, so the
  * Form.Item has none; the description goes under the box.
  */
-export const checkboxItem = (key: string, node: JSONSchema4, path: Array<string | number>, isRequired: boolean, group: FieldPath | undefined, marks: Marks): React.ReactNode => {
+export const checkboxItem = (key: string, node: JSONSchema4, path: Array<string | number>, isRequired: boolean, group: FieldPath | undefined, marks: Marks, groupDefaults?: unknown): React.ReactNode => {
   const spec = getCheckboxSpec(node) ?? {}
   const description = typeof node.description === 'string' ? node.description : ''
   const help = fieldHelpOf(node)
@@ -121,7 +121,7 @@ export const checkboxItem = (key: string, node: JSONSchema4, path: Array<string 
       key={path.join('.')}
       labelCol={{ span: 24 }}
       name={path}
-      rules={isRequired ? [mustBeTicked(spec, group)] : undefined}
+      rules={isRequired ? [mustBeTicked(spec, group, groupDefaults)] : undefined}
       valuePropName='checked'
       wrapperCol={{ span: 24 }}
     >
