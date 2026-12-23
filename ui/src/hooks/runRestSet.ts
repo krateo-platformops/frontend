@@ -28,6 +28,7 @@ import type { StepUpCredential } from '../stepup/stepUpCredential'
 import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
+import { signedInPerson } from '../utils/signInSession'
 import type { RestApiResponse } from '../utils/types'
 import { countNoun } from '../utils/utils'
 
@@ -233,6 +234,10 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // sandbox AND every op's own path is confined to it (verified here, not trusted) —
   // any op outside the sandbox falls back to the full gate. Provenance still records.
   const radius = buildBlastRadiusSet(ops)
+  // Who the set belongs to: the person signed in when it began, before the confirm. The token is read for each op (a long set needs a
+  // fresh one), so another person signing in meanwhile (this tab's resume window, another tab) must not carry the rest of the set
+  // under their name: it stops there. The same person signing in again changes nothing.
+  const startedAs = signedInPerson()
   const sandboxConfined = options?.skipConfirmForSandbox !== undefined
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
   // Step-up: which ops are gated, decided before the confirm so it can show the Verified line.
@@ -272,6 +277,11 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   let refusal: ReturnType<typeof refusalOfOp> = null
   try {
     for (const [index, op] of ops.entries()) {
+      if (signedInPerson() !== startedAs) {
+        // Nothing is sent from here on. It is reported as the op that was not sent, with what was applied before it.
+        results.push({ index, message: t('app.common.actions.set.person-changed'), ok: false, status: 0 })
+        break
+      }
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
       const sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(decisions, index))
       const { result } = sent

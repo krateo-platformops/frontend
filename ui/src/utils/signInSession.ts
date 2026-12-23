@@ -89,6 +89,9 @@ const storedPerson = (): string | null => {
   return getUserInfo().username ?? ''
 }
 
+/** Who is signed in on this browser now: null when nobody, the account name, '' when the sign-in has none. A long job compares it with the start. */
+export const signedInPerson = (): string | null => storedPerson()
+
 /**
  * Who THIS TAB was opened with (or last signed in as), the same way. `localStorage` is shared by every tab of the browser but what a tab
  * holds in memory (a conversation, a draft, cached answers) is its own, so the tab compares against its own person too: another tab may
