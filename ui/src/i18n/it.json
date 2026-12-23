@@ -3775,7 +3775,7 @@
   "app.compositions.values.type-required": "{type}, obbligatorio",
   "app.compositions.values.column-changed": "Modificato",
   "app.compositions.values.column-default-short": "Predefinito",
-  "app.compositions.values.differ-and-set": "{changed} su {total} con un default noto sono stati modificati · altri {set} sono impostati, senza un default noto",
+  "app.compositions.values.differ-and-set": "{changed} su {total} con un default noto {changed, plural, one {è stato modificato} other {sono stati modificati}} · {set, plural, one {un altro è impostato} other {altri # sono impostati}}, senza un default noto",
   "app.compositions.values.hidden-no-schema": "I valori non sono mostrati perché lo schema dei valori del blueprint non è stato letto e, senza, le impostazioni segrete non si distinguono dalle altre.",
   "app.compositions.values.not-declared": "Non dichiarato",
   "app.compositions.values.required": "obbligatorio",

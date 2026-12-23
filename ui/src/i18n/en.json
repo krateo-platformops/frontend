@@ -3775,7 +3775,7 @@
   "app.compositions.values.type-required": "{type}, required",
   "app.compositions.values.column-changed": "Changed",
   "app.compositions.values.column-default-short": "Default",
-  "app.compositions.values.differ-and-set": "{changed} of {total} with a known default were changed · {set} more are set, without a known default",
+  "app.compositions.values.differ-and-set": "{changed} of {total} with a known default {changed, plural, one {was} other {were}} changed · {set, plural, one {# more is} other {# more are}} set, without a known default",
   "app.compositions.values.hidden-no-schema": "The values are not shown because the blueprint’s values schema could not be read, and without it secret settings cannot be told apart.",
   "app.compositions.values.not-declared": "Not declared",
   "app.compositions.values.required": "required",
