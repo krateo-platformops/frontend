@@ -107,13 +107,20 @@ describe('a secret typed into and cleared again', () => {
     expect(sent()).not.toContain('"password":""')
   })
 
-  it('the Review does not list it, nor mask an empty one', async () => {
+  it('the Review shows no mask for it, and what the Review then sends holds nothing for it', async () => {
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data(EDIT, { reviewBeforeSubmit: true })} />)
+    fireEvent.change(input(container, 'description'), { target: { value: 'changed here' } })
     typeThenClear(container, 'password')
     fireEvent.click(screen.getByText('Review →'))
-    await vi.waitFor(() => { expect(container.querySelector('.ant-descriptions')).not.toBeNull() })
+    await screen.findByRole('heading', { level: 3 })
     expect(screen.queryByText('••••••')).toBeNull()
-    expect(container.querySelector('.ant-descriptions')?.textContent ?? '').not.toContain('Password')
+    // the Review's own button sends what the Review was built from
+    const send = screen.getAllByRole('button').find((button) => /^(Create|Save)$/.test(button.textContent ?? ''))
+    expect(send).toBeTruthy()
+    fireEvent.click(send as HTMLElement)
+    await vi.waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    expect(sent()).toContain('changed here')
+    expect(sent()).not.toContain('password')
   })
 })
 
