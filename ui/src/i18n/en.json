@@ -2356,6 +2356,8 @@
   "app.blueprints.create.identity-namespace-help": "Where the composition record is created (must be one you can create in) — distinct from any namespace the blueprint itself provisions",
   "app.blueprints.create.identity-namespace-title": "Composition namespace",
   "app.blueprints.create.ns-fixed": "This operator is always installed in {namespace}.",
+  "app.blueprints.create.ns-fixed-denied": "Ask a platform administrator for access.",
+  "app.blueprints.create.ns-fixed-denied-title": "You can’t install this operator: it always goes into {namespace}, where you may not create anything.",
   "app.blueprints.create.save-draft": "Save draft",
   "app.blueprints.create.title": "Create composition",
   "app.blueprints.detail.about-appversion": "App version",
