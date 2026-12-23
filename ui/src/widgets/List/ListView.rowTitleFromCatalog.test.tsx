@@ -2,7 +2,7 @@
 /**
  * The title of a drawer opened from a row is the same in a Table and in a card list: a text the row shows by catalog key is the viewer's
  * language in the title, not the English text the data also carries. A Table's cell is already the translated text; a List item holds the
- * English field next to its `<slot>KeyField`, so the List hands the action the words the row shows (itemAsShown).
+ * English field next to its catalog key, and the template's `fieldKeys` says which key belongs to which field, so the List hands the action those words (itemAsShown).
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { App } from 'antd'
@@ -73,7 +73,7 @@ const renderTable = () => render(
   </MemoryRouter>,
 )
 
-const itemTemplate = { primaryText: '{action}', primaryTextKeyField: 'actionKey', rowActions, rowActionsDisplay: 'buttons' as const }
+const itemTemplate = { fieldKeys: { action: { keyField: 'actionKey' } }, primaryText: '{action}', rowActions, rowActionsDisplay: 'buttons' as const }
 const item = { action: 'Raised by', actionKey: KEY, name: 'g-7' }
 const renderList = () => render(
   <MemoryRouter>
@@ -114,11 +114,13 @@ describe('the title of a drawer opened from a row, in a Table and in a card list
     expect(fromTable).toBe('Raised by · g-7')
   })
 
-  it('only a field the slot is exactly, with a key, changes; the item is never mutated', () => {
-    const shown = itemAsShown({ ...itemTemplate, secondaryText: '{name} in {ns}' }, { ...item, ns: 'team' }) as Record<string, unknown>
+  it('a field with no key, or a key the catalog lacks, stays as the item has it; the item is never mutated', () => {
+    const shown = itemAsShown({ ...itemTemplate, fieldKeys: { action: { keyField: 'actionKey' }, name: { keyField: 'nameKey' }, ns: { keyField: 'nsKey' } } },
+      { ...item, nsKey: 'app.no.such.key', ns: 'team' }) as Record<string, unknown>
     expect(shown.name).toBe('g-7')
     expect(shown.ns).toBe('team')
     expect(item.action).toBe('Raised by')
     expect(itemAsShown(undefined, item)).toBe(item)
+    expect(itemAsShown({ primaryText: '{action}', primaryTextKeyField: 'actionKey' }, item)).toBe(item)
   })
 })
