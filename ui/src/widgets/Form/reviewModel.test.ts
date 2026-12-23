@@ -272,3 +272,45 @@ describe('the fields left unset', () => {
     expect(buildReview({ hide: ['childKrateo'], schema, values: { name: 'a' } }).unset).toBe(0)
   })
 })
+
+describe('defaults inside a list of objects', () => {
+  // The shape of a real order: three values set by the person, and a list whose default holds three entries of two values each.
+  const entries = [{ builders: 1, name: 'alpha' }, { builders: 2, name: 'beta' }, { builders: 3, name: 'gamma' }]
+  const listSchema = {
+    properties: {
+      cluster: { default: 'prod', type: 'string' },
+      pools: { default: entries, items: { properties: { builders: { type: 'integer' }, name: { type: 'string' } }, type: 'object' }, type: 'array' },
+      region: { type: 'string' },
+      size: { type: 'integer' },
+    },
+    type: 'object',
+  } as const
+  const base = { cluster: 'staging', region: 'eu', size: 3 }
+  const counts = (pools: unknown) => {
+    const model = buildReview({ schema: listSchema, values: { ...base, pools } })
+    return { defaults: model.defaults, set: model.set }
+  }
+
+  it('counts the entries of an untouched list as defaults, not as values the person set', () => {
+    expect(counts(entries)).toEqual({ defaults: 6, set: 3 })
+  })
+
+  it('marks the rows of an untouched entry as defaults', () => {
+    const model = buildReview({ schema: listSchema, values: { ...base, pools: entries } })
+    const rows = model.groups.flatMap((group) => group.rows).filter((row) => row.kind === 'row' && row.path.startsWith('pools.'))
+    expect(rows).toHaveLength(6)
+    expect(rows.every((row) => row.kind === 'row' && row.isDefault)).toBe(true)
+  })
+
+  it('counts a changed entry as the person\u2019s, and the others stay defaults', () => {
+    expect(counts([entries[0], { builders: 5, name: 'beta' }, entries[2]])).toEqual({ defaults: 4, set: 5 })
+  })
+
+  it('counts an added entry as the person\u2019s', () => {
+    expect(counts([...entries, { builders: 4, name: 'delta' }])).toEqual({ defaults: 6, set: 5 })
+  })
+
+  it('counts a list with an entry removed as the person\u2019s only for what is still shown', () => {
+    expect(counts([entries[0], entries[1]])).toEqual({ defaults: 4, set: 3 })
+  })
+})

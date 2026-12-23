@@ -117,6 +117,12 @@ const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
 export const defaultAt = (defaults: unknown, path: readonly (string | number)[]): unknown =>
   path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), defaults)
 
+/** The default list's entry at a position, or undefined when the default holds no list there or no entry at that position. */
+const defaultEntryAt = (defaults: unknown, path: readonly string[], index: number): unknown => {
+  const list = defaultAt(defaults, path)
+  return Array.isArray(list) ? list[index] : undefined
+}
+
 /**
  * Whether a value is the schema's default at its path: the one notion of "default" the form shares
  * with the Review step (its "default" mark) and the form's own marks (settingsSummary.ts).
@@ -159,6 +165,8 @@ interface Context {
   authored: ReadonlySet<string>
   counts: { defaults: number; set: number }
   defaults: unknown
+  /** Inside one entry of a list of objects: whether the entry as a whole is the schema's default entry at that position (then every value in it is a default) or not (then every value in it is the person's). */
+  entry?: 'default' | 'set'
   fieldLabels: FieldLabelRegistry | undefined
   registry: OptionRegistry | undefined
 }
@@ -178,9 +186,9 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
       state.headed = true
     }
   }
-  const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown) => {
+  const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown, judged = ctx.entry) => {
     heading()
-    const isDefault = isDefaultAt(ctx.defaults, at, raw)
+    const isDefault = judged ? judged === 'default' : isDefaultAt(ctx.defaults, at, raw)
     ctx.counts[isDefault ? 'defaults' : 'set'] += 1
     out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, path: at.join('.'), value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
   }
@@ -197,12 +205,16 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
     } else if (Array.isArray(entry) && entry.some(isRecord)) {
       entry.forEach((item, index) => {
         const itemLabel = `${label} · ${index + 1}`
+        // An entry of a list is judged as a whole against the default list's entry at the same position: equal is a default, and an added or
+        // changed one is the person's (its values are not split into defaults and set ones).
+        const judged = ctx.entry ?? (isEqual(item, defaultEntryAt(ctx.defaults, at, index)) ? 'default' : 'set')
+        const inEntry = { ...ctx, entry: judged }
         if (isRecord(item)) {
-          walkObject(ctx, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], sectionTitle, out)
+          walkObject(inEntry, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], sectionTitle, out)
           state.headed = false
           state.nested = true
         } else {
-          leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item)
+          leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item, judged)
         }
       })
     } else if (Array.isArray(entry)) {
