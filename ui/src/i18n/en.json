@@ -8308,6 +8308,8 @@
   "app.blueprint-onboarding.expose.enable-all-confirm-message-organization": "Every organization, today’s and any created later, will see this blueprint in its Marketplace.",
   "app.blueprint-onboarding.expose.enable-all-confirm-message-named": "Every tenant namespace, today’s and any created later, will see {name} {version} in its Marketplace. Last test: {test}. Withdrawing it is not supported yet.",
   "app.blueprint-onboarding.expose.enable-all-confirm-message-named-organization": "Every organization, today’s and any created later, will see {name} {version} in its Marketplace. Last test: {test}. Withdrawing it is not supported yet.",
+  "app.blueprint-onboarding.expose.gone-description": "{count, plural, one {This tenant on the list no longer exists: {names}} other {These tenants on the list no longer exist: {names}}}",
+  "app.blueprint-onboarding.expose.gone-description-organization": "{count, plural, one {This organization on the list no longer exists: {names}} other {These organizations on the list no longer exist: {names}}}",
   "app.blueprint-onboarding.approve.contract-failed-approved": "{name} {version} is still approved. The re-test failed on the contract; this does not change the approval or what tenants can use.",
   "app.blueprint-onboarding.approve.contract-failed-approved-organization": "{name} {version} is still approved. The re-test failed on the contract; this does not change the approval or what organizations can use.",
   "app.blueprint-onboarding.approve.contract-failed-gate": "Approve is not available. This blueprint has opted in to contract v2 and the last contract test failed. Fix the contract in a new version, then run the sandbox test again.",
