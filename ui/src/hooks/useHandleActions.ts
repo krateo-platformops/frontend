@@ -538,7 +538,7 @@ const runRest = async (
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
-    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers))) { return held.span?.failed('the write was refused') }
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
     ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }, action.errorDetails), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
