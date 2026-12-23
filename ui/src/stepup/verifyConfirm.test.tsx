@@ -432,6 +432,43 @@ describe('the action dialog, verifying in place', () => {
       expect(getStepUpNotice()?.title).toBe('The check wasn’t finished')
     })
 
+    it('clicking Verify late (at 900 of 1000) does not lose the dialog at 1000: the exchange is not on the clock', async () => {
+      const { click, state } = await start()
+      await vi.advanceTimersByTimeAsync(900)
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('an exchange that outlasts the time is waited for: verified afterwards, the person can still approve, with a fresh time', async () => {
+      const { click, finish, result, state } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(5000)
+      holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+      finish({ kind: 'verified' })
+      await vi.advanceTimersByTimeAsync(0)
+      // the time starts again when the view becomes 'verified'
+      await vi.advanceTimersByTimeAsync(900)
+      expect(state.destroyed).toBe(false)
+      expect(state.props.okText).toBe('Approve')
+      click('ok')
+      expect(await result).toBe(true)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('an exchange that outlasts the time and then FAILS shows the reason for the failure, not the expiry notice', async () => {
+      const { click, finish, state, text } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(5000)
+      finish({ kind: 'failed', reason: 'refused' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      expect(text()).toContain('The verification could not be completed')
+    })
+
     it('Cancel says nothing', async () => {
       const { click, result } = await start()
       click('cancel')
