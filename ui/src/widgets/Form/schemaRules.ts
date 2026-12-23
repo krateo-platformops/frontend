@@ -1,5 +1,6 @@
 import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
+import { isEqual } from 'lodash'
 
 import { t } from '../../i18n'
 
@@ -30,13 +31,28 @@ export const hasValue = (value: unknown): boolean => {
 }
 
 /**
+ * An OPTIONAL object owes its required fields once it HOLDS something. What the schema itself puts in it (a default the form opens
+ * with) is not something the person entered, so it does not start the object: `startedBy` says whether `value` holds anything
+ * beyond `defaults` (the object's default, or undefined when it has none). A value that equals its default does not count;
+ * an entry added to or changed in a list does; an empty value never does.
+ */
+export const startedBy = (value: unknown, defaults: unknown): boolean => {
+  if (Array.isArray(value)) { return value.length > 0 && !isEqual(value, defaults) && value.some(hasValue) }
+  if (value !== null && typeof value === 'object') {
+    const own = defaults !== null && typeof defaults === 'object' ? (defaults as Record<string, unknown>) : {}
+    return Object.entries(value).some(([key, child]) => startedBy(child, own[key]))
+  }
+  return hasValue(value) && !isEqual(value, defaults)
+}
+
+/**
  * `required` for a field of an OPTIONAL object. JSON Schema's `required` binds only where the
  * object exists, so the field is owed once the object holds something and not before. Without
  * this, an optional object with a required field could not be left out of a form at all.
  */
-export const requiredInGroup = (message: string, group: Array<string | number>): Rule =>
+export const requiredInGroup = (message: string, group: Array<string | number>, defaults?: unknown): Rule =>
   ({ getFieldValue }) => ({
-    validator: (_rule, value: unknown) => (isEmpty(value) && hasValue(getFieldValue(group))
+    validator: (_rule, value: unknown) => (isEmpty(value) && startedBy(getFieldValue(group), defaults)
       ? Promise.reject(new Error(message))
       : Promise.resolve()),
   })

@@ -2,8 +2,9 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { getCheckboxSpec } from './checkboxField'
 import type { FieldPath } from './fieldDependencies'
-import { fieldLabel, hasValue } from './schemaRules'
+import { fieldLabel, hasValue, startedBy } from './schemaRules'
 import { GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys } from './sections'
+import { getDefaultsFromSchema } from './utils'
 
 /**
  * What the form's outline says about each section, as data: done, how many required fields are left,
@@ -48,6 +49,8 @@ export const requiredFields = ({ hidden, hide, schema, values }: RequiredInput):
   if (!root) { return [] }
   const located = locationKeys(root, hide)
   const hiddenAt = new Set(hidden.map((path) => path.join('.')))
+  // What the schema itself puts in an optional object does not start it (startedBy).
+  const defaults = getDefaultsFromSchema(schema)
   const found: RequiredField[] = []
 
   const walk = (node: JSONSchema4, path: FieldPath, group: FieldPath | undefined, section: string | undefined) => {
@@ -59,7 +62,7 @@ export const requiredFields = ({ hidden, hide, schema, values }: RequiredInput):
       const own = section ?? sectionOf(key, child, located)
       if (isGroup(child)) {
         walk(child, at, required.has(key) ? group : at, own)
-      } else if (required.has(key) && (!group || hasValue(valueAt(values, group)))) {
+      } else if (required.has(key) && (!group || startedBy(valueAt(values, group), valueAt(defaults, group)))) {
         const value = valueAt(values, at)
         found.push({ filled: getCheckboxSpec(child) ? value === true : hasValue(value), label: fieldLabel(key, child), path: at, section: own })
       }

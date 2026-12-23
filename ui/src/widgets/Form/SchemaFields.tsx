@@ -26,6 +26,7 @@ import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Mar
 import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
+import { groupDefaultsOf } from './groupDefaults'
 import { JsonValueInput } from './JsonValueInput'
 import { labelledOptionsOf } from './labelledOptions'
 import { MapRowsInput } from './MapRowsInput'
@@ -37,7 +38,7 @@ import { presentationControlFor, selectPlaceholderFor, textareaOf, textInputFor 
 import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
-import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
+import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor, startedBy } from './schemaRules'
 import { SecretListInput } from './SecretListInput'
 import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
@@ -239,6 +240,11 @@ const FramedControl = ({ control, isRequired, node, scope, ...injected }: { cont
   const root = useContext(SchemaRootContext)
   const { type } = control
   const isText = type === Input || type === Input.TextArea
+  // A text, number or switch control is never handed an object or a list (a value of a type the schema did not name, a union read
+  // as a string): it would print "[object Object]", and typing in it would replace the stored value with that text. The JSON editor holds it as it is.
+  if (typeof injected.value === 'object' && injected.value !== null && (isText || type === InputNumber || type === Switch)) {
+    return <JsonValueInput {...(injected as { id?: string; onChange?: (next: unknown) => void; value?: unknown })} />
+  }
   // A boolean in the frame is a switch that says its state in words, on a row of its own (the item's class).
   if (framed && type === Switch) { return <StateSwitch {...(control.props)} {...(injected as object)} /> }
   if (!framed || !(isText || type === InputNumber)) { return cloneElement(control, injected) }
@@ -321,11 +327,11 @@ export const gridColumnsOf = (node: JSONSchema4): GridColumn[] | undefined => {
 }
 
 /** What a list of objects owes: something in it when required, and its item count (`minItems` / `maxItems`). */
-const listRules = (form: ReturnType<typeof AntdForm.useFormInstance>, isRequired: boolean, group: FieldPath | undefined, label: string, node: JSONSchema4): NonNullable<FormListProps['rules']> => [
+const listRules = (form: ReturnType<typeof AntdForm.useFormInstance>, isRequired: boolean, group: FieldPath | undefined, label: string, node: JSONSchema4, groupDefaults?: unknown): NonNullable<FormListProps['rules']> => [
   // A required list keeps the rule the JSON editor had: something must be in it. A
   // form that submits without validating (the builder's create form) is unaffected.
   ...(isRequired
-    ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
+    ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !startedBy(form.getFieldValue(group), groupDefaults)) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
     : []),
   ...itemCountRules(label, node),
 ]
@@ -346,6 +352,7 @@ const GridList = ({ columns, fieldKey, group, isRequired, listPath, name, node }
 }): React.ReactNode => {
   useTranslation()
   const form = AntdForm.useFormInstance()
+  const schemaRoot = useContext(SchemaRootContext)
   const { options: registry } = useContext(FormRefsContext)
   const itemSchema = node.items as JSONSchema4
   const label = fieldLabel(fieldKey, node)
@@ -377,7 +384,7 @@ const GridList = ({ columns, fieldKey, group, isRequired, listPath, name, node }
       name={name}
       newRow={() => getDefaultsFromSchema(itemSchema)}
       renderCell={renderCell}
-      rules={listRules(form, isRequired, group, label, node)}
+      rules={listRules(form, isRequired, group, label, node, groupDefaultsOf(schemaRoot, group))}
     />
   )
 }
@@ -404,6 +411,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
 }): React.ReactNode => {
   useTranslation()
   const form = AntdForm.useFormInstance()
+  const schemaRoot = useContext(SchemaRootContext)
   const itemSchema = node.items as JSONSchema4
   const label = fieldLabel(fieldKey, node)
   const titleKey = rowTitleKey(node)
@@ -420,7 +428,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   return (
     <AntdForm.List
       name={name}
-      rules={listRules(form, isRequired, group, label, node)}
+      rules={listRules(form, isRequired, group, label, node, groupDefaultsOf(schemaRoot, group))}
     >
       {(fields, { add, move, remove }, { errors }) => {
         // A list whose order is the person's to set starts with every row open, so what is being
@@ -499,7 +507,7 @@ interface SchemaFieldsProps {
 const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry, root?: SchemaRoot | null) => {
   const rules = rulesFor(key, node, isRequired && !group) ?? []
   if (isRequired && group) {
-    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group))
+    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group, groupDefaultsOf(root, group)))
   }
   if (getFieldOptionsSpec(node)?.closed) {
     rules.push(closedOptionRule(fieldLabel(key, node), fieldPath, registry))
@@ -569,7 +577,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   }
 
   if (getCheckboxSpec(node)) {
-    return checkboxItem(key, node, path, isRequired, group, marks)
+    return checkboxItem(key, node, path, isRequired, group, marks, groupDefaultsOf(root, group))
   }
 
   const rules = fieldRules(key, node, isRequired, scope, group, registry, root)

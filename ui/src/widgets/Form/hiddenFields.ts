@@ -1,6 +1,8 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import { LIST_ROWS_KEY } from './fieldKeys'
+import { isNullable } from './nullableTypes'
+import { hasValue } from './schemaRules'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -19,6 +21,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export const withHiddenFields = (values: Record<string, unknown>, store: Record<string, unknown>, schema: JSONSchema4 | undefined): Record<string, unknown> => {
   const restore = (node: JSONSchema4 | undefined, value: unknown, stored: unknown): unknown => {
     if (!node) { return value }
+    // A nullable object that was stored as `null` and that nothing was entered in goes back as `null`: the registered fields of its
+    // block come back as an object of empties, which would be sent as `{}` (or dropped, which a replace reads as a deletion).
+    if (isNullable(node) && stored === null && (value === undefined || (isRecord(value) && !hasValue(value)))) { return null }
     if (node.type === 'array' && Array.isArray(value) && Array.isArray(stored)) {
       const hidden = (node[LIST_ROWS_KEY] as { hiddenFields?: string[] } | undefined)?.hiddenFields ?? []
       const items = node.items && !Array.isArray(node.items) ? node.items : undefined
