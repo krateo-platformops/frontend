@@ -375,6 +375,16 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
     expect(cause.text).not.toMatch(/platform|fault|unavailable|misconfigured/i)
   })
 
+  it('an answer that the person has to do something (login_required and its kin) is a start again, in its own words, and never "tell an administrator"', () => {
+    for (const error of ['login_required', 'interaction_required', 'consent_required', 'account_selection_required']) {
+      const cause = callbackFailureOf(error)
+      expect(cause.action, error).toBe('restart')
+      expect(cause.reason, error).toBe(error)
+      expect(cause.text, error).toMatch(/another step/i)
+      expect(cause.text, error).not.toMatch(/administrator|cancelled|declined|not set up/i)
+    }
+  })
+
   it('a refused request (RFC 6749 §4.1.2.1) is configuration: tell an administrator, no retry', () => {
     for (const error of ['invalid_request', 'unauthorized_client', 'unsupported_response_type', 'invalid_scope']) {
       const cause = callbackFailureOf(error)

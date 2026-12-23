@@ -4,6 +4,7 @@ import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { carryNextThroughProvider } from '../../../utils/carriedNext'
 import { clearSignedOut } from '../../../utils/signedOutMark'
 import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType } from '../Login.types'
@@ -358,6 +359,8 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     if (!method.extensions?.authCodeURL) {
       return
     }
+    // On the sign-in page the page somebody wanted is in `?next=`; the window over a page has stashed it itself.
+    if (window.location.pathname === '/login') { carryNextThroughProvider(window.location.search) }
     await startSocialSignIn({ address: method.extensions.authCodeURL, authnBase, kind: method.kind })
   }
 

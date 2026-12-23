@@ -13,6 +13,7 @@ import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { isRedirectTripState, STEP_UP_STATE_PREFIX } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
+import { startAgainTarget, takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
@@ -28,7 +29,7 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
-import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { resolveNextPath } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
@@ -55,7 +56,7 @@ const callbackExtra = (
   labels: { back: string; signOut: string },
   onSignOut: () => void,
 ) => {
-  if (failure?.action === 'restart') { return <StartSignInAgain button /> }
+  if (failure?.action === 'restart') { return <StartSignInAgain button to={startAgainTarget()} /> }
   // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
   if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
@@ -315,8 +316,7 @@ const SocialAuthCallback = () => {
         // If this OIDC round-trip was a mid-session re-auth (the SessionResume modal stashed the
         // pre-expiry route), land the user back where they were; otherwise home. Consume-once +
         // open-redirect-sanitized.
-        const stashedNext = localStorage.getItem(SESSION_RESUME_NEXT_KEY)
-        localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+        const stashedNext = takeCarriedNext(userData.user?.username)
         // The last line: for another person this is a full load, which ends the page.
         landAfterSignIn(resolveNextPath(stashedNext), anotherPerson, (to) => { void navigate(to) })
       }
@@ -531,7 +531,7 @@ const SocialAuthCallback = () => {
     if (failure.action === 'restart' || failure.action === 'second-factor') {
       return (
         <SignInResult
-          actions={<StartSignInAgain button />}
+          actions={<StartSignInAgain button to={startAgainTarget()} />}
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
           subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}

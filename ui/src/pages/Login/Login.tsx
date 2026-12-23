@@ -7,6 +7,7 @@ import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../com
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
+import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
@@ -96,7 +97,10 @@ const Login = () => {
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
   // lands on home rather than inheriting a stale pre-expiry route through the /auth callback.
   useEffect(() => {
-    try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+      localStorage.removeItem(SESSION_RESUME_NEXT_FOR_KEY)
+    } catch { /* ignore */ }
   }, [])
 
   // Where to land after a successful login: the session-resume flow parks the pre-expiry

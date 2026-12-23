@@ -29,6 +29,7 @@ const KEEP_KEYS: readonly string[] = [
   'krateo.agentiko.rail-width',
   // A sign-in under way: read again after this write (utils/nextPath.ts, pages/Login/SocialLogin).
   'K_sessionResumeNext',
+  'K_sessionResumeNextFor',
   'KrateoSL',
   'KrateoSLV',
   'KrateoSL2',

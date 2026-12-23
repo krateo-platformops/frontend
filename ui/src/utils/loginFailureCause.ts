@@ -630,6 +630,19 @@ const IDP_TRANSIENT_ERRORS = new Set([
 ])
 
 /*
+ * The provider answered that the PERSON has to do something: sign in again (`login_required`, its own session ended between two rounds,
+ * as it can between the first sign-in and the second factor), choose or confirm something (`interaction_required`, `consent_required`,
+ * `account_selection_required`). Nothing is wrong with the sign-in method and nobody has to be told, so these are a start again, with a
+ * sentence of their own: "declined" would be wrong, the person declined nothing.
+ */
+const IDP_NEEDS_THE_PERSON = new Set([
+  'account_selection_required',
+  'consent_required',
+  'interaction_required',
+  'login_required',
+])
+
+/*
  * An `error` value is shown in "(cause)" only when it is shaped like an OAuth error code. The value
  * comes from the URL, and the URL is anyone's to write: a link to /auth?error=... must not be able
  * to put a sentence on this origin. RFC 6749's own codes are all lowercase-and-underscore.
@@ -638,6 +651,7 @@ const ERROR_CODE_SHAPE = /^[a-z_]{1,40}$/
 
 const NO_SIGN_IN: AppMessageKey = 'app.auth.login-failure.no-sign-in'
 const DECLINED: AppMessageKey = 'app.auth.login-failure.declined'
+const NEEDS_ANOTHER_STEP: AppMessageKey = 'app.auth.login-failure.needs-another-step'
 const IDP_BUSY: AppMessageKey = 'app.auth.login-failure.idp-busy'
 const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
 
@@ -659,6 +673,9 @@ export const callbackFailureOf = (error: string | null): LoginFailureCause => {
   const reason = ERROR_CODE_SHAPE.test(error) ? error : null
   if (error === 'access_denied') {
     return { action: 'restart', reason, text: t(DECLINED) }
+  }
+  if (IDP_NEEDS_THE_PERSON.has(error)) {
+    return { action: 'restart', reason, text: t(NEEDS_ANOTHER_STEP) }
   }
   if (IDP_TRANSIENT_ERRORS.has(error)) {
     return { action: 'restart', reason, text: t(IDP_BUSY) }

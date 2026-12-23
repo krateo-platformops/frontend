@@ -1666,6 +1666,7 @@
   "app.auth.login-failure.idp-busy": "Il provider di identità non ha potuto completare l’accesso in questo momento. Non dipende da te: avvia di nuovo l’accesso tra un momento e, se il problema persiste, informa un amministratore.",
   "app.auth.login-failure.idp-refused": "Il provider di identità ha rifiutato la richiesta di accesso: significa che questo metodo di accesso non è configurato correttamente. Non dipende da te e riprovare non serve: informa un amministratore.",
   "app.auth.login-failure.misconfigured": "Impossibile completare l’accesso: la piattaforma ha rifiutato la risposta del provider di identità. Riprovare non serve: un amministratore deve verificare come è configurato questo metodo di accesso.",
+  "app.auth.login-failure.needs-another-step": "Per completare l’accesso serve un altro passaggio da parte tua. Ricomincia.",
   "app.auth.login-failure.no-sign-in": "Qui non c’è alcun accesso da completare: questa pagina è stata aperta senza una risposta del provider di identità. Avvia di nuovo l’accesso.",
   "app.auth.login-failure.not-admitted": "Il provider di identità ha eseguito l’accesso, ma l’account non è autorizzato a entrare in questo control plane. Chiedi al responsabile di concedere l’accesso.",
   "app.auth.login-failure.platform": "Accesso non disponibile: la piattaforma non ha potuto verificare le credenziali. Non è un errore nei dati inseriti: riprova a breve e, se il problema persiste, informa un amministratore.",
