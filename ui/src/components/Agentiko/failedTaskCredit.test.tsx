@@ -43,7 +43,6 @@ vi.mock('./publishTargetForm', async (importOriginal) => ({
   ...(await importOriginal<typeof PublishTargetFormModule>()),
   PublishTargetFormHost: () => null,
 }))
-const CREDIT_PATH = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system'
 
 type Api = ReturnType<typeof ProviderModule.useAgentiko>
 
