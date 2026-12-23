@@ -12,10 +12,11 @@ import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowA
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
-import { t, useTranslation } from '../../i18n'
+import { t, useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
+import { separatorsOf } from '../../utils/numberSeparators'
 import { pagerRange } from '../../utils/pagerRange'
 
 import CaptionLinks from './CaptionLinks'
@@ -175,6 +176,7 @@ export const ListView = ({
   actions, bordered, deniedRefIds, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout = 'horizontal', itemTemplate, items, loading, pagination, renderChild, resourcesRefs, rowKey, size, split, widget,
 }: ListViewProps) => {
   useTranslation()
+  const locale = useLocale()
   const serviceUnavailable = useServiceUnavailable()
   const navigate = useNavigate()
   const { ref: measureRef, width: listWidth } = useMeasuredWidth<HTMLDivElement>()
@@ -441,6 +443,7 @@ export const ListView = ({
               >
                 {coverLink}
                 <Statistic
+                  {...separatorsOf(locale)}
                   styles={{ content: valueStyle }}
                   title={title}
                   value={missing ? '—' : row.secondaryText}

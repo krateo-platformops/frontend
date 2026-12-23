@@ -19,6 +19,7 @@ import type * as ReactRouter from 'react-router'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setLocale } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 
 vi.stubGlobal('matchMedia', (query: string) => ({
@@ -107,6 +108,16 @@ describe('Listy rowVariant: statistic', () => {
     expect(document.querySelectorAll('.ant-card .ant-statistic')).toHaveLength(3)
     expect(within(tile('Open incidents')).getByText('47')).toBeTruthy()
     expect(within(tile('Open incidents')).getByText('from 9 alerts')).toBeTruthy()
+  })
+
+  it('writes a figure with the viewer\'s own group mark: 1.495 in Italian, never "1,495" (one and a half)', async () => {
+    await setLocale('it')
+    renderStrip(template, [{ label: 'Errors', value: '1495' }])
+    expect(within(tile('Errors')).getByText('1.495')).toBeTruthy()
+    cleanup()
+    await setLocale('en')
+    renderStrip(template, [{ label: 'Errors', value: '1495' }])
+    expect(within(tile('Errors')).getByText('1,495')).toBeTruthy()
   })
 
   it('tints a tile only when its colour resolves; the others stay neutral', () => {
