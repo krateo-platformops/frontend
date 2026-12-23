@@ -37,6 +37,12 @@ type Turn = { body: string; status: number }
 const sse = (events: unknown[]) => events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('')
 /** Some of the answer, and then the stream ends with no final event and no task to resume. */
 const BROKEN: Turn = { body: sse([{ id: 1, jsonrpc: '2.0', result: { kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: PARTIAL }], role: 'agent' }, state: 'working' } } }]), status: 200 }
+const RAW = 'LLM error: STREAM_ERROR POST "https://llm.example/v1/chat/completions": 402 Payment Required {"code":"trial_exhausted"}'
+const failedEvent = { id: 1, jsonrpc: '2.0', result: { final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: RAW }], role: 'agent' }, state: 'failed' }, taskId: 't' } }
+const streamedEvent = { id: 1, jsonrpc: '2.0', result: { final: false, kind: 'status-update', status: { message: { metadata: { kagent_adk_partial: true }, parts: [{ kind: 'text', text: PARTIAL }], role: 'agent' }, state: 'working' }, taskId: 't' } }
+/** The agent ends the task as failed: with some of the answer before it, and with none. */
+const FAILED_AFTER_TEXT: Turn = { body: sse([streamedEvent, failedEvent]), status: 200 }
+const FAILED_NO_TEXT: Turn = { body: sse([failedEvent]), status: 200 }
 const REFUSED: Turn = { body: '', status: 503 }
 const ANSWERED: Turn = { body: sse([{ id: 1, jsonrpc: '2.0', result: { final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: 'Il Pod è in attesa di un volume.' }], role: 'agent' }, state: 'completed' } } }]), status: 200 }
 
@@ -101,5 +107,26 @@ for (const width of [1240, 390]) {
       expect(asked).toHaveLength(2)
       await expect(page.getByTestId('agentiko-failure')).toHaveCount(0)
     })
+  })
+}
+
+for (const width of [1240, 390]) {
+  test.describe(`failed task, ${width}px`, () => {
+    test.use({ locale: 'it-IT', viewport: { height: 900, width } })
+
+    for (const [name, turn, kept] of [['with text before it', FAILED_AFTER_TEXT, true], ['without text', FAILED_NO_TEXT, false]] as const) {
+      test(`${name}: our sentence in Italian, never the raw error or the model's address, and Riprova`, async ({ page }) => {
+        const asked = await open(page, [turn, ANSWERED])
+        const notice = page.getByTestId('agentiko-failure')
+        await expect(notice).toContainText('Agentiko non è riuscito a completare questa risposta')
+        if (kept) { await expect(page.getByText(PARTIAL)).toBeVisible() }
+        expect(await page.content()).not.toContain('llm.example')
+        expect(await page.content()).not.toContain('STREAM_ERROR')
+        if (process.env.FORM_SHOTS) { await page.screenshot({ path: `${process.env.FORM_SHOTS}/chat-failed-${kept ? 'text' : 'notext'}-${width}.png` }) }
+        await notice.getByRole('button', { name: 'Riprova' }).click()
+        await expect(page.getByText('Il Pod è in attesa di un volume.')).toBeVisible()
+        expect(asked).toHaveLength(2)
+      })
+    }
   })
 }

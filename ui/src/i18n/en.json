@@ -683,6 +683,7 @@
   "app.agentiko.transport.http-failed": "Agentiko request failed ({status})",
   "app.agentiko.transport.rate-limited": "Agentiko is temporarily rate-limited by the AI provider. Please retry in a moment.",
   "app.agentiko.transport.stream-lost": "Lost the connection before Agentiko finished answering. The turn may still be running — ask again in a moment.",
+  "app.agentiko.transport.turn-failed": "Agentiko could not finish this answer. Try again in a moment; if it keeps happening, ask your platform administrator.",
   "app.agentiko.transport.unreachable": "Agentiko could not be reached. Check your connection and ask again in a moment.",
   "app.agentiko.voice.announce.added": "Added {count, plural, one {# word} other {# words}}",
   "app.agentiko.voice.announce.cancelled": "Dictation canceled",

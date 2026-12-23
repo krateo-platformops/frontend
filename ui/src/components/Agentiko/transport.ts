@@ -158,6 +158,9 @@ interface KagentStreamState {
  */
 export const streamLostNotice = (): string => t('app.agentiko.transport.stream-lost')
 
+/** The sentence for a turn the agent ended as FAILED (the model call was refused, the task crashed): never the agent's own text, which is the raw error. */
+export const turnFailedNotice = (): string => t('app.agentiko.transport.turn-failed')
+
 /** Text of a part list, ignoring tool DataParts. Used by the `tasks/get` recovery, which must not
  *  re-emit tool frames the live stream already delivered. */
 const textFromParts = (parts: unknown[]): string => {
@@ -180,7 +183,7 @@ const textFromParts = (parts: unknown[]): string => {
  * `artifact-update` frames stream). Returns undefined when the task is unreachable or has not
  * produced its answer yet, so the caller can say so instead of finalizing blank.
  */
-const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSignal): Promise<string | undefined> => {
+const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSignal): Promise<{ failed?: boolean; text?: string } | undefined> => {
   try {
     const response = await postRpc(baseUrl, rpcRequest('tasks/get', { id: taskId }), 'application/json', signal)
     if (!response.ok) {
@@ -195,12 +198,17 @@ const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSigna
         text += textFromParts(parts)
       }
     }
+    // A task that FAILED has no answer: its status message is the error, which is never shown as one.
+    if (asRecord(result?.status)?.state === 'failed') {
+      return { failed: true, ...(text ? { text } : {}) }
+    }
     if (text) {
-      return text
+      return { text }
     }
     // Some turns put the answer in the terminal status message instead of an artifact.
     const message = asRecord(asRecord(result?.status)?.message)
-    return Array.isArray(message?.parts) ? textFromParts(message.parts) || undefined : undefined
+    const fromStatus = Array.isArray(message?.parts) ? textFromParts(message.parts) : ''
+    return fromStatus ? { text: fromStatus } : undefined
   } catch {
     return undefined
   }
@@ -242,6 +250,7 @@ const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers, flush: (t
  *     appends a streamed chunk; `false` REPLACES with the authoritative full text;
  *     tool DataParts surface as `tool_call`/`tool_result`
  *   - `result.final === true` / state `completed` → `done`
+ *   - state `failed` → one `error` (our sentence, never the agent's text), no `done`
  *   - a top-level JSON-RPC `error` → `error`
  * User-role echoes and status-only updates produce nothing.
  */
@@ -285,6 +294,14 @@ const handleKagentPayload = (
   }
 
   const status = asRecord(result.status)
+  // A FAILED task (kagent reports a refused model call this way: state `failed`, `final`, the raw error as the agent's text) is the turn's own
+  // failure: one error frame with our sentence, and no `done` after it. The agent's text is the error (it names the model's address), so it is
+  // neither shown nor logged; what had streamed before stays.
+  if (status?.state === 'failed') {
+    state.done = true
+    handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
+    return
+  }
   const message = asRecord(status?.message)
   if (message && message.role === 'agent' && Array.isArray(message.parts)) {
     const partial = asRecord(message.metadata)?.kagent_adk_partial
@@ -497,8 +514,12 @@ const streamJsonRpc = (
         if (controller.signal.aborted) {
           return
         }
-        if (recovered) {
-          observed.onFrame({ delta: recovered, kind: 'text', replace: true })
+        if (recovered?.failed) {
+          handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
+          return
+        }
+        if (recovered?.text) {
+          observed.onFrame({ delta: recovered.text, kind: 'text', replace: true })
           observed.onFrame({ kind: 'done' })
           return
         }
