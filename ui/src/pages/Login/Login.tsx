@@ -94,6 +94,7 @@ const Login = () => {
       retype,
       text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
       title: retype ? t(WRONG_CREDENTIALS.title) : failureTitleOf(cause),
+      warning: !retype && cause.reason === 'SessionEnded',
     })
   }, [t])
 
@@ -331,7 +332,7 @@ const Login = () => {
           <InstallationLine installationName={installationName} ownName={ownName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {signedOutHere && (
-            <Alert description={t('app.auth.signed-out-here.body')} message={t('app.auth.signed-out-here.title')} role='status' showIcon type='info' />
+            <Alert className={styles.note} description={t('app.auth.signed-out-here.body')} message={t('app.auth.signed-out-here.title')} role='status' showIcon type='info' />
           )}
           {content}
           {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}

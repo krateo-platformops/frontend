@@ -17,8 +17,9 @@
 // (`showSessionExpired`) offering Re-authenticate (preserving the current route via `?next=`)
 // or Log out — so an expired token mid-session doesn't silently discard unsaved context.
 
-import { endSessionEverywhere } from './endSession'
+import { endSessionEverywhere, storedToken } from './endSession'
 import { idpLogoutUrl, readIdpLogout } from './idpLogout'
+import { startProviderSignOut } from './providerSignOut'
 import { beginSessionEnding } from './sessionEnding'
 import { markSignedOut, markSignedOutHere } from './signedOutMark'
 
@@ -69,22 +70,29 @@ export const clearClientSession = async (): Promise<void> => {
  */
 export const signOut = async (redirectTo = '/login', beforeLeave?: () => Promise<void>, options: { authnBase?: string } = {}): Promise<void> => {
   // Read BEFORE the wipe: the address lives in localStorage.
-  const target = idpLogoutUrl(readIdpLogout(), window.location.origin, redirectTo) ?? redirectTo
+  const stored = readIdpLogout()
+  const endSession = idpLogoutUrl(stored, window.location.origin, redirectTo)
+  const target = endSession ?? redirectTo
+  const token = storedToken()
   // From the click: the live streams close and stay closed, and a 401 the end itself causes raises no dialog (utils/sessionEnding).
   beginSessionEnding()
   // The session ends on every device, with the person's own token and BEFORE the wipe, which takes the token. Whatever authn answers, this
   // device is signed out below; only an end it could not confirm is said on the sign-in page.
   const outcome = options.authnBase ? await endSessionEverywhere(options.authnBase).catch(() => 'unconfirmed' as const) : 'local'
+  let leaveFor = target
   try {
     await clearClientSession()
     // After the wipe, which would take it too: a return from the provider that this browser did not start must not sign the person back in.
     markSignedOut()
     if (outcome === 'unconfirmed') { markSignedOutHere() }
     await beforeLeave?.()
+    // The provider's session too, through authn, when the install switched it on and the end above was confirmed (utils/providerSignOut). Anything
+    // short of that leaves exactly as before: through the provider's own end-session address, or to the sign-in page.
+    if (outcome === 'ended' && stored?.signOut && token !== null) { leaveFor = await startProviderSignOut(stored.signOut, token, endSession) ?? target }
   } catch (error) {
     console.error('Logout cleanup error', error)
   } finally {
-    window.location.replace(target)
+    window.location.replace(leaveFor)
   }
 }
 

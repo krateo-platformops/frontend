@@ -18,6 +18,7 @@ import { startAgainTarget, takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { isSignOutState } from '../../utils/providerSignOut'
 import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -44,6 +45,7 @@ import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/L
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
+import ProviderSignOutReturn from './ProviderSignOutReturn'
 import SignInResult from './SignInResult'
 
 /*
@@ -284,7 +286,7 @@ const SocialAuthCallback = () => {
           clearSignedInNote()
         }
         // What logout needs to end the provider's session too (utils/logout.ts).
-        rememberIdpLogout(methodData.extensions)
+        rememberIdpLogout(methodData.extensions, methodData.name)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
         // fetch reads the fresh token (mirrors SessionResumeModal / getAccessToken's contract).
         invalidateAccessTokenCache()
@@ -439,7 +441,7 @@ const SocialAuthCallback = () => {
 
   // The refused sign-in stored nothing, so say which provider this was before leaving through it.
   const leaveRefusedSignIn = () => {
-    rememberIdpLogout(exchangedMethod.current?.extensions)
+    rememberIdpLogout(exchangedMethod.current?.extensions, exchangedMethod.current?.name)
     void signOut('/login')
   }
 
@@ -627,6 +629,8 @@ const PopupReturn = ({ opener, orphanKey, type }: { opener: Window | null; orpha
 
 const Auth = () => {
   const [searchParams] = useSearchParams()
+  // The return of the sign-out trip through the provider: it finishes that trip and signs nobody in.
+  if (isSignOutState(searchParams.get('state'))) { return <ProviderSignOutReturn /> }
   // The session dialog's sign-in window: it forwards the code to the portal window that opened it. A tab that carries this state without that
   // window (a copied link, a reload after the window lost its opener) is an ordinary return, which refuses a state this browser did not record.
   if (isResumeState(searchParams.get('state'))) {

@@ -25,7 +25,7 @@ export interface EndDeps {
   wait: (ms: number) => Promise<void>
 }
 
-const storedToken = (): string | null => {
+export const storedToken = (): string | null => {
   try {
     const raw = localStorage.getItem('K_user')
     const token = raw ? (JSON.parse(raw) as { accessToken?: unknown }).accessToken : undefined
