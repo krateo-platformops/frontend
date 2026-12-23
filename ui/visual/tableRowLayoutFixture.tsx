@@ -36,27 +36,6 @@ const longRows = [
 ]
 
 export const fixtures: Fixtures = {
-  'table-row-stack-pinned': () => (
-    <div data-testid='box' style={{ width }}>
-      <Table
-        resourcesRefs={{ items: [] }}
-        uid='fixture-row-stack-pinned'
-        widget={{} as never}
-        widgetData={{
-          actions,
-          allowedResources: [],
-          columns: [
-            { title: 'Client ID', valueKey: 'name' },
-            { stackBelow: 600, title: 'Nome', valueKey: 'client' },
-            { stackBelow: 600, title: 'Callback', valueKey: 'callback' },
-            { stackBelow: 600, title: 'Scope', valueKey: 'scope' },
-          ],
-          dataSource: longRows,
-          rowActions: [{ actionId: 'open', label: 'Open' }, { actionId: 'rename', label: 'Rename' }],
-        } as unknown as TableWidgetData}
-      />
-    </div>
-  ),
   'table-row-inline': () => (
     <div data-testid='box' style={{ width }}>
       <Table
@@ -90,6 +69,27 @@ export const fixtures: Fixtures = {
             { stackBelow: 600, title: 'Updated', valueKey: 'updated' },
           ],
           dataSource: rows,
+        } as unknown as TableWidgetData}
+      />
+    </div>
+  ),
+  'table-row-stack-pinned': () => (
+    <div data-testid='box' style={{ width }}>
+      <Table
+        resourcesRefs={{ items: [] }}
+        uid='fixture-row-stack-pinned'
+        widget={{} as never}
+        widgetData={{
+          actions,
+          allowedResources: [],
+          columns: [
+            { title: 'Client ID', valueKey: 'name' },
+            { stackBelow: 600, title: 'Nome', valueKey: 'client' },
+            { stackBelow: 600, title: 'Callback', valueKey: 'callback' },
+            { stackBelow: 600, title: 'Scope', valueKey: 'scope' },
+          ],
+          dataSource: longRows,
+          rowActions: [{ actionId: 'open', label: 'Open' }, { actionId: 'rename', label: 'Rename' }],
         } as unknown as TableWidgetData}
       />
     </div>

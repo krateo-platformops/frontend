@@ -16,7 +16,8 @@ const open = async (page: Page, fixture: string, width: number) => {
 
 test('stacked lines end left of the pinned actions column, longest texts · 390', async ({ page }) => {
   await open(page, 'table-row-stack-pinned', 390)
-  const pinned = (await page.locator('td').filter({ has: page.locator('[class*="ant-dropdown-trigger"], button') }).first().boundingBox())!
+  const pinnedCell = page.locator('td').filter({ has: page.locator('[class*="ant-dropdown-trigger"], button') }).first()
+  const pinned = (await pinnedCell.boundingBox())!
   const rights = await page.locator('[class*="stackedPart"]').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().right))
   expect(rights.length, 'the columns are stacked at 390').toBeGreaterThan(0)
   for (const right of rights) {
