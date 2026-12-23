@@ -814,6 +814,23 @@
   height: auto;
 }
 
+/* Statistic tiles inside an antd `grid` (Row and Col, not the strip above): the Col is a flex box, its item fills it and the card fills
+   the item, so every tile is as high as the tallest tile of its row and a missing caption never changes a row's height. */
+.statGrid :global(.ant-col) {
+  display: flex;
+}
+
+.statGrid :global(.ant-col) > :global(.ant-list-item) {
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+.statGrid .statCard {
+  align-self: stretch;
+  height: auto;
+}
+
 .statList .statCard :global(.ant-statistic) {
   display: contents;
 }

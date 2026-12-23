@@ -218,6 +218,8 @@ export const ListView = ({
   // A stats strip without an antd `grid` lays its tiles out as a wrapping CSS grid that fills the
   // row and reflows to fewer columns as the box narrows, rather than antd's one-per-row list.
   const isStatStrip = itemTemplate?.rowVariant === 'statistic' && !grid
+  // Statistic tiles inside an antd `grid`: each tile fills the height of its row, so a tile with no caption is as high as its neighbours.
+  const isStatGrid = itemTemplate?.rowVariant === 'statistic' && Boolean(grid)
   // A list of plain bar rows (name, track, label: no actions, no right-hand text, no antd `grid`) lays
   // them on ONE grid, so every track starts at the same x and the label column is as wide as the
   // longest label in the list. When that grid cannot fit the list's width the WHOLE list stacks: each
@@ -257,6 +259,8 @@ export const ListView = ({
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
+
+  if (isStatGrid) { listClassName = listClassName ? `${listClassName} ${styles.statGrid}` : styles.statGrid }
 
   // M2 (approved motion set): in a chip row with exactly ONE active chip, the active background is
   // one pill behind the row that slides to the chip chosen next, instead of jumping. Measured from the

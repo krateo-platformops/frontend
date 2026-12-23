@@ -4368,6 +4368,7 @@
   "app.dashboard.guide-default.step3-desc": "Di solito 1–3 minuti. Puoi seguirla qui.",
   "app.dashboard.guide-default.step3-failed": "Creazione interrotta",
   "app.dashboard.guide-default.step3-failed-value": "Fermata su un valore",
+  "app.dashboard.guide-default.step3-not-yet": "Non ancora riuscita",
   "app.dashboard.guide-default.step3-retrying": "Non ancora creata, nuovo tentativo in corso",
   "app.dashboard.guide-default.step3-title": "Krateo la crea",
   "app.dashboard.guide-default.step4-creating": "Quando è pronta",
