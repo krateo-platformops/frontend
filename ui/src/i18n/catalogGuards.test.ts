@@ -167,3 +167,16 @@ describe('the Italian product noun', () => {
     expect(old).toEqual([])
   })
 })
+
+describe('the SLO lines read the same whether an older chart hands over `calls` as a number or as a string', () => {
+  const base = { burn: 'none', errors: 1, fetch: 'none', hot: 'no', range: '24h', unit: 'calls', verdict: 'below' }
+  it.each(['app.observability.slo-line.30d', 'app.observability.slo-line.range'] as const)('%s', (key) => {
+    for (const calls of [12, '12']) {
+      const text = String(new IntlMessageFormat((en as Record<string, string>)[key], 'en').format({ ...base, calls }))
+      expect(text).toContain('1 failed of 12 calls')
+      expect(text).not.toContain(', number')
+    }
+    // the interaction unit keeps its own word
+    expect(String(new IntlMessageFormat((en as Record<string, string>)[key], 'en').format({ ...base, calls: 12, unit: 'interactions' }))).toContain('1 failed of 12 interactions')
+  })
+})
