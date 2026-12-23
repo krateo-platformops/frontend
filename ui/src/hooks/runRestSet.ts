@@ -129,7 +129,11 @@ export type RunRestSetContext = Pick<
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
   `${op.verb} ${op.gvr.resource || 'object'}${op.name ? `/${op.name}` : ''}`
 
-/** Kubernetes answers a create of an object that is on its way out with a 409 whose text says so ("object is being deleted: ... already exists"). */
+/**
+ * Kubernetes answers a create of an object that is on its way out with a 409 whose text says so ("object is being deleted: ... already exists").
+ * The text is the only place to read it: snowplow's /call keeps an upstream failure's `reason` and `message` and drops its `details` (which
+ * carry the deletionTimestamp), so the message is what there is to go on.
+ */
 const isStillBeingDeleted = (body: RestApiResponse): boolean => typeof body.message === 'string' && /being deleted/i.test(body.message)
 
 /**
