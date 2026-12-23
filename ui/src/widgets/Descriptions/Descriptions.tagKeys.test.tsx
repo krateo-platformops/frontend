@@ -85,7 +85,7 @@ describe('Descriptions item tagKeys', () => {
   })
 
   it('only the list fields named for it: a Keys field elsewhere is left alone', () => {
-    const data = { items: [{ lines: ['a'], lineKeys: ['test.tag.ready'] }] }
+    const data = { items: [{ lineKeys: ['test.tag.ready'], lines: ['a'] }] }
     expect(resolveMessageKeys(data)).toBe(data)
   })
 })

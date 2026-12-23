@@ -3,10 +3,10 @@
  * A session that EXPIRES is not a sign-out: the browser keeps the first person's conversations, drafts and cached answers.
  * When somebody else signs in, none of it may be there for them. The same person coming back keeps everything.
  */
-import { QueryClient } from '@tanstack/react-query'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { agentikoComposerDraftStore } from '../components/Agentiko/composerDraftStore'
@@ -65,7 +65,7 @@ describe('another person signs in on a browser whose session ran out', () => {
     expect(agentikoComposerDraftStore.getSnapshot().text).toBe('')
     expect(queries.getQueryData(['widget', 'ada'])).toBeUndefined()
     // and the new person IS signed in
-    expect(JSON.parse(localStorage.getItem('K_user') ?? '{}').user.username).toBe('grace')
+    expect((JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user: { username: string } }).user.username).toBe('grace')
   })
 
   it('the same person signing in again keeps everything', () => {
@@ -108,9 +108,9 @@ describe('another person signs in on a browser whose session ran out', () => {
       'krateo.builder-guide.hidden.portal-builder': '1',
       'krateo.sider.collapsed.app-shell': '1',
     }
-    Object.entries(stay).forEach(([k, v]) => { localStorage.setItem(k, v) })
+    Object.entries(stay).forEach(([name, value]) => { localStorage.setItem(name, value) })
     writeSignIn(answer('grace'))
-    Object.entries(stay).forEach(([k, v]) => { expect(localStorage.getItem(k), k).toBe(v) })
+    Object.entries(stay).forEach(([name, value]) => { expect(localStorage.getItem(name), name).toBe(value) })
   })
 
   it('a store that throws on reset does not stop the others or the sign-in', () => {

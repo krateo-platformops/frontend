@@ -20,8 +20,8 @@ import { credentialStatus } from './stepUpCredential'
 import { noticeForNoOffer, resolveStepUpOffer, startStepUp, type StepUpOffer } from './stepUpFlow'
 import { verifiedLineOf } from './stepUpGate'
 import { showStepUpNotice } from './stepUpNotice'
-import { showTimeoutNotice } from './timeoutNotice'
 import type { PendingAction } from './stepUpPending'
+import { showTimeoutNotice } from './timeoutNotice'
 import { type VerifyView, verifyDialogProps } from './verifyDialogProps'
 
 /** What the confirm needs to know to offer Verify. */

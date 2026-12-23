@@ -54,9 +54,9 @@ describe('a card second line under the description', () => {
   afterEach(() => { cleanup() })
 
   it('is drawn after the description, in a line of its own', () => {
-    const c = draw({ ...base, descriptionNote: '{creates}' }, [{ creates: 'Creates SQLInstance + 9 more kinds', name: 'db', sentence: 'A managed PostgreSQL instance.' }])
-    const note = c.querySelector('[class*="cardDescNote"]')
-    const desc = c.querySelector('[class*="cardDesc_"], [class*="cardDesc"]:not([class*="cardDescNote"]):not([class*="cardDescGroup"])')
+    const card = draw({ ...base, descriptionNote: '{creates}' }, [{ creates: 'Creates SQLInstance + 9 more kinds', name: 'db', sentence: 'A managed PostgreSQL instance.' }])
+    const note = card.querySelector('[class*="cardDescNote"]')
+    const desc = card.querySelector('[class*="cardDesc_"], [class*="cardDesc"]:not([class*="cardDescNote"]):not([class*="cardDescGroup"])')
     expect(note?.textContent).toBe('Creates SQLInstance + 9 more kinds')
     expect(desc?.textContent).toBe('A managed PostgreSQL instance.')
     expect(desc?.compareDocumentPosition(note as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -74,22 +74,22 @@ describe('a card second line under the description', () => {
   })
 
   it('a long description keeps its clamp and the note is outside the clamped box, so it stays whole', () => {
-    const c = draw({ ...base, descriptionNote: '{creates}' }, [{ creates: 'Creates SQLInstance + 9 more kinds', name: 'db', sentence: LONG }])
-    const clamped = Array.from(c.querySelectorAll('[class*="cardDesc"]')).find((el) => !/cardDescNote|cardDescGroup/.test(el.className)) as HTMLElement
-    const note = c.querySelector('[class*="cardDescNote"]') as HTMLElement
+    const card = draw({ ...base, descriptionNote: '{creates}' }, [{ creates: 'Creates SQLInstance + 9 more kinds', name: 'db', sentence: LONG }])
+    const clamped = Array.from(card.querySelectorAll('[class*="cardDesc"]')).find((el) => !/cardDescNote|cardDescGroup/.test(el.className)) as HTMLElement
+    const note = card.querySelector('[class*="cardDescNote"]') as HTMLElement
     expect(clamped.textContent?.startsWith('A managed PostgreSQL instance')).toBe(true)
     expect(clamped.contains(note)).toBe(false)
     expect(note.parentElement).toBe(clamped.parentElement)
   })
 
   it('has its own catalog words, with the literal as the fallback when the catalog has no entry', () => {
-    const c = draw({ ...base, descriptionNote: '{creates}', descriptionNoteKeyField: 'creates_key', descriptionNoteParamsField: 'creates_params' },
+    const card = draw({ ...base, descriptionNote: '{creates}', descriptionNoteKeyField: 'creates_key', descriptionNoteParamsField: 'creates_params' },
       [{ creates: 'Creates SQLInstance', creates_key: 'app.no.such.key', creates_params: { kind: 'SQLInstance' }, name: 'db', sentence: 'x' }])
-    expect(c.querySelector('[class*="cardDescNote"]')?.textContent).toBe('Creates SQLInstance')
+    expect(card.querySelector('[class*="cardDescNote"]')?.textContent).toBe('Creates SQLInstance')
   })
 
   it('is only for the card variant: a default row draws no note', () => {
-    const c = draw({ description: '{sentence}', descriptionNote: '{creates}', primaryText: '{name}' }, [{ creates: 'Creates X', name: 'db', sentence: 'x' }])
-    expect(c.textContent).not.toContain('Creates X')
+    const card = draw({ description: '{sentence}', descriptionNote: '{creates}', primaryText: '{name}' }, [{ creates: 'Creates X', name: 'db', sentence: 'x' }])
+    expect(card.textContent).not.toContain('Creates X')
   })
 })

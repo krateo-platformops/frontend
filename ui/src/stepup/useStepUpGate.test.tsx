@@ -121,7 +121,10 @@ describe('the step-up gate\'s require()', () => {
     afterEach(() => { vi.useRealTimers() })
     /** The prompt stays unanswered: antd's confirm returns and nobody clicks. */
     const silent = () => confirmSpy.mockImplementation(() => ({ destroy: vi.fn() }))
-    const waitFiveMinutes = async (p: Promise<void>) => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 10); await p }
+    const waitFiveMinutes = async (pending: Promise<void>) => {
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 10)
+      await pending
+    }
 
     it('says so until closed, naming the action, and nothing was started', async () => {
       silent()

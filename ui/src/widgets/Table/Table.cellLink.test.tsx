@@ -44,7 +44,6 @@ vi.mock('../../components/FiltesProvider/FiltersProvider', () => ({
 import Table from './Table'
 import type { TableWidgetData } from './Table'
 
-
 type Cell = NonNullable<TableWidgetData['dataSource']>[number][number]
 
 const table = (nameCell: Partial<Cell> = {}, extra: Partial<TableWidgetData> = {}) => ({
@@ -84,7 +83,7 @@ describe('Table — a cell with `href`', () => {
   })
 
   it('follows an in-app route through the router on a plain click, and the row does not also navigate', () => {
-    renderTable(table({ href: '/observability/component/snowplow' }, { rowNavigateTo: '/row/{state}' } as Partial<TableWidgetData>))
+    renderTable(table({ href: '/observability/component/snowplow' }, { rowNavigateTo: '/row/{state}' }))
 
     fireEvent.click(screen.getByRole('link', { name: 'snowplow' }))
 

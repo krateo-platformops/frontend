@@ -382,12 +382,12 @@ describe('the action dialog, verifying in place', () => {
     beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
     afterEach(() => { vi.useRealTimers() })
     const start = async (timeoutMs = 1000) => {
-      const { session, finish } = fakeSession()
+      const { finish, session } = fakeSession()
       hoisted.open.mockReturnValue(session)
-      const h = makeHost()
-      const result = runVerifyingConfirm({ authnBase: 'a', base, host: h.host, request, returnTo: '/', timeoutMs })
+      const hosted = makeHost()
+      const result = runVerifyingConfirm({ authnBase: 'a', base, host: hosted.host, request, returnTo: '/', timeoutMs })
       await vi.advanceTimersByTimeAsync(0)
-      return { ...h, finish, result, session }
+      return { ...hosted, finish, result, session }
     }
 
     it('silence on the first step denies, destroys the dialog, and says so until closed (nothing was sent)', async () => {

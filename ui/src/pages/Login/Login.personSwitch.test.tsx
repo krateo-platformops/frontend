@@ -38,7 +38,7 @@ const signInAs = async (username: string) => {
   fireEvent.change(await screen.findByLabelText('Username'), { target: { value: username } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw' } })
   fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
-  await waitFor(() => { expect(JSON.parse(localStorage.getItem('K_user') ?? '{}').user?.username).toBe(username) })
+  await waitFor(() => { expect((JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username).toBe(username) })
 }
 
 const adaWasHere = () => {
@@ -55,8 +55,16 @@ beforeAll(() => {
     writable: true,
   })
 })
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); agentikoConversationStore.reset() })
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.body.innerHTML = '' })
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  agentikoConversationStore.reset()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  document.body.innerHTML = ''
+})
 
 describe('Login after another person’s session ran out', () => {
   it('a different person signs in: the earlier conversations are gone, from storage and from memory', async () => {

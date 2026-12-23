@@ -27,9 +27,15 @@ const refused = (): Response => ({ ok: false, status: 403, text: () => Promise.r
 
 const op = (onError: WriteOp['onError']): WriteOp[] => [{ onError, path: '/apis/apps/v1/namespaces/demo/deployments/web', payload: { spec: { replicas: 2 } }, verb: 'PATCH' }]
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
-const shownDescription = (ctx: RunRestSetContext) => (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0].description as unknown
+const shownDescription = (ctx: RunRestSetContext): unknown => {
+  const [[shown]] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls as [[{ description: unknown }]]
+  return shown.description
+}
 
 describe('runRestSet — an op\'s errorDetails', () => {
   it('shows the op\'s sentence, with the help first behind Details, then the status and the server\'s text', async () => {
@@ -49,15 +55,13 @@ describe('runRestSet — an op\'s errorDetails', () => {
     expect(text).toContain('cannot patch deployments')
   })
 
-  it('without errorDetails, or with a blank one, the description is the sentence alone, as before', async () => {
-    for (const errorDetails of [undefined, '', '  ']) {
-      vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refused())))
-      const ctx = makeCtx()
+  it.each([undefined, '', '  '])('without errorDetails, or with a blank one (%j), the description is the sentence alone, as before', async (errorDetails) => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refused())))
+    const ctx = makeCtx()
 
-      await runRestSet(op({ errorDetails, errorMessage: 'web was not changed.' }), ctx)
+    await runRestSet(op({ errorDetails, errorMessage: 'web was not changed.' }), ctx)
 
-      expect(shownDescription(ctx)).toBe('web was not changed.')
-    }
+    expect(shownDescription(ctx)).toBe('web was not changed.')
   })
 
   it('help alone, with no sentence of the op\'s own, changes nothing: the set\'s own failure text stays', async () => {

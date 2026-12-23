@@ -62,7 +62,11 @@ const wipe = (storage: Storage): void => {
 
 /** Everything that belonged to the person who was signed in, except the browser's own settings. In memory first, so no store writes itself back. */
 export const clearPersonData = (): void => {
-  resets.forEach((reset) => { try { reset() } catch { /* a store that cannot reset must not stop the others */ } })
+  resets.forEach((reset) => {
+    try {
+      reset()
+    } catch { /* a store that cannot reset must not stop the others */ }
+  })
   try { wipe(localStorage) } catch { /* storage unavailable: nothing to clear */ }
   try { wipe(sessionStorage) } catch { /* same */ }
 }
