@@ -3765,7 +3765,7 @@
   "app.compositions.values.column-default": "Blueprint default",
   "app.compositions.values.column-type": "Type",
   "app.compositions.values.column-value": "Value",
-  "app.compositions.values.differ": "{changed} of {total} differ from the default",
+  "app.compositions.values.differ": "{changed} of {total} {changed, plural, one {differs} other {differ}} from the default",
   "app.compositions.values.empty": "empty",
   "app.compositions.values.none": "none",
   "app.compositions.values.title": "Values",

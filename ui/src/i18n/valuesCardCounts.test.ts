@@ -8,6 +8,7 @@ const say = async (lang: 'en' | 'it', key: string, params: MessageParams) => {
   return resolveMessage(key, { params, source: 'app' })
 }
 const BOTH = 'app.compositions.values.differ-and-set'
+const DIFFER = 'app.compositions.values.differ'
 const SET_ONLY = 'app.compositions.values.set-only'
 
 describe('the values card sentence, agreeing with its counts', () => {
@@ -32,6 +33,16 @@ describe('the values card sentence, agreeing with its counts', () => {
     for (const as of [(n: number) => n, (n: number) => String(n)]) {
       expect(await say('en', SET_ONLY, { set: as(set) })).toBe(en)
       expect(await say('it', SET_ONLY, { set: as(set) })).toBe(it)
+    }
+  })
+
+  it.each([
+    [1, '1 of 13 differs from the default', '1 su 13 differisce dal default'],
+    [2, '2 of 13 differ from the default', '2 su 13 differiscono dal default'],
+  ])('only changed: %s, as a number and as text', async (changed, en, it) => {
+    for (const as of [(n: number) => n, (n: number) => String(n)]) {
+      expect(await say('en', DIFFER, { changed: as(changed), total: as(13) })).toBe(en)
+      expect(await say('it', DIFFER, { changed: as(changed), total: as(13) })).toBe(it)
     }
   })
 })
