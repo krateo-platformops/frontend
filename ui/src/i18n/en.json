@@ -2588,6 +2588,7 @@
   "app.blueprints.detail.uninstall-comps-ten": "{count, plural, one {# composition was created from it. The ten most recent are listed.} other {# compositions were created from it. The ten most recent are listed.}}",
   "app.blueprints.detail.uninstall-message": "This removes the blueprint {name} from the Platform.",
   "app.blueprints.detail.uninstall-title": "Uninstall {name}?",
+  "app.blueprints.detail.verdict-definitions": "Healthy. Creating from it waits for its definitions.",
   "app.blueprints.detail.versions-waiting": "Waiting for approval",
   "app.blueprints.detail.versions-waiting-line": "{version} is waiting for approval",
   "app.blueprints.detail.view-marketplace-blocked": "Your account can’t open the Marketplace.",
