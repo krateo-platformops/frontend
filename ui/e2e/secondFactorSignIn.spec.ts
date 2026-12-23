@@ -43,10 +43,14 @@ const fixtures: Record<string, unknown> = {
 }
 const BOB = { accessToken: 'bob-token', groups: [], user: { avatarURL: '', displayName: 'Bob Builder', username: 'bob' } }
 
-type Answer = 'ok' | 'rejected' | 'second-factor'
+type Answer = 'ok' | 'rejected' | 'reworded' | 'second-factor'
 type IdpAnswer = 'access_denied' | 'code' | 'login_required'
 
-const status = (reason: string, code: number) => ({ code, details: { causes: [{ message: reason, reason }] }, kind: 'Status', message: reason, reason: 'Forbidden', status: 'Failure' })
+/** The body authn 0.88.0 prints for a refusal: a Status whose top-level reason is only "Forbidden"; the cause that counts is details.causes[0].reason. */
+const status = (reason: string, code: number, message = reason) => ({
+  apiVersion: 'v1', code, details: { causes: [{ message, reason }] }, kind: 'Status', message, reason: 'Forbidden', status: 'Failure',
+})
+const SECOND_FACTOR_MESSAGE = 'a second factor is required for this identity\'s groups and the sign-in did not prove one'
 
 /** What the mock authn and the mock provider saw, and what they are to answer next. */
 interface World {
@@ -62,6 +66,8 @@ interface World {
   hold: boolean
   /** Every call of the sign-in exchange, in order. */
   logins: Array<{ code: string; path: string; verifier: string | null }>
+  /** What the provider was asked to end, in order (the end-session address of the strategy). */
+  endSession: URL[]
   /** Every call of /oidc/stepup: there must be none during a sign-in. */
   stepups: number
   /** Whether the strategy offers `secondFactorAuthCodeURL`. */
@@ -69,11 +75,15 @@ interface World {
 }
 
 const newWorld = (answers: Answer[], withSecondFactor = process.env.E2E_NO_SECOND_FACTOR !== '1'): World => ({
-  answers, held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, withSecondFactor,
+  answers, endSession: [], held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, withSecondFactor,
 })
 
-const FIRST = `${IDP}/auth?client_id=krateo-portal&response_type=code&scope=openid&redirect_uri=${encodeURIComponent(`${PORTAL}/auth?kind=oidc`)}&state=x`
-const SECOND = `${IDP}/second/auth?client_id=krateo-portal&response_type=code&scope=openid&acr_values=mfa&max_age=0&redirect_uri=${encodeURIComponent(`${PORTAL}/auth?kind=oidc`)}&state=x`
+/** authn's own state is in both addresses, as it prints them; ours must REPLACE it. */
+const AUTHN_STATE = '8rg1vXASIIaEdVfuK9LfpoMzpbSf3aIXYzGzwS6lXY0'
+const REDIRECT = encodeURIComponent(`${PORTAL}/auth?kind=oidc`)
+const FIRST = `${IDP}/auth?client_id=portal&redirect_uri=${REDIRECT}&response_mode=query&response_type=code&scope=openid+email+profile&state=${AUTHN_STATE}`
+// The second-factor address has acr_values and NO max_age (the step-up address has both).
+const SECOND = `${IDP}/auth?acr_values=gold&client_id=portal&redirect_uri=${REDIRECT}&response_mode=query&response_type=code&scope=openid+email+profile&state=${AUTHN_STATE}`
 
 const challengeOf = (verifier: string): string => createHash('sha256').update(verifier).digest('base64url')
 
@@ -83,7 +93,7 @@ const holdSecondRound = (world: World, value: boolean) => { world.hold = value }
 /** From now on the exchange answers like this. */
 const answerWith = (world: World, answers: Answer[]) => { world.answers = answers }
 
-const isSecondRound = (url: URL): boolean => url.pathname.startsWith('/second/')
+const isSecondRound = (url: URL): boolean => url.searchParams.has('acr_values')
 
 const mock = async (page: Page, world: World) => {
   const context = page.context()
@@ -111,7 +121,7 @@ const mock = async (page: Page, world: World) => {
     body: JSON.stringify([
       { kind: 'basic', name: 'basic', path: '/basic/login' },
       {
-        extensions: { authCodeURL: FIRST, redirectURL: `${PORTAL}/auth?kind=oidc`, ...(world.withSecondFactor ? { secondFactorAuthCodeURL: SECOND } : {}) },
+        extensions: { authCodeURL: FIRST, clientID: 'portal', endSessionURL: `${IDP}/logout`, redirectURL: `${PORTAL}/auth?kind=oidc`, ...(world.withSecondFactor ? { secondFactorAuthCodeURL: SECOND } : {}) },
         graphics: { backgroundColor: '#fff', displayName: 'Stub IdP', icon: 'fa-key', textColor: '#000' },
         kind: 'oidc',
         name: 'stub',
@@ -135,13 +145,22 @@ const mock = async (page: Page, world: World) => {
 
       return route.fulfill({ body: JSON.stringify({ ...BOB, strategy: { kind: 'oidc', name: 'stub' } }), contentType: 'application/json' })
     }
+    if (answer === 'reworded') {
+      return route.fulfill({ body: JSON.stringify(status('SecondFactorRequired', 403, 'another wording of the same refusal')), contentType: 'application/json', status: 403 })
+    }
     if (answer === 'rejected') {
       return route.fulfill({ body: JSON.stringify(status('AuthorizationCodeRejected', 403)), contentType: 'application/json', status: 403 })
     }
 
-    return route.fulfill({ body: JSON.stringify(status('SecondFactorRequired', 403)), contentType: 'application/json', status: 403 })
+    return route.fulfill({ body: JSON.stringify(status('SecondFactorRequired', 403, SECOND_FACTOR_MESSAGE)), contentType: 'application/json', status: 403 })
   })
-  await context.route(`${IDP}/**`, async (route: Route) => {
+  await context.route(`${IDP}/logout**`, (route) => {
+    const url = new URL(route.request().url())
+    world.endSession.push(url)
+
+    return route.fulfill({ headers: { location: url.searchParams.get('post_logout_redirect_uri') ?? `${PORTAL}/login` }, status: 302 })
+  })
+  await context.route(`${IDP}/auth**`, async (route: Route) => {
     const url = new URL(route.request().url())
     world.idp.push(url)
     const second = isSecondRound(url)
@@ -225,7 +244,14 @@ test.describe('a sign-in that asks for a second factor', () => {
     const [first, second] = world.idp
     expect(first.origin + first.pathname).toBe(`${IDP}/auth`)
     // Exactly the address /strategies served, with this round's own state and challenge added and nothing else changed.
-    expect(second.origin + second.pathname).toBe(`${IDP}/second/auth`)
+    expect(second.origin + second.pathname).toBe(`${IDP}/auth`)
+    expect(second.searchParams.get('acr_values')).toBe('gold')
+    expect(second.searchParams.has('max_age'), 'max_age belongs to the step-up address, not to this one').toBe(false)
+    expect(first.searchParams.has('acr_values')).toBe(false)
+    for (const url of world.idp) {
+      expect(url.search.match(/[?&]state=/g), 'state occurs exactly once').toHaveLength(1)
+      expect(url.searchParams.get('state'), 'and it is ours, not authn’s').not.toBe(AUTHN_STATE)
+    }
     const served = new URL(SECOND)
     for (const [key, value] of served.searchParams) {
       if (key !== 'state') { expect(second.searchParams.get(key), key).toBe(value) }
@@ -271,12 +297,38 @@ test.describe('a sign-in that asks for a second factor', () => {
     await page.getByRole('button', { name: /^(Sign out|Esci)$/ }).click()
     await expect(page.getByRole('button', { name: 'Stub IdP' })).toBeVisible()
     await shot(page, 'after-sign-out')
+    // The entry advertises endSessionURL: signing out went to the provider's end-session address, once, and came back.
+    expect(world.endSession).toHaveLength(1)
+    expect(world.endSession[0].searchParams.get('client_id')).toBe('portal')
+    expect(world.endSession[0].searchParams.get('post_logout_redirect_uri')).toContain(`${PORTAL}/login`)
     await page.getByRole('button', { name: 'Stub IdP' }).click()
     await expect(page.getByText(SAY.step)).toBeVisible()
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
     checkRounds(world, 4)
     expect(await leftovers(page)).toEqual([])
+  })
+
+  test('7. a person outside the list gets in at once and never sees the second round', async ({ page }) => {
+    const world = newWorld(['ok'])
+    await mock(page, world)
+    await startWithProvider(page)
+    await signedInAsBob(page)
+    expect(world.idp).toHaveLength(1)
+    expect(world.idp[0].searchParams.has('acr_values')).toBe(false)
+    expect(world.logins).toHaveLength(1)
+    await expect(page.getByText(SAY.step)).toHaveCount(0)
+    expect(await leftovers(page)).toEqual([])
+  })
+
+  test('8. the refusal is read by its cause, not by its message: another wording changes nothing', async ({ page }) => {
+    const world = newWorld(['reworded', 'ok'])
+    await mock(page, world)
+    await startWithProvider(page)
+    await expect(page.getByText(SAY.step)).toBeVisible()
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await signedInAsBob(page)
+    checkRounds(world, 2)
   })
 
   for (const refusal of ['access_denied', 'login_required'] as const) {
