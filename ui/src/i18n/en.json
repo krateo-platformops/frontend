@@ -8154,6 +8154,7 @@
   "app.settings.brand.reset-confirm-message-name": "This removes the logo, the symbol and the name you saved, in the menu, on the sign-in page and in the browser tab, for everyone. The change is recorded in the audit trail under your name.",
   "app.settings.brand.reset-confirm-ok": "Back to the default",
   "app.settings.brand.reset-confirm-title": "Go back to the default logo?",
+  "app.settings.brand.reset-default": "Reset to the default",
   "app.settings.brand.reset-error": "The logo and symbol were not reset, and nothing was changed. Reload and try again.",
   "app.settings.brand.reset-success": "The portal is back on its own logo. It can take up to two minutes until everybody sees it.",
   "app.settings.brand.save": "Save",

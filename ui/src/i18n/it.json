@@ -8154,6 +8154,7 @@
   "app.settings.brand.reset-confirm-message-name": "Questo rimuove il logo, il simbolo e il nome che hai salvato, nel menu, nella pagina di accesso e nella scheda del browser, per tutti. La modifica viene registrata nel registro di audit a tuo nome.",
   "app.settings.brand.reset-confirm-ok": "Torna a quello predefinito",
   "app.settings.brand.reset-confirm-title": "Tornare al logo predefinito?",
+  "app.settings.brand.reset-default": "Ripristina il predefinito",
   "app.settings.brand.reset-error": "Logo e simbolo non sono stati ripristinati e non è cambiato nulla. Ricarica e riprova.",
   "app.settings.brand.reset-success": "Il portale è tornato al suo logo. Possono servire fino a due minuti prima che tutti lo vedano.",
   "app.settings.brand.save": "Salva",
