@@ -120,3 +120,51 @@ describe('resolveMessage: a sentence that needs arguments it was not given', () 
     expect(warn).not.toHaveBeenCalled()
   })
 })
+
+describe('resolveMessage: a month as an option label (an ICU date argument)', () => {
+  // The catalog entry of app.shared.date.month-year: one message, the month as ONE integer (epoch milliseconds).
+  const MONTH = '{month, date, ::yyyyMMMM}'
+  // The 15th at 12:00 UTC: the same calendar month in every time zone from UTC-12 to UTC+14.
+  const DEC_15 = Date.UTC(2026, 11, 15, 12, 0, 0)
+  // The 1st at 00:00 UTC: the month before, for a viewer west of UTC. This is why the server never sends it.
+  const DEC_1 = Date.UTC(2026, 11, 1, 0, 0, 0)
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'test.month': MONTH })
+    i18n.addResources('it', BUNDLE, { 'test.month': MONTH })
+    resetMissingKeyWarnings()
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    warn.mockRestore()
+    await setLocale('en')
+  })
+
+  it('shows the month in the viewer\'s language, from the 15th at 12:00 UTC, in whatever time zone the test runs', async () => {
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: DEC_15 } })).toBe('December 2026')
+    await setLocale('it')
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: DEC_15 } })).toBe('dicembre 2026')
+  })
+
+  it('CONTROL: the 1st at 00:00 UTC slips to the month before wherever the zone is west of UTC', () => {
+    const behindUtc = new Date(DEC_1).getTimezoneOffset() > 0
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: DEC_1 } })).toBe(behindUtc ? 'November 2026' : 'December 2026')
+  })
+
+  it('a text where the number belongs shows the literal, and warns once naming the key and the param', () => {
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: '2026-12-15' }, source: 'Select @ x' })).toBe('December 2026')
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: '2026-12-15' }, source: 'Select @ x' })).toBe('December 2026')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain('"test.month"')
+    expect(String(warn.mock.calls[0][0])).toContain('{month}')
+  })
+
+  it('a text where the number belongs, with no literal, shows the key and does not throw', () => {
+    expect(resolveMessage('test.month', { params: { month: 'December' } })).toBe('test.month')
+  })
+})
