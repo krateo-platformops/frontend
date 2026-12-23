@@ -57,6 +57,13 @@ const RETIRED_KEYS = new Set([
   // its tooltip text (switch-to-dark / switch-to-light), so neither of these is read any more.
   'app.shell.search.placeholder',
   'app.shell.theme-toggle.aria',
+  // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its composer placeholder were reworded under new keys.
+  'app.agentiko.rail.chat-input.note',
+  'app.agentiko.rail.chat-input.placeholder',
+  'app.agentiko.history.row-meta',
+  'app.agentiko.rail.credit.text.renewed',
+  'app.agentiko.rail.empty.text',
+  'app.agentiko.rail.starter.first-resource',
   // The sign-in page's first wordings: released, so their text stays for a chart or an older frontend that names them; the code uses the new keys.
   'app.auth.login.need-access',
   'app.auth.login.request-account',

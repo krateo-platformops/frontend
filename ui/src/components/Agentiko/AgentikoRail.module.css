@@ -101,6 +101,7 @@
 }
 
 .apResizeHandle:hover,
+.apResizeHandle:focus-visible,
 .apRail.resizing .apResizeHandle {
   background: color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
@@ -123,6 +124,7 @@
 }
 
 .apResizeHandle:hover::after,
+.apResizeHandle:focus-visible::after,
 .apRail.resizing .apResizeHandle::after {
   background: var(--primary-color);
   opacity: 1;
@@ -391,6 +393,16 @@
   width: 220px;
 }
 
+/* The panel has no room for the list beside the conversation: the open list takes the whole panel (the conversation is out of sight until it closes), and its actions are always there, large enough to hit. */
+.apHistoryColStacked {
+  flex: 1;
+  width: auto;
+}
+
+.apChatColHidden {
+  display: none;
+}
+
 .apHistorySearchWrap {
   align-items: center;
   background: var(--background-color);
@@ -449,16 +461,75 @@
 }
 
 .apHistoryRow {
+  align-items: center;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+  box-sizing: border-box;
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xxs);
-  padding: var(--spacing-sm);
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
   text-align: left;
   width: 100%;
+}
+
+/* The title and the meta line are one button; it takes the row's font (a button element does not inherit it by itself). */
+.apHistoryMain {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font: inherit;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+/* Rename and Delete: two small icon buttons at the right of the row, quiet until it is pointed at or focused; always there where there is no hover (touch). They keep their room, so the row never grows. */
+.apHistoryActions {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-xxs);
+  margin-left: auto;
+  opacity: 0;
+}
+
+/* In the stacked list the actions are always there; every action is at least 32 px to hit. */
+.apHistoryColStacked .apHistoryActions {
+  opacity: 1;
+}
+
+.apHistoryActions :global(.ant-btn) {
+  min-height: 32px;
+  min-width: 32px;
+}
+
+.apHistoryRow:hover .apHistoryActions,
+.apHistoryRow:focus-within .apHistoryActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .apHistoryActions {
+    opacity: 1;
+  }
+}
+
+/* While a row asks something (a new name, or whether to delete) its buttons are always there. */
+.apHistoryActionsShown {
+  margin-left: 0;
+  opacity: 1;
+}
+
+/* The rename field and the delete question: the field takes the row, the buttons follow. */
+.apHistoryRow > :global(.ant-input) {
+  flex: 1 1 100%;
 }
 
 .apHistoryRow:hover {
@@ -482,6 +553,12 @@
   color: var(--gray-color);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-xs);
+}
+
+/* A row that asks a question: the title and the sentence each take a line, above the buttons. */
+.apHistoryRow > .apHistoryTitle,
+.apHistoryRow > .apHistoryMeta {
+  flex: 1 1 100%;
 }
 
 /* "viewing a past session" hint (deferred live-resume is honest, not hidden). */
@@ -896,6 +973,13 @@
   border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
 
+/* One focus frame, the rounded one around the whole field: by keyboard it is the focus ring, drawn on the container, and the field inside draws none of its own (below). */
+.apInput:has(.apTextarea:focus-visible) {
+  border-color: var(--krateo-color-border-focus);
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 1px;
+}
+
 /* Grows with the text up to MAX_COMPOSER_HEIGHT, then scrolls (frontend#182). `rows={1}` fixes the
    element at one line, so without growth a second line pushed the first out of sight with no way to
    get back to it. `field-sizing` does this natively where supported; AgentikoRail also measures and
@@ -915,6 +999,11 @@
   outline: none;
   overflow-y: auto;
   resize: none;
+}
+
+.apTextarea:focus-visible {
+  box-shadow: none;
+  outline: none;
 }
 
 .apTextarea::placeholder {

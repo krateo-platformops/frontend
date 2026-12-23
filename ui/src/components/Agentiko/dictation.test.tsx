@@ -35,7 +35,7 @@ import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
 import { agentikoVoiceStore } from './voice/voiceStore'
 
 const TRANSCRIBE_URL = 'https://gateway.krateo.dev/stt/v1/chat/completions'
-const PLACEHOLDER = 'Ask Agentiko to do something…'
+const PLACEHOLDER = 'Ask Agentiko anything…'
 
 const mockedUseAgentiko = vi.mocked(useAgentiko)
 
