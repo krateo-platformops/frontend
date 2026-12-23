@@ -182,7 +182,7 @@ describe('runRestSet — ordered dispatch through the same write path', () => {
 
   it('an op that names okStatuses counts that status as applied: the set goes on, and the result is ok', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(fakeResponse(false, 409, '{"message":"roles already exists"}'))
+      .mockResolvedValueOnce(fakeResponse(false, 409, '{"message":"roles.rbac.authorization.k8s.io \\"x\\" already exists","reason":"AlreadyExists"}'))
       .mockResolvedValueOnce(fakeResponse(true, 200))
       .mockResolvedValueOnce(fakeResponse(false, 404, '{"message":"not found"}'))
     vi.stubGlobal('fetch', fetchMock)
@@ -196,6 +196,53 @@ describe('runRestSet — ordered dispatch through the same write path', () => {
     expect(results?.map((result) => result.status)).toEqual([409, 200, 404])
     expect(ctx.notification.success).toHaveBeenCalledTimes(1)
     expect(ctx.notification.error).not.toHaveBeenCalled()
+  })
+
+  describe('a 409 named in okStatuses counts as applied only when the object is already there', () => {
+    const run = async (body: string) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fakeResponse(false, 409, body)))
+      const ctx = makeCtx()
+      const results = await runRestSet([{ ...OPS[0], okStatuses: [409] }, OPS[1]], ctx)
+
+      return { ctx, results }
+    }
+
+    it('AlreadyExists: applied, and the set goes on', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fakeResponse(false, 409, '{"message":"already exists","reason":"AlreadyExists"}')).mockResolvedValueOnce(fakeResponse(true, 200)))
+      const results = await runRestSet([{ ...OPS[0], okStatuses: [409] }, OPS[1]], makeCtx())
+      expect(results?.map((result) => result.ok)).toEqual([true, true])
+    })
+
+    it('Conflict (a conflict on an update): the op failed and the set stops', async () => {
+      const { ctx, results } = await run('{"message":"the object has been modified","reason":"Conflict"}')
+      expect(results).toHaveLength(1)
+      expect(results?.[0].ok).toBe(false)
+      expect(ctx.notification.success).not.toHaveBeenCalled()
+      expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+    })
+
+    it('an object still being deleted: failed, saying it is still being deleted and to try again', async () => {
+      const { ctx, results } = await run('{"message":"object is being deleted: roles.rbac.authorization.k8s.io \\"x\\" already exists","reason":"AlreadyExists"}')
+      expect(results).toHaveLength(1)
+      expect(results?.[0].ok).toBe(false)
+      expect(results?.[0].message).toBe('It is still being deleted, try again in a moment')
+      expect(JSON.stringify((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0])).toContain('still being deleted')
+    })
+
+    it('an answer with no readable reason: failed, because nobody can know', async () => {
+      for (const body of ['', 'not json', '{"message":"conflict"}', '{"reason":"Conflict"}']) {
+        vi.unstubAllGlobals()
+        // eslint-disable-next-line no-await-in-loop -- one case after another
+        const { results } = await run(body)
+        expect(results?.[0].ok, body).toBe(false)
+      }
+    })
+
+    it('a 404 named for a delete is unchanged: applied', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fakeResponse(false, 404, '{"message":"not found","reason":"NotFound"}')))
+      const results = await runRestSet([{ ...OPS[2], okStatuses: [404] }], makeCtx())
+      expect(results?.[0].ok).toBe(true)
+    })
   })
 
   it('a status the op did not name still stops the set, even when another status is named', async () => {

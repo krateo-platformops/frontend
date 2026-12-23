@@ -37,7 +37,7 @@ const FailureCauses = ({ causes }: { causes: readonly FailureCause[] }): React.R
  */
 export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): React.ReactNode => {
   useTranslation()
-  const { advice, detailsLabel, raw, retry, title } = failureText(failure)
+  const { advice, detailsLabel, help, raw, retry, title } = failureText(failure)
   const anchor = useRef<HTMLDivElement>(null)
   const causes = failure.kind === 'http' ? (failure.causes ?? []) : []
   const wait = failure.kind === 'http' && failure.saysWhenToRetry ? failure.retryAfter : undefined
@@ -56,8 +56,24 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
             {wait === undefined ? null : <p className={styles.failureAdvice}>{t('app.common.actions.service.retry-after', { seconds: wait })}</p>}
             {causes.length === 0 ? null : <FailureCauses causes={causes} />}
             <p className={styles.failureAdvice}>{t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
-            {raw
-              ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{raw}</pre>, key: 'response', label: detailsLabel }]} size='small' />
+            {raw || help
+              ? (
+                <Collapse
+                  ghost
+                  items={[{
+                    children: (
+                      <>
+                        {/* The action's own help (`errorDetails`) comes first, then the response for whoever needs to quote it. */}
+                        {help ? <p className={styles.failureAdvice} data-testid='form-failure-help' style={{ whiteSpace: 'pre-wrap' }}>{help}</p> : null}
+                        {raw ? <pre className={styles.noticeDetails}>{raw}</pre> : null}
+                      </>
+                    ),
+                    key: 'response',
+                    label: detailsLabel,
+                  }]}
+                  size='small'
+                />
+              )
               : null}
           </>
         )}

@@ -129,6 +129,16 @@ export type RunRestSetContext = Pick<
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
   `${op.verb} ${op.gvr.resource || 'object'}${op.name ? `/${op.name}` : ''}`
 
+/** Kubernetes answers a create of an object that is on its way out with a 409 whose text says so ("object is being deleted: ... already exists"). */
+const isStillBeingDeleted = (body: RestApiResponse): boolean => typeof body.message === 'string' && /being deleted/i.test(body.message)
+
+/**
+ * Whether a 409 means "it is already there, as wanted": the answer's `reason` is AlreadyExists (a conflict on an update is
+ * `Conflict`; snowplow keeps the upstream's reason and message and drops its details) and the object is not still being deleted.
+ * An answer with no readable reason is not known to be that, so it is a failure.
+ */
+const alreadyAsWanted = (body: RestApiResponse): boolean => body.reason === 'AlreadyExists' && !isStillBeingDeleted(body)
+
 /**
  * Dispatch ONE op through the same fetch path runRest uses; never throws (errors → result).
  * `provenanceHeader` is this op's X-Krateo-Provenance fragment (empty on the record path).
@@ -155,9 +165,13 @@ const dispatchOp = async (
       method: op.verb,
     })
     const body = parseJsonResponse(await res.text())
-    // An op may name statuses that mean "already as wanted" (409 on a create, 404 on a delete): they count as applied.
-    const applied = res.ok || (op.okStatuses?.includes(res.status) ?? false)
-    const message = body.message ?? (applied ? 'OK' : `HTTP ${res.status}`)
+    // An op may name statuses that mean "already as wanted" (409 on a create, 404 on a delete): they count as applied. A 409 is
+    // applied only when the answer SAYS the object already exists and is not on its way out (alreadyAsWanted): a conflict on an
+    // update, an object still being deleted, or an answer that cannot be read wrote nothing.
+    const named = op.okStatuses?.includes(res.status) ?? false
+    const deleting = named && res.status === 409 && isStillBeingDeleted(body)
+    const applied = res.ok || (named && (res.status !== 409 || alreadyAsWanted(body)))
+    const message = deleting ? t('app.common.actions.set.still-deleting') : (body.message ?? (applied ? 'OK' : `HTTP ${res.status}`))
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
     const uid = res.ok ? body.metadata?.uid : undefined
     return {
@@ -182,17 +196,21 @@ const opFailureWords = async (
   failed: WriteOpResult,
   body: RestApiResponse | null,
   ctx: RunRestSetContext,
-): Promise<{ details?: ReactNode; extras?: () => Promise<void>; own?: string }> => {
+): Promise<{ describe?: (sentence: string) => ReactNode; details?: ReactNode; extras?: () => Promise<void>; own?: string }> => {
   const words = op.onError
   const { resolveJq } = ctx
   if (!words || !resolveJq || body === null || failed.status === 0) { return {} }
   const evaluate = (expression: string): Promise<unknown> => resolveJq(expression, templateJqInput(words.json ?? {}, words.secretTargets ?? [], body, {}, op.secretValues))
   const scrub = (text: string): string => (op.secretValues ? redactSecretValues(text, op.secretValues) : text)
   const extras = words.onErrorSetExtras ? () => handExtrasToPage(words.onErrorSetExtras, evaluate, ctx.setActionExtras) : undefined
-  if (!words.errorMessage && !words.errorMessageCases?.length) { return { extras } }
+  // The entry's `errorDetails` is help behind "Details" of whatever sentence the toast shows: its own words, or the set's own when it has none.
+  const describe = words.errorDetails?.trim()
+    ? (sentence: string): ReactNode => refusalSetDescription(sentence, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub)
+    : undefined
+  if (!words.errorMessage && !words.errorMessageCases?.length) { return { describe, extras } }
   const notice = await refusalNotice(failed.status, { message: body.message, reason: body.reason }, scrub, words.errorMessage, evaluate, words.errorMessageCases)
 
-  return { extras, ...(notice.own ? { details: refusalSetDescription(notice.description, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub), own: notice.description } : {}) }
+  return { describe, extras, ...(notice.own ? { details: refusalSetDescription(notice.description, words.errorDetails, failed.status, { message: body.message, reason: body.reason }, scrub), own: notice.description } : {}) }
 }
 
 /**
@@ -282,7 +300,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
   // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
   const askedToVerify = failed !== undefined && refusal?.kind === 'require'
-  const { details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { details: undefined, extras: undefined, own: undefined }
+  const { describe, details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { describe: undefined, details: undefined, extras: undefined, own: undefined }
   if (extras) { await extras() }
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
@@ -305,8 +323,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // (NOT rolled back), and state that the remaining ops were NOT executed.
       const applied = failed.index
       const remaining = ops.length - failed.index - 1
+      const sentence = t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length })
       ctx.notification.error({
-        description: t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length }),
+        description: describe ? describe(sentence) : sentence,
         message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
