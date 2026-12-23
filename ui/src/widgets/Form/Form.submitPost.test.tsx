@@ -151,7 +151,9 @@ describe('submitPost: what is sent', () => {
     const { container } = renderForm(CONFIRM, { extras: LINK, transport: anonymous([]) })
     const button = screen.getByText('Confirm and send request').closest('button') as HTMLButtonElement
     expect(button.disabled).toBe(true)
-    expect(screen.getByText('This form can’t be sent from this page. Ask whoever maintains it.')).toBeTruthy()
+    // The reason is in the tooltip of the wrapper a disabled button gets: opened the way a keyboard does.
+    fireEvent.focus(button.closest('[tabindex="0"]') as HTMLElement)
+    expect(await screen.findByText('This form can’t be sent from this page. Ask whoever maintains it.')).toBeTruthy()
     // Enter in a field submits the form without the button: the last word is still the refusal, and nothing is sent.
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     expect(await screen.findByText('This form is not configured to submit.')).toBeTruthy()

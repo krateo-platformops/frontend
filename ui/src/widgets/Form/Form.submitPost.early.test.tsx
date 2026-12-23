@@ -6,7 +6,7 @@
  */
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FragmentExtrasProvider } from '../../context/PageRootContext'
@@ -79,6 +79,14 @@ const CONFIRM: FormWidgetData = { ...CONFIRM_FORM, fieldChecks: undefined, initi
 const SOURCE = `${INTAKE}config`
 const label = 'Confirm and send request'
 const button = () => screen.getByText(label).closest('button') as HTMLButtonElement
+/** The reason sits in the tooltip of the wrapper a disabled button gets (ReasonNote): open it the way a keyboard does, then read it. */
+const reasonWrapper = () => button().closest('[tabindex="0"]')
+const said = async (text: string) => {
+  const wrapper = reasonWrapper()
+  expect(wrapper).not.toBeNull()
+  fireEvent.focus(wrapper as HTMLElement)
+  await screen.findByText(text)
+}
 const CANNOT = 'This form can’t be sent from this page. Ask whoever maintains it.'
 const UNREACHABLE = 'The service this form sends to isn’t answering. Try again later, or ask whoever maintains this page.'
 const needing: FormWidgetData = { ...CONFIRM, publicSource: { path: SOURCE }, submitNeedsSource: true }
@@ -87,38 +95,38 @@ const needing: FormWidgetData = { ...CONFIRM, publicSource: { path: SOURCE }, su
 const sourceAnswers = (status: number) => fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(url === SOURCE ? '{}' : null, { status: url === SOURCE ? status : 200 })))
 
 describe('the submit button says so from the start', () => {
-  it('the post path is not on the allowlist: disabled, with the reason, and nothing is requested', () => {
+  it('the post path is not on the allowlist: disabled, with the reason, and nothing is requested', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     renderForm(CONFIRM, { extras: LINK, transport: anonymous(['/elsewhere/']) })
     expect(button().disabled).toBe(true)
-    expect(screen.getByText(CANNOT)).toBeTruthy()
+    await said(CANNOT)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('only a field check\'s path is refused (the submit path is admitted): the form can still be sent, so Submit is usable', () => {
     renderForm({ ...CONFIRM_FORM, initialValues: { username: 'jane-doe' } }, { extras: LINK, transport: anonymous([`${INTAKE}confirmations`]) })
     expect(button().disabled).toBe(false)
-    expect(screen.queryByText(CANNOT)).toBeNull()
+    expect(reasonWrapper()).toBeNull()
   })
 
   it('the path is admitted: enabled, nothing said', () => {
     renderForm(CONFIRM, { extras: LINK })
     expect(button().disabled).toBe(false)
-    expect(screen.queryByText(CANNOT)).toBeNull()
+    expect(reasonWrapper()).toBeNull()
   })
 
   it.each([[404], [500], [503]])('a form that needs its service: a %i disables it, with the reason', async (status) => {
     sourceAnswers(status)
     renderForm(needing, { extras: LINK })
-    await waitFor(() => { expect(screen.getByText(UNREACHABLE)).toBeTruthy() })
-    expect(button().disabled).toBe(true)
+    await waitFor(() => { expect(button().disabled).toBe(true) })
+    await said(UNREACHABLE)
   })
 
   it('no answer at all disables it too', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     renderForm(needing, { extras: LINK })
-    await waitFor(() => { expect(screen.getByText(UNREACHABLE)).toBeTruthy() })
-    expect(button().disabled).toBe(true)
+    await waitFor(() => { expect(button().disabled).toBe(true) })
+    await said(UNREACHABLE)
   })
 
   it('COUNTER-CASE: a busy service (429) does not disable it', async () => {
@@ -127,7 +135,7 @@ describe('the submit button says so from the start', () => {
     await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith(SOURCE, expect.anything()) })
     await new Promise((resolve) => { setTimeout(resolve, 30) })
     expect(button().disabled).toBe(false)
-    expect(screen.queryByText(UNREACHABLE)).toBeNull()
+    expect(reasonWrapper()).toBeNull()
   })
 
   it('COUNTER-CASE: while the read is loading it is usable, and a 200 keeps it so', async () => {
