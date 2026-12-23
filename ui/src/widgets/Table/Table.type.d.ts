@@ -250,6 +250,10 @@ export interface Table {
          */
         widthPercent?: number
         /**
+         * optional link for this cell: the cell's content becomes a real link (a tab stop, Enter follows it, a middle click or the context menu opens it in a new tab, a screen reader says "link"). Like a navigate action it takes an in-app route (one leading `/`, e.g. `/observability/component/snowplow`) or an http(s) URL, which opens in a new tab; any other value (`javascript:`, `data:`, `//host`) is not a link and the cell is drawn as plain content. Omitted or empty, the cell renders exactly as without it.
+         */
+        href?: string
+        /**
          * optional antd Tooltip text for this cell, shown on hover and on keyboard focus, for every cell kind (e.g. a span's OTel StatusMessage on its error tag). When set, it replaces the cell's own full-text-on-hover title, so a cell never shows two tooltips. Omitted or empty, the cell renders exactly as without it.
          */
         tooltip?: string

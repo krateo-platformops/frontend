@@ -465,3 +465,14 @@
   flex-basis: 100%;
   white-space: normal;
 }
+
+/* A cell's own `href`: the cell's content is a link, in the theme's link ink, underlined on hover and focus. */
+.cellLink {
+  color: var(--ant-color-link, inherit);
+  max-width: 100%;
+}
+
+.cellLink:hover,
+.cellLink:focus-visible {
+  text-decoration: underline;
+}
