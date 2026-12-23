@@ -53,12 +53,12 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 const SUFFIX = 'Key'
 const PARAMS_SUFFIX = 'Params'
 const LOCALES_SUFFIX = 'Locales'
-const KEYS_SUFFIX = 'Keys'
 /**
- * A LIST of texts takes a list of keys: `fooKeys[i]` names the catalog message for `foo[i]`, which stays the fallback for that one
- * position. Only the lists named here (a Descriptions item's `tags`): the rule is not guessed from a name that ends in `Keys`.
+ * A LIST of texts takes a list of keys: the keys list names the catalog message for each position of the texts list, which stays the
+ * fallback for that one position. Only the pairs named here, keys field -> texts field (a Descriptions item's `tagKeys` for its `tags`):
+ * the rule is not guessed from a name that ends in `Keys`.
  */
-const LIST_FIELDS: ReadonlySet<string> = new Set(['tags'])
+const LIST_FIELDS: ReadonlyMap<string, string> = new Map([['tagKeys', 'tags']])
 const VERIFY_SUFFIX = 'Verify'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -140,11 +140,10 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return owner[stem] === undefined || typeof owner[stem] === 'string'
   }
 
-  // `fooKeys` beside a list `foo` that takes one: a list of strings (or nothing at all) beside a list of keys.
+  // A keys list beside the list of texts it is for: a list of strings (or nothing at all) beside a list of keys.
   const isKeysOfList = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
-    if (!name.endsWith(KEYS_SUFFIX) || !Array.isArray(value)) { return false }
-    const stem = name.slice(0, -KEYS_SUFFIX.length)
-    if (!LIST_FIELDS.has(stem)) { return false }
+    const stem = LIST_FIELDS.get(name)
+    if (stem === undefined || !Array.isArray(value)) { return false }
     const literal = owner[stem]
     return literal === undefined || (Array.isArray(literal) && literal.every((entry) => typeof entry === 'string'))
   }
@@ -181,7 +180,7 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
 
     const listKeyed = new Map<string, unknown[]>()
     for (const [name, value] of Object.entries(node)) {
-      if (isKeysOfList(name, value, node)) { listKeyed.set(name.slice(0, -KEYS_SUFFIX.length), value as unknown[]) }
+      if (isKeysOfList(name, value, node)) { listKeyed.set(LIST_FIELDS.get(name) ?? name, value as unknown[]) }
     }
     let changed = keyed.size > 0 || localized.size > 0 || listKeyed.size > 0
     const next: Record<string, unknown> = {}
