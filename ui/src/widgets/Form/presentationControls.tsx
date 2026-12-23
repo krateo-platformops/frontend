@@ -10,12 +10,17 @@ import styles from './Form.module.css'
 import { groupedOptions, type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A `textareas` entry on a field (written by fieldConfig.ts): its rows and `fill`, when the CR gives them. */
-export const textareaOf = (node: JSONSchema4): { fill?: boolean; rows?: number } | undefined => {
+export const textareaOf = (node: JSONSchema4): { fill?: boolean; maxRows?: number; rows?: number } | undefined => {
   const raw: unknown = node[TEXTAREA_KEY]
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : undefined
 }
 
 const DEFAULT_TEXTAREA_ROWS = 3
+
+/** How a TextArea without `fill` grows: from `rows`, up to `maxRows` when the author gave one. */
+const growth = (rows: number, maxRows?: number): { maxRows?: number; minRows: number } => (
+  maxRows === undefined ? { minRows: rows } : { maxRows: Math.max(maxRows, rows), minRows: rows }
+)
 
 /** An enum Select's placeholder: the field's `fieldInputs` placeholder, or "Select…". */
 export const selectPlaceholderFor = (node: JSONSchema4): string => inputOf(node).placeholder ?? t('app.widgets.options.select')
@@ -67,7 +72,8 @@ const WarningSelect = ({ labelled, ...rest }: SelectProps & { labelled: Labelled
  *
  * - LABELLED OPTIONS (labelledOptions.ts): a `oneOf` of `{const, title}` is a closed, searchable
  *   Select showing the titles and holding the consts — the same Select an `enum` gets, with labels.
- * - `textareas`: a string drawn as a multi-line TextArea, `rows` high (3 by default). With `fill` it is also
+ * - `textareas`: a string drawn as a multi-line TextArea, at least `rows` high (3 by default), growing with its text up to `maxRows`
+ *   (no limit when absent). With `fill` it is also
  *   given the fill layout (Form.module.css `.fillTextarea`): in a form that fills a drawer's body it takes the
  *   height left, and `rows` is then its minimum, kept in `--fill-rows`.
  *
@@ -89,7 +95,9 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
   const textarea = textareaOf(node)
   if (textarea) {
     const rows = textarea.rows ?? DEFAULT_TEXTAREA_ROWS
-    const fill = textarea.fill === true ? { className: styles.fillTextarea, style: { '--fill-rows': rows } as React.CSSProperties } : {}
+    // With `fill` the box takes the height left in its container; any other grows with its text: `rows` is its smallest
+    // height, `maxRows` (never below `rows`) the largest, and with none it shows all of its text.
+    const fill = textarea.fill === true ? { className: styles.fillTextarea, style: { '--fill-rows': rows } as React.CSSProperties } : { autoSize: growth(rows, textarea.maxRows) }
     return <Input.TextArea rows={rows} {...typingProps(node)} {...(placeholder ? { placeholder } : {})} {...fill} />
   }
   return undefined

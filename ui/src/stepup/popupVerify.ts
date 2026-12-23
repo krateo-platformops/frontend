@@ -169,5 +169,8 @@ export const openVerifyPopup = (
   return session
 }
 
+/** Close the verification window, when one is open: the session dialog's own sign-in window goes first, and this one would sit under it. */
+export const cancelVerifyPopup = (): void => { active?.cancel() }
+
 /** Test seam: forget a window left open by a test. */
 export const resetPopupForTests = (): void => { active = null }

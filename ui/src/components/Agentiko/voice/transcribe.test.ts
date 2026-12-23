@@ -309,7 +309,7 @@ describe('HTTP status mapping (FR 26)', () => {
     const outcome = await transcribeRecording(deps(), { language: 'en-US', recording: recording() })
       .then(() => null, (thrown: VoiceError) => thrown)
     expect(outcome?.code).toBe('session')
-    expect(outcome?.message).toContain('401')
+    expect(outcome?.message).toContain('Sign in again')
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })

@@ -11,7 +11,9 @@ import { type Fixtures, params } from './harness'
  *   narrow for the buttons: they fold into the menu, and the row's name must not be cut off by the pinned column.
  * - `table-row-stack-pinned`: the same with a pinned actions column (a kebab) and the longest texts: a value with no space in it, and several
  *   facts that together are wider than the cell.
- * tableRowLayout.spec.ts measures all three.
+ * - `table-row-stack-column`: a first column that is narrower than the screen (a `width` of its own) with a tag column beside it, and stacked
+ *   under the name a dated fact and a long address: each stacked part stays inside the first column, wrapping.
+ * tableRowLayout.spec.ts measures all four.
  */
 const width = Number(params.get('width') ?? 390)
 const actions = { navigate: [{ id: 'open', path: '/x', type: 'navigate' }, { id: 'rename', path: '/y', type: 'navigate' }] } as unknown as WidgetActions
@@ -69,6 +71,30 @@ export const fixtures: Fixtures = {
             { stackBelow: 600, title: 'Updated', valueKey: 'updated' },
           ],
           dataSource: rows,
+        } as unknown as TableWidgetData}
+      />
+    </div>
+  ),
+  'table-row-stack-column': () => (
+    <div data-testid='box' style={{ width }}>
+      <Table
+        resourcesRefs={{ items: [] }}
+        uid='fixture-row-stack-column'
+        widget={{} as never}
+        widgetData={{
+          allowedResources: [],
+          columns: [
+            { title: 'Nome', valueKey: 'name', width: 150 },
+            { title: 'Stato', valueKey: 'status' },
+            { stackBelow: 600, title: 'Data indice', valueKey: 'indexed' },
+            { stackBelow: 600, title: 'Indirizzo', valueKey: 'address' },
+          ],
+          dataSource: [[
+            cell('name', 'blueprints-eu'),
+            { color: 'green', kind: 'tag', stringValue: 'Pronta', valueKey: 'status' },
+            cell('indexed', '14 dic'),
+            cell('address', 'https://registry.example.com/charts/blueprints/storefront-database-2.4.1.tgz'),
+          ]],
         } as unknown as TableWidgetData}
       />
     </div>

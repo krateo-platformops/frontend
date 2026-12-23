@@ -13,7 +13,7 @@ import { i18n } from '../../i18n/i18n'
 import { createAnonymousTransport } from '../../public/anonymousTransport'
 import { WidgetTransportProvider } from '../../transport/widgetTransport'
 
-import { usePostReadiness } from './postReadiness'
+import { usePostReadiness, usePostReadinessState } from './postReadiness'
 
 const POST = '/request-access/api/v1/requests'
 const SOURCE = '/request-access/api/v1/config'
@@ -135,5 +135,25 @@ describe('the form\'s service must answer', () => {
   it('asking without a source path does nothing', () => {
     const { result } = readiness({ needsSource: true, paths: [POST], sourcePath: undefined })
     expect(result.current).toBeUndefined()
+  })
+})
+
+describe('a service that did not answer can be asked again', () => {
+  it('gives a way to ask again while the service is down, and the reason', async () => {
+    vi.stubGlobal('fetch', answer(503))
+    const transport = createAnonymousTransport({ postAllowlist: ALLOW })
+    const wrapper = ({ children }: { children: ReactNode }) => <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
+    const { result } = renderHook(() => usePostReadinessState({ needsSource: true, paths: [POST], sourcePath: SOURCE }), { wrapper })
+    await waitFor(() => { expect(result.current.reason).toBe(UNREACHABLE) })
+    expect(typeof result.current.retry).toBe('function')
+  })
+
+  it('a path the allowlist refuses cannot be asked again: nothing about it changes by itself', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const transport = createAnonymousTransport({ postAllowlist: [] })
+    const wrapper = ({ children }: { children: ReactNode }) => <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
+    const { result } = renderHook(() => usePostReadinessState({ needsSource: undefined, paths: [POST], sourcePath: undefined }), { wrapper })
+    expect(result.current.reason).toBe(CANNOT)
+    expect(result.current.retry).toBeUndefined()
   })
 })

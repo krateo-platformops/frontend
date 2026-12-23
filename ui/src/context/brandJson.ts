@@ -14,6 +14,8 @@
 export interface SavedBrand {
   logoAlt?: string
   logoUrl?: string
+  /** The installation's own name, shown on the sign-in page (see `savedName`). */
+  name?: string
   symbolUrl?: string
 }
 
@@ -32,6 +34,16 @@ export const isImageAddress = (value: string): boolean => {
   }
 }
 
+/** The longest own name the sign-in page shows; a longer one is cut, never refused. */
+export const MAX_NAME = 40
+
+/** An own name as plain text: no control characters, trimmed, cut at MAX_NAME; undefined when nothing is left or it is not a string. */
+export const savedName = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') { return undefined }
+  const plain = [...value].filter((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127).join('').trim()
+  return plain === '' ? undefined : [...plain].slice(0, MAX_NAME).join('').trim()
+}
+
 /** The saved brand a brand.json text holds, or undefined when the text is not one (a missing file, the app's index.html, bad JSON). */
 export const parseSavedBrand = (text: string): SavedBrand | undefined => {
   let parsed: unknown
@@ -42,10 +54,12 @@ export const parseSavedBrand = (text: string): SavedBrand | undefined => {
   }
   const login = (parsed as { login?: unknown } | null)?.login
   if (!login || typeof login !== 'object' || Array.isArray(login)) { return undefined }
-  const { logoAlt, logoUrl, symbolUrl } = login as Record<string, unknown>
+  const { logoAlt, logoUrl, name, symbolUrl } = login as Record<string, unknown>
   const brand: SavedBrand = {}
   if (typeof logoUrl === 'string' && isImageAddress(logoUrl)) { brand.logoUrl = logoUrl }
   if (typeof symbolUrl === 'string' && isImageAddress(symbolUrl)) { brand.symbolUrl = symbolUrl }
+  const ownName = savedName(name)
+  if (ownName) { brand.name = ownName }
   if (typeof logoAlt === 'string' && logoAlt.trim() !== '' && logoAlt.length <= 200) { brand.logoAlt = logoAlt.trim() }
   return Object.keys(brand).length > 0 ? brand : undefined
 }

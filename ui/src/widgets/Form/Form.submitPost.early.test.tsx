@@ -122,6 +122,20 @@ describe('the submit button says so from the start', () => {
     await said(UNREACHABLE)
   })
 
+  it('a down service offers Try again beside the greyed Submit; pressing it reads the service a second time, and an answer enables Submit', async () => {
+    let up = false
+    fetchMock.mockImplementation((url: string) => Promise.resolve(new Response(url === SOURCE ? '{}' : null, { status: url === SOURCE && !up ? 503 : 200 })))
+    renderForm(needing, { extras: LINK })
+    await waitFor(() => { expect(button().disabled).toBe(true) })
+    const reads = () => fetchMock.mock.calls.filter(([url]) => url === SOURCE).length
+    const before = reads()
+    up = true
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await waitFor(() => { expect(reads()).toBe(before + 1) })
+    await waitFor(() => { expect(button().disabled).toBe(false) })
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('no answer at all disables it too', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     renderForm(needing, { extras: LINK })

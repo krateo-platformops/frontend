@@ -126,7 +126,7 @@ describe('the rail reads the credit through the provider', () => {
     expect(api().creditPhase).toBe('none')
     expect(api().credit).toEqual({ kind: 'active' })
     // The refusal itself stays in the transcript as the turn's own words; the rail neither hides nor contradicts it.
-    expect(api().messages.at(-1)?.text).toContain('error 402: insufficient credit')
+    expect(api().messages.at(-1)?.failure?.message).toContain('error 402: insufficient credit')
   })
 
   it('an error that says nothing about credit still shows it when the source says suspended', async () => {

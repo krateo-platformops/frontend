@@ -29,6 +29,7 @@ const KEEP_KEYS: readonly string[] = [
   'krateo.agentiko.rail-width',
   // A sign-in under way: read again after this write (utils/nextPath.ts, pages/Login/SocialLogin).
   'K_sessionResumeNext',
+  'K_sessionResumeNextFor',
   'KrateoSL',
   'KrateoSLV',
   'KrateoSL2',
@@ -88,6 +89,9 @@ const storedPerson = (): string | null => {
 
   return getUserInfo().username ?? ''
 }
+
+/** Who is signed in on this browser now: null when nobody, the account name, '' when the sign-in has none. A long job compares it with the start. */
+export const signedInPerson = (): string | null => storedPerson()
 
 /**
  * Who THIS TAB was opened with (or last signed in as), the same way. `localStorage` is shared by every tab of the browser but what a tab

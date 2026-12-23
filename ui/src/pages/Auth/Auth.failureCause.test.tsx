@@ -307,7 +307,7 @@ describe('Auth callback failures', () => {
     renderCallback('/auth?error=access_denied&error_description=User%20cancelled&state=the-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/cancelled or declined at your identity provider/i)).toBeTruthy()
+    expect(screen.getByText(/canceled or declined at your identity provider/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(document.body.textContent).not.toMatch(/sign-in unavailable|platform/i)

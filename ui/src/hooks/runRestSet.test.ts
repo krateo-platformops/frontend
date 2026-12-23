@@ -283,12 +283,12 @@ describe('runRestSet — honest partial-state reporting', () => {
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     const [errorArgs] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
     // WHICH op: position + identity (verb + resource/name) + the server's message.
-    expect(errorArgs.description).toContain('Op 2 of 3')
+    expect(errorArgs.description).toContain('Step 2 of 3')
     expect(errorArgs.description).toContain('PATCH configmaps/my-config')
     expect(errorArgs.description).toContain('forbidden')
     // Applied ops are NOT rolled back; subsequent ops were NOT executed.
-    expect(errorArgs.description).toContain('already applied')
-    expect(errorArgs.description).toContain('NOT executed')
+    expect(errorArgs.description).toContain('already done and stays')
+    expect(errorArgs.description).toContain('after it was not run')
     expect(errorArgs.message).toBe('The change was only partly made')
     // The successful first op still converges the UI.
     expect(ctx.invalidateQueries).toHaveBeenCalledTimes(1)
@@ -301,8 +301,8 @@ describe('runRestSet — honest partial-state reporting', () => {
     await runRestSet(OPS, ctx)
 
     const [errorArgs] = (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0] as [{ description: string; message: string }]
-    expect(errorArgs.description).toContain('Op 1 of 3')
-    expect(errorArgs.description).toContain('No ops were applied')
+    expect(errorArgs.description).toContain('Step 1 of 3')
+    expect(errorArgs.description).toContain('Nothing was changed')
     expect(errorArgs.message).toBe('The change was not made')
     expect(ctx.invalidateQueries).not.toHaveBeenCalled()
   })

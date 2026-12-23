@@ -349,7 +349,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
@@ -545,7 +545,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
         secondaryActions={secondaryButtons}
-        submitDisabled={submitBlocked || awaitingEvent} submitDisabledReason={submitDisabledReason}
+        submitDisabled={submitBlocked || awaitingEvent} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry}
       />,
       footerSlot,
     )
@@ -590,6 +590,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       secondaryActions={secondaryButtons}
       submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
+      submitRetry={submitRetry}
     />
   )
 
@@ -613,7 +614,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
     if (barChanges && !reviewing) {
-      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} />
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry} />
     }
   }
 

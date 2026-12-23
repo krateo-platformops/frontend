@@ -7,6 +7,7 @@ import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../com
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
+import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
@@ -96,7 +97,10 @@ const Login = () => {
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
   // lands on home rather than inheriting a stale pre-expiry route through the /auth callback.
   useEffect(() => {
-    try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+      localStorage.removeItem(SESSION_RESUME_NEXT_FOR_KEY)
+    } catch { /* ignore */ }
   }, [])
 
   // Where to land after a successful login: the session-resume flow parks the pre-expiry
@@ -107,7 +111,7 @@ const Login = () => {
   // Config-driven branding. The logo and its alt fall back to the bundled ones; the rest is absent
   // unless an install sets it.
   const branding = config?.login
-  const { installationName, logoAlt, logoSrc } = brandOf(branding)
+  const { installationName, logoAlt, logoSrc, ownName } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
@@ -320,7 +324,7 @@ const Login = () => {
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>
           <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
-          <InstallationLine installationName={installationName} />
+          <InstallationLine installationName={installationName} ownName={ownName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
           {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}

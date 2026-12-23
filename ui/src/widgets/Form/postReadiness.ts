@@ -14,7 +14,7 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
  *    or no answer at all. A 429 (busy), another 4xx, a body that is not JSON, a path off the allowlist and a read still loading
  *    leave the form usable: the send itself still decides, and says so with its own answer.
  */
-export const usePostReadiness = ({ needsSource, paths, sourcePath }: { needsSource: boolean | undefined; paths: readonly string[]; sourcePath: string | undefined }): string | undefined => {
+export const usePostReadinessState = ({ needsSource, paths, sourcePath }: { needsSource: boolean | undefined; paths: readonly string[]; sourcePath: string | undefined }): { reason: string | undefined; retry: (() => void) | undefined } => {
   const { t } = useTranslation()
   const { postRefusal } = useWidgetTransport()
   const read = usePublicSourceRead(needsSource === true ? sourcePath : undefined)
@@ -30,7 +30,11 @@ export const usePostReadiness = ({ needsSource, paths, sourcePath }: { needsSour
   useEffect(() => {
     if (refused !== undefined) { console.error(`This form cannot be sent from this page: ${refused}`) }
   }, [refused])
-  if (refused !== undefined) { return t('app.widgets.form.post-unavailable') }
-  if (needsSource === true && read?.verdict === 'down') { return t('app.widgets.form.service-unreachable') }
-  return undefined
+  if (refused !== undefined) { return { reason: t('app.widgets.form.post-unavailable'), retry: undefined } }
+  // A service that did not answer may be back in a moment: the person can ask again, and the window's focus or the connection coming back asks too.
+  if (needsSource === true && read?.verdict === 'down') { return { reason: t('app.widgets.form.service-unreachable'), retry: read.retry } }
+  return { reason: undefined, retry: undefined }
 }
+
+/** Only the reason (see `usePostReadinessState` for the reason with its way to ask again). */
+export const usePostReadiness = (props: Parameters<typeof usePostReadinessState>[0]): string | undefined => usePostReadinessState(props).reason

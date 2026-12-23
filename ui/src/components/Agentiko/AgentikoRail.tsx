@@ -21,6 +21,7 @@ import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
 import { type AppMessageKey, useTranslation } from '../../i18n'
+import { useWidgetTransport } from '../../transport/widgetTransport'
 import { inertOutside } from '../../utils/focus'
 
 import AgentikoBrandScope from './AgentikoBrandScope'
@@ -72,6 +73,7 @@ const AgentikoRail = () => {
   const { approvePending, attachOasDocument, availability, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
+  const widgetTransport = useWidgetTransport()
   // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
   const { config } = useConfigContext()
   // The provider reads it once for the whole app; the rail reads it itself only when it was given none (a context built without it).
@@ -536,6 +538,8 @@ const AgentikoRail = () => {
                     message={message}
                     onAskAgain={message.streaming ? () => askAgain(questionBefore(messages, index) ?? '') : undefined}
                     onRetryClaims={retryClaims}
+                    onSignIn={message.failure ? () => { widgetTransport.onUnauthorized({}) } : undefined}
+                    onTryAgain={message.failure && index === messages.length - 1 ? () => { send(questionBefore(messages, index) ?? '') } : undefined}
                     streaming={streaming}
                   />
                 ))

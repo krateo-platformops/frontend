@@ -18,6 +18,20 @@ export const timelineLabels = (lang: 'en' | 'it') => {
   )
 }
 
+/** `?fixture=timeline-long-title&width=<px>`: the same timeline with one title of 80 characters among short ones, in a box of the given width. */
+const LONG_TITLE = 'a title that goes on and on, naming a resource, a namespace and a reason, in eighty chars'
+const longItems = [{ content: 'What the agent checked first', title: 'step 1' }, { content: 'What the agent found in the long step', title: LONG_TITLE }, { content: 'What it did last', title: 'step 3' }]
+
+export const timelineLongTitle = (lang: 'en' | 'it', width: number) => {
+  void setLocale(lang)
+  return (
+    <div data-testid='box' style={{ width }}>
+      <TimelineWidget resourcesRefs={{ items: [] }} uid='timeline-long-title' widget={{} as never} widgetData={{ items: longItems, mode: 'start', titleSpan: 3 } as never} />
+    </div>
+  )
+}
+
 export const fixtures: Fixtures = {
   'timeline-labels': (params) => timelineLabels(params.get('lang') === 'it' ? 'it' : 'en'),
+  'timeline-long-title': (params) => timelineLongTitle(params.get('lang') === 'it' ? 'it' : 'en', Number(params.get('width') ?? 342)),
 }
