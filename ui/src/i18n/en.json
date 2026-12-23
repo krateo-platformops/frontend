@@ -4735,7 +4735,7 @@
   "app.marketplace.detail.installed-in-unversioned": "Installed in {namespace}.",
   "app.marketplace.detail.about-foot": "Everything here comes from the registry entry. No ratings, downloads, screenshots, readme or licence: the index has none.",
   "app.marketplace.detail.about-kubeversion": "Kubernetes",
-  "app.marketplace.detail.cert-approved-after-install": "It can be approved here once it’s installed: validate and approve it on its blueprint page.",
+  "app.marketplace.detail.cert-approved-after-install": "It can be approved here once it’s installed: check and approve it on its blueprint page.",
   "app.marketplace.detail.cert-krateo-value-no": "No install test recorded for this version",
   "app.marketplace.detail.cert-krateo-value-yes": "Real install test passed for this exact version",
   "app.marketplace.detail.comps-open": "{count, plural, one {Open the blueprint page} other {All # compositions on the blueprint page}}",
