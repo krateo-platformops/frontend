@@ -3213,6 +3213,8 @@
   "app.clusters.alert.retiring-more": "and {count} more",
   "app.clusters.alert.copied-secret": "{secret}{count, plural, =0 {} one { (used by blueprint {names})} other { (used by blueprints {names})}}",
   "app.clusters.alert.retiring-abandoned": "Credential copies were left on the cluster on purpose{reason, select, none {.} other {. Reason given: {reason}.}}",
+  "app.clusters.list-empty.text": "{case, select, none {Everything runs on this platform until you register a cluster. A registered cluster lets a blueprint deploy its compositions there. Clusters you may not list are not counted here.} invalid {The health in this page’s address is not one a cluster can have. Choose a tile above, or Show all to see every cluster.} search {Clear the search to see every cluster.} attention {{count, plural, one {The one cluster here is Healthy. Use Show all to see it.} other {Every cluster here is Healthy. Use Show all to see them.}}} other {{count, plural, one {1 cluster has another health. Use Show all to see it.} other {# clusters have another health. Use Show all to see them.}}}}",
+  "app.clusters.list-empty.title": "{case, select, none {No cluster is registered yet.} invalid {That is not a health state} search {No cluster matches \"{query}\".} attention {No cluster needs attention.} down {No cluster is Down.} unknown {No cluster’s health is Unknown.} healthy {No cluster is Healthy.} other {No cluster to show.}}",
   "app.clusters.overview-field.secret": "Kubeconfig Secret",
   "app.clusters.overview-field.secret-value": "{secret} (key {key})",
   "app.clusters.overview-field.k8s-version": "K8s version",

@@ -3213,6 +3213,8 @@
   "app.clusters.alert.retiring-more": "e altre {count}",
   "app.clusters.alert.copied-secret": "{secret}{count, plural, =0 {} one { (usato dal blueprint {names})} other { (usato dai blueprint {names})}}",
   "app.clusters.alert.retiring-abandoned": "Le copie delle credenziali sono state lasciate sul cluster di proposito{reason, select, none {.} other {. Motivo indicato: {reason}.}}",
+  "app.clusters.list-empty.text": "{case, select, none {Tutto gira su questa piattaforma finché non registri un cluster. Un cluster registrato permette a un blueprint di distribuirvi le sue composition. I cluster che non puoi elencare non sono contati qui.} invalid {La salute nell’indirizzo di questa pagina non è una che un cluster può avere. Scegli un riquadro qui sopra, oppure Mostra tutti per vedere ogni cluster.} search {Cancella la ricerca per vedere ogni cluster.} attention {{count, plural, one {L’unico cluster qui è Sano. Usa Mostra tutti per vederlo.} other {Ogni cluster qui è Sano. Usa Mostra tutti per vederli.}}} other {{count, plural, one {1 cluster ha un’altra salute. Usa Mostra tutti per vederlo.} other {# cluster hanno un’altra salute. Usa Mostra tutti per vederli.}}}}",
+  "app.clusters.list-empty.title": "{case, select, none {Nessun cluster è ancora registrato.} invalid {Questo non è uno stato di salute} search {Nessun cluster corrisponde a \"{query}\".} attention {Nessun cluster richiede attenzione.} down {Nessun cluster è Giù.} unknown {Lo stato di nessun cluster è Sconosciuto.} healthy {Nessun cluster è Sano.} other {Nessun cluster da mostrare.}}",
   "app.clusters.overview-field.secret": "Secret del kubeconfig",
   "app.clusters.overview-field.secret-value": "{secret} (chiave {key})",
   "app.clusters.overview-field.k8s-version": "Versione K8s",
