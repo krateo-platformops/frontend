@@ -366,6 +366,14 @@ describe('fieldHelp', () => {
   })
 })
 
+/** The problem a Form names sits under the error card's closed "Details" (it is for whoever wrote the page): open it, then read the card. */
+const errorCardText = (container: HTMLElement): string => {
+  const header = container.querySelector('.ant-collapse-header')
+  if (header) { fireEvent.click(header) }
+
+  return container.querySelector('.ant-result-error')?.textContent ?? ''
+}
+
 describe('one way to submit', () => {
   const SCHEMA = JSON.stringify({ properties: { a: { type: 'string' } }, type: 'object' })
   const ACTIONS = { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' as const }] }
@@ -378,7 +386,7 @@ describe('one way to submit', () => {
   ])('%s: the error state names the problem', (_name, widgetData, problem) => {
     const { container } = renderForm(widgetData)
     expect(container.querySelector('form')).toBeNull()
-    expect(container.querySelector('.ant-result-error')?.textContent).toContain(problem)
+    expect(errorCardText(container)).toContain(problem)
   })
 
   it('actions + submitActionId (every existing CR) renders the form', () => {

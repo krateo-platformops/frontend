@@ -139,6 +139,14 @@ describe('textareas', () => {
   })
 })
 
+/** The problem a Form names sits under the error card's closed "Details" (it is for whoever wrote the page): open it, then read the card. */
+const errorCardText = (container: HTMLElement): string => {
+  const header = container.querySelector('.ant-collapse-header')
+  if (header) { fireEvent.click(header) }
+
+  return container.querySelector('.ant-result-error')?.textContent ?? ''
+}
+
 describe('labelled oneOf options', () => {
   it('shows the titles and submits the consts', async () => {
     const { container } = renderForm(base({ initialValues: { country: 'IT', description: 'd', name: 'x', priority: 'high' } }))
@@ -170,7 +178,7 @@ describe('labelled oneOf options', () => {
     const schema = { ...SCHEMA, properties: { ...SCHEMA.properties, priority: { ...SCHEMA.properties.priority, enum: enumValues } } }
     const { container } = renderForm(base({ schema }))
     expect(container.querySelector('form')).toBeNull()
-    const message = container.querySelector('.ant-result-error')?.textContent ?? ''
+    const message = errorCardText(container)
     expect(message).toContain(`\`${field}\``)
     expect(message).toContain(listed)
     expect(message).toContain('(low, high)')
@@ -179,7 +187,7 @@ describe('labelled oneOf options', () => {
   it('a mismatch inside a nested object is named by its dotted path', () => {
     const schema = { ...SCHEMA, properties: { ...SCHEMA.properties, contact: { ...SCHEMA.properties.contact, properties: { ...SCHEMA.properties.contact.properties, kind: { enum: ['a'], oneOf: [{ const: 'b', title: 'B' }], type: 'string' } } } } }
     const { container } = renderForm(base({ schema }))
-    expect(container.querySelector('.ant-result-error')?.textContent).toContain('`contact.kind`')
+    expect(errorCardText(container)).toContain('`contact.kind`')
   })
 })
 
