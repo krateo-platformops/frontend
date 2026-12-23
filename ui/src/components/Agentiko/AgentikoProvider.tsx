@@ -34,6 +34,7 @@ import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
+import { failureOf } from './failureOf'
 import { useAgentikoShortcut } from './keyboardShortcut'
 import { AgentikoAccess, licensedByConfig } from './licence'
 import { createOasAttachmentStore, type OasAttachmentResult } from './oasAttachment'
@@ -579,13 +580,13 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         finalizedRef.current.add(assistantId)
         setMessages((prev) => prev.map((message) => (
           message.id === assistantId
-            ? { ...message, failure: { brokeOff: frame.brokeOff === true, ...(frame.details ? { details: frame.details } : {}), message: frame.message, ...(frame.noRetry ? { noRetry: true } : {}), ...(frame.status ? { status: frame.status } : {}) }, streaming: false }
+            ? { ...message, failure: failureOf(frame), streaming: false }
             : message
         )))
         setStreaming(false)
         // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
         requestCreditRefresh()
-        // A turn answered 401/403 is the AUTHORITATIVE word on whether this user can drive this
+        // A turn answered 403 is the AUTHORITATIVE word on whether this user can drive this
         // agent: it is the real request, not a guess about one. The startup probe GETs the A2A
         // base and counts anything but 401/403/502-504 as reachable, so a gateway that answers a
         // bare path while denying the actual turn reads as available and every control stays live
@@ -593,7 +594,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         // WITHOUT making the probe stricter, which would have disabled installs whose gateway
         // legitimately 404s a bare GET. The status is read off the frame, never parsed back out
         // of the message: prose is not a control-flow input.
-        if (frame.status === 401 || frame.status === 403) { markUnavailable() }
+        // A 401 is "your session ended", not "you may not use this agent": the notice under the answer says so and offers signing in,
+        // and the controls stay as they are. Only a 403 says the user is not allowed.
+        if (frame.status === 403) { markUnavailable() }
         break
       case 'done':
         void finalize(assistantId, modality)

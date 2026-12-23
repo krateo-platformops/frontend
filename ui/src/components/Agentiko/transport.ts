@@ -142,6 +142,8 @@ export const rateLimitNotice = (raw: string | undefined): string | null => {
 /** Per-stream state carried across SSE events (so `session` fires once). */
 interface KagentStreamState {
   contextSent: boolean
+  /** Set when the task ended as failed, rejected, canceled or auth-required: what the stream sends after it is ignored. */
+  ended?: boolean
   /** Set once a `done` frame is emitted (from a `completed`/`final` event) so the
    * stream-close fallback in `run()` doesn't emit a SECOND `done` — a duplicate would
    * re-run the provider's finalize and wipe the rendered answer. */
@@ -278,7 +280,7 @@ const handleKagentPayload = (
     return
   }
   const result = asRecord(root.result)
-  if (!result) {
+  if (!result || state.ended) {
     return
   }
 
@@ -302,6 +304,7 @@ const handleKagentPayload = (
   // neither shown nor logged; what had streamed before stays.
   if (status?.state === 'failed' || status?.state === 'rejected') {
     state.done = true
+    state.ended = true
     handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
     return
   }
@@ -310,11 +313,13 @@ const handleKagentPayload = (
   // one, with a sentence and no Try again (it would only lead to the same place). Whether or not `final` is set, what comes after is ignored.
   if (status?.state === 'auth-required') {
     state.done = true
+    state.ended = true
     handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.sign-in-needed'), noRetry: true })
     return
   }
   if (status?.state === 'canceled') {
     state.done = true
+    state.ended = true
     handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.stopped') })
     return
   }

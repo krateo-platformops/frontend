@@ -81,7 +81,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-
 const ADDRESS = 'https://llm.example/v1/chat/completions'
 const RAW = `LLM error: STREAM_ERROR POST "${ADDRESS}": 402 Payment Required {"type":"insufficient_credits","code":"trial_exhausted"}`
 const sse = (events: unknown[]) => events.map((result) => `data: ${JSON.stringify({ id: 1, jsonrpc: '2.0', result })}\n\n`).join('')

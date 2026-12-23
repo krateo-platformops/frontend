@@ -180,9 +180,14 @@ describe('a turn outranks the probe that said yes', () => {
     act(() => { harness.sends[0].onFrame(frame) })
   }
 
-  it.each([401, 403])('a turn answered %i disables the controls the probe had enabled', async (status) => {
-    await reachableThenTurn({ kind: 'error', message: 'denied', status })
+  it('a turn answered 403 disables the controls the probe had enabled', async () => {
+    await reachableThenTurn({ kind: 'error', message: 'denied', status: 403 })
     expect(api.reachable).toBe(false)
+  })
+
+  it('a turn answered 401 leaves the controls alone: the session ended, the user is not refused', async () => {
+    await reachableThenTurn({ kind: 'error', message: 'session ended', status: 401 })
+    expect(api.reachable).toBe(true)
   })
 
   it('leaves availability alone for a 5xx — that is the agent faulting, not refusing this user', async () => {

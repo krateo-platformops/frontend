@@ -44,6 +44,7 @@ const streamedEvent = { id: 1, jsonrpc: '2.0', result: { final: false, kind: 'st
 const FAILED_AFTER_TEXT: Turn = { body: sse([streamedEvent, failedEvent]), status: 200 }
 const FAILED_NO_TEXT: Turn = { body: sse([failedEvent]), status: 200 }
 const SESSION_ENDED: Turn = { body: '', status: 401 }
+const NOT_ALLOWED: Turn = { body: '', status: 403 }
 const REFUSED: Turn = { body: '', status: 503 }
 const ANSWERED: Turn = { body: sse([{ id: 1, jsonrpc: '2.0', result: { final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: 'Il Pod è in attesa di un volume.' }], role: 'agent' }, state: 'completed' } } }]), status: 200 }
 
@@ -71,7 +72,9 @@ const open = async (page: Page, turns: Turn[]) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/new')
-  await page.locator('button[aria-pressed]').filter({ hasText: 'Agentiko' }).first().click()
+  await page.locator('button[aria-pressed]').filter({ hasText: 'Agentiko' })
+    .first()
+    .click()
   const box = page.getByRole('textbox').last()
   await box.fill(QUESTION)
   await box.press('Enter')
@@ -106,7 +109,9 @@ for (const width of [1240, 390]) {
       await notice.getByRole('button', { name: 'Riprova' }).click()
       await expect(page.getByText('Il Pod è in attesa di un volume.')).toBeVisible()
       expect(asked).toHaveLength(2)
-      await expect(page.getByTestId('agentiko-failure')).toHaveCount(0)
+      // the earlier notice stays as the record of what happened, with nothing left to press: only the last turn offers Riprova
+      await expect(page.getByTestId('agentiko-failure')).toHaveCount(1)
+      await expect(page.getByRole('button', { name: 'Riprova' })).toHaveCount(0)
     })
   })
 }
@@ -143,7 +148,19 @@ for (const width of [1240, 390]) {
       await expect(notice.getByRole('button', { name: 'Accedi di nuovo' })).toBeVisible()
       await expect(notice.getByRole('button', { name: 'Riprova' })).toHaveCount(0)
       expect(await notice.textContent()).not.toContain('401')
+      // one message, one button: the session ended, it is not that this user may not use Agentiko
+      await expect(page.getByText('non è consentito al tuo utente')).toHaveCount(0)
+      await expect(page.getByText('Non consentito')).toHaveCount(0)
       if (process.env.FORM_SHOTS) { await page.screenshot({ path: `${process.env.FORM_SHOTS}/chat-session-ended-${width}.png` }) }
     })
   })
 }
+
+test.describe('a real 403', () => {
+  test.use({ locale: 'it-IT', viewport: { height: 900, width: 1240 } })
+
+  test('keeps the card that says this user may not use Agentiko', async ({ page }) => {
+    await open(page, [NOT_ALLOWED])
+    await expect(page.getByText('Agentiko non è consentito al tuo utente').first()).toBeVisible()
+  })
+})

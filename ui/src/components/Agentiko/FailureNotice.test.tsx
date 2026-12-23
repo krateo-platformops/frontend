@@ -20,7 +20,7 @@ describe('FailureNotice', () => {
 
   it('cannot be pressed while another turn is streaming', () => {
     render(<FailureNotice disabled message={failed} onTryAgain={vi.fn()} />)
-    expect((screen.getByRole('button', { name: 'Try again' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Try again' }).disabled).toBe(true)
   })
 
   it('shows nothing for a turn that did not fail', () => {
@@ -48,7 +48,7 @@ describe('FailureNotice', () => {
   })
 
   it('says that what the turn already did stays done, and keeps the technical words behind Details', () => {
-    const withActions: AgentikoMessage = { ...failed, actions: [{ label: 'applied the change', verb: 'apply' }], failure: { brokeOff: false, details: '-32603', message: 'Agentiko did not answer. Try again in a moment.' } }
+    const withActions: AgentikoMessage = { ...failed, actions: [{ label: 'applied the change', readOnly: false, verb: 'apply' }], failure: { brokeOff: false, details: '-32603', message: 'Agentiko did not answer. Try again in a moment.' } }
     render(<FailureNotice disabled={false} message={withActions} onTryAgain={vi.fn()} />)
     const notice = screen.getByRole('alert')
     expect(notice.textContent).toContain('What the answer above already did stays done')

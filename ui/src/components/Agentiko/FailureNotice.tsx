@@ -19,33 +19,35 @@ import type { AgentikoMessage } from './types'
 export const FailureNotice = ({ disabled, message, onSignIn, onTryAgain }: { disabled: boolean; message: AgentikoMessage; onSignIn?: () => void; onTryAgain?: () => void }) => {
   const { t } = useTranslation()
   const [spent, setSpent] = useState(false)
-  const failure = message.failure
+  const { failure } = message
   if (!failure) { return null }
   const signedOut = failure.status === 401
-  const act = signedOut ? onSignIn : failure.noRetry ? undefined : onTryAgain
+  const handler = signedOut ? onSignIn : onTryAgain
+  const act = failure.noRetry && !signedOut ? undefined : handler
   const done = (message.actions?.length ?? 0) > 0
+  const label = signedOut ? t('app.agentiko.failure.sign-in') : t('app.agentiko.failure.try-again')
 
   return (
     <div className={styles.apClaim} data-testid='agentiko-failure'>
       <Alert
-        action={act
-          ? (
-            <Button
-              disabled={disabled || spent}
-              onClick={() => {
-                setSpent(true)
-                act()
-              }}
-              size='small'
-            >
-              {signedOut ? t('app.agentiko.failure.sign-in') : t('app.agentiko.failure.try-again')}
-            </Button>
-          )
-          : undefined}
-        description={failure.details || done
+        description={failure.details || done || act
           ? (
             <>
               {done ? <p>{t('app.agentiko.failure.actions-stay')}</p> : null}
+              {act
+                ? (
+                  <Button
+                    disabled={disabled || spent}
+                    onClick={() => {
+                      setSpent(true)
+                      act()
+                    }}
+                    size='small'
+                  >
+                    {label}
+                  </Button>
+                )
+                : null}
               {failure.details
                 ? (
                   <details>
