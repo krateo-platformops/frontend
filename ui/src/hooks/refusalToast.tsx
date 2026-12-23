@@ -52,7 +52,7 @@ const RefusalDescription = ({ details, help, sentence }: { details: string; help
       items={[{
         children: (
           <>
-            {help ? <p data-testid='plain-refusal-help' style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>{help}</p> : null}
+            {help ? <p data-testid='plain-refusal-help' style={{ margin: '0 0 var(--spacing-sm)', whiteSpace: 'pre-wrap' }}>{help}</p> : null}
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{details}</pre>
           </>
         ),
