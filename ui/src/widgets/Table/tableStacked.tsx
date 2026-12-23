@@ -6,6 +6,7 @@ import { timeFormOf } from '../../utils/dateFormat'
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import { cellHasNoValue } from './tableDimEmpty'
+import { withSecondary } from './tableSecondary'
 import { cellValue } from './tableRowValues'
 
 type Column = NonNullable<WidgetType['spec']['widgetData']['columns']>[number]
@@ -26,7 +27,9 @@ const textOf = (value: unknown): string => (Array.isArray(value) ? value.join(',
 
 /**
  * The cell renderer of the column the stacked columns moved under: the cell as it was, then one small muted line per stacked column that
- * holds a value in this row, "<title>: <value>". With no stacked column it is the renderer itself, untouched. `visibleWidth` is the width
+ * holds a value in this row, "<title>: <value>". A stacked cell that carries a second text of its own (`secondaryText`: the "changed" tag
+ * beside a value, a muted note) keeps it: the value is drawn by the same function the cell is drawn by (tableSecondary.withSecondary), with its
+ * text, colour and variant, so the phone sees the mark the wide table shows. With no stacked column it is the renderer itself, untouched. `visibleWidth` is the width
  * of the table that a reader can see (the container less the pinned column and the cell's padding): the lines wrap inside it, also when
  * another column keeps the table wider than the screen and it scrolls sideways, so no stacked text runs past the visible edge.
  */
@@ -46,16 +49,25 @@ export const stackedParts = (
       const body = timeForm && cell.stringValue
         ? <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} value={cell.stringValue} />
         : textOf(cellValue(cell))
-      return [{ body, long: !timeForm && textOf(cellValue(cell)).length + (title ?? '').length > LONG_PART, title, valueKey }]
+      const second = typeof cell.secondaryText === 'string' && cell.secondaryText !== '' ? cell.secondaryText : undefined
+      const drawn = second === undefined
+        ? body
+        : withSecondary({ chipTitle: false, lineTitle: false, main: body, secondaryColor: cell.secondaryColor, secondaryText: second, secondaryVariant: cell.secondaryVariant, sentence: false })
+      const length = textOf(cellValue(cell)).length + (title ?? '').length + (second?.length ?? 0)
+      return [{ body: drawn, long: !timeForm && length > LONG_PART, second: second !== undefined, title, valueKey }]
     })
     if (parts.length === 0) { return render(value, row) }
     return (
       <div className={styles.stackedCell}>
         {render(value, row)}
         <div className={styles.stackedParts} style={visibleWidth === undefined ? undefined : { maxInlineSize: visibleWidth }}>
-          {parts.map(({ body, long, title, valueKey }) => (
-            <span className={long ? `${styles.stackedPart} ${styles.stackedPartLong}` : styles.stackedPart} key={valueKey}>{title}: {body}</span>
-          ))}
+          {parts.map(({ body, long, second, title, valueKey }) => {
+            const className = long ? `${styles.stackedPart} ${styles.stackedPartLong}` : styles.stackedPart
+            // A value with its second text is a block (withSecondary draws a div), so its line is a div; a plain one stays the span it was.
+            return second
+              ? <div className={className} key={valueKey}>{title}: {body}</div>
+              : <span className={className} key={valueKey}>{title}: {body}</span>
+          })}
         </div>
       </div>
     )
