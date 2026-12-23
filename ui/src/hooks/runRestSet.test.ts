@@ -180,6 +180,35 @@ describe('runRestSet — ordered dispatch through the same write path', () => {
     expect(ctx.notification.success).not.toHaveBeenCalled()
   })
 
+  it('an op that names okStatuses counts that status as applied: the set goes on, and the result is ok', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(fakeResponse(false, 409, '{"message":"roles already exists"}'))
+      .mockResolvedValueOnce(fakeResponse(true, 200))
+      .mockResolvedValueOnce(fakeResponse(false, 404, '{"message":"not found"}'))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx()
+    const ops: WriteOp[] = [{ ...OPS[0], okStatuses: [409] }, OPS[1], { ...OPS[2], okStatuses: [404] }]
+
+    const results = await runRestSet(ops, ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(results?.every((result) => result.ok)).toBe(true)
+    expect(results?.map((result) => result.status)).toEqual([409, 200, 404])
+    expect(ctx.notification.success).toHaveBeenCalledTimes(1)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+  })
+
+  it('a status the op did not name still stops the set, even when another status is named', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(fakeResponse(false, 403, '{"message":"forbidden"}'))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx()
+
+    const results = await runRestSet([{ ...OPS[0], okStatuses: [409] }, OPS[1]], ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(results).toEqual([{ index: 0, message: 'forbidden', ok: false, status: 403 }])
+  })
+
   it('a network error (fetch rejects) is a per-item {ok:false, status:0} result and stops the set', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(fakeResponse(true, 200))
