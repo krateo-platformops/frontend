@@ -270,6 +270,10 @@
   white-space: normal;
 }
 
+/* `secondaryVariant: note`: the same muted second line, written in the page's text font: a sentence is not a code-like value. */
+.lineNote {
+  font-family: inherit;
+}
 
 /* A string cell with `secondaryVariant: chip`: the value and, beside it on the same line, the second text as a small
    mono chip. They wrap onto two lines only when the cell is too narrow for both. */
@@ -435,4 +439,29 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A column stacked under another on a narrow table (`stackBelow`): the cell as it was, then one muted line per stacked value. */
+.stackedCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.stackedParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-smd);
+}
+
+.stackedPart {
+  color: var(--ant-color-text-secondary);
+  font-size: var(--krateo-text-caption);
+  white-space: nowrap;
+}
+
+/* A long value takes its own line and may wrap; label and a short value never part. */
+.stackedPartLong {
+  flex-basis: 100%;
+  white-space: normal;
 }

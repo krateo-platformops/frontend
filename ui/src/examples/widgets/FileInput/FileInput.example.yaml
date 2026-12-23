@@ -1,0 +1,17 @@
+# A logo field in a Form: a PNG or an SVG up to 100 KB, shown on the dark surface it is used on; the stored value is a data address.
+kind: FileInput
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: logo-file
+  namespace: krateo-system
+spec:
+  widgetData:
+    label: "Logo"
+    name: "logo"
+    accept:
+      - image/png
+      - image/svg+xml
+    maxBytes: 102400
+    inspect: svg
+    preview: image
+    surface: krateo-nav-gradient-start

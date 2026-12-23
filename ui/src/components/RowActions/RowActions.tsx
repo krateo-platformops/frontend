@@ -70,8 +70,8 @@ export interface RowAction {
   /**
    * Draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb
    * people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the
-   * `menu` display only (the `buttons` display already shows every verb); with no other action left the
-   * kebab is not drawn. Unset: the action is a menu item, as before.
+   * `menu` display; with no other action left the kebab is not drawn. In the `buttons` display, where every
+   * verb is already a button, an inline action is drawn as the link and the others stay buttons, so a row can carry a quiet "Open" beside an outlined "Rename". Unset: the action is a menu item, as before.
    */
   inline?: boolean
   /**
@@ -202,7 +202,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
     return (
       <Space size='small'>
         {rowActions.map((rowAction, actionIndex) => (
-          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
+          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} link={rowAction.inline} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
             {rowAction.label}
           </RowActionButton>
         ))}

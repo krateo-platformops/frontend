@@ -24,6 +24,8 @@ export interface LabelledOption {
   label: string
   value: string
   description?: string
+  /** The heading it is listed under in the open list (the Select's groups); options with no group stay above the groups, in their order. */
+  group?: string
   /** The option is listed but cannot be chosen; `reason` says why. */
   disabled?: boolean
   reason?: string
@@ -82,14 +84,25 @@ const plainOptionsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
   }
   const items = node.oneOf as unknown[]
   if (!items.every((item) => !!item && typeof item === 'object' && typeof (item as { const?: unknown }).const === 'string')) { return undefined }
-  return (items as Array<{ const: string; description?: unknown; disabled?: unknown; disabledReason?: unknown; title?: unknown; warning?: unknown }>).map((item) => ({
+  return (items as Array<{ const: string; description?: unknown; disabled?: unknown; disabledReason?: unknown; group?: unknown; title?: unknown; warning?: unknown }>).map((item) => ({
     label: typeof item.title === 'string' && item.title ? item.title : item.const,
     value: item.const,
+    ...(typeof item.group === 'string' && item.group.trim() ? { group: item.group.trim() } : {}),
     ...(typeof item.description === 'string' && item.description.trim() ? { description: item.description.trim() } : {}),
     ...(typeof item.warning === 'string' && item.warning.trim() ? { warning: item.warning.trim() } : {}),
     ...(item.disabled === true ? { disabled: true } : {}),
     ...(item.disabled === true && typeof item.disabledReason === 'string' && item.disabledReason.trim() ? { reason: item.disabledReason.trim() } : {}),
   }))
+}
+
+/** What an option list becomes for antd: with no `group` anywhere, the list itself; else the ungrouped options first, then one group per heading, in the order the headings first appear. */
+export const groupedOptions = (options: LabelledOption[]): Array<LabelledOption | { label: string; options: LabelledOption[] }> => {
+  if (!options.some((option) => option.group)) { return options }
+  const headings = [...new Set(options.flatMap((option) => (option.group ? [option.group] : [])))]
+  return [
+    ...options.filter((option) => !option.group),
+    ...headings.map((heading) => ({ label: heading, options: options.filter((option) => option.group === heading) })),
+  ]
 }
 
 export const labelledOptionsOf = (node: JSONSchema4): LabelledOption[] | undefined => {

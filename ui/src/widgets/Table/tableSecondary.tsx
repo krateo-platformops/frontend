@@ -6,11 +6,12 @@ import { getTagStyle, resolveTextColor } from '../../theme/palette'
 
 import styles from './Table.module.css'
 
-export type SecondaryVariant = 'chip' | 'inline' | 'line' | 'tag'
+export type SecondaryVariant = 'chip' | 'inline' | 'line' | 'note' | 'tag'
 
 /**
  * A cell's value with its `secondaryText` (the value is `main`, drawn by the caller):
  * - `line` (the default): a muted, small second line under the value;
+ * - `note`: the same second line, in the page's own text font (a sentence, not a code-like value: "Billed only once the price list includes it.");
  * - `chip`: beside the value on one line, as a small bordered mono chip;
  * - `tag`: beside the value, as a Tag (a "changed" mark next to a name), coloured by `secondaryColor` (gray when absent);
  * - `inline`: after the value on the same line, a middle dot between (a tag, then its time: "OK · 14 Dec, 04:30").
@@ -63,7 +64,7 @@ export const withSecondary = ({ chipTitle, lineTitle, main, mainTitle, secondary
   return (
     <div className={styles.twoLines}>
       <span className={styles.lineMain} title={mainTitle}>{main}</span>
-      <span className={`${styles.lineSecondary}${sentence ? ` ${styles.sentence}` : ''}`} style={style} title={lineTitle ? title : undefined}>{text}</span>
+      <span className={`${styles.lineSecondary}${secondaryVariant === 'note' ? ` ${styles.lineNote}` : ''}${sentence ? ` ${styles.sentence}` : ''}`} style={style} title={lineTitle ? title : undefined}>{text}</span>
     </div>
   )
 }

@@ -2,7 +2,9 @@ import { Form, Input as AntdInput } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
+import { compilePattern } from '../Form/schemaRules'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
 import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
@@ -93,7 +95,7 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
 }
 
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
-  const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
+  const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, pattern, patternMessage, placeholder, queryParam, required, size, type } = widgetData
   useRegisterFieldLabel(widgetData.name, widgetData.label)
   const [searchParams, setSearchParams] = useSearchParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
@@ -155,8 +157,19 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
     )
   }
 
+  // `pattern`: what is typed must match it; an empty field passes (`required` is the rule for that). The message is
+  // the one the page names, in the person's language, else a sentence that names the expression.
+  const compiled = compilePattern(pattern)
+  const patternRule = compiled
+    ? [{
+      validator: (_rule: unknown, value: unknown) => (typeof value !== 'string' || value === '' || compiled.test(value)
+        ? Promise.resolve()
+        : Promise.reject(new Error(patternMessage || t('app.widgets.form.rule.pattern', { label: label ?? name ?? '', pattern: pattern ?? '' })))),
+    }]
+    : []
   const rules = [
     ...(required ? [{ message: `${label ?? name} is required`, required: true }] : []),
+    ...patternRule,
     ...(confirmRule ? [confirmRule] : []),
   ]
   const control = offersGenerate
