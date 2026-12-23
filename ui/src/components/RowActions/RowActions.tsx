@@ -177,16 +177,6 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
   return fire
 }
 
-/**
- * The row's action control: a kebab (⋯) menu (`menu`, the default) or antd Buttons in declared
- * order, the first primary unless an entry sets its own `type`, and a `danger` entry as danger (`buttons`). One Space holding the
- * buttons, not one slot per button, so a host that separates its slots (antd List.Item `actions`)
- * draws no divider between two verbs.
- *
- * Renders nothing for an empty list, so a host can place it unconditionally. `size` is the buttons'
- * (the kebab is always small): List's rows take `middle`; a Table row is one line of text, and a
- * taller control would make it taller (see Table.tsx).
- */
 type MenuLook = ReturnType<typeof agentikoLook>
 type ItemType = NonNullable<MenuProps['items']>[number]
 
@@ -246,6 +236,16 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
   return items
 }
 
+/**
+ * The row's action control: a kebab (⋯) menu (`menu`, the default) or antd Buttons in declared
+ * order, the first primary unless an entry sets its own `type`, and a `danger` entry as danger (`buttons`). One Space holding the
+ * buttons, not one slot per button, so a host that separates its slots (antd List.Item `actions`)
+ * draws no divider between two verbs.
+ *
+ * Renders nothing for an empty list, so a host can place it unconditionally. `size` is the buttons'
+ * (the kebab is always small): List's rows take `middle`; a Table row is one line of text, and a
+ * taller control would make it taller (see Table.tsx).
+ */
 export const RowActionControls = ({ display, onFire, rowActions, size = 'middle' }: {
   display?: RowActionsDisplay
   onFire: (actionId: string, danger?: boolean) => void
