@@ -75,21 +75,6 @@ const fillDeep = (value: unknown, row: unknown, key?: string): unknown => {
   return value
 }
 
-/**
- * The confirmation with the row's values in it, or `null` when `typeToConfirm.value` could not be filled
- * (or filled to nothing). A confirmation without a placeholder comes back as the same object.
- */
-export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation | null => {
-  const typed = confirmation.typeToConfirm
-  if (typed) {
-    const { missing, text } = fillRowText(typed.value ?? '', row)
-    if (missing || text.trim() === '') { return null }
-  }
-  const filled = JSON.stringify(confirmation).includes('${') ? fillDeep(confirmation, row) as RestActionConfirmation : confirmation
-
-  return withAlertItemsFromRow(filled, row)
-}
-
 /** How many objects the Alert names before it counts the rest: a long list buries the Confirm. */
 export const MAX_ALERT_ITEMS = 8
 
@@ -107,7 +92,11 @@ const alertItemOf = (entry: unknown): AlertItem | undefined => {
 
 /** The row's list: a real list, or a JSON string holding one (a Table cell carries a list as `arrayValue` or as JSON text). */
 const listOf = (value: unknown): unknown[] | undefined => {
-  if (Array.isArray(value)) { return value }
+  if (Array.isArray(value)) {
+    const entries: unknown[] = value
+
+    return entries
+  }
   if (typeof value !== 'string' || !value.trim().startsWith('[')) { return undefined }
   try {
     const parsed: unknown = JSON.parse(value)
@@ -125,7 +114,7 @@ const listOf = (value: unknown): unknown[] | undefined => {
  * (without `itemsFrom`, which is not for the dialog). A long list shows its first entries and counts the rest.
  */
 const withAlertItemsFromRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation => {
-  const alert = confirmation.alert
+  const { alert } = confirmation
   if (!alert || alert.itemsFrom === undefined) { return confirmation }
   const { itemsFrom, ...rest } = alert
   const list = (typeof row === 'object' && row !== null && Object.prototype.hasOwnProperty.call(row, itemsFrom))
@@ -138,6 +127,21 @@ const withAlertItemsFromRow = (confirmation: RestActionConfirmation, row: unknow
   const items = more > 0 ? [...shown, { label: t('app.common.action-confirmation.and-more', { count: more }) }] : shown
 
   return { ...confirmation, alert: { ...rest, items } }
+}
+
+/**
+ * The confirmation with the row's values in it, or `null` when `typeToConfirm.value` could not be filled
+ * (or filled to nothing). A confirmation without a placeholder comes back as the same object.
+ */
+export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation | null => {
+  const typed = confirmation.typeToConfirm
+  if (typed) {
+    const { missing, text } = fillRowText(typed.value ?? '', row)
+    if (missing || text.trim() === '') { return null }
+  }
+  const filled = JSON.stringify(confirmation).includes('${') ? fillDeep(confirmation, row) as RestActionConfirmation : confirmation
+
+  return withAlertItemsFromRow(filled, row)
 }
 
 /** The action with its confirmation filled from the row, or `null` when its typed-name gate cannot be built. */
