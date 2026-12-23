@@ -7,21 +7,23 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const WORDS = {
   en: {
-    again: 'Open the window again',
+    again: 'Open the window',
     blocked: 'Your browser didn’t open the sign-in window.',
     closed: 'The sign-in window was closed before you finished.',
     onThisPage: 'Sign in on this page instead',
     secondStep: 'This sign-in needs one more step that can’t be done in the window.',
-    unsaved: 'What you typed on this page and didn’t save will be lost.',
+    kept: 'Your page and what you were doing stay as they are.',
+    unsaved: 'You’ll come back to this page, but what you typed and didn’t save will be lost.',
     waiting: 'Finish signing in in the other window. This page stays as it is.',
   },
   it: {
-    again: 'Riapri la finestra',
+    again: 'Apri la finestra',
     blocked: 'Il browser non ha aperto la finestra di accesso.',
     closed: 'La finestra di accesso è stata chiusa prima che finissi.',
     onThisPage: 'Accedi in questa pagina',
     secondStep: 'Questo accesso richiede un altro passaggio che non si può fare nella finestra.',
-    unsaved: 'Quello che hai scritto in questa pagina e non hai salvato andrà perso.',
+    kept: 'La tua pagina e ciò che stavi facendo restano com’erano.',
+    unsaved: 'Tornerai a questa pagina, ma quello che hai scritto e non hai salvato andrà perso.',
     waiting: 'Completa l’accesso nell’altra finestra. Questa pagina resta com’è.',
   },
 } as const
@@ -61,6 +63,8 @@ for (const lang of ['en', 'it'] as const) {
         await expect(page.getByText(text)).toBeVisible({ timeout: 4000 })
         if (state === 'waiting') {
           await expect(page.getByText(words.unsaved)).toHaveCount(0)
+          // the waiting sentence already says it: the page stays as it is is not said a second time
+          await expect(page.getByText(words.kept)).toHaveCount(0)
         } else {
           await expect(page.getByText(words.unsaved)).toBeVisible()
           const redirect = page.getByRole('button', { name: words.onThisPage })

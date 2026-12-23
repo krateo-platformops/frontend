@@ -211,10 +211,41 @@ describe('when the window does not finish', () => {
     await raise()
     await pressSignIn()
     expect(await screen.findByText('Your browser didn’t open the sign-in window.')).toBeTruthy()
-    expect(screen.getByText('What you typed on this page and didn’t save will be lost.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Open the window again' })).toBeTruthy()
+    expect(screen.getByText('You’ll come back to this page, but what you typed and didn’t save will be lost.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open the window' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in on this page instead' }))
     expect(startSocialSignIn).toHaveBeenCalledWith(expect.objectContaining({ address: SSO.extensions.authCodeURL, kind: 'oidc' }))
+  })
+
+  it('the lost-text sentence is ONE with the one that says the person comes back, under the buttons; without changes it is the plain one', async () => {
+    openMock.mockReturnValue(null)
+    openFormWithChanges()
+    renderPage()
+    await raise()
+    await pressSignIn()
+    await screen.findByText('Your browser didn’t open the sign-in window.')
+    expect(screen.queryByText('You will come back to this page.')).toBeNull()
+    const sentence = screen.getByText('You’ll come back to this page, but what you typed and didn’t save will be lost.')
+    const redirect = screen.getByRole('button', { name: 'Sign in on this page instead' })
+    // under the buttons, not above them
+    expect(redirect.compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('without changes the same place says only that the person comes back', async () => {
+    openMock.mockReturnValue(null)
+    renderPage()
+    await raise()
+    await pressSignIn()
+    await screen.findByText('Your browser didn’t open the sign-in window.')
+    expect(screen.getByText('You will come back to this page.')).toBeTruthy()
+  })
+
+  it('while the window is open the page-stays sentence is not said twice', async () => {
+    renderPage()
+    await raise()
+    await pressSignIn()
+    expect(await screen.findByText('Finish signing in in the other window. This page stays as it is.')).toBeTruthy()
+    expect(screen.queryByText('Your page and what you were doing stay as they are.')).toBeNull()
   })
 
   it('blocked with no form open: the same, without the warning about lost text', async () => {
@@ -223,7 +254,7 @@ describe('when the window does not finish', () => {
     await raise()
     await pressSignIn()
     expect(await screen.findByText('Your browser didn’t open the sign-in window.')).toBeTruthy()
-    expect(screen.queryByText('What you typed on this page and didn’t save will be lost.')).toBeNull()
+    expect(screen.queryByText('You’ll come back to this page, but what you typed and didn’t save will be lost.')).toBeNull()
     expect(screen.getByRole('button', { name: 'Sign in on this page instead' })).toBeTruthy()
   })
 
@@ -235,7 +266,7 @@ describe('when the window does not finish', () => {
     popup.closed = true
     // A close is believed when seen on two polls (500 ms apart), so the sentence takes about a second.
     expect(await screen.findByText('The sign-in window was closed before you finished.', {}, { timeout: 4000 })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Open the window again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open the window' }))
     expect(openMock).toHaveBeenCalledTimes(2)
   })
 
@@ -258,7 +289,7 @@ describe('when the window does not finish', () => {
     await pressSignIn()
     await comeBack()
     expect(await screen.findByText('This sign-in needs one more step that can’t be done in the window.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Open the window again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open the window' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Sign in on this page instead' })).toBeTruthy()
     // The stash for the redirect is the one the dialog made on opening; no state, no verifier, the old session untouched.
     const after = { ...localStorage }

@@ -269,7 +269,7 @@ const SessionResumeModal = () => {
   // The name row carries its own "Not you? Sign out": where it is shown the bottom one would be a second way to do the same thing.
   const nameRowShown = presentation.showAuthForm && inPlace && !!username
   // The small sign-in window ended without a session: the dialog says why (a refusal says its own sentence), and the page's own sign-in stays
-  // as the second way. What would be lost there is said only when a form with changes is open.
+  // as the second way. What would be lost there is said only when a form with changes is open, in the one sentence under the buttons that says the person comes back to this page.
   const windowState = resumeWindow.state
   const windowNotDone = windowState === 'blocked' || windowState === 'closed' || windowState === 'failed' || windowState === 'second-step'
   const windowFailureText = resumeWindow.refusal ?? t(WINDOW_TEXT[windowState === 'idle' || windowState === 'waiting' ? 'failed' : windowState])
@@ -396,15 +396,14 @@ const SessionResumeModal = () => {
           {presentation.showAuthForm && methods && windowNotDone && (
             <div role='alert' style={{ marginTop: 'var(--spacing-md)' }}>
               <Alert message={windowFailureText} showIcon type='warning' />
-              {unsavedText && <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>{unsavedText}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)', marginTop: 'var(--spacing-sm)' }}>
                 {windowState !== 'second-step' && <Button onClick={() => { if (resumeWindow.method) { resumeWindow.start(resumeWindow.method) } }} type='primary'>{t('app.shell.session-resume.window.again')}</Button>}
                 <Button onClick={resumeWindow.redirect}>{t('app.shell.session-resume.window.on-this-page')}</Button>
               </div>
-              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>{t('app.shell.session-resume.kept-sso')}</p>
+              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>{unsavedText ?? t('app.shell.session-resume.kept-sso')}</p>
             </div>
           )}
-          {presentation.showAuthForm && methods && !windowNotDone && (
+          {presentation.showAuthForm && methods && !windowNotDone && windowState !== 'waiting' && (
             <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-md)' }}>
               {t('app.shell.session-resume.kept')}
             </p>
