@@ -4760,6 +4760,16 @@
   "app.incidents.no-analysis.text-agent": "No analysis agent is installed on this platform, so a person looks into this incident.",
   "app.incidents.no-analysis.text-not-confined": "The analysis could not be confined to your namespace, so none was run.",
   "app.incidents.no-analysis.text-available": "There was no analysis when this incident opened, and an agent is available now. You can request one.",
+  "app.incidents.progress.analyzed-at": "Analyzed at",
+  "app.incidents.progress.analyzing-since": "Analyzing since",
+  "app.incidents.progress.checking-since": "Checking the fix since",
+  "app.incidents.progress.checks-no-verdict": "Checks gave no verdict at",
+  "app.incidents.progress.fix-no-verdict": "Fix check gave no verdict at",
+  "app.incidents.progress.hint": "Usually 2–3 min; longer when the model is rate-limited.",
+  "app.incidents.progress.reanalysis-since": "Re-analysis since",
+  "app.incidents.progress.resolved-at": "Resolved at",
+  "app.incidents.progress.resolved-by-person": "Resolved by a person at",
+  "app.incidents.progress.resolved-by-verify": "Resolved by the verify script at",
   "app.incidents.prose.none": "No analysis was recorded for this incident.",
   "app.incidents.read-failed.denied": "Access to the incidents was denied. Ask an administrator to grant you read access.",
   "app.incidents.read-failed.description": "Nothing on this page counts them until they can be read.",
@@ -8711,5 +8721,6 @@
   "app.auth.second-factor.refused-code-once": "Each code works only once, so wait for the next one. It can take up to 30 seconds. Also check that the clock of your phone is right. If it still doesn’t work, the platform’s administrator can check the second factor of this account.",
   "app.incidents.summary.fix-write": "{word, select, update {Update} replace {Replace} create {Create} delete {Delete} other {{word}}} {obj}{scope, select, namespaced { in {nsName}} other {}}. See How to fix.",
   "app.incidents.summary.fix-stale": "A fix was proposed, but it’s out of date. See How to fix.",
-  "app.incidents.summary.resolved-how": "The check that comes with its analysis passed."
+  "app.incidents.summary.resolved-how": "The check that comes with its analysis passed.",
+  "app.incidents.trace.content": "{kind, select, said {{said}{hasRefs, select, yes { · Evidence {refs}} other {}}} nostatement {No statement was recorded for this step.{hasRefs, select, yes { It cites Evidence {refs}.} other {}}} other {{said}}}"
 }
