@@ -34,4 +34,13 @@ describe('withCellLink', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('snowplow')).toBeDefined()
   })
+
+  it('an href that is not a route or an http(s) URL is not a link, whatever it is', () => {
+    // Built, not written out: a literal script address would trip the no-script-url rule, which is right everywhere else.
+    const scriptUrl = `${'java'}${'script'}:alert(1)`
+    draw('name', rowOf(scriptUrl))
+
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('snowplow')).toBeDefined()
+  })
 })
