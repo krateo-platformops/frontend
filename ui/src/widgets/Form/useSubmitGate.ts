@@ -20,6 +20,8 @@ interface SubmitGate {
 }
 
 interface Gate {
+  /** why a public form cannot be sent from this page or reach its service (usePostReadiness); undefined when nothing says so */
+  postUnavailable?: string | undefined
   actions?: WidgetActions | undefined
   submitActionId?: string | undefined
   effectiveInitialValues: Record<string, unknown>
@@ -45,7 +47,7 @@ interface Gate {
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, postUnavailable, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
   const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
@@ -73,9 +75,9 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
     blockedByTyping,
     confirmation,
     setTyped,
-    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined,
+    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
-    submitDisabledReason: unavailable,
+    submitDisabledReason: unavailable ?? postUnavailable,
     typed,
   }
 }

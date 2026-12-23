@@ -147,9 +147,13 @@ describe('submitPost: what is sent', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ token: 'TOK-456' })
   })
 
-  it('a path off the allowlist is refused unsent, and the form says it cannot submit', async () => {
-    renderForm(CONFIRM, { extras: LINK, transport: anonymous([]) })
-    confirm()
+  it('a path off the allowlist is said from the start (Submit is disabled, with its reason), and a send forced anyway is refused unsent', async () => {
+    const { container } = renderForm(CONFIRM, { extras: LINK, transport: anonymous([]) })
+    const button = screen.getByText('Confirm and send request').closest('button') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(screen.getByText('This form can’t be sent from this page. Ask whoever maintains it.')).toBeTruthy()
+    // Enter in a field submits the form without the button: the last word is still the refusal, and nothing is sent.
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     expect(await screen.findByText('This form is not configured to submit.')).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
