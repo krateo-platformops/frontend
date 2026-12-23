@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Segmented as AntdSegmented } from 'antd'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
@@ -52,7 +52,7 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   // A row of segments wider than its container scrolls inside its own box, and the chosen segment is brought into view in it (the box's own
   // scroll, never the page's: scrollIntoView would also move every scrolling ancestor).
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  const bringChosenIntoView = useCallback(() => {
     const selected = box.current?.querySelector<HTMLElement>('.ant-segmented-item-selected')
     if (!box.current || !selected) { return }
     const outer = box.current.getBoundingClientRect()
@@ -62,7 +62,16 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
     } else if (inner.right > outer.right) {
       box.current.scrollLeft += inner.right - outer.right
     }
-  }, [value, options.length])
+  }, [])
+  useEffect(() => {
+    bringChosenIntoView()
+    // The labels change width when the page's font arrives after the first draw: the chosen segment is brought into view again then.
+    const track = box.current?.firstElementChild
+    if (!track || typeof ResizeObserver === 'undefined') { return undefined }
+    const watcher = new ResizeObserver(bringChosenIntoView)
+    watcher.observe(track)
+    return () => { watcher.disconnect() }
+  }, [bringChosenIntoView, value, options.length])
 
   const onChange = (next: string) => {
     setSearchParams((prev) => {
