@@ -162,7 +162,7 @@ describe('dispatchAction — W3-2 ops (one submit → N DISTINCT writes via the 
 
   it('an op with okStatuses ["409"]: the Role is already there, so the binding is still written and the set succeeds', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: false, status: 409, text: () => Promise.resolve('{"message":"roles already exists","reason":"AlreadyExists"}') })
+      .mockResolvedValueOnce({ ok: false, status: 409, text: () => Promise.resolve('{"kind":"Status","reason":"AlreadyExists","message":"roles.rbac.authorization.k8s.io \\"team-a-viewer\\" already exists","code":409}') })
       .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') })
     vi.stubGlobal('fetch', fetchMock)
     const ctx = makeCtx({ resolveJq: opsResolveJq() })
