@@ -42,6 +42,7 @@ const signedIn: WidgetTransport = {
     getAccessToken: () => 'header.payload.signature',
     isResumePending: () => false,
     resume: () => Promise.resolve('resumed'),
+    sessionEnded: () => undefined,
     signInAgain: () => undefined,
     subscribeSse: (url: string, topic: string, subscriber: SseSubscriber) => {
       // Recorded loosely: the tests below open a stream with only `reopened`, no scope.

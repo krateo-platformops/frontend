@@ -54,7 +54,8 @@ const callbackExtra = (
   onSignOut: () => void,
 ) => {
   if (failure?.action === 'restart') { return <StartSignInAgain button /> }
-  if (failure?.action === 'policy-refused') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
+  // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
+  if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
 }
 
@@ -251,7 +252,8 @@ const SocialAuthCallback = () => {
        * whole message. A red error toast beside it reads as blame, and the callback's own restarts
        * (no code, a state mismatch) never raised one; this path now matches them.
        */
-      if (!PAGE_SAYS_IT.has(cause.action)) {
+      // A blocked account is the page's whole message too: its card says it once, with only Sign out beside it.
+      if (!PAGE_SAYS_IT.has(cause.action) && cause.reason !== 'AccountBlocked') {
         catchError({
           description: cause.text,
           message: LOGIN_FAILURE_TITLE[cause.action],
