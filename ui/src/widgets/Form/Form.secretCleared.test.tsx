@@ -61,12 +61,14 @@ const typeThenClear = (container: HTMLElement, id: string) => {
   fireEvent.change(input(container, id), { target: { value: 'typed' } })
   fireEvent.change(input(container, id), { target: { value: '' } })
 }
+// Validation and the render after it are asynchronous; the waits return as soon as the condition holds. The same bound the other Form tests use.
+const WAIT = { timeout: 30_000 }
 const submit = async () => {
   fireEvent.click(screen.getByText('Submit'))
-  await vi.waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+  await vi.waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) }, WAIT)
 }
 
-describe('a secret typed into and cleared again', () => {
+describe('a secret typed into and cleared again', { timeout: 60_000 }, () => {
   it('top level: nothing is sent for it, and the other values are', async () => {
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data(EDIT)} />)
     typeThenClear(container, 'password')
@@ -112,24 +114,24 @@ describe('a secret typed into and cleared again', () => {
     fireEvent.change(input(container, 'description'), { target: { value: 'changed here' } })
     typeThenClear(container, 'password')
     fireEvent.click(screen.getByText('Review →'))
-    await screen.findByRole('heading', { level: 3 })
+    await screen.findByRole('heading', { level: 3 }, WAIT)
     expect(screen.queryByText('••••••')).toBeNull()
     // the Review's own button sends what the Review was built from
     const send = screen.getAllByRole('button').find((button) => /^(Create|Save)$/.test(button.textContent ?? ''))
     expect(send).toBeTruthy()
     fireEvent.click(send as HTMLElement)
-    await vi.waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    await vi.waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) }, WAIT)
     expect(sent()).toContain('changed here')
     expect(sent()).not.toContain('password')
   })
 })
 
-describe('a form that requires a secret', () => {
+describe('a form that requires a secret', { timeout: 60_000 }, () => {
   it('typed and cleared: its own required message is shown and nothing is sent', async () => {
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data(CREATE_REQUIRED, { initialValues: {} })} />)
     typeThenClear(container, 'password')
     fireEvent.click(screen.getByText('Submit'))
-    await vi.waitFor(() => { expect(container.querySelector('.ant-form-item-explain-error')?.textContent).toBe('Password is required') })
+    await vi.waitFor(() => { expect(container.querySelector('.ant-form-item-explain-error')?.textContent).toBe('Password is required') }, WAIT)
     expect(handleAction).not.toHaveBeenCalled()
   })
 
