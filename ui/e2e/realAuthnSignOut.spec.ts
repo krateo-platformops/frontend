@@ -9,6 +9,8 @@
  *   REAL_AUTHN_URL      where the test reaches authn (a port-forward), e.g. http://127.0.0.1:43211
  *   REAL_USER, REAL_PASSWORD   a person at Keycloak with no second factor
  *   REAL_ON, REAL_OFF   the names of two OIDCConfig entries: one with `spec.providerSignOut`, one without (today's sign-out)
+ *   REAL_KC_HOST        Keycloak's own host name (e.g. keycloak.krateo-system.svc): the browser maps it to 127.0.0.1, where a port-forward on Keycloak's port
+ *                       is; authn reaches the same address in the cluster, so the issuer and every address the two use stay the same
  *   E2E_PORT            the port the built app is served on (the OIDCConfigs' redirect address is http://localhost/auth?kind=oidc, so 80)
  *
  * The portal's own backend (the shell's pages) is mocked as in the other specs; authn is NOT: every call to `/sp/authn/**` is forwarded to the real
@@ -24,7 +26,11 @@ const OFF = process.env.REAL_OFF ?? 'signout-off'
 const PORT = process.env.E2E_PORT ?? '4174'
 const PORTAL = PORT === '80' ? 'http://localhost' : `http://localhost:${PORT}`
 
+const KC_HOST = process.env.REAL_KC_HOST ?? ''
+
 test.skip(AUTHN === '', 'needs a real authn and Keycloak (REAL_AUTHN_URL)')
+
+test.use(KC_HOST === '' ? {} : { launchOptions: { args: [`--host-resolver-rules=MAP ${KC_HOST} 127.0.0.1`] } })
 
 const api = 'widgets.templates.krateo.io/v1beta1'
 const INIT = `/call?resource=layouts&apiVersion=${api}&name=app-shell&namespace=krateo-system`
