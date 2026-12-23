@@ -58,6 +58,12 @@ export interface SignedInSession {
   readonly resume: () => Promise<SessionResumeOutcome>
   /** Whether a session resume is pending: error toasts hold off meanwhile, so the modal is not buried. */
   readonly isResumePending: () => boolean
+  /**
+   * The person's sign-in was ended (the step-up exchange answered SessionEnded): raise the sign-in surface for it. Here and
+   * not in the step-up code, because only the signed-in transport may bind the session resume; a public page has no such
+   * surface and no session to end.
+   */
+  readonly sessionEnded: () => void
   /** Leave for the sign-in page — a widget whose credentials snowplow says are unusable. */
   readonly signInAgain: () => void
 }
