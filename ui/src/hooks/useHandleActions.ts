@@ -9,6 +9,7 @@ import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { showTimeoutNotice } from '../stepup/timeoutNotice'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
 import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
@@ -818,6 +819,8 @@ export const useHandleAction = () => {
         (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
+        // Said, and held until closed: the dialog is gone and nothing was sent (the person's click on OK is what sends).
+        () => { showTimeoutNotice('confirm') },
       ).then(resolve)
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',

@@ -378,19 +378,79 @@ describe('the action dialog, verifying in place', () => {
     expect(state.closed).toBe(true)
   })
 
-  it('silence denies, closes the window, and destroys the dialog', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    try {
-      const { session } = fakeSession()
+  describe('silence', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+    afterEach(() => { vi.useRealTimers() })
+    const start = async (timeoutMs = 1000) => {
+      const { session, finish } = fakeSession()
       hoisted.open.mockReturnValue(session)
-      const { click, host, state } = makeHost()
-      const result = runVerifyingConfirm({ authnBase: 'a', base, host, request, returnTo: '/', timeoutMs: 1000 })
+      const h = makeHost()
+      const result = runVerifyingConfirm({ authnBase: 'a', base, host: h.host, request, returnTo: '/', timeoutMs })
       await vi.advanceTimersByTimeAsync(0)
-      click('ok')
+      return { ...h, finish, result, session }
+    }
+
+    it('silence on the first step denies, destroys the dialog, and says so until closed (nothing was sent)', async () => {
+      const { result, state } = await start()
       await vi.advanceTimersByTimeAsync(1000)
       expect(await result).toBe(false)
       expect(state.destroyed).toBe(true)
-      expect(session.cancel).toHaveBeenCalled()
-    } finally { vi.useRealTimers() }
+      const notice = getStepUpNotice()
+      expect(notice?.kind).toBe('failed')
+      expect(notice?.title).toBe('The check wasn’t finished')
+      expect(notice?.text).toBe('Approving an access request: nothing was sent.')
+      expect(hoisted.start).not.toHaveBeenCalled()
+    })
+
+    it('the time does not run while the verification window is open: the person is typing the code there', async () => {
+      const { click, result, state } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(50 * 1000)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      let settled = false
+      void result.then(() => { settled = true })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toBe(false)
+    })
+
+    it('the time starts again at every step: the window closed, then silence', async () => {
+      const { click, finish, result, state } = await start()
+      await vi.advanceTimersByTimeAsync(900)
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      finish({ kind: 'closed' })
+      await vi.advanceTimersByTimeAsync(0)
+      // 900 ms after the window closed: from the OPENING of the dialog this would be long past; from the last step it is not
+      await vi.advanceTimersByTimeAsync(900)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(await result).toBe(false)
+      expect(state.destroyed).toBe(true)
+      expect(getStepUpNotice()?.title).toBe('The check wasn’t finished')
+    })
+
+    it('Cancel says nothing', async () => {
+      const { click, result } = await start()
+      click('cancel')
+      expect(await result).toBe(false)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('verified and approved says nothing', async () => {
+      const { click, finish, result } = await start()
+      holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      finish({ kind: 'verified' })
+      await vi.advanceTimersByTimeAsync(0)
+      click('ok')
+      expect(await result).toBe(true)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(getStepUpNotice()).toBeNull()
+    })
   })
 })
