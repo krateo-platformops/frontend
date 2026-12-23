@@ -7937,6 +7937,7 @@
   "app.settings.access-share.rights-change": "Can open and change",
   "app.settings.access-share.rights-delete": "Can open, change and delete",
   "app.settings.access-share.rights-description": "This grant lets them do what is chosen here on the compositions picked above, and nothing else in the namespace.",
+  "app.settings.access-share.rights-description-kind": "This grant lets them do what is chosen here on every composition of this blueprint in this namespace, and nothing else.",
   "app.settings.access-share.rights-open": "Can open",
   "app.settings.access-share.rights-title": "What they can do",
   "app.settings.access-share.scope-chosen": "Chosen compositions",

@@ -7937,6 +7937,7 @@
   "app.settings.access-share.rights-change": "Può aprire e modificare",
   "app.settings.access-share.rights-delete": "Può aprire, modificare ed eliminare",
   "app.settings.access-share.rights-description": "Questa autorizzazione permette di fare ciò che scegli qui sulle composition selezionate sopra, e nient’altro nel namespace.",
+  "app.settings.access-share.rights-description-kind": "Questa autorizzazione permette di fare ciò che scegli qui su ogni composition di questo blueprint in questo namespace, e nient’altro.",
   "app.settings.access-share.rights-open": "Può aprire",
   "app.settings.access-share.rights-title": "Cosa può fare",
   "app.settings.access-share.scope-chosen": "Composition scelte",
