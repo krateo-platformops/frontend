@@ -11,6 +11,13 @@ export interface ResolveOptions {
   params?: MessageParams
   /** Locale override; defaults to the one in force. */
   locale?: Locale
+  /**
+   * The catalog was written for one exact English sentence: when the English catalog's text for the key differs
+   * from `literal` (the text on the cluster has moved on), `literal` is shown in every language, instead of a
+   * translation of a sentence nobody reads any more. Whitespace is not a difference. With no literal, or no English
+   * entry to compare with, nothing changes.
+   */
+  verifyLiteral?: boolean
   /** Names the widget in the console warning, e.g. `Card @ name=x&namespace=y`. */
   source?: string
 }
@@ -23,6 +30,10 @@ export const resetMissingKeyWarnings = (): void => {
   warned.clear()
   reservedWarned.clear()
 }
+
+/** A text with its whitespace runs folded: line wrapping in a CRD or a YAML file is not a change of words. */
+/** Whitespace and the typographic apostrophe fold, so a catalog text written with ’ equals the stored text written with '. */
+const squash = (text: string): string => text.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 
@@ -101,6 +112,11 @@ export const resolveMessage = (key: string, options: ResolveOptions = {}): strin
   const params = safeParams(options.params, key)
   const locale = options.locale ?? getLocale()
   const judge = params !== undefined || typeof literal === 'string'
+
+  if (options.verifyLiteral === true && typeof literal === 'string') {
+    const written: unknown = i18n.getResource(DEFAULT_LOCALE, 'translation', key)
+    if (typeof written === 'string' && squash(written) !== squash(literal)) { return literal }
+  }
 
   if (has(locale, key)) {
     const text = fill(locale, key, params, source, judge)
