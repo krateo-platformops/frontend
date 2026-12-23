@@ -1,0 +1,60 @@
+/**
+ * THE BROWSER'S OWN FILE CONTROL IS NOT SHOWN (FileInput): only our button is. The native `<input type="file">`
+ * draws "Choose File / No file chosen" if nothing hides it, so it is hidden by the `hidden` attribute AND the
+ * class, and this checks, in the real built app, that it takes no space and that our button still opens the
+ * browser's file chooser. snowplow and the config are mocked with `page.route`; nothing leaves the machine.
+ */
+import { expect, test } from '@playwright/test'
+
+const PORT = process.env.E2E_PORT ?? '4174'
+const api = 'widgets.templates.krateo.io/v1beta1'
+const INIT = `/call?resource=layouts&apiVersion=${api}&name=app-shell&namespace=krateo-system`
+const ROWS = 12
+
+const widget = (kind: string, name: string, widgetData: Record<string, unknown>, refs: unknown[] = []) => ({
+  apiVersion: api,
+  kind,
+  metadata: { name, namespace: 'krateo-system', uid: `uid-${name}` },
+  spec: { widgetData },
+  status: { resourcesRefs: { items: refs }, widgetData },
+})
+const ref = (id: string, resource: string, name: string) => ({ allowed: true, id, path: `/call?resource=${resource}&apiVersion=${api}&name=${name}&namespace=krateo-system`, payload: {}, verb: 'GET' })
+
+const fixtures: Record<string, unknown> = {
+  'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content')]),
+  'file-field': widget('FileInput', 'file-field', { accept: ['image/png'], label: 'Logo', name: 'logo' }),
+  'page-new': widget('Flex', 'page-new', { allowedResources: ['fileinputs'], items: [{ resourceRefId: 'file-field' }], vertical: true }, [ref('file-field', 'fileinputs', 'file-field')]),
+  'sidebar-nav': widget('Menu', 'sidebar-nav', { items: [{ label: 'New', order: 1, path: '/new', resourceRefId: 'page' }] }, [ref('page', 'flexes', 'page-new')]),
+  'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
+}
+
+test.describe('FileInput hides the native control', () => {
+  test('the native input takes no space and the button opens the file chooser', async ({ page }) => {
+    const snowplow = `http://localhost:${PORT}/sp`
+    await page.addInitScript(() => {
+      window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
+    })
+    await page.route('**/config/config.json', (route) => route.fulfill({
+      body: JSON.stringify({
+        api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, NAV: `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system` },
+        params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
+      }),
+      contentType: 'application/json',
+    }))
+    await page.route('**/sp/**', (route) => {
+      const body = fixtures[new URL(route.request().url()).searchParams.get('name') ?? '']
+      return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
+    })
+    await page.goto('/new')
+    const choose = page.getByRole('button', { name: /choose/i })
+    await expect(choose).toBeVisible()
+    const native = page.getByTestId('file-input')
+    await expect(native).toBeHidden()
+    expect(await native.evaluate((element) => ({ display: getComputedStyle(element).display, height: element.getBoundingClientRect().height }))).toEqual({ display: 'none', height: 0 })
+    // the only "No file chosen" on the page is our own hint, not the browser's
+    await expect(page.getByText('No file chosen', { exact: false }).filter({ visible: true })).toHaveCount(1)
+    const chooser = page.waitForEvent('filechooser')
+    await choose.click()
+    expect(await chooser).toBeTruthy()
+  })
+})
