@@ -130,6 +130,10 @@ const CHART_KEY_PREFIXES = [
   // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),
   // so one key set serves every chart that includes it.
   'app.shared.',
+  // The name of a gated action (step-up), named by `labelKey` in the platform's gated-actions list: the code reads whatever key the list names.
+  'app.stepup.action.',
+  // The Alert that takes the place of a form whose definition could not be read (portal.formUnread), shared by the charts that include it.
+  'app.common.form-unread.',
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
   // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
   'app.auth.social-login.krateo-account',
