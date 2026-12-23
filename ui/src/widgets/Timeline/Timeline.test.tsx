@@ -92,6 +92,11 @@ describe('Timeline widget', () => {
     expect(title?.className).toMatch(/title/)
   })
 
+  it('tells the stylesheet how many characters the longest title has, so the title column is never narrower than its text', () => {
+    const container = renderTimeline({ items: [{ content: 'a', title: 'step 1' }, { content: 'b', title: '14:02:11.250' }, { content: 'c' }] })
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--krateo-timeline-title-chars')).toBe('12')
+  })
+
   it('says in place that a dangling resourceRefId names nothing (X4)', () => {
     const container = renderTimeline({ items: [{ content: 'Release notes', resourceRefId: 'missing-ref' }] })
     expect(container.textContent).toContain('missing-ref')

@@ -1,6 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Timeline as AntdTimeline } from 'antd'
+import type { CSSProperties } from 'react'
 
 import RefChild from '../../components/RefChild'
 import { useTranslation } from '../../i18n'
@@ -29,6 +30,8 @@ export type TimelineWidgetData = WidgetType['spec']['widgetData']
 const Timeline = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TimelineWidgetData>) => {
   const { t } = useTranslation()
   const { items = [], mode, orientation, reverse, titleSpan, variant } = widgetData
+  // The longest title, in characters: the title column is never narrower than it (Timeline.module.css).
+  const titleChars = items.reduce((longest, { title }) => Math.max(longest, title ? [...title].length : 0), 0)
 
   return (
     <AntdTimeline
@@ -54,6 +57,7 @@ const Timeline = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: 
       mode={mode}
       orientation={orientation}
       reverse={reverse}
+      style={{ '--krateo-timeline-title-chars': titleChars } as CSSProperties}
       titleSpan={titleSpan}
       variant={variant}
     />
