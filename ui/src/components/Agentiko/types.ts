@@ -479,9 +479,9 @@ export interface AgentikoSendRequest {
  * pause (task `input-required` with `adk_request_confirmation` parts — see approval.ts).
  */
 export type AgentikoFrame =
-  // `replace` true → set the bubble to `delta` (an authoritative full text, e.g. a
-  // kagent final message); otherwise append `delta` (a streamed chunk).
-  | { kind: 'text'; delta: string; replace?: boolean }
+  // `replace` true → replace the piece being written with `delta` (a finished message; the pieces
+  // before a tool call stay, turnText.ts); otherwise append `delta` (a streamed chunk).
+  | { kind: 'text'; delta: string; replace?: boolean; /** The turn's artifact: its definitive output (turnText.ts says how it meets the pieces already there). */ artifact?: boolean }
   // A2A conversation id, surfaced so the provider can continue the thread.
   | { kind: 'session'; contextId: string }
   | { kind: 'tool_call'; name: string; args: unknown; id?: string }

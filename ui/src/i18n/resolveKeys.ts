@@ -26,6 +26,11 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  * else the literal `foo` beside it, and `fooLocales` is removed. Like `fooKey` it applies only where `foo` is
  * translatable. A `fooKey` and a `fooLocales` on one field is a mistake; the key wins.
  *
+ * A `fooKeyVerify: true` beside the `fooKey` says the catalog text was written for exactly the literal `foo`
+ * (a description read from a CRD on the cluster): when the English catalog's text for the key is not that sentence
+ * any more, `foo` is shown as it is in every language (resolveMessage, `verifyLiteral`). It is removed with the key.
+ * Without it nothing is compared.
+ *
  * It is generic on purpose. 148 fields across 37 widget kinds are translatable, and a per-widget
  * resolver would be 37 places that can each forget one. The rule needs no schema at runtime: the
  * schemas (and so the CRDs) declare each `fooKey` beside the field it names, generated from one
@@ -48,6 +53,7 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 const SUFFIX = 'Key'
 const PARAMS_SUFFIX = 'Params'
 const LOCALES_SUFFIX = 'Locales'
+const VERIFY_SUFFIX = 'Verify'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -113,6 +119,13 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return isMessageKeyField(`${stem}${SUFFIX}`, key, owner)
   }
 
+  // `fooKeyVerify` beside a `fooKey` that is a message key: consumed with it.
+  const isVerifyOfKey = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
+    if (!name.endsWith(`${SUFFIX}${VERIFY_SUFFIX}`) || typeof value !== 'boolean') { return false }
+    const keyName = name.slice(0, -VERIFY_SUFFIX.length)
+    return isMessageKeyField(keyName, owner[keyName], owner)
+  }
+
   // `fooLocales` beside a translatable `foo`: a per-locale literal an installation gave verbatim.
   const isLocalesOf = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
     if (!name.endsWith(LOCALES_SUFFIX) || name.length === LOCALES_SUFFIX.length || !isPlainObject(value)) { return false }
@@ -149,13 +162,13 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     const next: Record<string, unknown> = {}
     if (keyed.size > 0) { LITERALS.set(next, new Map([...keyed.keys()].map((field) => [field, node[field]]))) }
     for (const [name, value] of Object.entries(node)) {
-      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
+      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isVerifyOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
       if (localized.has(name)) {
         next[name] = localizedOf(localized.get(name)!) ?? value
         continue
       }
       if (keyed.has(name)) {
-        next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source })
+        next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source, verifyLiteral: node[`${name}${SUFFIX}${VERIFY_SUFFIX}`] === true })
         continue
       }
       const resolved = walk(value)

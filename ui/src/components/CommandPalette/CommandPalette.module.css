@@ -89,6 +89,26 @@
   padding: 0 var(--spacing-xsm);
 }
 
+/* The header's own width, not the window's (Shell.tsx sets data-header-icons on the header chrome when the
+   header itself is narrow: an open Agentiko panel leaves the page far less than the window): the same icon-only
+   square as the ≤960px state above. */
+:global([data-header-icons]) .kbd {
+  display: none;
+}
+
+:global([data-header-icons]) .triggerLabel {
+  display: none;
+}
+
+:global([data-header-icons]) .trigger {
+  flex: 0 0 36px;
+  justify-content: center;
+  max-width: 36px;
+  min-width: 36px;
+  padding: 0;
+  width: 36px;
+}
+
 .modalIcon {
   color: var(--faint-color);
 }
