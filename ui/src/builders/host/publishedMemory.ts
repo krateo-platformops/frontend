@@ -35,6 +35,7 @@ export const rememberPublished = (draftKind: string, answer: PublishedAnswer | n
       if (!mayWritePersonalData()) { return }
       storage()?.setItem(key, JSON.stringify({ claim: answer.claim, deepLink: answer.deepLink }))
     } else {
+      if (!mayWritePersonalData()) { return }
       storage()?.removeItem(key)
     }
   } catch {

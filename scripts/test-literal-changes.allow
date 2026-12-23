@@ -479,3 +479,4 @@
 {"literal": "'no `actions`'", "reason": "the name is drawn as a code element without backticks; the expected text is the same words, read under Details"}
 {"literal": "'Write set not applied'", "reason": "the title of a write set that applied nothing now reads The change was not made (the old words were jargon); the condition under which it shows is unchanged"}
 {"literal": "'Write set partially applied'", "reason": "the title of a write set that applied only part of itself now reads The change was only partly made (the old words were jargon); the condition under which it shows is unchanged"}
+{"literal": "'a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace, and the tab reloads'", "reason": "writeSignIn no longer reloads the tab (the caller loads the page it goes to); the test now asserts that it does not"}

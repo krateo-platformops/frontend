@@ -54,6 +54,8 @@ export const writeDraft = (owner: string, values: Record<string, unknown>, now: 
 }
 
 export const removeDraft = (owner: string): void => {
+  // A tab that belongs to the earlier person must not delete the draft the new person kept under the same name.
+  if (!mayWritePersonalData()) { return }
   try {
     localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${owner}`)
     localStorage.removeItem(`${DRAFT_TIME_PREFIX}${owner}`)

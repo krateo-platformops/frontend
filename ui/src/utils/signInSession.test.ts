@@ -16,7 +16,7 @@ import { rememberRecent } from '../components/CommandPalette/paletteModel'
 import { writeSeenAt } from '../components/Notifications/notificationsModel'
 import { writeDraft } from '../widgets/Form/formDrafts'
 
-import { adoptStoredPerson, clearPersonData, isAnotherPerson, mayWritePersonalData, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
+import { adoptStoredPerson, clearPersonData, isAnotherPerson, isLeaving, mayWritePersonalData, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
 
 const answer = (username: string, displayName = username) => ({ accessToken: `token-of-${username}`, groups: [], user: { avatarURL: '', displayName, username } })
 
@@ -171,13 +171,58 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  it('a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace, and the tab reloads', () => {
+  it('a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace: the tab drops Ada’s memory and says so, and does NOT reload (the caller loads the page it goes to)', () => {
     adaWasHere()
     graceSignedInElsewhere()
     expect(writeSignIn(answer('grace'))).toBe(true)
     expect(agentikoConversationStore.getSnapshot().messages).toEqual([])
     expect(agentikoComposerDraftStore.getSnapshot().text).toBe('')
+    // A reload here would win over the navigation that follows the sign-in and load the OLD address.
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('a waking tab of Ada does not DELETE the thread Grace saved: emptying its store asks first', () => {
+    adaWasHere()
+    graceSignedInElsewhere()
+    const graces = { messages: [{ createdAt: 5, id: 'g1', role: 'user', text: 'a question of grace' }], sessionId: 'grace-live', updatedAt: 5 }
+    localStorage.setItem(CURRENT_KEY, JSON.stringify(graces))
+    storageEvent()
+    expect(agentikoConversationStore.getSnapshot().messages).toEqual([])
+    expect(JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null')).toEqual(graces)
+    expect(localStorage.getItem('K_user')).toContain('grace')
+  })
+
+  it('from the moment another person is noticed until the page is gone the tab saves nothing: an answer for Ada still arriving is not written as Grace’s', () => {
+    adaWasHere()
+    expect(writeSignIn(answer('grace'))).toBe(true)
+    expect(isLeaving()).toBe(true)
+    // The tab now holds Grace as its person, and K_user is hers: without the mark this would be allowed.
+    expect(mayWritePersonalData()).toBe(false)
+    agentikoConversationStore.setMessages([{ createdAt: 9, id: 'late', role: 'assistant', text: 'the late answer meant for ada' }])
+    expect(writeDraft('ada__ns__orders', { name: 'ada-order' }, 5)).toBe(false)
+    writeSeenAt(9)
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/late answer|ada-order/)
+    // what the sign-in itself wrote is there
+    expect(localStorage.getItem('K_user')).toContain('grace')
+  })
+
+  it('the mark follows what the latest sign-in found: the same person signing in again is not leaving', () => {
+    adaWasHere()
+    expect(isLeaving()).toBe(false)
+    expect(writeSignIn(answer('grace'))).toBe(true)
+    expect(isLeaving()).toBe(true)
+    expect(writeSignIn(answer('grace'))).toBe(false)
+    expect(isLeaving()).toBe(false)
+  })
+
+  it('the same for the storage event of another tab: the tab leaves, and writes nothing before the reload', () => {
+    adaWasHere()
+    graceSignedInElsewhere()
+    storageEvent()
     expect(reload).toHaveBeenCalledTimes(1)
+    expect(mayWritePersonalData()).toBe(false)
+    agentikoConversationStore.setMessages([{ createdAt: 9, id: 'late', role: 'assistant', text: 'the late answer meant for ada' }])
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/late answer/)
   })
 
   it('the same person signing in elsewhere keeps the draft and the conversation, with no reload', () => {

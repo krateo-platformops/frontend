@@ -16,6 +16,7 @@ import { spacing } from '../../theme/tokens'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CALLBACK_NO_ANSWER,
@@ -298,7 +299,7 @@ const SocialAuthCallback = () => {
       const userData = await socialsAuthentication(request).catch(() => undefined)
 
       if (userData) {
-        writeSignIn(userData)
+        const anotherPerson = writeSignIn(userData)
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
         if (saysWhoIsSignedIn) {
@@ -316,7 +317,8 @@ const SocialAuthCallback = () => {
         // open-redirect-sanitized.
         const stashedNext = localStorage.getItem(SESSION_RESUME_NEXT_KEY)
         localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
-        void navigate(resolveNextPath(stashedNext))
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(resolveNextPath(stashedNext), anotherPerson, (to) => { void navigate(to) })
       }
     }
 

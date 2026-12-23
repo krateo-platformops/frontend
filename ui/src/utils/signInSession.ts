@@ -96,8 +96,22 @@ const storedPerson = (): string | null => {
  */
 let tabPerson: string | null = storedPerson()
 
+/**
+ * "This tab is leaving": another person was noticed, and the page will be loaded again (every path that sets this ends in a full load:
+ * `writeSignIn`'s callers Login, Auth and the sign-in window, and `onStorage`). From here on the tab saves nothing personal, whoever it
+ * thinks it holds: an answer still arriving for the earlier person must not be written as the new person's. Never taken back by the
+ * code; the load does it. What the sign-in itself writes (`K_user`, the note of who is signed in) does not ask.
+ */
+let leaving = false
+
+/** Whether this tab is leaving (another person was noticed and the page will be loaded again): the browser's "Leave this page?" must not hold that load back. */
+export const isLeaving = (): boolean => leaving
+
 /** The tab takes the person `K_user` holds now as its own. Called when the tab is opened; tests call it to open a tab on what they stored. */
-export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
+export const adoptStoredPerson = (): void => {
+  tabPerson = storedPerson()
+  leaving = false
+}
 
 /**
  * Whether this tab may write what belongs to the person it holds (a conversation, a draft, recent pages, a seen-time, the menu's routes) into
@@ -106,6 +120,7 @@ export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
  * Every writer of personal data asks this immediately before it writes, and writes nothing when the answer is no.
  */
 export const mayWritePersonalData = (): boolean => {
+  if (leaving) { return false }
   // A tab that held nobody and now finds somebody signed in takes that person as its own (it has nothing to drop): from here on
   // it is compared with them, so a different person signing in later, with the event missed, is noticed.
   if (tabPerson === null) { tabPerson = storedPerson() }
@@ -127,7 +142,8 @@ let reloader: () => void = () => { window.location.reload() }
 /** Tests replace the page reload (jsdom has none to run). */
 export const setReloaderForTests = (reload: () => void): void => { reloader = reload }
 
-const reloadTab = (): void => {
+/** Loads the current page again; the one place that does (also used by the sign-in dialog, which stays on its page). */
+export const reloadTab = (): void => {
   try { reloader() } catch { /* a runtime with no page to reload */ }
 }
 
@@ -144,14 +160,18 @@ const dropTabState = (): void => {
 /**
  * Write the sign-in. When it is another person's, what belonged to the earlier one is cleared BEFORE the write, so there is no
  * moment at which the new person's token sits beside the old person's data. When this TAB was opened with another person (another tab
- * signed the new one in, so `localStorage` is already theirs), the tab drops what it holds and reloads, so nothing of the earlier
- * person is left on its page. Returns true when something was cleared.
+ * signed the new one in, so `localStorage` is already theirs), the tab drops what it holds. Returns true when something was cleared:
+ * the caller then LOADS the page it goes to (utils/landAfterSignIn) as the last thing it does, so nothing of the earlier person is left
+ * on the page. This function never reloads: a reload here would win over the navigation that follows and load the old address.
  */
 export const writeSignIn = (answer: unknown): boolean => {
   const next = answer as Pick<AuthResponseType, 'user'>
   const after = next.user?.username
   const storageOther = differsFrom(storedPerson(), after)
   const tabOther = differsFrom(tabPerson, after)
+  // BEFORE anything is dropped or the tab takes the new person: from here to the load the tab saves nothing.
+  // Set from what THIS write found, not only raised: the same person signing in after a write that failed leaves it as it is.
+  leaving = storageOther || tabOther
   if (storageOther) {
     clearPersonData()
   } else if (tabOther) {
@@ -159,7 +179,6 @@ export const writeSignIn = (answer: unknown): boolean => {
   }
   localStorage.setItem('K_user', JSON.stringify(answer))
   tabPerson = after ?? ''
-  if (tabOther) { reloadTab() }
 
   return storageOther || tabOther
 }
@@ -184,6 +203,7 @@ const onStorage = (event: StorageEvent): void => {
     return
   }
   if (!differsFrom(tabPerson, after)) { return }
+  leaving = true
   dropTabState()
   tabPerson = after ?? ''
   reloadTab()

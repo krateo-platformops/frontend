@@ -130,8 +130,10 @@ const writeJson = (key: string, value: unknown): boolean => {
   }
 }
 
+/** Best-effort remove. Asks the same question a write does: a tab that belongs to the earlier person must not delete what the new person saved. */
 const removeKey = (key: string): void => {
   const ls = storage()
+  if (!mayWritePersonalData()) { return }
   try {
     ls?.removeItem(key)
   } catch {
