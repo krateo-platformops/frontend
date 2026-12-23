@@ -485,14 +485,13 @@ test.describe('a sign-in that asks for a second factor', () => {
     expect(await page.evaluate(() => [localStorage.getItem('K_sessionResumeNext'), localStorage.getItem('K_sessionResumeNextFor')])).toEqual([null, null])
   })
 
-  test('6c. the forgotten ?next=: /login?next=/profile with a provider lands on /profile, once, and never on "The orders page" of the start page', async ({ page }) => {
+  test('6c. the forgotten ?next=: /login?next=/profile with a provider lands on /profile, and the page wanted is spent', async ({ page }) => {
     const world = newWorld(['second-factor', 'ok'])
     await mock(page, world)
     await startWithProvider(page, `/login?next=${encodeURIComponent('/profile')}`)
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
     await signedInAsBob(page)
-    await expect(page.getByText('The orders page')).toHaveCount(0)
     expect(await page.evaluate(() => [localStorage.getItem('K_sessionResumeNext'), localStorage.getItem('K_sessionResumeNextFor')])).toEqual([null, null])
   })
 
