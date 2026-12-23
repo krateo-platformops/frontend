@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Table as AntdTable, Progress, Result, Tag, theme, Typography } from 'antd'
+import { Table as AntdTable, Progress, Tag, theme, Typography } from 'antd'
 import type { TablePaginationConfig } from 'antd'
 import type { TableRef } from 'antd/es/table'
 import { useCallback, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
@@ -12,7 +12,7 @@ import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowA
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
-import { WidgetEmpty } from '../../components/WidgetStates'
+import { WidgetEmpty, WidgetError } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useLocale, useTranslation } from '../../i18n'
@@ -258,11 +258,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // TODO: check if this works with RESTAction, it should not be displayed
   if (!columns.length) {
     return (
-      <Result
-        status='error'
-        subTitle={t('app.widgets.table.no-columns')}
-        title={t('app.common.widget-states.error.title')}
-      />
+      <WidgetError technical={t('app.widgets.table.no-columns')} />
     )
   }
 

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { WidgetError } from '../../components/WidgetStates'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -501,13 +502,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       )
     }
     return (
-      <div className={styles.message}>
-        <Result
-          status='error'
-          subTitle={t('app.widgets.form.nothing')}
-          title={t('app.common.widget-states.error.title')}
-        />
-      </div>
+      <WidgetError technical={t('app.widgets.form.nothing')} />
     )
   }
 
@@ -518,9 +513,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const configProblem = submitModeProblem(widgetData) ?? labelledOptionsProblem(jsonSchema)
   if (configProblem) {
     return (
-      <div className={styles.message}>
-        <Result status='error' subTitle={configProblem} title={t('app.common.widget-states.error.title')} />
-      </div>
+      <WidgetError technical={configProblem} />
     )
   }
 
