@@ -11,6 +11,9 @@
 # (krateo-public by default, "" and still valid JSON when values remove it), the schema refuses a
 # value that is not a namespace name, and FRONTEND_NAMESPACE stays the release namespace.
 #
+# scripts/test_chart_brand.py covers the saved-brand volume: the `portal-brand` ConfigMap (or `brandConfigMapName`) is an optional,
+# read-only directory mount at /app/brand, the chart does not create it, and the schema refuses a name that is not a ConfigMap name.
+#
 # scripts/test_chart_service.py covers the Service: no `annotations` key at all (not null) with the
 # default values, and the annotations present when service.annotations is set; the same for the
 # <fullname> ConfigMap's `data` and `env`.
@@ -57,5 +60,6 @@ jobs:
           python3 -m pip install --quiet pyyaml
           python3 scripts/test_chart_login.py
           python3 scripts/test_chart_params.py
+          python3 scripts/test_chart_brand.py
           python3 scripts/test_chart_service.py
           python3 scripts/test_chart_builder_gate.py

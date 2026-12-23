@@ -63,11 +63,21 @@ spec:
           volumeMounts:
           - name: config-volume
             mountPath: /app/config
+          - name: brand-volume
+            mountPath: /app/brand
+            readOnly: true
       volumes:
         - name: config-volume
           configMap:
             defaultMode: 420
             name: {{ include "frontend.fullname" . }}-config-vars
+        {{- /* The brand saved in Settings (portal-brand): OPTIONAL, so a pod starts without it, and a directory mount (not a
+               subPath) so a changed ConfigMap reaches the file by itself. Served as /config/brand.json (ui/nginx.conf). */}}
+        - name: brand-volume
+          configMap:
+            defaultMode: 420
+            name: {{ .Values.brandConfigMapName | default "portal-brand" }}
+            optional: true
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
