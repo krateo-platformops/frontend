@@ -1,6 +1,6 @@
 import { Space, Typography } from 'antd'
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'

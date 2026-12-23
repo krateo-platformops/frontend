@@ -98,7 +98,7 @@ export const finishProviderSignOut = async (answer: ProviderReturn, authnBase: s
       })
       if (!response.ok) { return 'unconfirmed' }
       const body: unknown = await response.json().catch(() => null)
-      const value = typeof body === 'object' && body !== null && 'provider' in body ? (body as { provider: unknown }).provider : null
+      const value = typeof body === 'object' && body !== null && 'provider' in body ? body.provider : null
 
       return value === 'ended' || value === 'none' ? value : 'unconfirmed'
     }, PROVIDER_SIGN_OUT_LIMIT_MS)

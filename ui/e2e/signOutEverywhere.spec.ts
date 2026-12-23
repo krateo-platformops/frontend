@@ -100,7 +100,7 @@ const mock = async (page: Page, world: World) => {
     world.idpSaw.push(`auth prompt=${url.searchParams.get('prompt')} method=${url.searchParams.get('code_challenge_method')} state=${url.searchParams.get('state')?.slice(0, 10)}`)
     const back = new URL(`${PORTAL}/auth`)
     back.searchParams.set('kind', 'oidc')
-    if (world.idp === 'code') { back.searchParams.set('code', 'provider-code') } else { back.searchParams.set('error', world.idp) }
+    back.searchParams.set(world.idp === 'code' ? 'code' : 'error', world.idp === 'code' ? 'provider-code' : world.idp)
     back.searchParams.set('state', url.searchParams.get('state') ?? '')
 
     return route.fulfill({ headers: { location: back.toString() }, status: 302 })

@@ -117,7 +117,7 @@ describe('the return of the trip', () => {
     const fetchMock = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(json(200, { provider: 'ended', scope: 'session' })))
     vi.stubGlobal('fetch', fetchMock)
     expect(await finishProviderSignOut({ code: 'provider-code', error: null, state }, 'https://authn.test')).toBe('/login')
-    const [url, init] = fetchMock.mock.calls[0]
+    const [[url, init]] = fetchMock.mock.calls
     expect(url).toBe('https://authn.test/oidc/logout?name=keycloak')
     expect(init.method).toBe('POST')
     expect(init.headers).toEqual({ Authorization: 'Bearer ended-token', 'X-Auth-Code': 'provider-code', 'X-Code-Verifier': verifier })
