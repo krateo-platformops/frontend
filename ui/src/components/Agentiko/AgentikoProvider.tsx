@@ -34,7 +34,7 @@ import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
-import { failureOf } from './failureOf'
+import { withFailure } from './failureOf'
 import { useAgentikoShortcut } from './keyboardShortcut'
 import { AgentikoAccess, licensedByConfig } from './licence'
 import { createOasAttachmentStore, type OasAttachmentResult } from './oasAttachment'
@@ -578,11 +578,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         // The turn is over: the `done` the transport sends after an error must not finalize it, which would read the buffer just
         // deleted and wipe what has arrived so far. The answer so far stays as it is; the sentence is the message's `failure`.
         finalizedRef.current.add(assistantId)
-        setMessages((prev) => prev.map((message) => (
-          message.id === assistantId
-            ? { ...message, failure: failureOf(frame), streaming: false }
-            : message
-        )))
+        setMessages((prev) => withFailure(prev, assistantId, frame))
         setStreaming(false)
         // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
         requestCreditRefresh()
