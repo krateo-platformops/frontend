@@ -2073,11 +2073,12 @@
   font-weight: 600;
 }
 
+/* A field's name is read in full: in a narrow form the list goes to the next line and wraps there, it is never cut. */
 .attentionNames {
   color: var(--gray-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .attentionNext {
