@@ -3,11 +3,11 @@
  *
  * The installer renders it as ConfigMap `krateo-system/krateo-gated-actions`, key `actions.json`:
  *
- *   [{ "capability": "access-request.decide",
+ *   [{ "capability": "identity-lifecycle.access-request.decide",
  *      "acr": "gold",
  *      "match": { "group": "identity.krateo.io", "resource": "accessrequests", "verbs": ["patch"] },
- *      "label": "Approving an access request",
- *      "labelKey": "app.stepup.action.access-request-decide" }]
+ *      "label": "Approving or rejecting an access request",
+ *      "labelKey": "app.stepup.action.identity-lifecycle-access-request-decide" }]
  *
  *   - `label` is the action's name in one language; `labelKey` (optional) names its catalog message, so each person reads it in their
  *     language, and `label` is what shows where the catalog has no entry for the key.
