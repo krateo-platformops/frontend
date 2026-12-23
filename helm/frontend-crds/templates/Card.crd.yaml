@@ -622,7 +622,7 @@ spec:
                                   - large
                                 type: string
                               title:
-                                description: title shown in the drawer header
+                                description: title shown in the drawer header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
                                 type: string
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
@@ -689,7 +689,7 @@ spec:
                                   - custom
                                 type: string
                               title:
-                                description: title shown in the modal header
+                                description: title shown in the modal header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
                                 type: string
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
