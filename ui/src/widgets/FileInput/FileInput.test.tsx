@@ -93,9 +93,9 @@ const mount = (widgetData: FileInputWidgetData, initialValues: Record<string, un
 describe('FileInput in a Form', () => {
   const data = { accept: ['image/png', 'image/svg+xml'], inspect: 'svg', label: 'Logo', maxBytes: 102400, name: 'logo', preview: 'image' } as FileInputWidgetData
 
-  it('hides the browser\'s own file control by the hidden attribute, not by the style sheet alone', () => {
+  it('hides the browser\'s own file control inline, because antd\'s Form style sheet outranks the class', () => {
     mount(data)
-    expect(screen.getByTestId('file-input').hasAttribute('hidden')).toBe(true)
+    expect(screen.getByTestId('file-input').style.display).toBe('none')
   })
 
   it('says no file is chosen, and what it takes', () => {
