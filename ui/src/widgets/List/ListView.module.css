@@ -523,12 +523,6 @@
   width: 1px;
 }
 
-.cardStatus:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
-}
-
 .cardStatus {
   align-self: flex-start;
   display: flex;
@@ -536,6 +530,12 @@
   font-size: var(--krateo-text-body);
   line-height: 1.5;
   margin-left: var(--spacing-sm, 8px);
+}
+
+.cardStatus:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* Meta line under the card name: category tag + version badge share one wrapping flex
