@@ -56,9 +56,10 @@ interface World {
   idp: URL[]
   /** What the provider answers to the authorization request of a second round; the first round always gets a code. */
   idpSecond: IdpAnswer
-  /** Held second-round requests wait here until they are let go. */
-  hold: boolean
+  /** Held second-round requests wait here, to be let go one by one. */
   held: Array<() => void>
+  /** While true the provider holds every second-round request. */
+  hold: boolean
   /** Every call of the sign-in exchange, in order. */
   logins: Array<{ code: string; path: string; verifier: string | null }>
   /** Every call of /oidc/stepup: there must be none during a sign-in. */
@@ -67,8 +68,8 @@ interface World {
   withSecondFactor: boolean
 }
 
-const newWorld = (answers: Answer[], withSecondFactor = true): World => ({
-  answers, hold: false, held: [], idp: [], idpSecond: 'code', logins: [], stepups: 0, withSecondFactor,
+const newWorld = (answers: Answer[], withSecondFactor = process.env.E2E_NO_SECOND_FACTOR !== '1'): World => ({
+  answers, held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, withSecondFactor,
 })
 
 const FIRST = `${IDP}/auth?client_id=krateo-portal&response_type=code&scope=openid&redirect_uri=${encodeURIComponent(`${PORTAL}/auth?kind=oidc`)}&state=x`
@@ -76,10 +77,16 @@ const SECOND = `${IDP}/second/auth?client_id=krateo-portal&response_type=code&sc
 
 const challengeOf = (verifier: string): string => createHash('sha256').update(verifier).digest('base64url')
 
+/** Hold (or stop holding) the provider's answer to every second-round request. */
+const holdSecondRound = (world: World, value: boolean) => { world.hold = value }
+
+/** From now on the exchange answers like this. */
+const answerWith = (world: World, answers: Answer[]) => { world.answers = answers }
+
 const isSecondRound = (url: URL): boolean => url.pathname.startsWith('/second/')
 
 const mock = async (page: Page, world: World) => {
-  const { context } = page
+  const context = page.context()
   await context.route('**/sp/**', (route) => route.fulfill({ body: JSON.stringify({ message: 'not found' }), contentType: 'application/json', status: 404 }))
   await context.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
@@ -169,8 +176,11 @@ const leftovers = async (page: Page): Promise<string[]> => {
   return keys.filter((key) => /^KrateoSL/.test(key))
 }
 
+/** The account button of the header: the initials, in either language. */
+const ACCOUNT = { name: /^BB\b/ }
+
 const signedInAsBob = async (page: Page) => {
-  await expect(page.getByRole('button', { name: 'BB Account menu' })).toBeVisible()
+  await expect(page.getByRole('button', ACCOUNT)).toBeVisible()
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username)).toBe('bob')
 }
 
@@ -192,6 +202,9 @@ const checkRounds = (world: World, rounds: number) => {
   })
   expect(world.stepups).toBe(0)
 }
+
+/** "Start the sign-in again" is a link on the plain failure page and a button on the outcome pages. */
+const startAgain = (page: Page) => page.getByRole('link', { name: SAY.again }).or(page.getByRole('button', { name: SAY.again })).first()
 
 const startWithProvider = async (page: Page, path = '/login') => {
   await page.goto(path)
@@ -236,7 +249,7 @@ test.describe('a sign-in that asks for a second factor', () => {
     expect(world.idp).toHaveLength(2)
     expect(world.logins).toHaveLength(2)
     expect(await leftovers(page)).toEqual([])
-    await page.getByRole('button', { name: SAY.again }).click()
+    await startAgain(page).click()
     await expect(page).toHaveURL(`${PORTAL}/login`)
     await shot(page, 'sign-in-page-again')
     // No password: the provider still has its session, so the same button goes straight through.
@@ -254,8 +267,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     await startWithProvider(page)
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
-    await page.getByRole('button', { name: 'BB Account menu' }).click()
-    await page.getByRole('menuitem', { name: /Sign out|Esci/ }).click()
+    await page.getByRole('button', ACCOUNT).click()
+    await page.getByRole('button', { name: /^(Sign out|Esci)$/ }).click()
     await expect(page.getByRole('button', { name: 'Stub IdP' })).toBeVisible()
     await shot(page, 'after-sign-out')
     await page.getByRole('button', { name: 'Stub IdP' }).click()
@@ -274,16 +287,15 @@ test.describe('a sign-in that asks for a second factor', () => {
       await startWithProvider(page)
       await page.getByRole('button', { name: SAY.continue }).click()
       await expect(page).toHaveURL(new RegExp(`error=${refusal}`))
-      await expect(page.getByRole('heading').first()).toBeVisible()
+      await expect(page.getByText(SAY.title)).toBeVisible()
       await shot(page, `second-round-${refusal}`)
       await page.waitForTimeout(1500)
       expect(world.idp, 'no second request: not a circle').toHaveLength(2)
       expect(world.logins, 'the refused return exchanged nothing').toHaveLength(1)
       expect(await leftovers(page)).toEqual([])
       expect(await everythingStored(page)).not.toContain('bob')
-      const wayOn = page.getByRole('button', { name: SAY.again }).or(page.getByRole('link', { name: SAY.again }))
-      await expect(wayOn.first()).toBeVisible()
-      await wayOn.first().click()
+      await expect(startAgain(page)).toBeVisible()
+      await startAgain(page).click()
       await expect(page).toHaveURL(`${PORTAL}/login`)
       world.idpSecond = 'code'
       await page.getByRole('button', { name: 'Stub IdP' }).click()
@@ -293,7 +305,7 @@ test.describe('a sign-in that asks for a second factor', () => {
   }
 
   test('5a. two tabs both at Continue: each ends on a page with a way on, and one of them signs in; never a circle', async ({ context, page }) => {
-    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'second-factor', 'second-factor', 'ok'])
+    const world = newWorld(['second-factor'])
     await mock(page, world)
     await startWithProvider(page)
     await expect(page.getByText(SAY.step)).toBeVisible()
@@ -301,11 +313,11 @@ test.describe('a sign-in that asks for a second factor', () => {
     await startWithProvider(other)
     await expect(other.getByText(SAY.step)).toBeVisible()
     // Both go to the provider; neither is let back yet, so the second one's state is the one the browser keeps.
-    world.hold = true
-    await page.getByRole('button', { name: SAY.continue }).click()
-    await other.getByRole('button', { name: SAY.continue }).click()
+    holdSecondRound(world, true)
+    await page.getByRole('button', { name: SAY.continue }).click({ noWaitAfter: true })
+    await other.getByRole('button', { name: SAY.continue }).click({ noWaitAfter: true })
     await expect.poll(() => world.held.length).toBe(2)
-    world.hold = false
+    holdSecondRound(world, false)
     world.held[0]()
     await expect(page.getByText(SAY.step).or(page.getByText(SAY.title))).toBeVisible()
     await shot(page, 'two-tabs-first-tab-back')
@@ -317,6 +329,7 @@ test.describe('a sign-in that asks for a second factor', () => {
     const count = world.idp.length
     // Whichever page is on Continue can finish the sign-in.
     const target = (await page.getByRole('button', { name: SAY.continue }).count()) > 0 ? page : other
+    answerWith(world, ['ok'])
     await target.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(target)
     expect(world.idp.length).toBe(count + 1)
@@ -326,15 +339,18 @@ test.describe('a sign-in that asks for a second factor', () => {
     const world = newWorld(['second-factor', 'second-factor', 'ok'])
     await mock(page, world)
     await startWithProvider(page)
-    world.hold = true
-    await page.getByRole('button', { name: SAY.continue }).click()
+    holdSecondRound(world, true)
+    await page.getByRole('button', { name: SAY.continue }).click({ noWaitAfter: true })
     await expect.poll(() => world.held.length).toBe(1)
     // The pause: what the browser kept of the sign-in is gone by the time the provider answers.
     const other = await context.newPage()
     await other.goto(`${PORTAL}/login`)
-    await other.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+    await other.evaluate(() => {
+      localStorage.clear()
+      sessionStorage.clear()
+    })
     await other.close()
-    world.hold = false
+    holdSecondRound(world, false)
     world.held[0]()
     await expect(page.getByText(SAY.title).or(page.getByText(SAY.step))).toBeVisible()
     await shot(page, 'long-pause-state-gone')
@@ -353,7 +369,7 @@ test.describe('a sign-in that asks for a second factor', () => {
     await page.waitForTimeout(1500)
     expect(world.idp).toHaveLength(2)
     expect(await leftovers(page)).toEqual([])
-    await expect(page.getByRole('button', { name: SAY.again }).or(page.getByRole('link', { name: SAY.again })).first()).toBeVisible()
+    await expect(startAgain(page)).toBeVisible()
   })
 
   test('6. the page somebody wanted to open is where they land, in the window over it', async ({ page }) => {
@@ -388,11 +404,10 @@ test.describe('a sign-in that asks for a second factor', () => {
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page.getByText(SAY.title)).toBeVisible()
-    await page.getByRole('button', { name: SAY.again }).click()
+    await startAgain(page).click()
     await page.getByRole('button', { name: 'Stub IdP' }).click()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
     await signedInAsBob(page)
   })
 })
-
