@@ -381,8 +381,8 @@ describe('one way to submit', () => {
   it.each([
     ['neither', { stringSchema: SCHEMA }, 'no way to submit'],
     ['both', { actions: ACTIONS, stringSchema: SCHEMA, submitActionId: 'submit', submitPost: { path: `${INTAKE}x` } }, 'two ways to submit'],
-    ['actions without submitActionId', { actions: ACTIONS, stringSchema: SCHEMA }, 'no `submitActionId`'],
-    ['submitActionId without actions', { stringSchema: SCHEMA, submitActionId: 'submit' }, 'no `actions`'],
+    ['actions without submitActionId', { actions: ACTIONS, stringSchema: SCHEMA }, 'no submitActionId'],
+    ['submitActionId without actions', { stringSchema: SCHEMA, submitActionId: 'submit' }, 'no actions'],
   ])('%s: the error state names the problem', (_name, widgetData, problem) => {
     const { container } = renderForm(widgetData)
     expect(container.querySelector('form')).toBeNull()
