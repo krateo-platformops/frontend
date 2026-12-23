@@ -510,3 +510,4 @@
 {"literal": "'Agentiko denied the request (403) — your user is not allowed to use this agent.'", "reason": "The 403 message is reworded in the catalog (Your user is not allowed to use this agent.); the test reads the new words"}
 {"literal": "'Agentiko request failed (500)'", "reason": "The http-failed message is reworded in the catalog (Agentiko did not answer ({status}). Try again in a moment.); the test reads the new words"}
 {"literal": "'401'", "reason": "The 401 message no longer carries the status number; the test checks for its sign-in instruction (Sign in again)"}
+{"literal": "'Your sign-in was ended. Please sign in again.'", "reason": "a sign-in that begins just after a sign-out on another device ended everything now says it under its own title: You’ve just been signed out, then Please sign in again. (the sign-out-everywhere messages)"}
