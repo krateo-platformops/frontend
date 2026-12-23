@@ -47,8 +47,6 @@ afterEach(async () => {
   cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  i18n.removeResourceBundle('en', BUNDLE)
-  i18n.removeResourceBundle('it', BUNDLE)
   await setLocale('en')
 })
 

@@ -189,12 +189,12 @@ describe('stepUpRefusalOf', () => {
   beforeEach(() => { clearStepUpCredentials() })
 
   it('a 403 that names the requirement asks for that acr, with the label', () => {
-    expect(stepUpRefusalOf(403, demand)).toEqual({ acr: 'gold', kind: 'require', label: 'Approving an access request' })
+    expect(stepUpRefusalOf(403, demand)).toEqual({ acr: 'gold', capability: 'c', kind: 'require', label: 'Approving an access request' })
   })
 
   it('a 403 with the apiserver\'s prefix asks for that acr', () => {
     const body = { message: 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'p\' with binding \'p\' denied request: krateo:step-up-required acr=gold capability=c; Approving it' }
-    expect(stepUpRefusalOf(403, body)).toEqual({ acr: 'gold', kind: 'require', label: 'Approving it' })
+    expect(stepUpRefusalOf(403, body)).toEqual({ acr: 'gold', capability: 'c', kind: 'require', label: 'Approving it' })
   })
 
   it('the same message as a 422 is not taken (only a 403 is the agreed contract)', () => {
