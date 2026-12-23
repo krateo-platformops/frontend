@@ -70,12 +70,10 @@ const mock = async (page: Page, world: World) => {
   })
 }
 
+/** A session is in storage, put there once (an init script would put it back after the sign-out wiped it). */
 const signedIn = async (page: Page) => {
-  await page.addInitScript((session) => {
-    if (window.localStorage.getItem('K_user') !== null || window.sessionStorage.getItem('seeded') !== null) { return }
-    window.sessionStorage.setItem('seeded', '1')
-    window.localStorage.setItem('K_user', JSON.stringify(session))
-  }, BOB)
+  await page.goto('/login')
+  await page.evaluate((session) => { localStorage.setItem('K_user', JSON.stringify(session)) }, BOB)
 }
 
 const shot = async (page: Page, name: string) => {
