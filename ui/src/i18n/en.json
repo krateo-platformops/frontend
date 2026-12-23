@@ -1097,6 +1097,7 @@
   "app.agents.empty.group-ready": "No healthy agent in view.",
   "app.agents.empty.group-specialists": "No healthy specialist agent in view.",
   "app.agents.empty.group-all": "No agent or tool server in view.",
+  "app.agents.env.hidden": "Values typed here are hidden. The tag shows where the running container differs.",
   "app.agents.more.all": "{cap} of {total} shown here. Full list has all {total}.",
   "app.agents.more.agents": "{cap} of {total} shown here. Full list has the {agents, plural, one {# agent} other {# agents}}; the tool servers are on the Tool servers tab.",
   "app.agents.filters.chip-kind": "Kind: {raw, select, agent {Agents} server {Tool servers} other {{value}}}",

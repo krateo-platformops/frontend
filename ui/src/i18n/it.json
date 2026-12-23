@@ -1097,6 +1097,7 @@
   "app.agents.empty.group-ready": "Nessun agent integro tra quelli visibili.",
   "app.agents.empty.group-specialists": "Nessun agent specialista integro tra quelli visibili.",
   "app.agents.empty.group-all": "Nessun agent o server di strumenti visibile.",
+  "app.agents.env.hidden": "I valori scritti qui sono nascosti. L’etichetta indica dove il container in esecuzione è diverso.",
   "app.agents.more.all": "{cap} di {total} mostrati qui. L’elenco completo li contiene tutti ({total}).",
   "app.agents.more.agents": "{cap} di {total} mostrati qui. L’elenco completo contiene {agents, plural, one {# agent} other {# agent}}; i server di strumenti sono nella scheda Server di strumenti.",
   "app.agents.filters.chip-kind": "Tipo: {raw, select, agent {Agenti} server {Server di strumenti} other {{value}}}",
