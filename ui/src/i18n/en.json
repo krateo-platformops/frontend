@@ -3461,6 +3461,8 @@
   "app.compositions.conditions.collapse": "Show fewer conditions",
   "app.compositions.conditions.expand": "Show all conditions",
   "app.compositions.conditions.see-status": "{message} See Status above.",
+  "app.compositions.conditions.title": "Conditions",
+  "app.compositions.conditions.title-mirrored": "Conditions (mirrored)",
   "app.compositions.conditions.workload-not-evaluated": "Workload · not evaluated",
   "app.compositions.conditions.workload-nothing-running": "nothing is running yet",
   "app.compositions.creates.known": "The blueprint creates {total, plural, one {# resource} other {# resources}}: {list}. {existing} exist so far.",
