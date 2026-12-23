@@ -481,3 +481,4 @@
 {"literal": "'shrinks to the meta line and ends in an ellipsis, on one line'", "reason": "the pill's behaviour was changed on purpose from ellipsis on one line to wrapping, whole and never cut; the replacement test states the new rule and asserts the opposite of the old one (no nowrap, no hidden overflow), and keeps the tags' one-line ellipsis"}
 {"literal": "'Activate licence'", "reason": "the catalogue spells license in American English (Activate license); the button text is the same words"}
 {"literal": "'Write set not applied'", "reason": "the title of a write set that applied nothing now reads The change was not made (the old words were jargon); the condition under which it shows is unchanged"}
+{"literal": "'Write set partially applied'", "reason": "the title of a write set that applied only part of itself now reads The change was only partly made (the old words were jargon); the condition under which it shows is unchanged"}

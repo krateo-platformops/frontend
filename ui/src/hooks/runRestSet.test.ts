@@ -289,7 +289,7 @@ describe('runRestSet — honest partial-state reporting', () => {
     // Applied ops are NOT rolled back; subsequent ops were NOT executed.
     expect(errorArgs.description).toContain('already applied')
     expect(errorArgs.description).toContain('NOT executed')
-    expect(errorArgs.message).toBe('Write set partially applied')
+    expect(errorArgs.message).toBe('The change was only partly made')
     // The successful first op still converges the UI.
     expect(ctx.invalidateQueries).toHaveBeenCalledTimes(1)
   })

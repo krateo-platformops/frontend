@@ -73,7 +73,7 @@ describe('an op of an ops set says its own failure', () => {
     await run(action({ errorMessage: 'The password was stored, but the account was not created.' }), ctx)
 
     expect(errorToast(ctx).description).toBe('The password was stored, but the account was not created.')
-    expect(errorToast(ctx).message).toBe('Write set partially applied')
+    expect(errorToast(ctx).message).toBe('The change was only partly made')
   })
 
   it('the first op failing says its own words, and the second is never sent', async () => {
