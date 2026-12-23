@@ -445,18 +445,18 @@
 .stackedCell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxs);
 }
 
 .stackedParts {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--ant-margin-sm);
+  gap: var(--spacing-xxs) var(--spacing-smd);
 }
 
 .stackedPart {
   color: var(--ant-color-text-secondary);
-  font-size: var(--ant-font-size-sm);
+  font-size: var(--krateo-text-caption);
   white-space: nowrap;
 }
 
