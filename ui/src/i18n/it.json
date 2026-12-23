@@ -3312,6 +3312,7 @@
   "app.common.actions.set.failed": "L’op {index} di {total} ({label}) non è riuscita: {reason}. {applied, plural, =0 {Nessuna op è stata applicata.} one {La prima # op era già stata applicata (senza rollback).} other {Le prime # op erano già state applicate (senza rollback).}}{remaining, plural, =0 {} one { # op rimanente NON è stata eseguita.} other { Le # op rimanenti NON sono state eseguite.}}",
   "app.common.actions.set.not-applied": "Modifica non eseguita",
   "app.common.actions.set.partially-applied": "Modifica eseguita solo in parte",
+  "app.common.actions.set.person-changed": "La modifica {index} di {total} non è stata inviata: un’altra persona ha effettuato l’accesso su questo browser. {applied, plural, =0 {Non è stato modificato nulla.} one {Una modifica era già stata fatta e non viene annullata.} other {# modifiche erano già state fatte e non vengono annullate.}}{remaining, plural, =0 {} one { Neanche l’ultima modifica è stata fatta.} other { Neanche le altre # modifiche sono state fatte.}}",
   "app.common.actions.set.still-deleting": "È ancora in fase di eliminazione, riprova tra un momento",
   "app.common.actions.sign-in.description": "Questa pagina è aperta ai visitatori non autenticati e non può apportare modifiche per loro. Accedi per farlo.",
   "app.common.actions.sign-in.title": "Accedi per farlo",
