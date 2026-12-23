@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A schema that writes "this or null" as a type list (`type: ["object", "null"]`), and an object the person never opened. Editing an
  * existing object must show every stored object as fields (never "[object Object]"), send back what it did not touch exactly as it was

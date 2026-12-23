@@ -24,7 +24,7 @@ export const fixtures: Fixtures = {
   'form-nullable': (params) => (
     <div style={{ width: Number(params.get('width') ?? 800) }}>
       <FormWidget
-        resourcesRefs={{ items: [{ allowed: true, apiVersion: 'v1', id: 'ref', name: 'x', namespace: 'demo', path: '/call?resource=configmaps&apiVersion=v1&name=x&namespace=demo', resource: 'configmaps', verb: 'PUT' }] }}
+        resourcesRefs={{ items: [{ allowed: true, id: 'ref', path: '/call?resource=configmaps&apiVersion=v1&name=x&namespace=demo', payload: {}, verb: 'PUT' }] }}
         uid='nullable'
         widget={{} as never}
         widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, buttonConfig: { primary: { label: 'Save' } }, initialValues, schema, submitActionId: 'submit' } as never}
