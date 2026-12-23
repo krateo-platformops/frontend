@@ -3310,7 +3310,7 @@
   "app.common.actions.set.failed": "Op {index} of {total} ({label}) failed: {reason}. {applied, plural, =0 {No ops were applied.} one {The first # op was already applied (not rolled back).} other {The first # ops were already applied (not rolled back).}}{remaining, plural, =0 {} one { The remaining # op was NOT executed.} other { The remaining # ops were NOT executed.}}",
   "app.common.actions.set.not-applied": "The change was not made",
   "app.common.actions.set.partially-applied": "Write set partially applied",
-  "app.common.actions.set.person-changed": "Someone else signed in on this browser, so this was not sent",
+  "app.common.actions.set.person-changed": "Change {index} of {total} wasn’t sent: someone else signed in on this browser. {applied, plural, =0 {Nothing was changed.} one {1 change was already made and is not undone.} other {# changes were already made and are not undone.}}{remaining, plural, =0 {} one { The last change was not made either.} other { The other # changes were not made either.}}",
   "app.common.actions.set.still-deleting": "It is still being deleted, try again in a moment",
   "app.common.actions.sign-in.description": "This page is open to visitors who are not signed in, and it cannot make changes for them. Sign in to do this.",
   "app.common.actions.sign-in.title": "Sign in to do this",

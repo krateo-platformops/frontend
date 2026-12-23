@@ -275,11 +275,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const results: WriteOpResult[] = []
   let failedBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
+  let stoppedForPerson = false
   try {
     for (const [index, op] of ops.entries()) {
       if (signedInPerson() !== startedAs) {
         // Nothing is sent from here on. It is reported as the op that was not sent, with what was applied before it.
-        results.push({ index, message: t('app.common.actions.set.person-changed'), ok: false, status: 0 })
+        results.push({ index, message: t('app.common.actions.set.person-changed', { applied: index, index: index + 1, remaining: ops.length - index - 1, total: ops.length }), ok: false, status: 0 })
+        stoppedForPerson = true
         break
       }
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
@@ -322,6 +324,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       ctx.notification.success({
         description: t('app.common.actions.set.all-applied', { count: ops.length }),
         message: t('app.common.actions.set.applied'),
+        placement: 'bottomLeft',
+      })
+    } else if (stoppedForPerson) {
+      // Another person signed in: the sentence is the whole story (what was not sent, what was already made), in one place.
+      ctx.notification.error({
+        description: failed.message,
+        message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
     } else if (own) {
