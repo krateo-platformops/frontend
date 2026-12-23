@@ -71,7 +71,7 @@ test('the same person signs in again in tab 1 while tab 2 holds a half-filled fo
   expect(await second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBe(true)
   await expect(second.getByLabel('Half-filled form')).toHaveValue('the reason I was typing when the other tab signed in')
   await expect(second.getByTestId('conversation')).toContainText(CONVERSATION)
-  // and the same in the other direction: a sign-in made in tab 2 itself costs tab 1 nothing either
+  // and the same person signing in again in tab 2 itself costs tab 2 nothing either
   await second.getByRole('button', { name: 'Sign in as ada' }).click()
   await second.waitForTimeout(500)
   expect(await second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBe(true)
