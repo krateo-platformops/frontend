@@ -167,7 +167,8 @@ describe('Auth callback failures', () => {
     installFetchMock(401, statusBody('SessionEnded'))
     renderCallback()
 
-    await waitFor(() => expect(screen.getByText('Your sign-in was ended. Please sign in again.', { exact: false })).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Please sign in again.', { exact: false })).toBeTruthy())
+    expect(screen.getByText('You’ve just been signed out')).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(catchError).not.toHaveBeenCalled()
   })

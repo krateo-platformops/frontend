@@ -75,6 +75,8 @@ describe('refresh stream and Sign out', () => {
 
   it('control: the same 401 with no sign-out under way raises the dialog', async () => {
     vi.useFakeTimers()
+    // The dialog's answer is 'logout' here: a 'resumed' one reconnects, and the second 401 would be a second call that this control does not count.
+    vi.mocked(raiseSessionExpired).mockResolvedValueOnce('logout')
     vi.stubGlobal('fetch', vi.fn<FetchFn>(() => Promise.resolve(refused())))
     const mgr = new RefreshManager()
     mgr.configure('https://portal.example/content', CRED)
