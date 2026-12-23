@@ -6374,6 +6374,8 @@
   "app.widgets.fileinput.kind.unknown": "not a type this field takes",
   "app.widgets.fileinput.faint": "This image is hard to see on the dark surface. You can still save it.",
   "app.widgets.form.fieldless-title": "Nothing to fill in yet",
+  "app.widgets.read-loop.page-text": "They kept asking for data again and again. What you see there is their last good content.",
+  "app.widgets.read-loop.page-title": "Some parts of this page stopped updating",
   "app.widgets.read-loop.stopped": "This part of the page kept changing what it asks for, so it stopped. What you see is its last good content.",
   "app.widgets.theme-preview.contrast-card": "Text on card background",
   "app.widgets.theme-preview.contrast-page": "Text on page background",

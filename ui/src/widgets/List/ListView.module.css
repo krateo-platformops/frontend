@@ -514,8 +514,24 @@
 
 /* At-a-glance status glyph pinned top-right of the card (e.g. a blueprint's Ready condition).
    flex-shrink:0 + margin-left:auto keep it hugging the right edge as the title column flexes. */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.cardStatus:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .cardStatus {
   align-self: flex-start;
+  display: flex;
   flex-shrink: 0;
   font-size: var(--krateo-text-body);
   line-height: 1.5;
@@ -704,6 +720,21 @@
   align-items: center;
   display: inline-flex;
   gap: var(--spacing-xs);
+}
+
+/* The arrow of a tile that leads somewhere: at rest in the muted ink, in the primary colour and a step right when the tile is hovered or focused. */
+.statGo {
+  color: var(--ant-color-text-description);
+  font-size: var(--krateo-text-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.statCard:hover .statGo,
+.statCard:focus-within .statGo {
+  color: var(--primary-color);
+  transform: translateX(2px);
 }
 
 /* A stat tile's title reads at a glance (portal review, Dashboard: "Open incidents" was hard to
