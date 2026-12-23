@@ -58,6 +58,26 @@ test('the same person signing in again in the other tab: nothing is dropped, no 
   await expect(first.getByTestId('conversation')).toContainText(CONVERSATION)
 })
 
+test('the same person signs in again in tab 1 while tab 2 holds a half-filled form: tab 2 does not reload and loses nothing', async ({ context }) => {
+  const first = await context.newPage()
+  const second = await context.newPage()
+  await adaInTwoTabs(first, second)
+  await second.evaluate(() => { (window as unknown as { __notReloaded: boolean }).__notReloaded = true })
+  await second.getByLabel('Half-filled form').fill('the reason I was typing when the other tab signed in')
+
+  await first.getByRole('button', { name: 'Sign in as ada' }).click()
+  await first.waitForTimeout(500)
+
+  expect(await second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBe(true)
+  await expect(second.getByLabel('Half-filled form')).toHaveValue('the reason I was typing when the other tab signed in')
+  await expect(second.getByTestId('conversation')).toContainText(CONVERSATION)
+  // and the same in the other direction: a sign-in made in tab 2 itself costs tab 1 nothing either
+  await second.getByRole('button', { name: 'Sign in as ada' }).click()
+  await second.waitForTimeout(500)
+  expect(await second.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBe(true)
+  await expect(second.getByLabel('Half-filled form')).toHaveValue('the reason I was typing when the other tab signed in')
+})
+
 test('a sign-in with no account name counts as another person in the other tab', async ({ context }) => {
   const first = await context.newPage()
   const second = await context.newPage()

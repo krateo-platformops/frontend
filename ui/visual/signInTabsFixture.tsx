@@ -18,6 +18,7 @@ const Tab = () => {
   return (
     <div>
       <p data-testid='who'>{name}</p>
+      <input aria-label='Half-filled form' type='text' />
       <ul data-testid='conversation'>{messages.map((message) => <li key={message.id}>{message.text}</li>)}</ul>
       <button onClick={() => { writeSignIn(answerOf('ada')) }} type='button'>Sign in as ada</button>
       <button onClick={() => { writeSignIn(answerOf('grace')) }} type='button'>Sign in as grace</button>
