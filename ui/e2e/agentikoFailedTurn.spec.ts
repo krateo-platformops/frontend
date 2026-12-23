@@ -43,6 +43,7 @@ const streamedEvent = { id: 1, jsonrpc: '2.0', result: { final: false, kind: 'st
 /** The agent ends the task as failed: with some of the answer before it, and with none. */
 const FAILED_AFTER_TEXT: Turn = { body: sse([streamedEvent, failedEvent]), status: 200 }
 const FAILED_NO_TEXT: Turn = { body: sse([failedEvent]), status: 200 }
+const SESSION_ENDED: Turn = { body: '', status: 401 }
 const REFUSED: Turn = { body: '', status: 503 }
 const ANSWERED: Turn = { body: sse([{ id: 1, jsonrpc: '2.0', result: { final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: 'Il Pod è in attesa di un volume.' }], role: 'agent' }, state: 'completed' } } }]), status: 200 }
 
@@ -128,5 +129,21 @@ for (const width of [1240, 390]) {
         expect(asked).toHaveLength(2)
       })
     }
+  })
+}
+
+for (const width of [1240, 390]) {
+  test.describe(`session ended, ${width}px`, () => {
+    test.use({ locale: 'it-IT', viewport: { height: 900, width } })
+
+    test('a turn answered 401 says the session ended and offers Accedi di nuovo, not Riprova', async ({ page }) => {
+      await open(page, [SESSION_ENDED])
+      const notice = page.getByTestId('agentiko-failure')
+      await expect(notice).toContainText('La tua sessione non è più valida')
+      await expect(notice.getByRole('button', { name: 'Accedi di nuovo' })).toBeVisible()
+      await expect(notice.getByRole('button', { name: 'Riprova' })).toHaveCount(0)
+      expect(await notice.textContent()).not.toContain('401')
+      if (process.env.FORM_SHOTS) { await page.screenshot({ path: `${process.env.FORM_SHOTS}/chat-session-ended-${width}.png` }) }
+    })
   })
 }
