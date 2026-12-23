@@ -7206,6 +7206,7 @@
   "app.shared.composition-state.not-synced": "Not in sync",
   "app.shared.composition-state.creating": "Creating",
   "app.shared.composition-state.deleting": "Deleting",
+  "app.shared.date.month-year": "{month, date, ::yyyyMMMM}",
   "app.shared.operator-text.localized": "{text}",
   "app.shared.filters.chip": "{facet}: {value}",
   "app.shared.filters.search": "Search: {q}",
