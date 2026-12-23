@@ -596,6 +596,25 @@
   overflow: hidden;
 }
 
+/* `descriptionNote`: a second, smaller line under the description, in the secondary colour. The group takes the description's place (it grows to push the
+   footer down); the description keeps its two-line clamp inside it and the note, outside the clamp, is always whole. */
+.cardDescGroup {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardDescGroup .cardDesc {
+  flex: none;
+}
+
+.cardDescNote {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.4;
+}
+
 /* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`.
    It WRAPS: on a card too narrow for the provider text and every action on one line, the actions move
    to a line of their own (right-aligned, wrapping again for many or long labels), and a provider longer
