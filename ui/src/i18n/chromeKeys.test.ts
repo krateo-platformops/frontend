@@ -57,7 +57,7 @@ const RETIRED_KEYS = new Set([
   // its tooltip text (switch-to-dark / switch-to-light), so neither of these is read any more.
   'app.shell.search.placeholder',
   'app.shell.theme-toggle.aria',
-  // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its composer placeholder were reworded under new keys.
+  // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its chat composer placeholder were reworded under new keys.
   'app.agentiko.rail.chat-input.note',
   'app.agentiko.rail.chat-input.placeholder',
   'app.agentiko.history.row-meta',
