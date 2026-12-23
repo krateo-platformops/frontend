@@ -120,7 +120,7 @@ describe('Table stackBelow', () => {
     )
     expect(container.querySelectorAll('[class*="stackedParts"]')).toHaveLength(1)
     const parts = [...container.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
-    expect(parts.map((p) => p.textContent)).toEqual(['Ready: 8', 'Note: a value long enough to need a line of its own, wrapped', 'Drifting: 3'])
-    expect(parts.map((p) => p.className.includes('stackedPartLong'))).toEqual([false, true, false])
+    expect(parts.map((part) => part.textContent)).toEqual(['Ready: 8', 'Note: a value long enough to need a line of its own, wrapped', 'Drifting: 3'])
+    expect(parts.map((part) => part.className.includes('stackedPartLong'))).toEqual([false, true, false])
   })
 })

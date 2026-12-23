@@ -587,7 +587,7 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder={creditWords?.placeholder ?? unavailableWords ?? t('app.agentiko.rail.composer-placeholder-any')}
+                  placeholder={creditWords?.placeholder ?? unavailableWords ?? t('app.agentiko.rail.chat-input.placeholder-any')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}

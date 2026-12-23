@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import TimeText from '../../components/TimeText'
 import { timeFormOf } from '../../utils/dateFormat'
+
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import { cellHasNoValue } from './tableDimEmpty'
