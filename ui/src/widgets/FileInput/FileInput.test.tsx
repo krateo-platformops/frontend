@@ -115,6 +115,20 @@ describe('FileInput in a Form', () => {
     expect(form().getFieldValue('logo')).toBe('')
   })
 
+  it('draws the preview at the size it will really have where it is used, when the widget says so', () => {
+    const held = toDataAddress('image/png', PNG)
+    const { container } = mount({ ...data, previewHeight: 24, previewWidth: 188 }, { logo: held })
+    const image = container.querySelector('img')
+    expect(image?.style.height).toBe('24px')
+    expect(image?.style.maxWidth).toBe('min(100%, 188px)')
+  })
+
+  it('CONTROL: without a size the preview carries no inline size (it is limited by its style sheet only)', () => {
+    const { container } = mount(data, { logo: toDataAddress('image/png', PNG) })
+    const image = container.querySelector('img')
+    expect(image?.getAttribute('style')).toBeNull()
+  })
+
   it('a refused file leaves the previous value and says why', async () => {
     const before = toDataAddress('image/png', PNG)
     const { form } = mount(data, { logo: before })

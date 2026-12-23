@@ -94,6 +94,14 @@ describe('exportOnly and notExported', () => {
     expect(['Object', 'Resource', 'Name', 'Namespace'].every((title) => headers.includes(title))).toBe(true)
   })
 
+  it('the trailing column that holds only the download control is given the control\'s width, in any layout', () => {
+    const { container } = renderTable(PLAIN)
+    const cols = [...container.querySelectorAll<HTMLElement>('colgroup')[0].querySelectorAll('col')]
+    expect(cols.length).toBe(PLAIN.length + 1)
+    expect(parseFloat(cols[cols.length - 1].style.width)).toBeGreaterThan(0)
+    expect(parseFloat(cols[cols.length - 1].style.width)).toBeLessThan(80)
+  })
+
   it('exports the export-only columns in their place and leaves the not-exported one out', () => {
     const request = buildExportRequest(FOLDED, 'csv')
     expect(request?.fields).toEqual(['resource', 'name', 'namespace'])

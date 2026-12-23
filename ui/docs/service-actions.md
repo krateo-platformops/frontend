@@ -36,7 +36,7 @@ actions:
 Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each service name to one path prefix on this origin:
 
 ```json
-{ "groups": { "prefix": "/identity/v1/groups", "acr": "gold", "maxAgeSeconds": 300, "audience": "groups" } }
+{ "groups": { "prefix": "/identity/v1/groups", "acr": "gold", "maxAgeSeconds": 300, "audience": "krateo-groups" } }
 ```
 
 - A service that is not listed, or whose entry is invalid: the action is drawn disabled ("Changes to this aren’t set up
@@ -54,6 +54,8 @@ Config `SERVICE_ACTIONS` (a JSON object as a string, no default) maps each servi
 - `audience` needs both. The person's verified step-up token goes to the sign-in service (`POST /exchange`, body
   `{"audience": …}`, nothing else) and the token it answers with is the only one the service receives, for this one
   request, never stored. The session's token never reaches such a service, and there is no fallback to it.
+  The audience must equal the audience the service itself accepts (`krateo-groups` is the groups service's own) and be listed in
+  the sign-in service's `audienceExchange.audiences`; one that is not listed is refused with `audience_not_allowed`.
   The sign-in service's refusals are read from `details.causes[0].reason`: `stepup_missing` and `stepup_stale` ask for
   the code; `audience_not_allowed` says changes are not set up on this installation; `token_invalid` is the session
   resume; anything else says the permission could not be had, and nothing is sent.

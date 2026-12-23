@@ -62,6 +62,8 @@ const RETIRED_KEYS = new Set([
   // its tooltip text (switch-to-dark / switch-to-light), so neither of these is read any more.
   'app.shell.search.placeholder',
   'app.shell.theme-toggle.aria',
+  // The header pill no longer says "out of credit": the notice above the chat input says it, with why and until when.
+  'app.agentiko.rail.out-of-credit',
   // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its chat composer placeholder were reworded under new keys.
   'app.agentiko.rail.chat-input.note',
   'app.agentiko.rail.chat-input.placeholder',

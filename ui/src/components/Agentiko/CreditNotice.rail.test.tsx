@@ -99,6 +99,19 @@ describe('the rail while the LLM credit is suspended', () => {
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Agentiko is paused: AI credit used up')
   })
 
+  it('out of credit has no pill in the header, the notice says it; control: offline still has its pill', () => {
+    for (const state of [TRIAL, MONTHLY]) {
+      setValue(state)
+      const { container, getByTestId } = render(<AgentikoRail />)
+      expect(getByTestId('agentiko-credit-notice')).toBeTruthy()
+      expect(container.querySelector('[class*="apLive"]'), `${state.creditPhase}: no pill`).toBeNull()
+      cleanup()
+    }
+    setValue({ ...TRIAL, reachable: false })
+    const offline = render(<AgentikoRail />)
+    expect(offline.container.querySelector('[class*="apLive"]')?.textContent).toBe('offline')
+  })
+
   it('a monthly limit: the orange notice with when it resumes', () => {
     setValue(MONTHLY)
     const { getByTestId } = render(<AgentikoRail />)

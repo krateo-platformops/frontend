@@ -35,8 +35,11 @@ for (const width of [1240, 390]) {
     expect(before.client).toBeLessThan(capped.client)
     await page.getByLabel('Empty', { exact: true }).fill(Array.from({ length: 9 }, (_, index) => `typed ${index}`).join('\n'))
     await expect.poll(async () => (await sizeOf(page, 'Empty')).client).toBeGreaterThan(before.client + 60)
-    const after = await sizeOf(page, 'Empty')
-    expect(after.scroll - after.client).toBeLessThanOrEqual(1)
+    // the box is taller than before one step ahead of its last height: it has grown to all its text only when nothing is left to scroll
+    await expect.poll(async () => {
+      const { client, scroll } = await sizeOf(page, 'Empty')
+      return scroll - client
+    }).toBeLessThanOrEqual(1)
 
     await page.screenshot({ fullPage: true, path: testInfo.outputPath(`form-textarea-grows-${width}.png`) })
   })

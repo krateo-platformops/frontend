@@ -3,6 +3,9 @@
 # these render it many times and parse the result, so a change that keeps the chart rendering but
 # changes what a cluster receives fails here.
 #
+# scripts/test_chart_object_addresses.py covers the default addresses of the objects the portal reads (the tenant's credit, the language, the
+# licence gate, the gated actions): each names the namespace of the chart that creates the object, and an installation's own value wins.
+#
 # scripts/test_chart_login.py covers the `login` block: unset is byte-identical to `login: {}` and
 # has no "login" object, set renders exactly the set keys, and the schema refuses an empty string,
 # a javascript: link and a sixth highlight.
@@ -63,3 +66,4 @@ jobs:
           python3 scripts/test_chart_brand.py
           python3 scripts/test_chart_service.py
           python3 scripts/test_chart_builder_gate.py
+          python3 scripts/test_chart_object_addresses.py

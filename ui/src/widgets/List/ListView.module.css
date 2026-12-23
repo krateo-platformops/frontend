@@ -814,6 +814,22 @@
   height: auto;
 }
 
+/* Statistic tiles inside an antd `grid` (Row and Col, not the strip above): the Row stretches its Cols to the tallest of the row, the Col is a
+   flex box so its item is stretched to that height too, and the card takes all of the item (the `height: 100%` of .statCard, which a stretched
+   flex item makes definite): every tile is as high as the tallest tile of its row and a missing caption never changes a row's height. */
+.statGrid :global(.ant-row) {
+  align-items: stretch;
+}
+
+.statGrid :global(.ant-col) {
+  display: flex;
+}
+
+.statGrid :global(.ant-col) > :global(.ant-list-item) {
+  flex: 1;
+  min-width: 0;
+}
+
 .statList .statCard :global(.ant-statistic) {
   display: contents;
 }

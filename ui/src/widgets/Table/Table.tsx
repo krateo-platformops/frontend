@@ -322,6 +322,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const rowActionSets = actionControls && actionControls.some((action) => action.visibleWhenKey !== undefined || action.disabledWhenKey !== undefined || targetFields(findAction(widgetData.actions, action.actionId)).length > 0) && dataTable?.length
     ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable))
     : [actionControls ?? []]
+  // No row shows any of the actions (each hidden by its own `visibleWhenKey`, as on a table whose rows carry a link only where one is configured):
+  // the column holds at most the export control, so it is as wide as that control, and with none it is not drawn. It used to keep the width of every
+  // action, which on a phone took a third of the table and the text beside it wrapped at half the box.
+  const noRowShowsAction = Boolean(actionControls) && Boolean(dataTable?.length) && rowActionSets.every((set) => set.length === 0)
   const buttonsWidth = Math.max(0, ...rowActionSets.filter((set) => set.length).map((set) => rowActionsColumnWidth(set, 'buttons', actionTokens)))
   // C20 / G3: the identifying column is what lets a reader act on the right row. A pinned column of
   // buttons wider than the container less MIN_DATA_WIDTH covers it (a phone showed only Approve and
@@ -331,7 +335,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const buttonsColumnWidth = buttonsWidth || (actionControls ? rowActionsColumnWidth(actionControls, 'buttons', actionTokens) : 0)
   // The buttons folded into the menu: the main actions stay beside the kebab and the links go into it, or all go in (tableFoldedActions.ts).
   const shownActions = actionControls && foldedRowActions(actionControls, rowActionsDisplay === 'buttons' && actionsDisplay === 'menu', (beside) => rowActionsColumnWidth(beside, 'menu', actionTokens) + MIN_DATA_WIDTH <= containerWidth)
-  const actionsWidth = shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
+  const actionsWidth = noRowShowsAction
+    ? (exportControl ? token.controlHeightSM + cellPadding : 0)
+    : shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
   // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
   const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
   const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
@@ -420,7 +426,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // The controls stop their click and their Enter/Space from reaching the row (RowActionControls),
   // and the row's onKeyDown takes only keys aimed at the row itself, so `rowNavigateTo` keeps
   // working everywhere else on the row and never fires from a control.
-  const actionsColumn = actionControls && fireRowAction
+  const actionsColumn = actionControls && fireRowAction && !(noRowShowsAction && !exportControl)
     ? [{
       align: 'right' as const,
       // Pinned to the trailing edge (antd's sticky column), so the verbs stay in view when the table
@@ -457,7 +463,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }]
     : []
 
-  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, truncating || resized ? trailingWidth : undefined)
+  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, trailingWidth)
   // The renderer of a column's cells: what the table draws in the column, and what a stacked column draws under the first one (stackedParts).
   const cellRendererOf = ({ color, dimEmpty, numberFormat, title, valueKey, wrap }: (typeof allColumns)[number], stacked = false) => dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, withCellLink(valueKey, (_: unknown, row: TableRow) => {
     const cell = row.find((cell) => cell.valueKey === valueKey)
