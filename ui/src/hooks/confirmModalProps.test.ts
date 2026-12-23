@@ -161,3 +161,25 @@ describe('buildConfirmModalProps — the confirm sits above the preview drawer',
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('confirmWithTimeout — what the silence is told to', () => {
+  it('calls onTimeout when the silence ended the dialog, after it was destroyed', async () => {
+    vi.useFakeTimers()
+    const order: string[] = []
+    const promise = confirmWithTimeout(() => ({ destroy: () => { order.push('destroy') } }), 1000, () => { order.push('settled') }, () => { order.push('timeout') })
+    vi.advanceTimersByTime(1000)
+    await expect(promise).resolves.toBe(false)
+    expect(order).toEqual(['destroy', 'settled', 'timeout'])
+    vi.useRealTimers()
+  })
+
+  it('does not call onTimeout on OK or on Cancel, nor after them', async () => {
+    vi.useFakeTimers()
+    const onTimeout = vi.fn()
+    await expect(confirmWithTimeout((onOk) => { onOk(); return { destroy: vi.fn() } }, 1000, undefined, onTimeout)).resolves.toBe(true)
+    await expect(confirmWithTimeout((_ok, onCancel) => { onCancel(); return { destroy: vi.fn() } }, 1000, undefined, onTimeout)).resolves.toBe(false)
+    vi.advanceTimersByTime(5000)
+    expect(onTimeout).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+})

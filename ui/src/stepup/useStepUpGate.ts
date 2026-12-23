@@ -18,6 +18,7 @@ import { decideGate, type GateConfig, type GateDecision, recheckGate } from './s
 import { showStepUpNotice } from './stepUpNotice'
 import { type PendingAction, requestResume } from './stepUpPending'
 import { buildStepUpPromptProps } from './stepUpPrompt'
+import { showTimeoutNotice } from './timeoutNotice'
 
 /** How long an unanswered "verification required" dialog waits before it counts as Cancel. */
 const PROMPT_TIMEOUT_MS = 5 * 60 * 1000
@@ -71,6 +72,9 @@ const ask = async (
   const proceed = await confirmWithTimeout(
     (onOk, onCancel) => prompt(buildStepUpPromptProps({ applied: requirement.applied, expiredAt: requirement.expiredAt, label: requirement.label, locale }, onOk, onCancel)),
     PROMPT_TIMEOUT_MS,
+    undefined,
+    // Said, and held until closed. Earlier ops of the set may already be written (`applied`): then the notice says that, never "nothing was sent".
+    () => { showTimeoutNotice('confirm', { action: requirement.label, applied: requirement.applied }) },
   )
   if (!proceed) { return }
   const started = await startStepUp(offer, {

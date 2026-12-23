@@ -43,6 +43,7 @@ import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { clearSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
@@ -192,7 +193,8 @@ const SessionResumeModal = () => {
       if (body === null) { throw new Error('sign-in answered 2xx with a body that is not JSON') }
       const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
-      localStorage.setItem('K_user', JSON.stringify(data))
+      // Another person may have signed in on this browser after the first one's session ran out: writeSignIn clears the earlier person's data first.
+      writeSignIn(data)
       // A different person may have signed in here: the note of who an earlier automatic sign-in opened is no longer true.
       clearSignedInNote()
       rememberIdpLogout(undefined)

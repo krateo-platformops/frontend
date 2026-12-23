@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearStepUpCredentials, holdCredential } from './stepUpCredential'
 import type * as StepUpFlow from './stepUpFlow'
-import { dismissStepUpNotice, useStepUpNotice } from './stepUpNotice'
+import { dismissStepUpNotice, getStepUpNotice, useStepUpNotice } from './stepUpNotice'
 import { clearResume, pendingResume } from './stepUpPending'
 import { signIn } from './testSupport'
 import { useStepUpGate } from './useStepUpGate'
@@ -114,5 +114,43 @@ describe('the step-up gate\'s require()', () => {
     answers(false)
     await gate().require({ acr: 'gold', action, expiredAt: new Date(2026, 11, 9, 15, 2).getTime() })
     expect((confirmSpy.mock.calls[0][0] as { content: string }).content).toMatch(/^Your verification ran out at /)
+  })
+
+  describe('silence on the "verification required" prompt', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+    afterEach(() => { vi.useRealTimers() })
+    /** The prompt stays unanswered: antd's confirm returns and nobody clicks. */
+    const silent = () => confirmSpy.mockImplementation(() => ({ destroy: vi.fn() }))
+    const waitFiveMinutes = async (p: Promise<void>) => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 10); await p }
+
+    it('says so until closed, naming the action, and nothing was started', async () => {
+      silent()
+      await waitFiveMinutes(gate().require({ acr: 'gold', action, label: 'Approving an access request' }))
+      const notice = getStepUpNotice()
+      expect(notice?.kind).toBe('failed')
+      expect(notice?.title).toBe('You didn’t confirm in time')
+      expect(notice?.text).toBe('Approving an access request: nothing was sent.')
+      expect(started).not.toHaveBeenCalled()
+    })
+
+    it('never says "nothing was sent" when earlier ops of the set were already written', async () => {
+      silent()
+      await waitFiveMinutes(gate().require({ acr: 'gold', action, applied: 2, label: 'Approving an access request' }))
+      expect(getStepUpNotice()?.text).toBe('2 earlier changes were already made. The rest was not sent.')
+    })
+
+    it('Cancel says nothing', async () => {
+      answers(false)
+      await gate().require({ acr: 'gold', action, label: 'Approving an access request' })
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('Continue says nothing', async () => {
+      answers(true)
+      await gate().require({ acr: 'gold', action, label: 'Approving an access request' })
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+      expect(getStepUpNotice()).toBeNull()
+    })
   })
 })

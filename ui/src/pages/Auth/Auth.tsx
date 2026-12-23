@@ -32,6 +32,7 @@ import { hasValidSession } from '../../utils/portalSession'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
@@ -296,7 +297,7 @@ const SocialAuthCallback = () => {
       const userData = await socialsAuthentication(request).catch(() => undefined)
 
       if (userData) {
-        localStorage.setItem('K_user', JSON.stringify(userData))
+        writeSignIn(userData)
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
         if (saysWhoIsSignedIn) {

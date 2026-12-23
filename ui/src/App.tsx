@@ -23,6 +23,7 @@ import FiltersProvider from './components/FiltesProvider/FiltersProvider'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
 import { useRoutesContext } from './context/RoutesContext'
 import { ROUTER_ROUTES, RoutesProvider } from './context/RoutesProvider'
+import { onPersonChange } from './utils/signInSession'
 
 library.add(fab, fas, far)
 
@@ -35,6 +36,9 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+// What was fetched as one person must not be shown to the next one who signs in on this browser (utils/signInSession.ts).
+onPersonChange(() => { queryClient.clear() })
 
 export const AppInitializer: React.FC = () => {
   const { isLoading: isRoutesLoading } = useRoutesContext()
