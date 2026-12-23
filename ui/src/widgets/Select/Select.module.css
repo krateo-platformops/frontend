@@ -158,7 +158,7 @@
 .panelFoot {
   border-top: 1px solid var(--border-color);
   color: var(--gray-color);
-  font-family: var(--font-mono);
+  font-family: inherit;
   font-size: var(--krateo-text-label-xs);
   line-height: 1.55;
   margin-top: var(--spacing-xs);
@@ -192,6 +192,9 @@
 
 .allScope {
   display: block;
+
+  /* room for the descenders of y and g: with overflow hidden a tight line box cuts them */
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -252,4 +255,74 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A group heading's note: under the heading, in the panel's normal font and case, not the heading's mono capitals. */
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.groupNote {
+  color: var(--gray-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-regular, 400);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
+
+/* The pinned options (`standalone`): below the scrolling list, behind a line, always in view. Each row is the master row's own shape. */
+.pinned {
+  border-top: 1px solid var(--border-color);
+  margin: var(--spacing-xs) var(--spacing-xxs) 0;
+  padding-top: var(--spacing-xs);
+}
+
+.pinnedRow {
+  /* the wrapper is inset like the rule above it; the row itself lines up with the list's rows */
+  margin-inline: calc(-1 * var(--spacing-xxs));
+  margin-bottom: 0;
+  width: calc(100% + 2 * var(--spacing-xxs));
+}
+
+/* The panel never wider than the screen, so on a phone it stays inside it (the field's width is 460 at most). */
+.checkPopup {
+  max-width: calc(100vw - 2 * var(--spacing-md, 16px));
+}
+
+.panelSearch {
+  padding: 0 var(--spacing-xsm) var(--spacing-xs);
+}
+
+/* A picked row the search hides: still in the list, so the closed control keeps naming it. */
+.hiddenOption,
+.checkPopup :global(.ant-select-item).hiddenOption {
+  /* antd sets the row's display with a selector of its own: the second form is the one that wins over it */
+  display: none;
+}
+
+/* A row that has a `hint` (the small technical text at its right: a namespace, an id) is named by a person-readable label at its left, in the panel's
+ * normal font; a row without a hint is named by the technical value itself and stays monospace. The pinned entries and, in a panel that names a class of
+ * options (a `standalone` entry or a group note), the "all" row are sentences, so they are in the normal font too. The hint stays monospace. */
+.checkOptionLabel.named,
+.pinned .checkOptionLabel,
+.plainPanel .masterRow .checkOptionLabel,
+.plainPanel .pinned .optionCount {
+  font-family: inherit;
+}
+
+.plainPanel .pinned .optionCount {
+  font-size: var(--krateo-text-label-sm);
+}
+
+/* The group heading itself stays in the panel's mono capitals; its note, under it, is in the normal font (the heading element is mono, so the note must not inherit it). */
+.plainPanel :global(.ant-select-item-group) {
+  font-family: inherit;
+}
+
+.plainPanel .groupHead > span:first-child {
+  font-family: var(--font-mono);
 }

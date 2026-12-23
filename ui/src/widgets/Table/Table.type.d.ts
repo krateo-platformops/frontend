@@ -137,6 +137,10 @@ export interface Table {
          */
         timeZoneToggle?: boolean
         /**
+         * optional: a width in px. While the table is narrower than this (a phone), the column leaves the table and its value is written under the first text column of the row, as a small muted line `<title>: <value>`, so every fact stays in view without scrolling sideways. A row where the column holds no value writes no line. Wider, the column is drawn as ever. The export still carries it. Unset, the column is always drawn.
+         */
+        stackBelow?: number
+        /**
          * optional: the column is not drawn, not measured and not offered anywhere on the page, and the export still carries it, under its title, in the place its position among the columns gives it. For a fact the screen folds into another column (an object column that shows a name with its kind beneath) but an export, which an auditor takes away, must keep as a column of its own. Unset, the column is drawn and exported.
          */
         exportOnly?: boolean
@@ -218,9 +222,9 @@ export interface Table {
          */
         secondaryColor?: string
         /**
-         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value, in the monospace of a code-like value; `note` is that same second line in the page's own text font, for a sentence ("Billed only once the price list includes it."); `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
          */
-        secondaryVariant?: 'line' | 'chip' | 'tag' | 'inline'
+        secondaryVariant?: 'line' | 'note' | 'chip' | 'tag' | 'inline'
         /**
          * value if type = number or integer
          */
@@ -422,7 +426,7 @@ export interface Table {
          */
         disabledReasonParamsField?: string
         /**
-         * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
+         * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the default `menu` display, where when every action of the row is inline the kebab is not drawn; in the `buttons` display (every verb already a button) an inline action is drawn as the link and the others stay buttons, so a row can carry a quiet "Open" beside an outlined "Rename". A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
          */
         inline?: boolean
         /**

@@ -1,0 +1,77 @@
+/* A file field: the file's summary and its preview side by side, the buttons under them, the reason under that.
+   The preview wraps below the text on a narrow screen and stays at the left edge. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.top {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-smd) var(--spacing-md);
+  justify-content: space-between;
+}
+
+.info {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.summary {
+  color: var(--krateo-color-text-default);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.none,
+.hint {
+  color: var(--krateo-color-text-secondary);
+}
+
+.preview {
+  align-items: center;
+  background: var(--krateo-color-background-surface);
+  border-radius: 8px;
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  max-width: 100%;
+  padding: var(--spacing-smd) var(--spacing-md);
+}
+
+.preview img {
+  display: block;
+  max-height: 48px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.input {
+  display: none;
+}
+
+.refused {
+  color: var(--krateo-color-status-error-text, #cf1322);
+}
+
+.faint {
+  color: var(--krateo-color-status-warning-text, #ad6800);
+}
+
+.dragging {
+  outline: 2px dashed var(--krateo-color-action-primary-fill, #7c3aed);
+  outline-offset: 4px;
+}

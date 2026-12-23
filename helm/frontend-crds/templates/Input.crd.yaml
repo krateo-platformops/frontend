@@ -173,6 +173,20 @@ spec:
                     name:
                       description: form field key — antd Form.Item `name` (collected on submit)
                       type: string
+                    pattern:
+                      description: a regular expression (JavaScript, read with the Unicode flag) the typed value must match, as in a Form field's `pattern`. An empty field passes (use `required` for that); a value that does not match is refused with `patternMessage`, or with a sentence that names the expression. Ignored in a `queryParam` search box. An expression the browser cannot compile is ignored.
+                      type: string
+                    patternMessage:
+                      description: 'shown when the value does not match `pattern`, in place of the expression itself: say the rule in words (what is allowed, what it must start with)'
+                      type: string
+                    patternMessageKey:
+                      description: the i18n message key for `patternMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `patternMessage` is shown, so keep writing it.
+                      type: string
+                    patternMessageParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `patternMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `patternMessageKey`; if the message needs a value that is not here, `patternMessage` is shown.'
+                      type: object
                     placeholder:
                       description: antd Input `placeholder`
                       type: string
