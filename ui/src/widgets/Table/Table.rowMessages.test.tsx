@@ -9,9 +9,10 @@ import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { type ActionContext, dispatchAction } from '../../hooks/useHandleActions'
+import * as handleActions from '../../hooks/useHandleActions'
 import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
 import type { ResourcesRefs, RestActionConfirmation, WidgetAction } from '../../types/Widget'
-import { type ActionContext, dispatchAction } from '../../hooks/useHandleActions'
 
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -36,7 +37,11 @@ const seen: RestActionConfirmation[] = []
 const ctx = (): ActionContext => ({
   apiBaseUrl: 'http://sp',
   closeDrawer: vi.fn(),
-  confirm: vi.fn((_radius: unknown, confirmation?: RestActionConfirmation) => { if (confirmation) { seen.push(confirmation) } return Promise.resolve(false) }),
+  confirm: vi.fn((_radius: unknown, confirmation?: RestActionConfirmation) => {
+    if (confirmation) { seen.push(confirmation) }
+
+    return Promise.resolve(false)
+  }),
   eventsBaseUrl: 'http://ev',
   getAccessToken: vi.fn(() => 'tok'),
   invalidateQueries: vi.fn(() => Promise.resolve()),
@@ -55,7 +60,7 @@ const ctx = (): ActionContext => ({
 })
 const refs: ResourcesRefs = { items: [{ allowed: true, id: 'revoke-ref', path: '/call?resource=placeholder', payload: {}, verb: 'PATCH' }] }
 vi.mock('../../hooks/useHandleActions', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../hooks/useHandleActions')>()
+  const original = await importOriginal<typeof handleActions>()
   return {
     ...original,
     useHandleAction: () => ({

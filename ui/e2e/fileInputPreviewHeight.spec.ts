@@ -57,11 +57,13 @@ test.describe('FileInput previews have one height', () => {
     const body = page.locator('.ant-drawer-body')
     const choosers = body.getByRole('button', { name: /choose/i })
     await expect(choosers).toHaveCount(2)
-    for (const [index, file] of [WIDE, SQUARE].entries()) {
+    const choose = async (index: number, file: typeof WIDE) => {
       const chooser = page.waitForEvent('filechooser')
       await choosers.nth(index).click()
       await (await chooser).setFiles({ buffer: file, mimeType: 'image/png', name: `image-${index}.png` })
     }
+    await choose(0, WIDE)
+    await choose(1, SQUARE)
     const previews = body.locator('[class*="preview"]')
     await expect(previews).toHaveCount(2)
     const boxes = await previews.evaluateAll((elements) => elements.map((element) => {

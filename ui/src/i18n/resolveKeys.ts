@@ -201,7 +201,9 @@ const resolveWith = <T>(tree: T, source: string | undefined, translatable: Reado
     // The fields that wait for the click (see Mode), and the key, parameters and verify names that go with them or stay beside a resolved text.
     const waiting = new Set<string>()
     if (mode === 'draw' && inConfirmation) {
-      for (const field of keyed.keys()) { if (holdsRowPlaceholder(node[`${field}${PARAMS_SUFFIX}`])) { waiting.add(field) } }
+      for (const field of keyed.keys()) {
+        if (holdsRowPlaceholder(node[`${field}${PARAMS_SUFFIX}`])) { waiting.add(field) }
+      }
     }
     const kept = new Set<string>()
     for (const field of mode === 'click' ? keyed.keys() : waiting) { kept.add(`${field}${SUFFIX}`).add(`${field}${PARAMS_SUFFIX}`).add(`${field}${SUFFIX}${VERIFY_SUFFIX}`) }

@@ -79,7 +79,8 @@ const fillDeep = (value: unknown, row: unknown, key?: string): unknown => {
 const numberAt = (row: unknown, path: string): number | undefined => {
   let value: unknown = row
   for (const part of path.split('.')) {
-    if (typeof value === 'object' && value !== null && Object.prototype.hasOwnProperty.call(value, part)) { value = (value as Record<string, unknown>)[part] } else { return undefined }
+    if (typeof value !== 'object' || value === null || !Object.prototype.hasOwnProperty.call(value, part)) { return undefined }
+    value = (value as Record<string, unknown>)[part]
   }
 
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -96,6 +97,7 @@ const withRowParams = (value: unknown, row: unknown, key?: string): unknown => {
   if (Array.isArray(value)) { return value.map((item) => withRowParams(item, row)) }
   if (typeof value !== 'object' || value === null) { return value }
   const out: Record<string, unknown> = Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, withRowParams(inner, row, name)]))
+  const dropped = new Set<string>()
   for (const name of Object.keys(out)) {
     if (!name.endsWith('Params')) { continue }
     const stem = name.slice(0, -'Params'.length)
@@ -106,22 +108,26 @@ const withRowParams = (value: unknown, row: unknown, key?: string): unknown => {
     for (const [param, raw] of Object.entries(params)) {
       const whole = typeof raw === 'string' ? /^\$\{([^}]+)\}$/.exec(raw) : null
       const number = whole ? numberAt(row, whole[1].trim()) : undefined
-      if (number !== undefined) { filled[param] = number; continue }
-      if (typeof raw !== 'string') { filled[param] = raw; continue }
+      if (number !== undefined) {
+        filled[param] = number
+        continue
+      }
+      if (typeof raw !== 'string') {
+        filled[param] = raw
+        continue
+      }
       const text = fillRowText(raw, row)
       if (text.missing) { missing = true }
       filled[param] = text.text
     }
     if (missing) {
-      delete out[`${stem}Key`]
-      delete out[name]
-      delete out[`${stem}KeyVerify`]
+      dropped.add(`${stem}Key`).add(name).add(`${stem}KeyVerify`)
     } else {
       out[name] = filled
     }
   }
 
-  return out
+  return Object.fromEntries(Object.entries(out).filter(([name]) => !dropped.has(name)))
 }
 
 /** How many objects the Alert names before it counts the rest: a long list buries the Confirm. */
@@ -137,7 +143,7 @@ const tagParamsOf = (value: unknown): Record<string, number | string> | undefine
   if (typeof value !== 'object' || value === null || Array.isArray(value)) { return undefined }
   const entries = Object.entries(value)
 
-  return entries.every(([, param]) => isParamValue(param)) ? Object.fromEntries(entries) as Record<string, number | string> : undefined
+  return entries.every(([, param]) => isParamValue(param)) ? Object.fromEntries(entries) : undefined
 }
 
 /**

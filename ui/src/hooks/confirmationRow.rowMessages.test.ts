@@ -43,7 +43,7 @@ const placeConfirmation = (): RestActionConfirmation => ({
   messageParams: { namespace: ref('ns'), where: ref('where') },
   okLabel: 'ok',
   title: 'literal title',
-} as RestActionConfirmation)
+})
 
 /** What the page holds after it is drawn, and what the click makes of it. */
 const drawn = (confirmation: RestActionConfirmation): RestActionConfirmation => resolveMessageKeys({ confirmation }).confirmation
@@ -57,7 +57,7 @@ describe('when the page is drawn', () => {
   })
 
   it('resolves a message with no row value in its parameters, as it always did', () => {
-    const plain = drawn({ message: 'literal', messageKey: PLACE, messageParams: { namespace: 'shop', where: 'cluster' }, okLabel: 'ok', title: 't' } as RestActionConfirmation)
+    const plain = drawn({ message: 'literal', messageKey: PLACE, messageParams: { namespace: 'shop', where: 'cluster' }, okLabel: 'ok', title: 't' })
     expect(plain.message).toBe('on the whole platform')
     expect((plain as unknown as Record<string, unknown>).messageKey).toBeUndefined()
   })
@@ -96,7 +96,7 @@ describe('at the click: select', () => {
 })
 
 describe('at the click: plural, a number from the row arrives as a number', () => {
-  const counting = (): RestActionConfirmation => ({ message: 'literal', messageKey: COUNT, messageParams: { count: ref('count') }, okLabel: 'ok', title: 't' } as RestActionConfirmation)
+  const counting = (): RestActionConfirmation => ({ message: 'literal', messageKey: COUNT, messageParams: { count: ref('count') }, okLabel: 'ok', title: 't' })
 
   it.each([
     ['en', 1, '1 grant is removed'],
@@ -116,7 +116,7 @@ describe('at the click: plural, a number from the row arrives as a number', () =
 
 describe('a plain {subject} is as it was', () => {
   it('says the row\'s name, in both languages', async () => {
-    const named = (): RestActionConfirmation => ({ message: 'm', okLabel: 'ok', title: 'literal', titleKey: NAMED, titleParams: { subject: ref('subject') } } as RestActionConfirmation)
+    const named = (): RestActionConfirmation => ({ message: 'm', okLabel: 'ok', title: 'literal', titleKey: NAMED, titleParams: { subject: ref('subject') } })
     expect(fillConfirmationRow(drawn(named()), { subject: 'Ada' })?.title).toBe('Remove Ada?')
     await setLocale('it')
     expect(fillConfirmationRow(drawn(named()), { subject: 'Ada' })?.title).toBe('Rimuovere Ada?')
@@ -130,7 +130,7 @@ describe('the Delete user grants sentence, over the row path', () => {
     messageParams: { kept: ref('kept'), keptAny: ref('keptAny'), nothingAny: ref('nothingAny'), removed: ref('removed'), removedAny: ref('removedAny'), user: ref('user') },
     okLabel: 'ok',
     title: 't',
-  } as RestActionConfirmation)
+  })
 
   it.each([
     ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Access grants deleted with Ada: a. Rights Ada holds'],
@@ -156,7 +156,11 @@ describe('through the dispatcher: the dialog a click opens', () => {
   const makeCtx = (seen: RestActionConfirmation[]): ActionContext => ({
     apiBaseUrl: 'http://sp',
     closeDrawer: vi.fn(),
-    confirm: vi.fn((_radius: unknown, confirmation?: RestActionConfirmation) => { if (confirmation) { seen.push(confirmation) } return Promise.resolve(false) }),
+    confirm: vi.fn((_radius: unknown, confirmation?: RestActionConfirmation) => {
+      if (confirmation) { seen.push(confirmation) }
+
+      return Promise.resolve(false)
+    }),
     eventsBaseUrl: 'http://ev',
     getAccessToken: vi.fn(() => 'tok'),
     invalidateQueries: vi.fn(() => Promise.resolve()),
@@ -194,7 +198,7 @@ describe('through the dispatcher: the dialog a click opens', () => {
   const row = { apiVersion: 'v1', name: 'binding', ns: 'shop', resource: 'rolebindings', subject: 'Ada', where: 'cluster' }
 
   it('the page is drawn in English and the click happens in Italian: the dialog names the row and says where, in Italian', async () => {
-    const page = resolveMessageKeys({ actions: { rest: [action()] } }) as unknown as { actions: { rest: WidgetAction[] } }
+    const page = resolveMessageKeys({ actions: { rest: [action()] } })
     await setLocale('it')
     const seen: RestActionConfirmation[] = []
     vi.stubGlobal('fetch', vi.fn())
@@ -206,12 +210,11 @@ describe('through the dispatcher: the dialog a click opens', () => {
   })
 
   it('a second row, from the same definition, gets its own words', async () => {
-    const page = resolveMessageKeys({ actions: { rest: [action()] } }) as unknown as { actions: { rest: WidgetAction[] } }
+    const page = resolveMessageKeys({ actions: { rest: [action()] } })
     const seen: RestActionConfirmation[] = []
     vi.stubGlobal('fetch', vi.fn())
-    for (const next of [{ ...row, subject: 'Grace', where: 'namespace' }, { ...row, subject: 'Alan', where: 'cluster' }]) {
-      await dispatchAction(page.actions.rest[0], { customPayload: next, resourcesRefs: refs }, makeCtx(seen))
-    }
+    await dispatchAction(page.actions.rest[0], { customPayload: { ...row, subject: 'Grace', where: 'namespace' }, resourcesRefs: refs }, makeCtx(seen))
+    await dispatchAction(page.actions.rest[0], { customPayload: { ...row, subject: 'Alan', where: 'cluster' }, resourcesRefs: refs }, makeCtx(seen))
 
     expect(seen.map((confirmation) => [confirmation.title, confirmation.message])).toEqual([
       ['Remove Grace?', 'in the namespace shop'],

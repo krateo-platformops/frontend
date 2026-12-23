@@ -358,7 +358,9 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     const failedToFetch = error instanceof Error && (error instanceof TypeError || error.message.includes('Failed to fetch'))
     // Prefer the backend's OWN words when the failure response carried them; `res.statusText`
     // alone is a generic HTTP phrase that says nothing about the cause.
-    if (failedToFetch) { return <WidgetError onRetry={() => { void refetch() }} subtitle={t('app.common.widget-renderer.unreachable')} /> }
+    if (failedToFetch) {
+      return <WidgetError onRetry={() => { void refetch() }} subtitle={t('app.common.widget-renderer.unreachable')} />
+    }
     const technical = detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
     return <WidgetError onRetry={() => { void refetch() }} technical={technical} />
   }

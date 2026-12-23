@@ -29,7 +29,7 @@ const confirmationOf = (kind: 'approve' | 'revoke'): RestActionConfirmation => (
   title: 'literal title',
   titleKey: `${PREFIX}.${kind}-confirm.title-named`,
   titleParams: { subject: ref('subject') },
-} as RestActionConfirmation)
+})
 
 describe('the named access-review confirmations', () => {
   afterEach(async () => { await setLocale('en') })
@@ -61,8 +61,7 @@ describe('the named access-review confirmations', () => {
     ['it', 'namespace', 'nel namespace shop'],
   ] as const)('%s: where=%s says %s, in both messages', async (lang, where, phrase) => {
     const params = { binding: 'b', namespace: 'shop', role: 'view', subject: 'Ada', where }
-    for (const kind of ['approve', 'revoke']) {
-      expect(await say(lang, `${PREFIX}.${kind}-confirm.message-named`, params)).toContain(phrase)
-    }
+    expect(await say(lang, `${PREFIX}.approve-confirm.message-named`, params)).toContain(phrase)
+    expect(await say(lang, `${PREFIX}.revoke-confirm.message-named`, params)).toContain(phrase)
   })
 })
