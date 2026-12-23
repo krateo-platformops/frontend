@@ -82,7 +82,7 @@ const newWorld = (answers: Answer[], withSecondFactor = process.env.E2E_NO_SECON
 })
 
 /** authn's own state is in both addresses, as it prints them; ours must REPLACE it. */
-const AUTHN_STATE = '8rg1vXASIIaEdVfuK9LfpoMzpbSf3aIXYzGzwS6lXY0'
+const AUTHN_STATE = 'the-state-authn-put-in-the-address'
 const REDIRECT = encodeURIComponent(`${PORTAL}/auth?kind=oidc`)
 const FIRST = `${IDP}/auth?client_id=portal&redirect_uri=${REDIRECT}&response_mode=query&response_type=code&scope=openid+email+profile&state=${AUTHN_STATE}`
 // The second-factor address has acr_values and NO max_age (the step-up address has both).
