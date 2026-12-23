@@ -80,10 +80,10 @@ describe('the session-expired dialog knows who is signing back in', () => {
     expect(screen.queryByText(/log ?out/i)).toBeNull()
   })
 
-  it('with single sign-on only: no username to show, says you come back to this page, and "Sign out instead"', async () => {
+  it('with single sign-on only: no username to show, says the page stays as it is (the sign-in opens in a window), and "Sign out instead"', async () => {
     installStrategies([OIDC])
     await open()
-    expect(await screen.findByText('You will come back to this page.')).toBeTruthy()
+    expect(await screen.findByText('Your page and what you were doing stay as they are.')).toBeTruthy()
     expect(screen.queryByText('Signing in again as this account')).toBeNull()
     expect(screen.getByRole('button', { name: 'Sign out instead' })).toBeTruthy()
   })
@@ -104,7 +104,7 @@ describe('the session-expired dialog knows who is signing back in', () => {
     __resetSessionResume()
     installStrategies([OIDC])
     await open()
-    await screen.findByText('You will come back to this page.')
+    await screen.findByText('Your page and what you were doing stay as they are.')
     expect(signOutButtons().map((button) => button.textContent)).toEqual(['Sign out instead'])
   })
 

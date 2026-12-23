@@ -5,6 +5,7 @@ import { Button, Result, Space, Spin, Typography } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
+import { isResumeState, RESUME_MESSAGE, RESUME_WINDOW_NAME, type ResumeMessage } from '../../components/SessionResume/resumeWindow'
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
 import { useTranslation } from '../../i18n'
@@ -13,6 +14,7 @@ import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { isRedirectTripState, STEP_UP_STATE_PREFIX } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
+import { startAgainTarget, takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
@@ -28,12 +30,13 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
-import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { resolveNextPath } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
-import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { SignInTimedOut, useSlowAnswer } from '../../utils/signInLimit'
 import { writeSignIn } from '../../utils/signInSession'
+import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
@@ -55,7 +58,7 @@ const callbackExtra = (
   labels: { back: string; signOut: string },
   onSignOut: () => void,
 ) => {
-  if (failure?.action === 'restart') { return <StartSignInAgain button /> }
+  if (failure?.action === 'restart') { return <StartSignInAgain button to={startAgainTarget()} /> }
   // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
   if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
@@ -100,6 +103,8 @@ const SocialAuthCallback = () => {
   const state = searchParams.get('state')
   const kind = searchParams.get('kind')
   const idpError = searchParams.get('error')
+  // Compared with one fixed word in callbackFailureOf, never shown.
+  const idpDescription = searchParams.get('error_description')
   // An empty `?code=` is no code: there is nothing to exchange, and sending it would only earn
   // authn's MissingAuthorizationCode for a fault that is not the install's.
   const hasCode = code !== null && code !== ''
@@ -145,11 +150,12 @@ const SocialAuthCallback = () => {
    */
   useEffect(() => {
     if (hasCode) { return }
-    takeSocialLoginState()
+    // The trip this answer ends: the second round of a sign-in is told from the sign-in itself by what was recorded when it started.
+    const { secondRound } = takeSocialLoginAttempt()
     takeSocialLoginVerifier()
-    setFailure(callbackFailureOf(idpError))
+    setFailure(callbackFailureOf(idpError, { description: idpDescription, trip: secondRound ? 'second-round' : 'sign-in' }))
     setShowError(true)
-  }, [hasCode, idpError])
+  }, [hasCode, idpDescription, idpError])
 
   const { config } = useConfigContext()
 
@@ -185,39 +191,8 @@ const SocialAuthCallback = () => {
        */
       let answer: { ok: boolean; parsed: unknown; status: number }
       try {
-        answer = await withLimit(async (signal) => {
-          const response = await fetch(`${config!.api.AUTHN_API_BASE_URL}${body.url}?name=${encodeURIComponent(body.name)}`, {
-            headers: {
-              'X-Auth-Code': body.code,
-              /*
-               * Sent IFF the authorization request carried a challenge — SocialLogin stashes the
-               * verifier only in that case. authn forwards this to the token endpoint as
-               * `code_verifier`; it holds nothing itself, which is why the verifier has to make the
-               * round trip through the browser that started the flow. That is also the whole protection:
-               * a code intercepted from the redirect is useless without a verifier that never left this
-               * browser, and authn WILL redeem any code posted to it with its own client secret.
-               */
-              ...(body.codeVerifier === undefined ? {} : { 'X-Code-Verifier': body.codeVerifier }),
-            },
-            method: 'GET',
-            signal,
-          })
-
-          /*
-           * Read the body ONCE, as `unknown`, and only then decide what it is. It used to be parsed as
-           * AuthResponseType unconditionally — a cast that is a lie on the failure path, where authn
-           * sends a Kubernetes Status, not a token — and the failure branch then ignored it entirely
-           * and printed `Login error (${status}: ${statusText})`. That is verbatim the defect
-           * loginFailureCause exists to remove, left in place on this path because before authn 0.35.0
-           * these routes answered 417/500 with no cause and there was nothing to classify.
-           *
-           * `.catch(() => null)` because a proxy between us and authn may answer with something that is
-           * not JSON at all; the classifier takes `unknown` and never throws, so a failed parse still
-           * produces the right advice from the status code.
-           */
-          const parsed: unknown = await response.json().catch(() => null)
-          return { ok: response.ok, parsed, status: response.status }
-        })
+        // One call for every caller that holds a code (utils/socialExchange.ts): limited, read once, never retried.
+        answer = await exchangeAuthorizationCode(config!.api.AUTHN_API_BASE_URL, body)
       } catch (thrown) {
         // Only the limit is the no-answer case here; any other rejection keeps the path it always had.
         if (thrown instanceof SignInTimedOut) { setFailure(CALLBACK_NO_ANSWER) }
@@ -315,8 +290,7 @@ const SocialAuthCallback = () => {
         // If this OIDC round-trip was a mid-session re-auth (the SessionResume modal stashed the
         // pre-expiry route), land the user back where they were; otherwise home. Consume-once +
         // open-redirect-sanitized.
-        const stashedNext = localStorage.getItem(SESSION_RESUME_NEXT_KEY)
-        localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+        const stashedNext = takeCarriedNext(userData.user?.username)
         // The last line: for another person this is a full load, which ends the page.
         landAfterSignIn(resolveNextPath(stashedNext), anotherPerson, (to) => { void navigate(to) })
       }
@@ -531,7 +505,7 @@ const SocialAuthCallback = () => {
     if (failure.action === 'restart' || failure.action === 'second-factor') {
       return (
         <SignInResult
-          actions={<StartSignInAgain button />}
+          actions={<StartSignInAgain button to={startAgainTarget()} />}
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
           subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
@@ -621,11 +595,11 @@ const sameOriginOpener = (): Window | null => {
 }
 
 /**
- * The step-up code step finished in a POPUP the portal opened: hand the code to the portal window and close. This
- * page never exchanges the code (the verifier is in the opener's memory), and posts to this exact origin, never `*`.
+ * A code step finished in a POPUP the portal opened (the step-up verification, or the session dialog's sign-in): hand the code to the portal
+ * window and close. This page never exchanges the code (the verifier is in the opener's memory), and posts to this exact origin, never `*`.
  * A window that was named for it but lost its opener says so instead of loading the portal inside itself.
  */
-const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
+const PopupReturn = ({ opener, orphanKey, type }: { opener: Window | null; orphanKey: 'app.shell.session-resume.window.orphan' | 'app.stepup.dialog.orphan'; type: typeof STEP_UP_MESSAGE | typeof RESUME_MESSAGE }) => {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const sent = useRef(false)
@@ -634,29 +608,35 @@ const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
     if (sent.current || opener === null) { return }
     sent.current = true
     const code = searchParams.get('code')
-    const message: StepUpMessage = {
+    const message: StepUpMessage | ResumeMessage = {
       state: searchParams.get('state') ?? '',
-      type: STEP_UP_MESSAGE,
+      type,
       ...(code ? { code } : { error: searchParams.get('error') ?? 'no-code' }),
     }
     opener.postMessage(message, window.location.origin)
     window.close()
-  }, [opener, searchParams])
+  }, [opener, searchParams, type])
 
   return (
     <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', padding: spacing.lg, width: '100%' }}>
-      <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
+      <Typography.Text>{opener === null ? t(orphanKey) : t('app.auth.callback.in-progress')}</Typography.Text>
     </Space>
   )
 }
 
 const Auth = () => {
   const [searchParams] = useSearchParams()
+  // The session dialog's sign-in window: it forwards the code to the portal window that opened it. A tab that carries this state without that
+  // window (a copied link, a reload after the window lost its opener) is an ordinary return, which refuses a state this browser did not record.
+  if (isResumeState(searchParams.get('state'))) {
+    const resumeOpener = sameOriginOpener()
+    return resumeOpener !== null || window.name === RESUME_WINDOW_NAME ? <PopupReturn opener={resumeOpener} orphanKey='app.shell.session-resume.window.orphan' type={RESUME_MESSAGE} /> : <SocialAuthCallback />
+  }
   if (!isStepUpState(searchParams.get('state'))) { return <SocialAuthCallback /> }
   // Opened by the portal for the code step, with the portal window still there: that window finishes it.
   // A tab that made its own redirect trip with this state is that trip's return, whoever opened the tab.
   const opener = sameOriginOpener()
-  if (!isRedirectTripState(searchParams.get('state')) && (opener !== null || window.name === STEP_UP_POPUP_NAME)) { return <StepUpPopupReturn opener={opener} /> }
+  if (!isRedirectTripState(searchParams.get('state')) && (opener !== null || window.name === STEP_UP_POPUP_NAME)) { return <PopupReturn opener={opener} orphanKey='app.stepup.dialog.orphan' type={STEP_UP_MESSAGE} /> }
   return <StepUpReturnPage />
 }
 

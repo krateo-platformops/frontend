@@ -22,7 +22,7 @@ import { pagerRange } from '../../utils/pagerRange'
 import CaptionLinks from './CaptionLinks'
 import { cardActionButtons } from './CardActionButtons'
 import fitGrid from './fitGrid'
-import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
+import { itemAsShown, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
 import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
@@ -192,8 +192,10 @@ export const ListView = ({
   // Fire a per-row action: look it up by id in the shared action map and dispatch it with
   // the row's data as customPayload (so one action definition serves every row).
   // `loading` is the widget's own "still resolving" flag; until it clears, the items are not the answer yet.
-  const liveRows = { loaded: !loading, rows: () => items as Record<string, unknown>[], version: items }
+  const liveRows = { loaded: !loading, rows: () => items.map((item) => itemAsShown(itemTemplate, item) as Record<string, unknown>), version: items }
   const fireRowAction = useFireRowAction({ actions, deniedRefIds, liveRows, noun: 'list', resourcesRefs, widget })
+  // A row action reads the item as the row shows it: the words a catalog key gives a slot, in the viewer's language (itemAsShown).
+  const fireRow = (actionId: string, item: unknown, danger?: boolean) => fireRowAction(actionId, itemAsShown(itemTemplate, item), danger)
   const go = (path: string) => { navigateOrExternal(navigate, path) }
   const widestActions = widestActionSet(itemTemplate, items, (item, key) => rowField(item, key), actions, serviceUnavailable)
   // A row's text as its link when the row navigates; the text as it is when it does not (or has none:
@@ -449,7 +451,7 @@ export const ListView = ({
                   value={missing ? '—' : row.secondaryText}
                   {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : {})}
                 />
-                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRowAction(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
+                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRow(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
               </Card>
             </AntdList.Item>
           )
@@ -484,11 +486,11 @@ export const ListView = ({
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
           const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions, serviceUnavailable)
-          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRowAction(actionId, item) })
+          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRow(actionId, item) })
           // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
           // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
           const cardKebab = itemTemplate.rowActionsDisplay === 'menu' && cardVisible.length > 0
-            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }} rowActions={cardVisible} />
+            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRow(actionId, item, danger) }} rowActions={cardVisible} />
             : null
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && navigates
@@ -583,7 +585,7 @@ export const ListView = ({
             <RowActionControls
               display={itemTemplate.rowActionsDisplay}
               key='row-actions'
-              onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }}
+              onFire={(actionId, danger) => { void fireRow(actionId, item, danger) }}
               rowActions={rowActions}
             />
           )

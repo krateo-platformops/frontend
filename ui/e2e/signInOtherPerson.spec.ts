@@ -38,17 +38,19 @@ const seedAda = async (page: Page, options: { resumeNext?: string } = {}) => {
 }
 
 const mockBackend = async (page: Page, signsInAs: () => typeof ADA) => {
+  // The context, not the page: the sign-in window is a second page of the same browser and answers from the same mocks.
+  const router = page.context()
   // Ada's token has run out until she signs in again (a new token of hers is the same string here, so signing in lifts the refusal).
   let adaRefused = true
-  await page.route('**/sp/**', (route) => route.fulfill({ body: JSON.stringify({ message: 'not found' }), contentType: 'application/json', status: 404 }))
-  await page.route('**/config/config.json', (route) => route.fulfill({
+  await router.route('**/sp/**', (route) => route.fulfill({ body: JSON.stringify({ message: 'not found' }), contentType: 'application/json', status: 404 }))
+  await router.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
       api: { AUTHN_API_BASE_URL: `${PORTAL}/sp/authn`, EVENTS_API_BASE_URL: `${PORTAL}/sp/events`, EVENTS_PUSH_API_BASE_URL: `${PORTAL}/sp/events`, INIT, SNOWPLOW_API_BASE_URL: `${PORTAL}/sp` },
       params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
     }),
     contentType: 'application/json',
   }))
-  await page.route('**/sp/call**', (route) => {
+  await router.route('**/sp/call**', (route) => {
     const url = new URL(route.request().url())
     const name = url.searchParams.get('name') ?? ''
     // A's token is the one that "ran out": the same read answers 200 for anyone else.
@@ -59,7 +61,7 @@ const mockBackend = async (page: Page, signsInAs: () => typeof ADA) => {
 
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
-  await page.route('**/sp/authn/strategies', (route) => route.fulfill({
+  await router.route('**/sp/authn/strategies', (route) => route.fulfill({
     body: JSON.stringify([
       { kind: 'basic', name: 'basic', path: '/basic/login' },
       {
@@ -75,9 +77,9 @@ const mockBackend = async (page: Page, signsInAs: () => typeof ADA) => {
     ]),
     contentType: 'application/json',
   }))
-  await page.route('**/sp/authn/basic/login', (route) => route.fulfill({ body: JSON.stringify(signsInAs()), contentType: 'application/json' }).then(() => { adaRefused = false }))
-  await page.route('**/sp/authn/oidc/login**', (route) => route.fulfill({ body: JSON.stringify({ ...signsInAs(), strategy: { kind: 'oidc', name: 'stub' } }), contentType: 'application/json' }))
-  await page.route(`${IDP}/auth**`, (route) => {
+  await router.route('**/sp/authn/basic/login', (route) => route.fulfill({ body: JSON.stringify(signsInAs()), contentType: 'application/json' }).then(() => { adaRefused = false }))
+  await router.route('**/sp/authn/oidc/login**', (route) => route.fulfill({ body: JSON.stringify({ ...signsInAs(), strategy: { kind: 'oidc', name: 'stub' } }), contentType: 'application/json' }))
+  await router.route(`${IDP}/auth**`, (route) => {
     const url = new URL(route.request().url())
     const back = new URL(`${PORTAL}/auth`)
     back.searchParams.set('kind', 'oidc')
@@ -127,7 +129,10 @@ test.describe('another person signs in over the earlier one', () => {
     await page.goto('/profile')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
+    // The dialog signs in in a small window of its own; the window goes to the provider, comes back with the code and closes.
+    const opened = page.waitForEvent('popup')
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
+    await opened
     await expect(page).toHaveURL(`${PORTAL}/profile`)
     await expect(page.getByRole('button', { name: 'BB Account menu' })).toBeVisible()
     await expect(page.getByText(/sign-in (failed|unavailable)/i)).toHaveCount(0)

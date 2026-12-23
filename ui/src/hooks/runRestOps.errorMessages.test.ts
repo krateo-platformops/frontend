@@ -123,7 +123,7 @@ describe('an op of an ops set says its own failure', () => {
     await run(action(), ctx)
 
     expect(errorToast(ctx).description).toContain('internal')
-    expect(errorToast(ctx).description).toMatch(/1/)
+    expect(errorToast(ctx).description).toContain('The step before it was already done and stays')
   })
 
   it('words on an op that did NOT fail are not used', async () => {
