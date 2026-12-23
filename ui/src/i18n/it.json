@@ -7941,7 +7941,7 @@
   "app.settings.access-share.rights-open": "Può aprire",
   "app.settings.access-share.rights-title": "Cosa può fare",
   "app.settings.access-share.scope-chosen": "Composition scelte",
-  "app.settings.access-share.scope-kind": "Tutte le composition di un blueprint in questo namespace",
+  "app.settings.access-share.scope-kind": "Tutte le composition di un blueprint",
   "app.settings.access-share.scope-title": "Condividi",
   "app.settings.access-share.subject-kind-group": "Gruppo",
   "app.settings.access-share.subject-kind-person": "Persona",
