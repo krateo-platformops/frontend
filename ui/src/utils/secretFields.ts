@@ -180,13 +180,12 @@ export const omitSecretPaths = <T>(values: T, paths: readonly SecretPath[]): T =
  */
 const pruneEmptied = (before: unknown, after: unknown): unknown => {
   if (Array.isArray(before) && Array.isArray(after)) {
-    return before.length === after.length
-      ? after.map((row, index) => {
-        const kept = pruneEmptied(before[index], row)
+    const rows: unknown[] = after
+    const earlier: unknown[] = before
 
-        return kept === undefined ? row : kept
-      })
-      : after
+    return earlier.length === rows.length
+      ? rows.map((row, index) => pruneEmptied(earlier[index], row) ?? row)
+      : rows
   }
   if (isRecord(before) && isRecord(after)) {
     const kept: Record<string, unknown> = {}

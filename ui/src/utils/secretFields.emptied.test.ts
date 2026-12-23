@@ -45,7 +45,7 @@ describe('omitEmptySecretPaths', () => {
   })
 
   it('nothing to remove: the same object comes back', () => {
-    const values = { password: 'x', name: 'n' }
+    const values = { name: 'n', password: 'x' }
     expect(omitEmptySecretPaths(values, top)).toBe(values)
     const untouched = { name: 'n' }
     expect(omitEmptySecretPaths(untouched, top)).toBe(untouched)
