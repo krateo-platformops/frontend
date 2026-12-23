@@ -6,8 +6,8 @@ import { timeFormOf } from '../../utils/dateFormat'
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import { cellHasNoValue } from './tableDimEmpty'
-import { withSecondary } from './tableSecondary'
 import { cellValue } from './tableRowValues'
+import { withSecondary } from './tableSecondary'
 
 type Column = NonNullable<WidgetType['spec']['widgetData']['columns']>[number]
 type Row = NonNullable<WidgetType['spec']['widgetData']['dataSource']>[number]
