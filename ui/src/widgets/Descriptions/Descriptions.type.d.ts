@@ -103,6 +103,12 @@ export interface Descriptions {
          */
         tags?: [string, ...string[]]
         /**
+         * with `tags`: the i18n message keys for the tags, in the same order: `tagKeys[0]` names the catalog message for `tags[0]`, and so on. Where the catalog has an entry for a key the page shows that text in the viewer's language; for a position with no key, an empty key, or a key with no entry, the text in `tags` at that position is shown, so keep writing `tags`. Each key is `<area>.<widget>.<field>`.
+         *
+         * @minItems 1
+         */
+        tagKeys?: [string, ...string[]]
+        /**
          * with `tags`: the colour of every tag, a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode. Absent: the tags are neutral.
          */
         tagColor?: string
