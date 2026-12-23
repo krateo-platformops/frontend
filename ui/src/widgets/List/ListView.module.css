@@ -116,13 +116,9 @@
   z-index: 1;
 }
 
-/* The card's footer group sits above the link's cover so its buttons and kebab take their own click, but its box also holds the
-   "Open ... →" cue, which is a hint and not a control: on its own the group caught the click meant for the cue and sent it nowhere.
-   The group lets a click through, and what in it is a control of its own takes it back. */
-.cardFootActions {
-  pointer-events: none;
-}
-
+/* The card's footer group (`.cardFootActions`, below) sits above the link's cover so its buttons and kebab take their own click, but its
+   box also holds the "Open ... →" cue, which is a hint and not a control: on its own the group caught the click meant for the cue and sent
+   it nowhere. The group lets a click through (`pointer-events: none`), and what in it is a control of its own takes it back. */
 .cardFootActions :is(button, input, select, textarea, [tabindex], a) {
   pointer-events: auto;
 }
@@ -622,6 +618,7 @@
   justify-content: flex-end;
   margin-left: auto;
   max-width: 100%;
+  pointer-events: none;
 }
 
 /* Footer-left navigation cue ("Open incident →") on clickable cards — amber, in the body face at body-sm (a link is prose, not code),
