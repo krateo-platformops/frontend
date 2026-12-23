@@ -21,6 +21,7 @@ import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { clearSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
 
@@ -167,7 +168,7 @@ const Login = () => {
       if (ok) {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
-        localStorage.setItem('K_user', JSON.stringify(answer))
+        writeSignIn(answer)
         clearSignedOut()
         // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
         clearSignedInNote()
