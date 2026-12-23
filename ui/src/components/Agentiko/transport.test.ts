@@ -209,6 +209,16 @@ describe('a stream that dies before the answer', () => {
     ])
   })
 
+  it('says the answer broke off when some of it arrived and the stream ended with no way to resume', async () => {
+    const partial = { id: 1, jsonrpc: '2.0', result: { kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: 'I started checking the Pods and' }], role: 'agent' }, state: 'working' } } }
+    const frames = await collectSequence([{ sse: [partial] }])
+    expect(frames).toEqual([
+      { delta: 'I started checking the Pods and', kind: 'text', replace: false },
+      { brokeOff: true, kind: 'error', message: 'The answer stopped before the end. What arrived is kept above; try again for the rest.' },
+      { kind: 'done' },
+    ])
+  })
+
   it('keeps a real first-attempt error, which is the turn failing rather than the stream', async () => {
     const frames = await collectSequence([
       { sse: [{ error: { code: -32000, message: 'Tool \'read_repo_file\' failed: repository not found (404)' }, id: 1, jsonrpc: '2.0' }] },

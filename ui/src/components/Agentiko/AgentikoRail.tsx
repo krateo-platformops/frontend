@@ -536,6 +536,7 @@ const AgentikoRail = () => {
                     message={message}
                     onAskAgain={message.streaming ? () => askAgain(questionBefore(messages, index) ?? '') : undefined}
                     onRetryClaims={retryClaims}
+                    onTryAgain={message.failure ? () => { send(questionBefore(messages, index) ?? '') } : undefined}
                     streaming={streaming}
                   />
                 ))

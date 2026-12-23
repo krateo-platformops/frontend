@@ -504,9 +504,8 @@ const streamJsonRpc = (
         }
       }
       // Nothing arrived and nothing could be recovered: say so rather than finalizing blank.
-      if (!sawText) {
-        handlers.onFrame({ kind: 'error', message: streamLostNotice() })
-      }
+      // Something did arrive but the turn never ended: say that it broke off, so what is shown is not read as the whole answer.
+      handlers.onFrame(sawText ? { brokeOff: true, kind: 'error', message: t('app.agentiko.transport.broke-off') } : { kind: 'error', message: streamLostNotice() })
       observed.onFrame({ kind: 'done' })
       return
     }

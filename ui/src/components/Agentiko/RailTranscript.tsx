@@ -15,6 +15,7 @@ import SafeMarkdown from '../SafeMarkdown/SafeMarkdown'
 import { isRefusedChip } from './actionBridge'
 import styles from './AgentikoRail.module.css'
 import { ClaimNotice } from './ClaimNotice'
+import { FailureNotice } from './FailureNotice'
 import { CheckIcon, RefusedIcon } from './icons'
 import { portalRoute } from './portalRoute'
 import type { RunApproval } from './RunTimeline'
@@ -24,6 +25,8 @@ import type { AgentikoMessage } from './types'
 export interface MessageBubbleProps {
   message: AgentikoMessage
   onRetryClaims: (messageId: string) => void
+  /** Ask the question of a failed turn again (the notice's "Try again"). */
+  onTryAgain?: () => void
   streaming: boolean
   /** The pending approval, on the one turn that paused for it. */
   approval?: RunApproval
@@ -56,7 +59,7 @@ const ActionLink = ({ label, url }: { label: string; url: string }) => {
   return inRouter ? <Link className={className} to={route}>{label}</Link> : <a className={className} href={route}>{label}</a>
 }
 
-export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, streaming }: MessageBubbleProps) => {
+export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, onTryAgain, streaming }: MessageBubbleProps) => {
   const { t } = useTranslation()
   if (message.role === 'user') {
     return <div className={`${styles.apMsg} ${styles.apMsgUser}`}>{message.text}</div>
@@ -85,6 +88,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
         </div>
       ))}
       <ClaimNotice disabled={streaming} message={message} onRetry={onRetryClaims} />
+      <FailureNotice disabled={streaming} message={message} onTryAgain={onTryAgain} />
     </div>
   )
 }

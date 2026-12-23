@@ -574,9 +574,12 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         assistantTextRef.current.delete(assistantId)
         portalCallsRef.current.delete(assistantId)
         evidenceRef.current.delete(assistantId)
+        // The turn is over: the `done` the transport sends after an error must not finalize it, which would read the buffer just
+        // deleted and wipe what has arrived so far. The answer so far stays as it is; the sentence is the message's `failure`.
+        finalizedRef.current.add(assistantId)
         setMessages((prev) => prev.map((message) => (
           message.id === assistantId
-            ? { ...message, streaming: false, text: `${message.text}\n\n⚠ ${frame.message}`.trim() }
+            ? { ...message, failure: { brokeOff: frame.brokeOff === true, message: frame.message }, streaming: false }
             : message
         )))
         setStreaming(false)
