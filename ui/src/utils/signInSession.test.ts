@@ -181,6 +181,17 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('a waking tab of Ada does not DELETE the thread Grace saved: emptying its store asks first', () => {
+    adaWasHere()
+    graceSignedInElsewhere()
+    const graces = { messages: [{ createdAt: 5, id: 'g1', role: 'user', text: 'a question of grace' }], sessionId: 'grace-live', updatedAt: 5 }
+    localStorage.setItem(CURRENT_KEY, JSON.stringify(graces))
+    storageEvent()
+    expect(agentikoConversationStore.getSnapshot().messages).toEqual([])
+    expect(JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null')).toEqual(graces)
+    expect(localStorage.getItem('K_user')).toContain('grace')
+  })
+
   it('the same person signing in elsewhere keeps the draft and the conversation, with no reload', () => {
     adaWasHere()
     localStorage.setItem('K_user', JSON.stringify(answer('ada', 'Ada renamed')))
