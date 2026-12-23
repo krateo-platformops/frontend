@@ -7899,7 +7899,7 @@
   "app.blueprint-onboarding.sandbox-values.locked-choice": "A choice between shapes. The form cannot draw it.",
   "app.blueprint-onboarding.sandbox-values.locked-credential": "A password or token. The form never takes one.",
   "app.blueprint-onboarding.sandbox-values.locked-required": "The test needs it.",
-  "app.blueprint-onboarding.sandbox-values.locked-section": "Not accepted by this form ({count}): give them in the chart’s file",
+  "app.blueprint-onboarding.sandbox-values.locked-section": "Optional, only in the chart’s file ({count})",
   "app.blueprint-onboarding.sandbox-values.locked-title": "Only the chart’s file can give these",
   "app.blueprint-onboarding.sandbox-values.missing-title": "Missing values",
   "app.blueprint-onboarding.sandbox-values.more": "{n, plural, one {# more from the chart’s defaults} other {# more from the chart’s defaults}}",

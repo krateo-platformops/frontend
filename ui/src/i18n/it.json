@@ -7899,7 +7899,7 @@
   "app.blueprint-onboarding.sandbox-values.locked-choice": "Una scelta tra forme diverse. Il modulo non può mostrarla.",
   "app.blueprint-onboarding.sandbox-values.locked-credential": "Una password o un token. Il modulo non ne accetta mai.",
   "app.blueprint-onboarding.sandbox-values.locked-required": "Il test ne ha bisogno.",
-  "app.blueprint-onboarding.sandbox-values.locked-section": "Il modulo non accetta ({count}): indicali nel file del chart",
+  "app.blueprint-onboarding.sandbox-values.locked-section": "Facoltativi, solo nel file del chart ({count})",
   "app.blueprint-onboarding.sandbox-values.locked-title": "Solo il file del chart può dare questi",
   "app.blueprint-onboarding.sandbox-values.missing-title": "Valori mancanti",
   "app.blueprint-onboarding.sandbox-values.more": "{n, plural, one {# altro dai valori predefiniti del chart} other {# altri dai valori predefiniti del chart}}",
