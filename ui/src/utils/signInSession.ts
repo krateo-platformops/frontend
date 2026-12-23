@@ -105,7 +105,13 @@ export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
  * somebody else in, and until the `storage` event reaches this tab, a write would put the first person's data in the second one's browser.
  * Every writer of personal data asks this immediately before it writes, and writes nothing when the answer is no.
  */
-export const mayWritePersonalData = (): boolean => tabPerson === null || tabPerson === storedPerson()
+export const mayWritePersonalData = (): boolean => {
+  // A tab that held nobody and now finds somebody signed in takes that person as its own (it has nothing to drop): from here on
+  // it is compared with them, so a different person signing in later, with the event missed, is noticed.
+  if (tabPerson === null) { tabPerson = storedPerson() }
+
+  return tabPerson === null || tabPerson === storedPerson()
+}
 
 /** Whether `next` is not provably the person `earlier` names. No earlier sign-in at all: false. An earlier one with no name: true. */
 const differsFrom = (earlier: string | null, next: string | undefined): boolean => earlier !== null && (!next || next !== earlier)
@@ -170,6 +176,12 @@ const onStorage = (event: StorageEvent): void => {
     after = (JSON.parse(event.newValue) as Pick<AuthResponseType, 'user'>).user?.username
   } catch {
     after = undefined
+  }
+  // A tab that held nobody (it was on the sign-in page) has nothing to drop: it takes the person who signed in as its own, without a reload.
+  if (tabPerson === null) {
+    tabPerson = after ?? ''
+
+    return
   }
   if (!differsFrom(tabPerson, after)) { return }
   dropTabState()

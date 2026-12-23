@@ -245,6 +245,34 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(mayWritePersonalData()).toBe(false)
   })
 
+  it('a tab that held NOBODY takes over the person who signs in elsewhere (the event), and then drops her data when somebody else does', () => {
+    // tab A on the sign-in page: nobody is stored, so it holds nobody
+    expect(mayWritePersonalData()).toBe(true)
+    localStorage.setItem('K_user', JSON.stringify(answer('ada')))
+    storageEvent()
+    // Ada signed in in another tab, and tab A goes on as Ada without a reload: nothing to drop
+    expect(reload).not.toHaveBeenCalled()
+    agentikoConversationStore.setMessages([{ createdAt: 3, id: 'u3', role: 'user', text: 'a question typed in tab A as ada' }])
+    // then Grace signs in in the other tab
+    graceSignedInElsewhere()
+    storageEvent()
+    expect(agentikoConversationStore.getSnapshot().messages).toEqual([])
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a tab that held nobody and MISSED the event: where it first writes, it takes the stored person, and a later other person is refused', () => {
+    expect(mayWritePersonalData()).toBe(true)
+    localStorage.setItem('K_user', JSON.stringify(answer('ada')))
+    // no event delivered; tab A writes as Ada: allowed
+    expect(mayWritePersonalData()).toBe(true)
+    expect(writeDraft('ada__ns__orders', { name: 'ada-order' }, 5)).toBe(true)
+    // Grace signs in elsewhere, still no event: tab A's writes are refused now
+    graceSignedInElsewhere()
+    expect(mayWritePersonalData()).toBe(false)
+    expect(writeDraft('ada__ns__orders', { name: 'later' }, 6)).toBe(false)
+    expect(Object.keys(localStorage)).toEqual(['K_user'])
+  })
+
   it('a tab opened with nobody signed in has nothing to drop: no reload when somebody signs in', () => {
     expect(writeSignIn(answer('grace'))).toBe(false)
     expect(reload).not.toHaveBeenCalled()
