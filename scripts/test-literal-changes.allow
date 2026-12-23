@@ -504,3 +504,9 @@
 {"literal": "'Agentiko is paused: LLM credit used up'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
 {"literal": "'!Monthly LLM credit used upAgentiko can’t answer until the monthly allowance renews. Contact your platform admin to upgrade.'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
 {"literal": "'!LLM credit used upAgentiko can’t answer right now. Contact your platform admin to upgrade.'", "reason": "The credit texts say AI credit instead of LLM credit; the test reads the new words"}
+{"literal": "'a turn answered %i disables the controls the probe had enabled'", "reason": "The 401 case is its own test now (a 401 leaves the controls alone, the session ended); this one is the 403 case"}
+{"literal": "'passes a non-429 JSON-RPC error through UNCHANGED (no swallowing)'", "reason": "A JSON-RPC error is now said in a plain sentence, with only its code behind Details; the test says so"}
+{"literal": "'Tool \\'read_repo_file\\' failed: repository not found (404)'", "reason": "The failure card no longer shows the error's own text, only its code behind Details; the test reads the new message"}
+{"literal": "'Agentiko denied the request (403) — your user is not allowed to use this agent.'", "reason": "The 403 message is reworded in the catalog (Your user is not allowed to use this agent.); the test reads the new words"}
+{"literal": "'Agentiko request failed (500)'", "reason": "The http-failed message is reworded in the catalog (Agentiko did not answer ({status}). Try again in a moment.); the test reads the new words"}
+{"literal": "'401'", "reason": "The 401 message no longer carries the status number; the test checks for its sign-in instruction (Sign in again)"}
