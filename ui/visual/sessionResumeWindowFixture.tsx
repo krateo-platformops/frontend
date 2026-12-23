@@ -26,6 +26,11 @@ interface Probe extends Window {
   __resumeWindow?: { close: () => void; closed: boolean; focus: () => void; location: { href: string } }
 }
 
+const addressOf = (input: RequestInfo | URL): string => {
+  if (typeof input === 'string') { return input }
+  return input instanceof URL ? input.href : input.url
+}
+
 const Scene = ({ dirty, state }: { dirty: boolean; state: string }) => {
   useLayoutEffect(() => {
     const probe = window as Probe
@@ -34,7 +39,7 @@ const Scene = ({ dirty, state }: { dirty: boolean; state: string }) => {
     probe.__resumeWindow = { close: () => undefined, closed: false, focus: () => undefined, location: { href: '' } }
     window.open = () => (state === 'blocked' ? null : (probe.__resumeWindow as unknown as Window))
     window.fetch = (input: RequestInfo | URL) => {
-      const url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      const url = addressOf(input)
       return Promise.resolve(new Response(JSON.stringify(url.endsWith('/strategies') ? [SSO] : probe.__resumeAnswer?.body), { status: url.endsWith('/strategies') ? 200 : (probe.__resumeAnswer?.status ?? 401) }))
     }
   }, [state])
