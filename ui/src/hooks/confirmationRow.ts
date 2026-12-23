@@ -10,7 +10,7 @@
  * One that cannot be filled in `typeToConfirm.value` makes the whole result `null`: the gate the author asked
  * for cannot be shown, and showing the dialog without it would quietly drop the protection.
  */
-import { t } from '../i18n'
+import { resolveMessageKeys, t } from '../i18n'
 import type { RestActionConfirmation, WidgetAction } from '../types/Widget'
 
 const PLACEHOLDER = /\$\{([^}]+)\}/g
@@ -80,14 +80,37 @@ export const MAX_ALERT_ITEMS = 8
 
 type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items']>[number]
 
-/** One entry of a row's list as an Alert line: a name, or an object with a `label` (and its `href` and `tag`). Anything else is skipped. */
+/** What a message argument may be (the schema's `tagParams`): a whole number or a text. */
+const isParamValue = (value: unknown): value is number | string => typeof value === 'string' || (typeof value === 'number' && Number.isInteger(value))
+
+/** `tagParams` as the schema has it: an object of whole numbers and texts. Anything else is no parameters, so the tag falls back to its text. */
+const tagParamsOf = (value: unknown): Record<string, number | string> | undefined => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) { return undefined }
+  const entries = Object.entries(value)
+
+  return entries.every(([, param]) => isParamValue(param)) ? Object.fromEntries(entries) as Record<string, number | string> : undefined
+}
+
+/**
+ * One entry of a row's list as an Alert line: a name, or an object with a `label` (and its `href` and `tag`, which
+ * may name a catalog message by `tagKey`, with its `tagParams`, as the Alert's own `items` do). The entry comes from
+ * the row at the moment of the click, after the page's message keys were resolved, so the tag is resolved here, in
+ * the viewer's language, and the line carries only the words. Anything else is skipped.
+ */
 const alertItemOf = (entry: unknown): AlertItem | undefined => {
   if (isScalar(entry)) { return String(entry) === '' ? undefined : { label: String(entry) } }
   if (typeof entry !== 'object' || entry === null) { return undefined }
-  const { href, label, tag } = entry as Record<string, unknown>
+  const { href, label, tag, tagKey, tagParams } = entry as Record<string, unknown>
   if (!isScalar(label) || String(label) === '') { return undefined }
+  const keyed = typeof tagKey === 'string' && tagKey !== ''
+  const params = keyed ? tagParamsOf(tagParams) : undefined
+  const { tag: words } = resolveMessageKeys({
+    ...(isScalar(tag) && String(tag) !== '' ? { tag: String(tag) } : {}),
+    ...(keyed ? { tagKey } : {}),
+    ...(params ? { tagParams: params } : {}),
+  }) as { tag?: string }
 
-  return { label: String(label), ...(typeof href === 'string' && href !== '' ? { href } : {}), ...(isScalar(tag) && String(tag) !== '' ? { tag: String(tag) } : {}) }
+  return { label: String(label), ...(typeof href === 'string' && href !== '' ? { href } : {}), ...(words ? { tag: words } : {}) }
 }
 
 /** The row's list: a real list, or a JSON string holding one (a Table cell carries a list as `arrayValue` or as JSON text). */

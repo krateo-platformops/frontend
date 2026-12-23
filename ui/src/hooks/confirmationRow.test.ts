@@ -1,6 +1,7 @@
 /* eslint-disable no-template-curly-in-string -- `${field}` is the placeholder syntax under test */
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { i18n, setLocale } from '../i18n'
 import type { RestActionConfirmation, WidgetAction } from '../types/Widget'
 
 import { fillConfirmationRow, fillRowText, MAX_ALERT_ITEMS, withRowConfirmation } from './confirmationRow'
@@ -140,5 +141,43 @@ describe('row-aware confirmation: the Alert names the objects of the clicked row
   it('a confirmation without itemsFrom comes back as the same object', () => {
     const plain = confirmation({ alert: { items: [{ label: 'a' }], message: 'm', type: 'info' }, message: 'no placeholder', title: 'plain' })
     expect(fillConfirmationRow(plain, { blueprints: ['x'] })).toBe(plain)
+  })
+})
+
+describe('row-aware confirmation: a row entry\'s tag can name a catalog message (tagKey, tagParams)', () => {
+  const BUNDLE = 'translation'
+  const KEY = 'test.rowtag.compositions'
+  const list = (entries: unknown[]) => fillConfirmationRow(confirmation({ alert: { itemsFrom: 'usedBy', message: 'These use it.', type: 'warning' } }), { name: 'r', usedBy: entries })?.alert?.items
+
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, { [KEY]: '{count, plural, one {# composition} other {# compositions}}' })
+    i18n.addResources('it', BUNDLE, { [KEY]: '{count, plural, one {# composizione} other {# composizioni}}' })
+  })
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('shows the message in the viewer\'s language, with its plural, and carries only the words', () => {
+    expect(list([{ label: 'a', tag: '3 compositions', tagKey: KEY, tagParams: { count: 3 } }, { label: 'b', tag: '1 composition', tagKey: KEY, tagParams: { count: 1 } }]))
+      .toEqual([{ label: 'a', tag: '3 compositions' }, { label: 'b', tag: '1 composition' }])
+  })
+
+  it('says it in Italian', async () => {
+    await setLocale('it')
+
+    expect(list([{ label: 'a', tag: '3 compositions', tagKey: KEY, tagParams: { count: 3 } }])).toEqual([{ label: 'a', tag: '3 composizioni' }])
+    expect(list([{ label: 'a', tag: '1 composition', tagKey: KEY, tagParams: { count: 1 } }])).toEqual([{ label: 'a', tag: '1 composizione' }])
+  })
+
+  it('a key the catalog does not have, or params that are not whole numbers and texts, fall back to the tag\'s text', () => {
+    expect(list([{ label: 'a', tag: 'Ready', tagKey: 'test.rowtag.missing' }])).toEqual([{ label: 'a', tag: 'Ready' }])
+    expect(list([{ label: 'a', tag: '3 compositions', tagKey: KEY, tagParams: { count: [3] } }])).toEqual([{ label: 'a', tag: '3 compositions' }])
+  })
+
+  it('a tag without a key is as it was, and a key alone (no text) is still resolved', () => {
+    expect(list([{ label: 'a', tag: 'Ready' }])).toEqual([{ label: 'a', tag: 'Ready' }])
+    expect(list([{ label: 'a', tagKey: KEY, tagParams: { count: 2 } }])).toEqual([{ label: 'a', tag: '2 compositions' }])
   })
 })
