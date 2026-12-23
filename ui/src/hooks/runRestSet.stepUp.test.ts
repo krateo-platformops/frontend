@@ -207,8 +207,8 @@ describe('a write set and the step-up gate', () => {
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     const shown = (ctx.notification.error as Mock).mock.calls[0][0] as { description: string; message: string }
     expect(shown.message).toBe('The change was only partly made')
-    expect(shown.description).toContain('The first 1 op was already applied')
-    expect(shown.description).toContain('The remaining 1 op was NOT executed')
+    expect(shown.description).toContain('The step before it was already done and stays')
+    expect(shown.description).toContain('The step after it was not run')
     expect(getStepUpNotice()?.kind).toBe('not-configured')
   })
 
