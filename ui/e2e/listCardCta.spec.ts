@@ -6,7 +6,7 @@
  * app, by a mouse click on the text itself, on the arrow, by keyboard, and on a card that also holds a button.
  * The widget data is mocked with `page.route`; nothing leaves the machine.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Locator, test, type Page } from '@playwright/test'
 
 const PORT = Number(process.env.E2E_PORT ?? 4174)
 const INIT = '/call?resource=layouts&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-shell&namespace=krateo-system'
@@ -64,22 +64,30 @@ const open = async (page: Page, route: string) => {
   await expect(page.getByText('Incident one')).toBeVisible()
 }
 
+// A person's mouse lands on the point, whatever is drawn there. `locator.click()` would refuse the cue, because the card's link (its `::after`
+// covers the card) is what a click on the cue is meant to reach, so the click is made at the cue's own point.
+const clickOn = async (page: Page, target: Locator) => {
+  const box = await target.boundingBox()
+  if (!box) { throw new Error('the cue has no box') }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
 test.describe('a card with a cue', () => {
   test('a click on the cue\'s text goes where the title goes', async ({ page }) => {
     await open(page, '/public/plain')
-    await page.getByText('Open incident').first().click()
+    await clickOn(page, page.getByText('Open incident').first())
     await expect(page).toHaveURL(/\/public\/target\/one$/)
   })
 
   test('a click on the cue\'s arrow does too', async ({ page }) => {
     await open(page, '/public/plain')
-    await page.getByText('→').first().click()
+    await clickOn(page, page.getByText('→').first())
     await expect(page).toHaveURL(/\/public\/target\/one$/)
   })
 
   test('the second card goes to its own address', async ({ page }) => {
     await open(page, '/public/plain')
-    await page.getByText('Open incident').nth(1).click()
+    await clickOn(page, page.getByText('Open incident').nth(1))
     await expect(page).toHaveURL(/\/public\/target\/two$/)
   })
 
@@ -94,7 +102,7 @@ test.describe('a card with a cue', () => {
 
   test('with a footer button: the cue still goes, and the button does its own', async ({ page }) => {
     await open(page, '/public/buttons')
-    await page.getByText('Open incident').first().click()
+    await clickOn(page, page.getByText('Open incident').first())
     await expect(page).toHaveURL(/\/public\/target\/one$/)
     await page.goBack()
     await expect(page.getByText('Incident one')).toBeVisible()
@@ -104,7 +112,7 @@ test.describe('a card with a cue', () => {
 
   test('with a menu: the cue still goes, and the menu opens without going anywhere', async ({ page }) => {
     await open(page, '/public/menu')
-    await page.getByText('Open incident').first().click()
+    await clickOn(page, page.getByText('Open incident').first())
     await expect(page).toHaveURL(/\/public\/target\/one$/)
     await page.goBack()
     await expect(page.getByText('Incident one')).toBeVisible()

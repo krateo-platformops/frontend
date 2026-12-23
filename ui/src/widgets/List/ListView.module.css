@@ -116,6 +116,17 @@
   z-index: 1;
 }
 
+/* The card's footer group sits above the link's cover so its buttons and kebab take their own click, but its box also holds the
+   "Open ... →" cue, which is a hint and not a control: on its own the group caught the click meant for the cue and sent it nowhere.
+   The group lets a click through, and what in it is a control of its own takes it back. */
+.cardFootActions {
+  pointer-events: none;
+}
+
+.cardFootActions :is(button, input, select, textarea, [tabindex], a) {
+  pointer-events: auto;
+}
+
 /* A row's title and description, laid out as antd's Item.Meta does, in the type and spacing tokens (13px
    text, 4px under the title) and antd's own line height and text colours: the avatar, then the text taking the
    rest of the row. */
