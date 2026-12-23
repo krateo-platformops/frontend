@@ -349,7 +349,7 @@ describe('the step-up trip, back', () => {
     expect(notice?.text).not.toMatch(/blocked/i)
   })
 
-  it('SessionEnded at the exchange (the popup and the redirect share it): the sign-in surface is raised once, no dialog of its own, nothing retried', async () => {
+  it('SessionEnded at the exchange (the popup and the redirect share it): said in the notice, nothing raised from here (the transport decides), nothing retried', async () => {
     const raised: unknown[] = []
     const listener = (event: Event) => { raised.push((event as CustomEvent).detail) }
     window.addEventListener(SESSION_RESUME_EVENT, listener)
@@ -358,8 +358,8 @@ describe('the step-up trip, back', () => {
       const fetchMock = serve(() => failure('SessionEnded', 401))
       savePending(pending())
       const result = await back()
-      expect(result.notice).toBeUndefined()
-      expect(raised).toEqual([{ action: 'reauthenticate', reason: 'SessionEnded' }])
+      expect(result.notice).toMatchObject({ kind: 'failed', text: 'Your sign-in was ended. Please sign in again.' })
+      expect(raised).toEqual([])
       expect(exchangeCalls(fetchMock)).toHaveLength(1)
       expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
     } finally {

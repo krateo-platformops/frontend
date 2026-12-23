@@ -272,7 +272,7 @@ describe('the code step in a popup', () => {
     expect(await down?.done).toEqual({ kind: 'failed', reason: 'unreachable' })
   })
 
-  it('a blocked account and an ended sign-in are told apart from "refused": no Verify again for either, and the ended sign-in raises the sign-in surface', async () => {
+  it('a blocked account and an ended sign-in are told apart from "refused": no Verify again for either, and the ended sign-in is only named', async () => {
     const blocked = fakePopup()
     vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'AccountBlocked' }] }, kind: 'Status' })))
     const blockedSession = openVerifyPopup(offer, 'gold', AUTHN, depsFor(blocked))
@@ -292,7 +292,8 @@ describe('the code step in a popup', () => {
       await sent(ended)
       message({ data: { code: 'c', state: stateOf(ended), type: STEP_UP_MESSAGE } })
       expect(await endedSession?.done).toEqual({ kind: 'failed', reason: 'session-ended' })
-      expect(raised).toEqual([{ action: 'reauthenticate', reason: 'SessionEnded' }])
+      // Named, not acted on: the transport in context decides what happens (stepup/verifyConfirm), so nothing is raised from here.
+      expect(raised).toEqual([])
     } finally {
       window.removeEventListener(SESSION_RESUME_EVENT, listener)
       unregister()
