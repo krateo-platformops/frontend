@@ -128,7 +128,7 @@ const noticeForExchangeFailure = (
 }
 
 /** Why a code could not be turned into a held credential. */
-export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
+export type ExchangeFailure = 'unreachable' | 'refused' | 'blocked' | 'session-ended' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
 
 export type ExchangeResult =
   | { ok: true }
@@ -170,6 +170,13 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
 
   if (!response.ok) {
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
+    // Two causes that no second verification can change, said once and never offered again: the account is blocked (403
+    // AccountBlocked), or the sign-in itself was ended (401 SessionEnded). This module only names them: what happens next is
+    // the caller's, and through the transport in context (a signed-in page raises its sign-in surface, a public page only
+    // shows the notice), because the session resume must not be reachable from here. Nothing is retried by itself.
+    const refusal = loginFailureCauseOf(response.status, body, 'redirect').reason
+    if (response.status === 403 && refusal === 'AccountBlocked') { return { notice, ok: false, reason: 'blocked' } }
+    if (response.status === 401 && refusal === 'SessionEnded') { return { notice, ok: false, reason: 'session-ended' } }
     // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not
     // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
     // Said as the administrator's "not configured" outcome (the existing words), and never offered again.

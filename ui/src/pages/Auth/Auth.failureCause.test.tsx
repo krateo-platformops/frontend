@@ -163,6 +163,25 @@ describe('Auth callback failures', () => {
     expect(screen.getByRole('link', { name: /return to the login page/i })).toBeTruthy()
   })
 
+  it('an ended sign-in (401 SessionEnded) is said once, by the page, and offers to start the sign-in again', async () => {
+    installFetchMock(401, statusBody('SessionEnded'))
+    renderCallback()
+
+    await waitFor(() => expect(screen.getByText('Your sign-in was ended. Please sign in again.', { exact: false })).toBeTruthy())
+    expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
+    expect(catchError).not.toHaveBeenCalled()
+  })
+
+  it('a blocked account (403 AccountBlocked) is said once, by the page, with only Sign out and no retry', async () => {
+    installFetchMock(403, statusBody('AccountBlocked'))
+    renderCallback()
+
+    await waitFor(() => expect(screen.getByText('This account is blocked. Please contact your administrator.', { exact: false })).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /return to the login page|start the sign-in again/i })).toBeNull()
+    expect(catchError).not.toHaveBeenCalled()
+  })
+
   it('a person outside allowedGroups is told to ask for access, under its own title — not "Sign-in unavailable"', async () => {
     // The reported defect, end to end: authn 0.36.0 answered /oidc/login with 403 GroupNotAllowed
     // and this page titled it "Sign-in unavailable" with copy saying the credentials could not be

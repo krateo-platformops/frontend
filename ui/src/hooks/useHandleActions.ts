@@ -801,6 +801,7 @@ export const useHandleAction = () => {
           authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
           base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line, typed),
           host: modal,
+          onSessionEnded: session?.sessionEnded,
           request: verify,
           returnTo: `${window.location.pathname}${window.location.search}`,
           timeoutMs: CONFIRM_TIMEOUT_MS,

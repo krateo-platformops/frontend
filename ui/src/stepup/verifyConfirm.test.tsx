@@ -73,8 +73,8 @@ const base = (verified?: { username: string; until: string }): ModalFuncProps =>
   zIndex: 1100,
 })
 
-const run = (host: ConfirmHost, req: VerifyRequest = request) =>
-  runVerifyingConfirm({ authnBase: 'https://authn.example.com', base, host, request: req, returnTo: '/access-requests', timeoutMs: 60_000 })
+const run = (host: ConfirmHost, req: VerifyRequest = request, onSessionEnded?: () => void) =>
+  runVerifyingConfirm({ authnBase: 'https://authn.example.com', base, host, onSessionEnded, request: req, returnTo: '/access-requests', timeoutMs: 60_000 })
 
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0) })
 
@@ -282,6 +282,39 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests', secondRound: true })
     expect(await result).toBe(false)
+  })
+
+  it('the sign-in was ended: on a signed-in page the transport is told once and the dialog ends, with no Verify again', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const ended = vi.fn()
+    const { click, host, state } = makeHost()
+    const result = run(host, request, ended)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'session-ended' })
+    await settled()
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(await result).toBe(false)
+    expect(hoisted.open).toHaveBeenCalledTimes(1)
+    expect(state.props.okText).not.toBe('Verify again')
+    expect(getStepUpNotice()).toBeNull()
+  })
+
+  it('the sign-in was ended on a page with no signed-in transport: the notice says so, and the stored session is left as it was', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const before = localStorage.getItem('K_user')
+    expect(before).not.toBeNull()
+    const { click, host } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'session-ended' })
+    await settled()
+    expect(await result).toBe(false)
+    expect(getStepUpNotice()).toMatchObject({ kind: 'failed', text: 'Your sign-in was ended. Please sign in again.', title: 'Sign-in ended' })
+    expect(localStorage.getItem('K_user')).toBe(before)
   })
 
   it('another account was verified: names the signed-in one, Verify again, and no credential is held', async () => {

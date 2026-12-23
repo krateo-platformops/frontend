@@ -39,8 +39,13 @@ export interface ConfirmHost {
   confirm: (props: ModalFuncProps) => { destroy: () => void; update: (props: ModalFuncProps) => void }
 }
 
-export const runVerifyingConfirm = async ({ authnBase, base, host, request, returnTo, timeoutMs, typed }: {
+export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnded, request, returnTo, timeoutMs, typed }: {
   authnBase: string
+  /**
+   * What the transport in context does when the exchange says the sign-in was ended: a signed-in page raises its sign-in
+   * surface. Absent on a public page, where the dialog only says so.
+   */
+  onSessionEnded?: () => void
   /** The action's own confirm props (title, body, the Approve button); with the Verified line once verified. */
   base: (verified?: VerifiedAs) => ModalFuncProps
   host: ConfirmHost
@@ -134,6 +139,19 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
           case 'not-configured':
           case 'cannot-reach':
             showStepUpNotice({ kind: outcome.reason })
+            end(close, false)
+            return
+          case 'blocked':
+            // The account is blocked: said once, with no Verify again, whatever the method.
+            showStepUpNotice({ kind: 'failed', text: t('app.auth.login-failure.account-blocked'), title: t('app.auth.login-failure.title.escalate') })
+            end(close, false)
+            return
+          case 'session-ended':
+            // The sign-in was ended: no Verify again. A signed-in page raises its sign-in surface (the transport's); a page
+            // with none says so here, and nothing is cleared.
+            if (onSessionEnded) { onSessionEnded() } else {
+              showStepUpNotice({ kind: 'failed', text: t('app.auth.login-failure.session-ended'), title: t('app.auth.failure.session-ended.title') })
+            }
             end(close, false)
             return
           case 'unreachable':

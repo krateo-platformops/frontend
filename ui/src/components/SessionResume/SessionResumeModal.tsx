@@ -179,7 +179,7 @@ const SessionResumeModal = () => {
       if (!ok) {
         // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
         const refusal = status === 403 ? loginFailureCauseOf(403, body, 'password') : null
-        if (refusal?.action === 'policy-refused') {
+        if (refusal?.action === 'policy-refused' || refusal?.reason === 'AccountBlocked') {
           setSubmitError(refusal.text)
           return
         }
