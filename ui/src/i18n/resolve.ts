@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, i18n, type Locale } from './i18n'
+import { DEFAULT_LOCALE, i18n, takeFormatError, type Locale } from './i18n'
 import { getLocale } from './locale'
 import { RESERVED_PARAM_NAMES } from './reservedParams'
 
@@ -64,7 +64,19 @@ const argumentsOf = (template: string): string[] => [...new Set([...template.mat
  * entry is returned as written: the long-standing behaviour.
  */
 const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined, judge: boolean): string | undefined => {
+  takeFormatError()
   const text = format(locale, key, params)
+  // The formatter swallows a failure (a text where a number or a date belongs) and answers the raw pattern: never shown, whatever the argument.
+  const failure = takeFormatError()
+  if (failure) {
+    const tag = `${source ?? 'unknown widget'}|${key}|format`
+    if (!warned.has(tag)) {
+      warned.add(tag)
+
+      console.warn(`i18n: "${key}" in ${source ?? 'an unnamed widget'} could not be formatted with ${params ? Object.keys(params).map((name) => `{${name}}`).join(', ') : 'no params'} (${failure.message}); showing the next step of the fallback order.`)
+    }
+    return undefined
+  }
   if (!judge) { return text }
   const template: unknown = i18n.getResource(locale, 'translation', key)
   if (typeof template !== 'string' || text !== template) { return text }

@@ -156,8 +156,12 @@ describe('resolveMessage: a month as an option label (an ICU date argument)', ()
     expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: DEC_1 } })).toBe(behindUtc ? 'November 2026' : 'December 2026')
   })
 
-  it('a text where the number belongs shows the literal and does not throw', () => {
-    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: '2026-12-15' } })).toBe('December 2026')
+  it('a text where the number belongs shows the literal, and warns once naming the key and the param', () => {
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: '2026-12-15' }, source: 'Select @ x' })).toBe('December 2026')
+    expect(resolveMessage('test.month', { literal: 'December 2026', params: { month: '2026-12-15' }, source: 'Select @ x' })).toBe('December 2026')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain('"test.month"')
+    expect(String(warn.mock.calls[0][0])).toContain('{month}')
   })
 
   it('a text where the number belongs, with no literal, shows the key and does not throw', () => {
