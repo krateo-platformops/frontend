@@ -1667,3 +1667,10 @@
   height: 1.5em !important;
   max-height: 1.5em;
 }
+
+/* The credit notice and the install's chat notice (ChatNotice) above the message box: credit first, and together at most a quarter of
+   the rail's height, so on a phone they never take the chat from the person. Scrolls inside that only if both are long. */
+.apNotices {
+  max-height: 25vh;
+  overflow-y: auto;
+}

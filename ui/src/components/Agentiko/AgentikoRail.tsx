@@ -21,6 +21,8 @@ import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
 import { type AppMessageKey, useTranslation } from '../../i18n'
+import { useLocale } from '../../i18n/locale'
+import { useLocaleBootState } from '../../i18n/LocaleBoot'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import { inertOutside } from '../../utils/focus'
 
@@ -30,6 +32,7 @@ import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
 import AgentikoStatusPanel from './AgentikoStatusPanel'
 import AgentikoTour from './AgentikoTour'
+import { ChatNotice } from './ChatNotice'
 import { agentikoComposerDraftStore } from './composerDraftStore'
 import { ContextStrip } from './ContextStrip'
 import { CreditNotice, useCreditWords } from './CreditNotice'
@@ -38,6 +41,7 @@ import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, PlusIco
 import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } from './keyboardShortcut'
 import { useAgentikoCreditState } from './licence'
 import { creditHoldsSend } from './llmCredit'
+import { chooseNotice } from './noticeText'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { MAX_PAGE_ASKS, usePageAsks } from './pageAsks'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
@@ -88,6 +92,9 @@ const AgentikoRail = () => {
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
   // keeps its live pill unless there is a label to show instead.
   const railBadge = agentikoConfig(config?.api, 'RAIL_BADGE')?.trim()
+  // The install's optional chat notice (`agentikoNotice`): in the person's language, else the platform's default, else English.
+  const noticeText = chooseNotice(config?.agentikoNotice, useLocale(), useLocaleBootState().read?.orgDefault ?? null)
+  const creditNotice = creditWords ? <CreditNotice words={creditWords} /> : null
   // The composer draft + its PROVENANCE (purely dictated vs touched by the keyboard) live in
   // a module-level store, not `useState`: a routerVersion remount used to wipe a half-written
   // question (gone since frontend 1.8.75: the router is built once), and speak-back's whole trigger is
@@ -557,7 +564,13 @@ const AgentikoRail = () => {
             </div>
 
             <div className={styles.apComposer}>
-              {creditWords ? <CreditNotice words={creditWords} /> : null}
+              {noticeText ? (
+                // Credit first, the install's notice under it; together at most a quarter of the rail (apNotices).
+                <div className={styles.apNotices}>
+                  {creditNotice}
+                  <ChatNotice text={noticeText} />
+                </div>
+              ) : creditNotice}
               {oasAttachment ? (
                 <div className={styles.apOas} data-testid='agentiko-oas-attachment'>
                   <span>{t('app.agentiko.rail.oas.attached', { kib: Math.max(1, Math.ceil(oasAttachment.bytes / 1024)) })}</span>

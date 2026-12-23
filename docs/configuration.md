@@ -39,6 +39,7 @@ Everything configurable, grounded in [`helm/frontend/values.yaml`](../helm/front
 | `config.*` | see below | Rendered verbatim into the `config.json` the SPA boots from. |
 | `previewSandbox.*` | `enabled: false` | The portal-builder live-preview sandbox (below). |
 | `login.*` | *(unset)* | Login-screen branding, rendered as the `login` object of `config.json` (below). |
+| `agentikoNotice.*` | *(unset)* | A plain-text notice above the Agentiko chat's message box, one text per language (below). |
 
 The pod template carries a `checksum/configmap` annotation, so config changes roll the
 Deployment.
@@ -139,6 +140,28 @@ The block is typed by `scripts/gen-config-schema.py` (`LOGIN`), so the `values-s
 also catches a default added by hand; `scripts/test_chart_login.py` (the `chart-render` job) renders
 the chart and checks the result. **The installer's `componentValues` schemas are closed**: an install
 can set `login` only once the installer declares it under `componentValues['frontend']`.
+
+### The Agentiko chat notice (`.Values.agentikoNotice`)
+
+The top-level `agentikoNotice` value is rendered as the `agentikoNotice` object of `config.json`, and the SPA reads it as
+`config.agentikoNotice`. It draws one plain-text notice above the Agentiko chat's message box, for an install that wants to say
+something to everyone who types there (for example, that the chat is a trial). Off when unset: the block is absent from
+`values.yaml` and has no schema default, so an install that sets nothing gets no `agentikoNotice` object, and the chat is unchanged.
+
+| Key | Effect when set | Schema |
+|---|---|---|
+| `en` / `it` | The text in that language. | string, 1 to 240 characters, plain text (it is drawn as text, never as markup) |
+
+Which text a person sees: their own language, else the platform's default language when it is known, else English, else the first
+language present. A further language is refused by the schema, as an unknown key is in `login`. The notice is under the credit
+notice when both are shown, and the two together take at most a quarter of the chat's height, scrolling inside that if they need more.
+
+**`config.json` is served before sign-in, so the text is readable by anyone who can load the portal.** Put nothing in it that
+is not meant for them.
+
+The block is typed by `scripts/gen-config-schema.py` (`AGENTIKO_NOTICE`); `scripts/test_chart_agentiko_notice.py` renders the chart and
+checks the result. **The installer's `componentValues` schemas are closed**: an install can set `agentikoNotice` only once the installer
+declares it under `componentValues['frontend']`.
 
 ## Container/nginx wiring
 

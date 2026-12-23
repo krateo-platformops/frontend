@@ -270,6 +270,9 @@ export interface Config {
      * empty, a short address opens nothing (and never falls back to FRONTEND_NAMESPACE). */
     PUBLIC_NAMESPACE?: string
   }
+  /** Optional plain-text notice above the Agentiko chat's message box, one text per language. Rendered by the frontend chart from its
+   * `agentikoNotice` value, with only the languages that are set; absent, nothing is drawn. Part of config.json, so served before sign-in. */
+  agentikoNotice?: { en?: string; it?: string }
   /** Optional login-screen branding. Fetched pre-auth (before any backend
    * identity), so it lives in the static config (ConfigMap-mountable per install)
    * rather than a snowplow widget. The logo falls back to the bundled one; every other key is

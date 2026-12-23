@@ -6,7 +6,7 @@ component, so the schema — not values.yaml — is the effective source of trut
 rendered ConfigMap. If the two drift (e.g. a stale `INIT` route), the cluster gets the
 schema's value and the portal breaks. This script makes `config` a derived artifact:
 its `properties` and `default` are generated verbatim from values.yaml's `config:` block.
-It also writes the top-level `login` block, which has no values.yaml counterpart (see LOGIN).
+It also writes the top-level `login` and `agentikoNotice` blocks, which have no values.yaml counterpart (see LOGIN, AGENTIKO_NOTICE).
 
 USAGE: `python3 scripts/gen-config-schema.py`. In CI, run it then `git diff --exit-code
 helm/frontend/values.schema.json` — a non-empty diff means the schema drifted from values.yaml.
@@ -209,6 +209,30 @@ LOGIN = {
 }
 
 
+# The Agentiko chat notice: top-level `agentikoNotice`, rendered by templates/configmap.yaml as the "agentikoNotice" object of
+# config.json, which the SPA reads as `config.agentikoNotice` (ui/src/context/ConfigContext.tsx) and draws as one plain-text line
+# above the chat's message box. Off when unset, like `login`: absent from values.yaml (a commented example documents it) and no
+# default anywhere, because a default would put the line into every install. One text per language, the languages the portal
+# speaks; a further language is refused, as an unknown key is in `login`. Plain text only (the panel draws it as text), at most
+# 240 characters, never empty.
+NOTICE_TEXT = {"type": "string", "minLength": 1, "maxLength": 240}
+AGENTIKO_NOTICE = {
+    "type": "object",
+    "title": "Agentiko chat notice",
+    "description": (
+        "Optional plain-text notice drawn above the Agentiko chat's message box, one text per language (en, it), "
+        "rendered as the \"agentikoNotice\" object of config.json. It is part of config.json, which is served before sign-in, "
+        "so anyone who can load the portal can read it. The person's language is used, else the platform's default language, "
+        "else English, else the first language present. Unset: no notice, and no \"agentikoNotice\" object at all."
+    ),
+    "additionalProperties": False,
+    "properties": {
+        "en": {**NOTICE_TEXT, "title": "English text"},
+        "it": {**NOTICE_TEXT, "title": "Italian text"},
+    },
+}
+
+
 def has_default(node: object) -> bool:
     if isinstance(node, dict):
         return "default" in node or any(has_default(v) for v in node.values())
@@ -220,6 +244,10 @@ def has_default(node: object) -> bool:
 assert "login" not in values, "login is off when unset; values.yaml must not set it"
 assert not has_default(LOGIN), "login must carry no schema default"
 schema["properties"]["login"] = LOGIN
+
+assert "agentikoNotice" not in values, "agentikoNotice is off when unset; values.yaml must not set it"
+assert not has_default(AGENTIKO_NOTICE), "agentikoNotice must carry no schema default"
+schema["properties"]["agentikoNotice"] = AGENTIKO_NOTICE
 
 (CHART / "values.schema.json").write_text(json.dumps(schema, indent=2) + "\n")
 print("regenerated config schema from values.yaml:", list(config.keys()))

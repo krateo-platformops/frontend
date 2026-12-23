@@ -445,6 +445,17 @@ config:
 #     - Compose cloud resources across your clusters
 #     - GitOps reconciliation in real time
 
+# ── Agentiko chat notice ─────────────────────────────────────────────────────
+# Optional plain-text notice drawn above the Agentiko chat's message box (for example, that the chat is a trial), rendered as
+# the "agentikoNotice" object of config.json and read by the SPA as `config.agentikoNotice`. One text per language, en and it.
+# Off when unset: left out of the defaults and with no schema default, so unset, config.json has no "agentikoNotice" object and
+# the chat is unchanged. The person's language is used, else the platform's default language, else English, else the first
+# one present. config.json is served before sign-in: anyone who can load the portal can read this text. The schema refuses a
+# further language, an empty string and a text over 240 characters.
+# agentikoNotice:
+#   en: "This assistant is a trial."
+#   it: "Questo assistente è in prova."
+
 # ── Preview sandbox (portal-builder live preview; w4 spec Addendum A) ─────────
 # Provisions the quarantined namespace where the portal-builder applies DRAFT
 # widget/RESTAction CRs so the REAL deployed snowplow compiles+serves them for
