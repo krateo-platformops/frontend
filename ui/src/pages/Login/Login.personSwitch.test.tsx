@@ -12,6 +12,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { agentikoConversationStore } from '../../components/Agentiko/conversationStore'
 import { ARCHIVE_KEY, CURRENT_KEY } from '../../components/Agentiko/storageKeys'
+import { adoptStoredPerson } from '../../utils/signInSession'
 
 import Login from './Login'
 
@@ -43,6 +44,8 @@ const signInAs = async (username: string) => {
 
 const adaWasHere = () => {
   localStorage.setItem('K_user', JSON.stringify(session('ada')))
+  // a tab opened while Ada was signed in: it holds Ada, and may write what is hers
+  adoptStoredPerson()
   agentikoConversationStore.setMessages([{ createdAt: 1, id: 'u1', role: 'user', text: 'a question of ada' }])
   agentikoConversationStore.archiveAndReset()
   agentikoConversationStore.setMessages([{ createdAt: 2, id: 'u2', role: 'user', text: 'a live question of ada' }])
