@@ -188,24 +188,28 @@ type ItemType = NonNullable<MenuProps['items']>[number]
  */
 export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => MenuLook, idPrefix: string): ItemType[] => {
   const entry = (rowAction: RowAction, hiddenReason?: string, showReason = true): ItemType => {
-    const l = look(rowAction)
-    const reason = l.agentiko ? l.reason : rowAction.disabledReason
+    const looked = look(rowAction)
+    const reason = looked.agentiko ? looked.reason : rowAction.disabledReason
     let icon: ReactNode
-    if (l.agentiko) {
-      icon = l.icon
+    if (looked.agentiko) {
+      icon = looked.icon
     } else if (rowAction.icon) {
       icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
     }
+    let label: ReactNode = rowAction.label
+    if ((rowAction.disabled || looked.agentiko) && reason && showReason) {
+      label = <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
+    } else if (hiddenReason !== undefined) {
+      label = <>{rowAction.label}<span className={styles.srOnly}>{`: ${hiddenReason}`}</span></>
+    }
     return {
       danger: rowAction.danger,
-      disabled: rowAction.disabled || (l.agentiko && l.disabled),
+      disabled: rowAction.disabled || (looked.agentiko && looked.disabled),
       icon,
       key: rowAction.actionId,
       // A menu item is not a tab stop while disabled, so its reason is written where everyone reads it: under its label, or once above its group.
-      label: (rowAction.disabled || l.agentiko) && reason && showReason
-        ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
-        : hiddenReason === undefined ? rowAction.label : <>{rowAction.label}<span className={styles.srOnly}>{`: ${hiddenReason}`}</span></>,
-    } as ItemType
+      label,
+    }
   }
   const sharedReason = (rowAction: RowAction) => (rowAction.disabled === true && !look(rowAction).agentiko && rowAction.disabledReason ? rowAction.disabledReason : undefined)
   const items: ItemType[] = []
@@ -226,7 +230,7 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
         key: `${idPrefix}-group-${groupNumber}`,
         label: <span>{reason}</span>,
         type: 'group',
-      } as ItemType)
+      })
       if (end < actions.length) { items.push({ type: 'divider' }) }
     } else {
       for (let i = index; i < end; i += 1) { items.push(entry(actions[i])) }

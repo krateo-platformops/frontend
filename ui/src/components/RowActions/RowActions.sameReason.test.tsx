@@ -31,7 +31,7 @@ describe('RowActionControls menu: one sentence above a run of the same reason', 
     expect(said('Turn it on first')).toBe(1)
     const heading = screen.getByText('Turn it on first')
     expect(heading.closest('.ant-dropdown-menu-item-group-title')).not.toBeNull()
-    const entries = ['Restart', 'Scale', 'Scale to zero'].map((l) => screen.getByText(l, { exact: true }).closest('li')!)
+    const entries = ['Restart', 'Scale', 'Scale to zero'].map((name) => screen.getByText(name, { exact: true }).closest('li')!)
     for (const li of entries) {
       expect(heading.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // read with the entry's own name by a screen reader; drawn nowhere
