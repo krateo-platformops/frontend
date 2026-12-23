@@ -19,7 +19,6 @@
   "app.access-requests.clients.column-scopes": "Scope",
   "app.access-requests.clients.copy-client-id": "Copia ID client",
   "app.access-requests.clients.decided-help": "Prima la decisione più recente. Abilitato significa che il tuo provider di identità ha registrato la modifica, non solo che è stata richiesta.",
-  "app.access-requests.clients.decided-help-idp": "Prima la decisione più recente. Abilitato significa che il tuo provider di identità ha registrato la modifica, non solo che è stata richiesta.",
   "app.access-requests.clients.decided-title": "Decisi ({count})",
   "app.access-requests.clients.decision-revoked": "Revocata",
   "app.access-requests.clients.enabling-tooltip": "Il tuo provider di identità non ha ancora registrato la modifica.",

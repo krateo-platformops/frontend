@@ -19,7 +19,6 @@
   "app.access-requests.clients.column-scopes": "Scopes",
   "app.access-requests.clients.copy-client-id": "Copy client ID",
   "app.access-requests.clients.decided-help": "Newest decision first. Enabled means your identity provider has recorded the change, not just that it was asked.",
-  "app.access-requests.clients.decided-help-idp": "Newest decision first. Enabled means your identity provider has recorded the change, not just that it was asked.",
   "app.access-requests.clients.decided-title": "Decided ({count})",
   "app.access-requests.clients.decision-revoked": "Revoked",
   "app.access-requests.clients.enabling-tooltip": "Your identity provider has not recorded the change yet.",
