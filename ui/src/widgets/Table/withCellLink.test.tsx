@@ -37,7 +37,7 @@ describe('withCellLink', () => {
 
   it('an href that is not a route or an http(s) URL is not a link, whatever it is', () => {
     // Built, not written out: a literal script address would trip the no-script-url rule, which is right everywhere else.
-    const scriptUrl = `${'java'}${'script'}:alert(1)`
+    const scriptUrl = ['java', 'script:alert(1)'].join('')
     draw('name', rowOf(scriptUrl))
 
     expect(screen.queryByRole('link')).toBeNull()
