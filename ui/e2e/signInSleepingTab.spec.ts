@@ -37,13 +37,21 @@ test('a waking tab of Ada does not delete the conversation Grace saved', async (
     const add = window.addEventListener.bind(window)
     window.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
       if (type === 'storage') {
-        add(type, (event) => { held.push(() => { listener(event) }) }, options)
+        add(type, (event) => {
+          held.push(() => {
+            listener(event)
+          })
+        }, options)
 
         return
       }
       add(type, listener, options)
     }) as typeof window.addEventListener
-    const wake = () => { held.splice(0).forEach((run) => { run() }) }
+    const wake = () => {
+      held.splice(0).forEach((run) => {
+        run()
+      })
+    }
     Object.assign(window, { wake })
   }, ADA)
   await sleeping.goto('/login')
