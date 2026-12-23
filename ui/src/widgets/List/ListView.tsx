@@ -28,6 +28,7 @@ import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
 import { clipped, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
+import { StatusGlyph } from './StatusGlyph'
 
 /**
  * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
@@ -422,9 +423,11 @@ export const ListView = ({
           const missing = row.secondaryText === ''
           const valueStyle = statValueStyle(missing, accentCode)
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
+          // A tile that leads somewhere shows it at rest, not only on hover: a small arrow after the title (decoration; the link is the title).
+          const goCue = navigates && row.primaryText ? <span aria-hidden className={styles.statGo}>→</span> : null
           const title = row.icon
-            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}</span>
-            : linked(row.navigateTo, row.primaryText)
+            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}{goCue}</span>
+            : <span className={styles.statTitle}>{linked(row.navigateTo, row.primaryText)}{goCue}</span>
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
@@ -518,9 +521,7 @@ export const ListView = ({
                   </div>
                   {/* At-a-glance status glyph (top-right) — e.g. the blueprint's CompositionDefinition Ready condition. */}
                   {row.status?.icon && (
-                    <Tooltip title={row.status.tooltip || undefined}>
-                      <FontAwesomeIcon className={styles.cardStatus} icon={row.status.icon as IconProp} style={{ color: getColorCode(row.status.color) }} />
-                    </Tooltip>
+                    <StatusGlyph color={getColorCode(row.status.color)} icon={row.status.icon as IconProp} reason={row.status.tooltip} />
                   )}
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
