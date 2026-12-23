@@ -148,7 +148,7 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     act(() => { within(schemaPane()).getByRole('button', { name: 'Edit' }).click() })
     expect(within(schemaPane()).queryByRole('button', { name: 'Fix it for me' })).toBeNull()
     expect(within(schemaPane()).queryByRole('group', { name: 'Add a field' })).toBeNull()
-    expect(within(schemaPane()).getByText(/Add a field, and any fix, come back once this edit is applied or cancelled/)).toBeTruthy()
+    expect(within(schemaPane()).getByText(/Add a field, and any fix, come back once this edit is applied or canceled/)).toBeTruthy()
     // The problem itself is still said.
     expect(schemaPane().querySelector('[data-problem-box="properties.credentials.default"]')).toBeTruthy()
   })

@@ -4,6 +4,7 @@ import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { carryNextThroughProvider } from '../../../utils/carriedNext'
 import { clearSignedOut } from '../../../utils/signedOutMark'
 import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType } from '../Login.types'
@@ -274,7 +275,7 @@ export const newSocialLoginState = (): string => randomBase64Url(32)
  * (RFC 7636 §5), so there is no provider to exclude — only the authn route that may not be able
  * to carry the other half.
  */
-const usesPkce = async (kind: string, authnBase: string): Promise<boolean> => {
+export const usesPkce = async (kind: string, authnBase: string): Promise<boolean> => {
   if (kind === 'oidc') { return true }
   if (kind !== 'oauth' || authnBase === '') { return false }
   return authnForwardsOAuthVerifier(authnBase)
@@ -341,8 +342,10 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
 
 type SocialLoginType = {
   method: AuthModeType
+  /** Called from the click INSTEAD of leaving the page (the session dialog signs in in a window). It runs synchronously, as a window must open from the click itself. */
+  onStart?: (method: AuthModeType) => void
 }
-const SocialLogin = ({ method }: SocialLoginType) => {
+const SocialLogin = ({ method, onStart }: SocialLoginType) => {
   const { t } = useTranslation()
   // BEFORE the early return below: a hook called after one runs conditionally, which React
   // forbids and eslint catches.
@@ -358,6 +361,12 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     if (!method.extensions?.authCodeURL) {
       return
     }
+    if (onStart) {
+      onStart(method)
+      return
+    }
+    // On the sign-in page the page somebody wanted is in `?next=`; the window over a page has stashed it itself.
+    if (window.location.pathname === '/login') { carryNextThroughProvider(window.location.search) }
     await startSocialSignIn({ address: method.extensions.authCodeURL, authnBase, kind: method.kind })
   }
 

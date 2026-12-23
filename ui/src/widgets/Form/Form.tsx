@@ -39,7 +39,7 @@ import { FormHeading } from './FormHeading'
 import { FooterNotice, FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
-import { withHiddenFields } from './hiddenFields'
+import { submittedValues } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
@@ -356,8 +356,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // with their row). What it counts is what a submit sends: the registered values completed with those fields.
   const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
   const liveValues = useMemo(
-    () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
-    [storeValues, form, jsonSchema],
+    () => storeValues && convertDayjsToISOString(submittedValues(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema, secretPaths)),
+    [storeValues, form, jsonSchema, secretPaths],
   )
   const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
@@ -460,7 +460,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // values and switch to the in-place Review step instead of submitting. Otherwise submit.
   const onFinish = (registered: Record<string, unknown>) => {
     // The registered fields lack a list's hiddenFields (they ride with a row without being drawn): put them back from the store.
-    const formValues = withHiddenFields(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema)
+    const formValues = submittedValues(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)
     if (reviewBeforeSubmit && reviewValues === null) {
       setReviewValues(convertDayjsToISOString(formValues))
 
@@ -588,8 +588,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       loading={isActionLoading || posting}
       onDraft={drafts.save}
       secondaryActions={secondaryButtons}
-      submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry}
+      submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
+      submitRetry={submitRetry}
     />
   )
 

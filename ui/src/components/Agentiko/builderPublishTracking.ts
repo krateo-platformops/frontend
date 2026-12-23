@@ -7,6 +7,8 @@
  * record (`publish.claim`), so a record read back from the cluster says which claim it published.
  */
 
+import { mayWritePersonalData } from '../../utils/signInSession'
+
 import type { PublishStatusTarget } from './builderPublishStatus'
 
 const STORAGE_KEY = 'krateo.publish-tracking'
@@ -52,6 +54,7 @@ export const loadTracking = (): TrackedPublish[] => {
 }
 
 const write = (entries: TrackedPublish[]): void => {
+  if (!mayWritePersonalData()) { return }
   try {
     storage()?.setItem(STORAGE_KEY, JSON.stringify(entries))
   } catch {

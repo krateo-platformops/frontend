@@ -34,7 +34,9 @@ const service = (...statuses: number[]) => {
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-const down = async (result: { current: ReturnType<typeof usePublicSourceRead> }) => { await waitFor(() => { expect(result.current?.verdict).toBe('down') }) }
+const down = async (result: { current: ReturnType<typeof usePublicSourceRead> }) => {
+  await waitFor(() => { expect(result.current?.verdict).toBe('down') })
+}
 
 describe('a read that failed is made again', () => {
   it.each([

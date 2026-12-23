@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createKagentTransport, rateLimitMessage, rateLimitNotice, streamLostNotice } from './transport'
+import { createKagentTransport, rateLimitMessage, rateLimitNotice, streamLostNotice, turnFailedNotice } from './transport'
 import type { AgentikoFrame } from './types'
 
 const sseBody = (events: unknown[]): string =>
@@ -107,10 +107,22 @@ describe('graceful provider rate-limit (429) handling', () => {
     warn.mockRestore()
   })
 
-  it('passes a non-429 JSON-RPC error through UNCHANGED (no swallowing)', async () => {
+  it('says a non-429 JSON-RPC error in a plain sentence with only its code behind Details; its own text is nowhere', async () => {
     const other = 'Tool \'read_repo_file\' failed: repository not found (404)'
     const frames = await collect([{ error: { code: -32001, message: other } }])
-    expect(frames).toContainEqual({ kind: 'error', message: other })
+    expect(frames).toContainEqual({ details: '-32001', kind: 'error', message: turnFailedNotice() })
+  })
+})
+
+describe('a JSON-RPC error whose text names the model\'s address', () => {
+  it('shows and logs neither the address nor the text, only the code', async () => {
+    const raw = 'POST "https://llm.example/v1/chat" failed: Authorization: Bearer invented-token-123'
+    const logged = [vi.spyOn(console, 'log').mockImplementation(() => undefined), vi.spyOn(console, 'warn').mockImplementation(() => undefined), vi.spyOn(console, 'error').mockImplementation(() => undefined)]
+    const frames = await collect([{ error: { code: -32603, message: raw } }])
+    expect(frames).toContainEqual({ details: '-32603', kind: 'error', message: turnFailedNotice() })
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+    expect(JSON.stringify(frames)).not.toContain('invented-token')
+    expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain('llm.example')
   })
 })
 
@@ -172,6 +184,17 @@ const collectSequence = async (responses: { json?: unknown; ok?: boolean; sse?: 
   return frames
 }
 
+/** Frames until the first error or done. */
+const collectOrError = async (responses: { json?: unknown; ok?: boolean; sse?: unknown[] }[]): Promise<AgentikoFrame[]> => {
+  stubFetchSequence(responses)
+  const frames: AgentikoFrame[] = []
+  createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'what happened?' }, { onFrame: (frame) => frames.push(frame) })
+  await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'done' || frame.kind === 'error')).toBe(true))
+  await new Promise((resolve) => { setTimeout(resolve, 50) })
+
+  return frames
+}
+
 /** A status-update that only carries the task id: sets the reconnect handle, emits no frame. */
 const taskIdOnly = { result: { kind: 'status-update', status: { state: 'working' }, taskId: 'task-1' } }
 
@@ -209,12 +232,22 @@ describe('a stream that dies before the answer', () => {
     ])
   })
 
+  it('says the answer broke off when some of it arrived and the stream ended with no way to resume', async () => {
+    const partial = { id: 1, jsonrpc: '2.0', result: { kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: 'I started checking the Pods and' }], role: 'agent' }, state: 'working' } } }
+    const frames = await collectSequence([{ sse: [partial] }])
+    expect(frames).toEqual([
+      { delta: 'I started checking the Pods and', kind: 'text', replace: false },
+      { brokeOff: true, kind: 'error', message: 'The answer stopped before the end. What arrived is kept above; try again for the rest.' },
+      { kind: 'done' },
+    ])
+  })
+
   it('keeps a real first-attempt error, which is the turn failing rather than the stream', async () => {
     const frames = await collectSequence([
       { sse: [{ error: { code: -32000, message: 'Tool \'read_repo_file\' failed: repository not found (404)' }, id: 1, jsonrpc: '2.0' }] },
     ])
     expect(frames).toEqual([
-      { kind: 'error', message: 'Tool \'read_repo_file\' failed: repository not found (404)' },
+      { details: '-32000', kind: 'error', message: turnFailedNotice() },
       { kind: 'done' },
     ])
   })
@@ -237,14 +270,26 @@ describe('an HTTP failure before the stream ever opens', () => {
   // reading prose for control flow — the message is written for a person and is free to change.
   it('carries the status structurally, beside the message a person reads', async () => {
     expect(await failWith(403)).toEqual([{
+      details: '403',
       kind: 'error',
-      message: 'Agentiko denied the request (403) — your user is not allowed to use this agent.',
+      message: 'Your user is not allowed to use this agent.',
+      noRetry: true,
       status: 403,
     }])
   })
 
   it('carries a status it has no opinion about just the same', async () => {
-    expect(await failWith(500)).toEqual([{ kind: 'error', message: 'Agentiko request failed (500)', status: 500 }])
+    expect(await failWith(500)).toEqual([{ kind: 'error', message: 'Agentiko did not answer (500). Try again in a moment.', status: 500 }])
+  })
+
+  it.each([500, 502, 503, 408])('a %i can be asked again: the sentence says so and nothing marks it as final', async (status) => {
+    const frames = await failWith(status)
+    expect(frames[0]).toMatchObject({ kind: 'error', status })
+    expect(frames[0]).not.toHaveProperty('noRetry')
+  })
+
+  it.each([400, 404, 422])('a %i gets the same answer when asked again: its own sentence, no Try again, the status behind Details', async (status) => {
+    expect(await failWith(status)).toEqual([{ details: `${status}`, kind: 'error', message: 'Agentiko couldn’t take this question. If it keeps happening, ask your platform administrator.', noRetry: true, status }])
   })
 })
 
@@ -256,5 +301,79 @@ describe('a request that never reaches Agentiko', () => {
     createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'hello' }, { onFrame: (frame) => frames.push(frame) })
     await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
     expect(frames).toEqual([{ kind: 'error', message: 'Agentiko could not be reached. Check your connection and ask again in a moment.' }])
+  })
+})
+
+describe('a task the agent ended as FAILED (a refused model call is reported as a normal status update)', () => {
+  const ADDRESS = 'https://llm.example/v1/chat/completions'
+  const RAW_402 = `LLM error: STREAM_ERROR POST "${ADDRESS}": 402 Payment Required {"type":"insufficient_credits","code":"trial_exhausted"}`
+  const RAW_OTHER = `LLM error: STREAM_ERROR POST "${ADDRESS}": 500 Internal Server Error {"message":"upstream exploded"}`
+  const streamed = { contextId: 'c', final: false, kind: 'status-update', status: { message: { metadata: { kagent_adk_partial: true }, parts: [{ kind: 'text', text: 'Here is what I found so far.' }], role: 'agent' }, state: 'working' }, taskId: 't' }
+  const failed = (text: string) => ({ id: 1, jsonrpc: '2.0', result: { contextId: 'c', final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text }], role: 'agent' }, state: 'failed' }, taskId: 't' } })
+  const live = (event: unknown) => ({ id: 1, jsonrpc: '2.0', result: event })
+
+  it.each([['a refused credit', RAW_402], ['another error', RAW_OTHER]])('%s: one error frame with our sentence, the text already streamed stays, no done after it, the raw text is nowhere', async (_name, raw) => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const logged = [vi.spyOn(console, 'log').mockImplementation(() => undefined), vi.spyOn(console, 'error').mockImplementation(() => undefined), log]
+    stubFetchSequence([{ sse: [live(streamed), failed(raw)] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'what happened?' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    // let any trailing frame arrive
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ kind: 'error', message: turnFailedNotice() }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(frames.some((frame) => frame.kind === 'text' && frame.delta === 'Here is what I found so far.')).toBe(true)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+    expect(JSON.stringify(frames)).not.toContain('STREAM_ERROR')
+    expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain('llm.example')
+  })
+
+  const withState = (state: string) => ({ id: 1, jsonrpc: '2.0', result: { contextId: 'c', final: true, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: `raw text at ${ADDRESS}` }], role: 'agent' }, state }, taskId: 't' } })
+
+  it('a rejected task is the same error as a failed one, without its raw text', async () => {
+    stubFetchSequence([{ sse: [live(streamed), withState('rejected')] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ kind: 'error', message: turnFailedNotice() }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+  })
+
+  it.each([[true], [false]])('an auth-required task (final: %s) ends the turn with a sentence and no Try again; what arrived stays, nothing after it is read', async (final) => {
+    const authRequired = { id: 1, jsonrpc: '2.0', result: { contextId: 'c', final, kind: 'status-update', status: { message: { parts: [{ kind: 'text', text: `sign in at ${ADDRESS}` }], role: 'agent' }, state: 'auth-required' }, taskId: 't' } }
+    stubFetchSequence([{ sse: [live(streamed), authRequired, live({ ...streamed, status: { ...streamed.status, message: { parts: [{ kind: 'text', text: 'late text' }], role: 'agent' } } })] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ brokeOff: true, kind: 'error', message: 'This step needs a sign-in that isn’t available here yet.', noRetry: true }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(frames.some((frame) => frame.kind === 'text' && frame.delta === 'Here is what I found so far.')).toBe(true)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+    expect(JSON.stringify(frames)).not.toContain('late text')
+  })
+
+  it('a canceled task keeps what arrived and says it was stopped, as a break-off, without its raw text', async () => {
+    stubFetchSequence([{ sse: [live(streamed), withState('canceled')] }])
+    const frames: AgentikoFrame[] = []
+    createKagentTransport('/autopilot').send({ context: '<page_context/>', sessionId: 's1', text: 'q' }, { onFrame: (frame) => frames.push(frame) })
+    await vi.waitFor(() => expect(frames.some((frame) => frame.kind === 'error')).toBe(true))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(frames.filter((frame) => frame.kind === 'error')).toEqual([{ brokeOff: true, kind: 'error', message: 'The answer was stopped before the end.' }])
+    expect(frames.some((frame) => frame.kind === 'done')).toBe(false)
+    expect(frames.some((frame) => frame.kind === 'text' && frame.delta === 'Here is what I found so far.')).toBe(true)
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+  })
+
+  it('a failed task read back after the stream died is the same error, not the answer', async () => {
+    const frames = await collectOrError([
+      { sse: [taskIdOnly] },
+      { sse: [{ error: { code: -32603, message: 'failed to parse SSE data' }, id: 1, jsonrpc: '2.0' }] },
+      { json: { result: { artifacts: [], status: { message: { parts: [{ kind: 'text', text: RAW_402 }], role: 'agent' }, state: 'failed' } } } },
+    ])
+    expect(frames).toEqual([{ kind: 'error', message: turnFailedNotice() }])
   })
 })

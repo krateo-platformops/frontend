@@ -386,6 +386,35 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
     expect(cause.text).not.toMatch(/platform|fault|unavailable|misconfigured/i)
   })
 
+  it('an answer that the person has to do something (login_required and its kin) is a start again, in its own words, and never "tell an administrator"', () => {
+    for (const error of ['login_required', 'interaction_required', 'consent_required', 'account_selection_required']) {
+      const cause = callbackFailureOf(error)
+      expect(cause.action, error).toBe('restart')
+      expect(cause.reason, error).toBe(error)
+      expect(cause.text, error).toMatch(/another step/i)
+      expect(cause.text, error).not.toMatch(/administrator|cancelled|declined|not set up/i)
+    }
+  })
+
+  it('login_required is decided by the trip: a start again after the second round or the sign-in, not on the sign-out trip, where it is the normal answer', () => {
+    expect(callbackFailureOf('login_required', { trip: 'second-round' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-in' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).action).not.toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).text).not.toMatch(/another step/i)
+  })
+
+  it('a sign-in page left open too long (temporarily_unavailable + authentication_expired) says it expired, and the description is never shown', () => {
+    const cause = callbackFailureOf('temporarily_unavailable', { description: 'authentication_expired' })
+    expect(cause.action).toBe('restart')
+    expect(cause.text).toMatch(/expired/i)
+    expect(cause.text).not.toMatch(/authentication_expired|busy|just now/i)
+    expect(JSON.stringify(cause)).not.toContain('authentication_expired')
+    // Any other description, or none, keeps the busy-provider text; a description alone changes no other error.
+    expect(callbackFailureOf('temporarily_unavailable', { description: 'something else' }).text).toMatch(/just now/i)
+    expect(callbackFailureOf('temporarily_unavailable').text).toMatch(/just now/i)
+    expect(callbackFailureOf('invalid_request', { description: 'authentication_expired' }).action).toBe('escalate')
+  })
+
   it('a refused request (RFC 6749 §4.1.2.1) is configuration: tell an administrator, no retry', () => {
     for (const error of ['invalid_request', 'unauthorized_client', 'unsupported_response_type', 'invalid_scope']) {
       const cause = callbackFailureOf(error)
@@ -408,9 +437,9 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
   })
 
   it('an unrecognised error code escalates without promising a retry, and keeps the code for the administrator', () => {
-    const cause = callbackFailureOf('interaction_required')
+    const cause = callbackFailureOf('some_new_provider_error')
     expect(cause.action).toBe('escalate')
-    expect(cause.reason).toBe('interaction_required')
+    expect(cause.reason).toBe('some_new_provider_error')
     expect(cause.text).toMatch(/retrying will not help/i)
   })
 

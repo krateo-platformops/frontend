@@ -99,7 +99,7 @@ describe('Table rowActions intent agentiko', () => {
     fireEvent.click(button)
     expect(handleActionSpy).toHaveBeenCalledOnce()
     act(() => { fireEvent.mouseEnter(button.parentElement!) })
-    expect((await screen.findAllByText(/part of the licence/)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/part of the license/)).length).toBeGreaterThan(0)
   })
 
   it('licensed but unreachable: disabled, with the reason', async () => {

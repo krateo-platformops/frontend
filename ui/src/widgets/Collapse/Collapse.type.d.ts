@@ -251,6 +251,21 @@ export interface Collapse {
          */
         descriptionNoteParamsField?: string
         /**
+         * optional: which item field holds which catalog words, for what a row action reads from the item (a drawer's title, a confirmation's sentence). The key is the name of a field of each item; its value says where the catalog key for that field is (`keyField`) and where its ICU values are (`paramsField`). The action then gets the words in the viewer's language where the item holds the English text, as a Table's translated cell does. Where the item's key field is empty or the catalog has no entry for it, the field stays as the item has it.
+         */
+        fieldKeys?: {
+          [k: string]: {
+            /**
+             * the name of a field of each item that holds the catalog message KEY for the field this entry is under.
+             */
+            keyField: string
+            /**
+             * optional, with `keyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+             */
+            paramsField?: string
+          }
+        }
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
@@ -956,7 +971,7 @@ export interface Collapse {
              */
             fanOutPath?: string
             /**
-             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401 and 403 are accepted (a refused sign-in or a missing right is never `already as wanted`). Absent: any failure stops the set
+             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401, 403, 408 and 429 are accepted (a refused sign-in, a missing right, a timeout or a rate limit is never `already as wanted`). A `409` counts as applied only when the answer says the object already exists (reason AlreadyExists) and is not still being deleted; a conflict on an update, an object still being deleted, or an answer that cannot be read fails the op. Absent: any failure stops the set
              */
             okStatuses?: string[]
             /**

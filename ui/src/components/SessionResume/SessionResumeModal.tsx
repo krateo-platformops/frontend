@@ -34,19 +34,31 @@ import AuthMethods from '../../pages/Login/AuthMethods'
 import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '../../pages/Login/Login.types'
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
+import { takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { dirtyEntries } from '../../utils/leaveGuard'
 import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
-import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
-import { clearSignedInNote } from '../../utils/signedInNote'
+import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
-import { writeSignIn } from '../../utils/signInSession'
+import { reloadTab, writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 import UserAvatar from '../UserAvatar'
+
+import { useResumeWindow } from './useResumeWindow'
+
+/** What the dialog says for each way the sign-in window ended without a session. */
+const WINDOW_TEXT = {
+  blocked: 'app.shell.session-resume.window.blocked',
+  closed: 'app.shell.session-resume.window.closed',
+  failed: 'app.shell.session-resume.sign-in-failed.plain',
+  'second-step': 'app.shell.session-resume.window.second-step',
+} as const
 
 const SessionResumeModal = () => {
   const { t } = useTranslation()
@@ -139,13 +151,40 @@ const SessionResumeModal = () => {
     return () => { cancelled = true }
   }, [open, authBaseUrl, attempt])
 
+  // A sign-in that came back from the small window (components/SessionResume/resumeWindow). The SAME person (the name of the session that just
+  // ended is the name that signed in) resumes in place, exactly as the password form does. Anybody else, or a session whose name is not known,
+  // is what a redirect return is today: the new session is stored, the portal says whose it is, and the page is loaded afresh, so nothing of the
+  // earlier person's page (queries, forms, credentials held in memory) carries on under another account. The name is compared BEFORE the
+  // stored session is replaced.
+  const onSignedIn = useCallback((login: AuthResponseType, method: AuthModeType) => {
+    const before = getUserInfo().username
+    const samePerson = Boolean(before) && before === login.user?.username
+    // The one writer of the sign-in (it also tells another person's data apart); the page to land on is taken once.
+    writeSignIn(login)
+    rememberIdpLogout(method.extensions)
+    invalidateAccessTokenCache()
+    const next = takeCarriedNext(login.user?.username)
+    if (samePerson) {
+      clearSignedInNote()
+      setOpen(false)
+      settleSessionResume('resumed')
+      void queryClient.invalidateQueries()
+      return
+    }
+    writeSignedInNote({ name: login.user?.displayName || login.user?.username || null })
+    window.location.assign(resolveNextPath(next))
+  }, [queryClient])
+  const resumeWindow = useResumeWindow({ authnBase: authBaseUrl, onSignedIn })
+  const { cancel: cancelWindow } = resumeWindow
+
   const onLogout = useCallback(() => {
+    cancelWindow()
     setOpen(false)
     try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
     settleSessionResume('logout')
     // Explicit user choice → the old hard wipe (clean session, back to login).
     void forceLogout('/login', { force: true })
-  }, [])
+  }, [cancelWindow])
 
   // In-place resume for the credential strategies (basic AND ldap): the same authn flow the
   // Login page uses — a Basic-auth GET against the chosen strategy's URL, which for LDAP must carry
@@ -194,7 +233,7 @@ const SessionResumeModal = () => {
       const data = body as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       // Another person may have signed in on this browser after the first one's session ran out: writeSignIn clears the earlier person's data first.
-      writeSignIn(data)
+      const anotherPerson = writeSignIn(data)
       // A different person may have signed in here: the note of who an earlier automatic sign-in opened is no longer true.
       clearSignedInNote()
       rememberIdpLogout(undefined)
@@ -202,8 +241,15 @@ const SessionResumeModal = () => {
       invalidateAccessTokenCache()
       // In-place resume: no IdP round-trip, so the stashed route is not needed.
       try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+      cancelWindow()
       setOpen(false)
       settleSessionResume('resumed')
+      // Another person: the page still holds the earlier one's memory, so it is loaded again, and nothing is refetched for a page that is going away.
+      // This is the last line of the resume: the tab saves nothing from the moment another person was noticed, so the load must follow.
+      if (anotherPerson) {
+        reloadTab()
+        return
+      }
       // Resume in place: invalidate everything — active queries (including the 401-errored
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
@@ -212,7 +258,7 @@ const SessionResumeModal = () => {
     } finally {
       setSubmitting(false)
     }
-  }, [authBaseUrl, queryClient, t])
+  }, [authBaseUrl, cancelWindow, queryClient, t])
 
   // Checking the methods, or signing in: after a few seconds the surface says it is still waiting.
   const slow = useSlowAnswer(open && ((methods === null && !strategiesError) || submitting))
@@ -230,6 +276,12 @@ const SessionResumeModal = () => {
   const inPlace = credentialMethods.length > 0
   // The name row carries its own "Not you? Sign out": where it is shown the bottom one would be a second way to do the same thing.
   const nameRowShown = presentation.showAuthForm && inPlace && !!username
+  // The small sign-in window ended without a session: the dialog says why (a refusal says its own sentence), and the page's own sign-in stays
+  // as the second way. What would be lost there is said only when a form with changes is open, in the one sentence under the buttons that says the person comes back to this page.
+  const windowState = resumeWindow.state
+  const windowNotDone = windowState === 'blocked' || windowState === 'closed' || windowState === 'failed' || windowState === 'second-step'
+  const windowFailureText = resumeWindow.refusal ?? t(WINDOW_TEXT[windowState === 'idle' || windowState === 'waiting' ? 'failed' : windowState])
+  const unsavedText = windowNotDone && dirtyEntries('page').length + dirtyEntries('drawer').length > 0 ? t('app.shell.session-resume.window.unsaved') : null
   // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
   // is inert, and focus goes back on close. See useModalFocus.
   useModalFocus(open, dialogRef, headingRef, presentation.showAuthForm && methods !== null)
@@ -341,11 +393,27 @@ const SessionResumeModal = () => {
               isLoading={submitting}
               methods={methods}
               onCredentialSubmit={(values, kind, method) => { void onCredentialSubmit(values, kind, method) }}
+              onSocialSignIn={resumeWindow.start}
             />
           )}
-          {presentation.showAuthForm && methods && (
+          {presentation.showAuthForm && methods && windowState === 'waiting' && (
+            <p aria-live='polite' role='status' style={{ color: token.colorTextSecondary, marginBottom: 0, marginTop: 'var(--spacing-md)' }}>
+              {t('app.shell.session-resume.window.waiting')}
+            </p>
+          )}
+          {presentation.showAuthForm && methods && windowNotDone && (
+            <div role='alert' style={{ marginTop: 'var(--spacing-md)' }}>
+              <Alert message={windowFailureText} showIcon type='warning' />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)', marginTop: 'var(--spacing-sm)' }}>
+                {windowState !== 'second-step' && <Button onClick={() => { if (resumeWindow.method) { resumeWindow.start(resumeWindow.method) } }} type='primary'>{t('app.shell.session-resume.window.again')}</Button>}
+                <Button onClick={resumeWindow.redirect}>{t('app.shell.session-resume.window.on-this-page')}</Button>
+              </div>
+              <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>{unsavedText ?? t('app.shell.session-resume.kept-sso')}</p>
+            </div>
+          )}
+          {presentation.showAuthForm && methods && !windowNotDone && windowState !== 'waiting' && (
             <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-md)' }}>
-              {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
+              {t('app.shell.session-resume.kept')}
             </p>
           )}
           {!nameRowShown && !(presentation.showAuthForm && strategiesError) && (

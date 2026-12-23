@@ -64,13 +64,26 @@ describe('runRestSet — an op\'s errorDetails', () => {
     expect(shownDescription(ctx)).toBe('web was not changed.')
   })
 
-  it('help alone, with no sentence of the op\'s own, changes nothing: the set\'s own failure text stays', async () => {
+  it('help alone, with no sentence of the op\'s own: the set\'s own failure sentence stays, and the help sits first behind Details', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refused())))
     const ctx = makeCtx()
 
     await runRestSet(op({ errorDetails: 'Ask someone who can.' }), ctx)
 
+    const description = shownDescription(ctx)
+    expect(isValidElement(description)).toBe(true)
+    render(<>{description as never}</>)
+    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toContain('Step 1 of 1')
+    fireEvent.click(screen.getByRole('button', { name: /Details/ }))
+    expect(screen.getByTestId('plain-refusal-help').textContent).toBe('Ask someone who can.')
+  })
+
+  it('no help and no words of its own: the set\'s sentence alone, as before', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refused())))
+    const ctx = makeCtx()
+
+    await runRestSet(op({ errorDetails: '  ' }), ctx)
+
     expect(typeof shownDescription(ctx)).toBe('string')
-    expect(shownDescription(ctx)).not.toContain('Ask someone who can.')
   })
 })

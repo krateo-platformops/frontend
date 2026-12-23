@@ -312,7 +312,7 @@ export interface Form {
              */
             fanOutPath?: string
             /**
-             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401 and 403 are accepted (a refused sign-in or a missing right is never `already as wanted`). Absent: any failure stops the set
+             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401, 403, 408 and 429 are accepted (a refused sign-in, a missing right, a timeout or a rate limit is never `already as wanted`). A `409` counts as applied only when the answer says the object already exists (reason AlreadyExists) and is not still being deleted; a conflict on an update, an object still being deleted, or an answer that cannot be read fails the op. Absent: any failure stops the set
              */
             okStatuses?: string[]
             /**
@@ -2910,7 +2910,11 @@ export interface Form {
          */
         name: string
         /**
-         * the TextArea's height in rows; 3 when absent
+         * the most rows the TextArea grows to; past it the text scrolls inside the box. Absent, the TextArea grows to show all of its text. Never less than `rows`. Not used with `fill`, whose TextArea takes the height left in the container
+         */
+        maxRows?: number
+        /**
+         * the TextArea's height in rows when it holds little text, and its smallest height as the text grows; 3 when absent
          */
         rows?: number
         /**

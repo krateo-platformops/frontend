@@ -7,7 +7,9 @@ import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../com
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
+import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
@@ -99,7 +101,10 @@ const Login = () => {
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
   // lands on home rather than inheriting a stale pre-expiry route through the /auth callback.
   useEffect(() => {
-    try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+      localStorage.removeItem(SESSION_RESUME_NEXT_FOR_KEY)
+    } catch { /* ignore */ }
   }, [])
 
   // Where to land after a successful login: the session-resume flow parks the pre-expiry
@@ -110,7 +115,7 @@ const Login = () => {
   // Config-driven branding. The logo and its alt fall back to the bundled ones; the rest is absent
   // unless an install sets it.
   const branding = config?.login
-  const { installationName, logoAlt, logoSrc } = brandOf(branding)
+  const { installationName, logoAlt, logoSrc, ownName } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
@@ -172,13 +177,14 @@ const Login = () => {
       if (ok) {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
-        writeSignIn(answer)
+        const anotherPerson = writeSignIn(answer)
         clearSignedOut()
         // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
         clearSignedInNote()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
-        void navigate(nextPath)
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(nextPath, anotherPerson, (to) => { void navigate(to) })
       } else {
         // This used to show `Login error (${status}: ${statusText})` and nothing else, which made a
         // misconfigured cluster and a mistyped password look identical: someone whose LDAP server
@@ -322,7 +328,7 @@ const Login = () => {
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>
           <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
-          <InstallationLine installationName={installationName} />
+          <InstallationLine installationName={installationName} ownName={ownName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {signedOutHere && (
             <Alert description={t('app.auth.signed-out-here.body')} message={t('app.auth.signed-out-here.title')} role='status' showIcon type='info' />
