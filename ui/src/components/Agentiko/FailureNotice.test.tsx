@@ -48,14 +48,14 @@ describe('FailureNotice', () => {
   })
 
   it('says that what the turn already did stays done, and keeps the technical words behind Details', () => {
-    const withActions: AgentikoMessage = { ...failed, actions: [{ label: 'applied the change', verb: 'apply' }], failure: { brokeOff: false, details: 'HTTP 503', message: 'Agentiko did not answer. Try again in a moment.' } }
+    const withActions: AgentikoMessage = { ...failed, actions: [{ label: 'applied the change', verb: 'apply' }], failure: { brokeOff: false, details: '-32603', message: 'Agentiko did not answer. Try again in a moment.' } }
     render(<FailureNotice disabled={false} message={withActions} onTryAgain={vi.fn()} />)
     const notice = screen.getByRole('alert')
     expect(notice.textContent).toContain('What the answer above already did stays done')
     expect(notice.querySelector('details summary')?.textContent).toBe('Details')
-    expect(notice.querySelector('details code')?.textContent).toBe('HTTP 503')
+    expect(notice.querySelector('details code')?.textContent).toBe('-32603')
     // the sentence itself carries nothing technical
-    expect(notice.querySelector('.ant-alert-title, .ant-alert-message')?.textContent).not.toContain('503')
+    expect(notice.querySelector('.ant-alert-title, .ant-alert-message')?.textContent).not.toContain('32603')
   })
 
   it('offers nothing to press on an old failure (no handler)', () => {

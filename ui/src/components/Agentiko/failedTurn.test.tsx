@@ -87,16 +87,16 @@ describe('a turn that ends in an error', () => {
     const api = await mount()
     act(() => { api().send('why is orders-db not ready?') })
     act(() => { harness.sends[0].onFrame({ delta: 'I started checking the Pods and', kind: 'text' }) })
-    act(() => { harness.sends[0].onFrame({ kind: 'error', message: 'Agentiko did not answer. Try again in a moment.', status: 503 }) })
+    act(() => { harness.sends[0].onFrame({ kind: 'error', message: 'Agentiko did not answer (503). Try again in a moment.', status: 503 }) })
     expect(lastTurn(api)?.text).toBe('I started checking the Pods and')
-    expect(lastTurn(api)?.failure).toEqual({ brokeOff: false, message: 'Agentiko did not answer. Try again in a moment.', status: 503 })
+    expect(lastTurn(api)?.failure).toEqual({ brokeOff: false, message: 'Agentiko did not answer (503). Try again in a moment.', status: 503 })
     expect(lastTurn(api)?.streaming).toBe(false)
     expect(api().streaming).toBe(false)
     // the transport sends `done` after an error (first-attempt error, lost stream): it must change nothing
     act(() => { harness.sends[0].onFrame({ kind: 'done' }) })
     await waitFor(() => expect(api().streaming).toBe(false))
     expect(lastTurn(api)?.text).toBe('I started checking the Pods and')
-    expect(lastTurn(api)?.failure?.message).toBe('Agentiko did not answer. Try again in a moment.')
+    expect(lastTurn(api)?.failure?.message).toBe('Agentiko did not answer (503). Try again in a moment.')
   })
 
   it('an error with nothing arrived leaves the sentence and an empty answer, not a wiped bubble', async () => {

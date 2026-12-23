@@ -272,7 +272,9 @@ const handleKagentPayload = (
       console.warn('[agentiko] provider rate-limited:', rpcError.message)
     }
     // The sentence is plain; the agent's own words are the technical detail, shown only behind Details.
-    handlers.onFrame(friendly ? { kind: 'error', message: friendly } : { details: rpcError.message, kind: 'error', message: turnFailedNotice() })
+    // The error's own text can carry what the provider returned (the model's address, a header, a token), so it is neither shown
+    // nor logged: only its numeric code goes behind Details.
+    handlers.onFrame(friendly ? { kind: 'error', message: friendly } : { ...(typeof rpcError.code === 'number' ? { details: `${rpcError.code}` } : {}), kind: 'error', message: turnFailedNotice() })
     return
   }
   const result = asRecord(root.result)
@@ -471,7 +473,7 @@ const streamJsonRpc = (
       }
 
       if (!response.ok || !response.body) {
-        observed.onFrame({ details: `HTTP ${response.status}`, kind: 'error', message: describeHttpFailure(response.status), status: response.status })
+        observed.onFrame({ kind: 'error', message: describeHttpFailure(response.status), status: response.status })
         return
       }
 

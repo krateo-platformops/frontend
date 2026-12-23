@@ -682,7 +682,7 @@
   "app.agentiko.transport.broke-off": "La risposta si è interrotta prima della fine. Quello che è arrivato resta qui sopra; riprova per avere il resto.",
   "app.agentiko.transport.http-401": "La tua sessione non è più valida. Accedi di nuovo.",
   "app.agentiko.transport.http-403": "Il tuo utente non è autorizzato a usare questo agente.",
-  "app.agentiko.transport.http-failed": "Agentiko non ha risposto. Riprova tra un momento.",
+  "app.agentiko.transport.http-failed": "Agentiko non ha risposto ({status}). Riprova tra un momento.",
   "app.agentiko.transport.rate-limited": "Agentiko è temporaneamente limitato dal provider di IA. Riprova tra un momento.",
   "app.agentiko.transport.stopped": "La risposta è stata interrotta prima della fine.",
   "app.agentiko.transport.stream-lost": "Connessione persa prima che Agentiko finisse di rispondere. Il turno potrebbe essere ancora in corso: chiedi di nuovo tra un momento.",

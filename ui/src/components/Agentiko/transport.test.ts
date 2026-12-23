@@ -107,10 +107,22 @@ describe('graceful provider rate-limit (429) handling', () => {
     warn.mockRestore()
   })
 
-  it('says a non-429 JSON-RPC error in a plain sentence and keeps the agent\'s own words behind Details (no swallowing)', async () => {
+  it('says a non-429 JSON-RPC error in a plain sentence with only its code behind Details; its own text is nowhere', async () => {
     const other = 'Tool \'read_repo_file\' failed: repository not found (404)'
     const frames = await collect([{ error: { code: -32001, message: other } }])
-    expect(frames).toContainEqual({ details: other, kind: 'error', message: turnFailedNotice() })
+    expect(frames).toContainEqual({ details: '-32001', kind: 'error', message: turnFailedNotice() })
+  })
+})
+
+describe('a JSON-RPC error whose text names the model\'s address', () => {
+  it('shows and logs neither the address nor the text, only the code', async () => {
+    const raw = 'POST "https://llm.example/v1/chat" failed: Authorization: Bearer invented-token-123'
+    const logged = [vi.spyOn(console, 'log').mockImplementation(() => undefined), vi.spyOn(console, 'warn').mockImplementation(() => undefined), vi.spyOn(console, 'error').mockImplementation(() => undefined)]
+    const frames = await collect([{ error: { code: -32603, message: raw } }])
+    expect(frames).toContainEqual({ details: '-32603', kind: 'error', message: turnFailedNotice() })
+    expect(JSON.stringify(frames)).not.toContain('llm.example')
+    expect(JSON.stringify(frames)).not.toContain('invented-token')
+    expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain('llm.example')
   })
 })
 
@@ -235,7 +247,7 @@ describe('a stream that dies before the answer', () => {
       { sse: [{ error: { code: -32000, message: 'Tool \'read_repo_file\' failed: repository not found (404)' }, id: 1, jsonrpc: '2.0' }] },
     ])
     expect(frames).toEqual([
-      { details: 'Tool \'read_repo_file\' failed: repository not found (404)', kind: 'error', message: turnFailedNotice() },
+      { details: '-32000', kind: 'error', message: turnFailedNotice() },
       { kind: 'done' },
     ])
   })
@@ -258,7 +270,6 @@ describe('an HTTP failure before the stream ever opens', () => {
   // reading prose for control flow — the message is written for a person and is free to change.
   it('carries the status structurally, beside the message a person reads', async () => {
     expect(await failWith(403)).toEqual([{
-      details: 'HTTP 403',
       kind: 'error',
       message: 'Your user is not allowed to use this agent.',
       status: 403,
@@ -266,7 +277,7 @@ describe('an HTTP failure before the stream ever opens', () => {
   })
 
   it('carries a status it has no opinion about just the same', async () => {
-    expect(await failWith(500)).toEqual([{ details: 'HTTP 500', kind: 'error', message: 'Agentiko did not answer. Try again in a moment.', status: 500 }])
+    expect(await failWith(500)).toEqual([{ kind: 'error', message: 'Agentiko did not answer (500). Try again in a moment.', status: 500 }])
   })
 })
 

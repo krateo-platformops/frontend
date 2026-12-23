@@ -682,7 +682,7 @@
   "app.agentiko.transport.broke-off": "The answer stopped before the end. What arrived is kept above; try again for the rest.",
   "app.agentiko.transport.http-401": "Your session is no longer valid. Sign in again.",
   "app.agentiko.transport.http-403": "Your user is not allowed to use this agent.",
-  "app.agentiko.transport.http-failed": "Agentiko did not answer. Try again in a moment.",
+  "app.agentiko.transport.http-failed": "Agentiko did not answer ({status}). Try again in a moment.",
   "app.agentiko.transport.rate-limited": "Agentiko is temporarily rate-limited by the AI provider. Please retry in a moment.",
   "app.agentiko.transport.stopped": "The answer was stopped before the end.",
   "app.agentiko.transport.stream-lost": "Lost the connection before Agentiko finished answering. The turn may still be running — ask again in a moment.",
