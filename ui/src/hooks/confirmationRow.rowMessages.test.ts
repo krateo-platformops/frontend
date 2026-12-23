@@ -222,3 +222,31 @@ describe('through the dispatcher: the dialog a click opens', () => {
     ])
   })
 })
+
+describe('the Remove registry window message, over the row path', () => {
+  const REMOVE = 'app.settings.registries.remove-confirm-lines-ok'
+  const removal = (): RestActionConfirmation => ({
+    message: 'literal',
+    messageKey: REMOVE,
+    messageParams: { blueprints: ref('blueprints'), credentials: ref('credentials') },
+    okLabel: 'Remove',
+    title: 'Remove?',
+  })
+
+  it.each([
+    ['en', 1, 'none', 'Installed from this registry: 1 blueprint.', 'This registry has no credentials.'],
+    ['en', 2, 'none', 'Installed from this registry: 2 blueprints.', 'This registry has no credentials.'],
+    ['en', 2, 'reg-secret', 'Installed from this registry: 2 blueprints.', 'The Secret reg-secret stays where it is.'],
+    ['it', 1, 'none', 'Installati da questo registry: 1 blueprint.', 'Questo registry non ha credenziali.'],
+    ['it', 2, 'reg-secret', 'Installati da questo registry: 2 blueprint.', 'Il Secret reg-secret resta dov’è.'],
+  ] as const)('%s, %s blueprints, credentials %s', async (lang, blueprints, credentials, count, secret) => {
+    await setLocale(lang)
+    const held = drawn(removal())
+    for (const value of [blueprints, String(blueprints)]) {
+      const message = fillConfirmationRow(held, { blueprints: value, credentials })?.message
+      expect(message).toContain(count)
+      expect(message).toContain(secret)
+      expect(message).not.toContain('The Secret none')
+    }
+  })
+})
