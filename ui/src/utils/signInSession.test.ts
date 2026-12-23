@@ -16,7 +16,7 @@ import { rememberRecent } from '../components/CommandPalette/paletteModel'
 import { writeSeenAt } from '../components/Notifications/notificationsModel'
 import { writeDraft } from '../widgets/Form/formDrafts'
 
-import { adoptStoredPerson, clearPersonData, isAnotherPerson, mayWritePersonalData, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
+import { adoptStoredPerson, clearPersonData, isAnotherPerson, isLeaving, mayWritePersonalData, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
 
 const answer = (username: string, displayName = username) => ({ accessToken: `token-of-${username}`, groups: [], user: { avatarURL: '', displayName, username } })
 
@@ -195,6 +195,7 @@ describe('a tab that was opened with one person while another signs in elsewhere
   it('from the moment another person is noticed until the page is gone the tab saves nothing: an answer for Ada still arriving is not written as Grace’s', () => {
     adaWasHere()
     expect(writeSignIn(answer('grace'))).toBe(true)
+    expect(isLeaving()).toBe(true)
     // The tab now holds Grace as its person, and K_user is hers: without the mark this would be allowed.
     expect(mayWritePersonalData()).toBe(false)
     agentikoConversationStore.setMessages([{ createdAt: 9, id: 'late', role: 'assistant', text: 'the late answer meant for ada' }])
@@ -203,6 +204,15 @@ describe('a tab that was opened with one person while another signs in elsewhere
     expect(JSON.stringify({ ...localStorage })).not.toMatch(/late answer|ada-order/)
     // what the sign-in itself wrote is there
     expect(localStorage.getItem('K_user')).toContain('grace')
+  })
+
+  it('the mark follows what the latest sign-in found: the same person signing in again is not leaving', () => {
+    adaWasHere()
+    expect(isLeaving()).toBe(false)
+    expect(writeSignIn(answer('grace'))).toBe(true)
+    expect(isLeaving()).toBe(true)
+    expect(writeSignIn(answer('grace'))).toBe(false)
+    expect(isLeaving()).toBe(false)
   })
 
   it('the same for the storage event of another tab: the tab leaves, and writes nothing before the reload', () => {

@@ -104,6 +104,9 @@ let tabPerson: string | null = storedPerson()
  */
 let leaving = false
 
+/** Whether this tab is leaving (another person was noticed and the page will be loaded again): the browser's "Leave this page?" must not hold that load back. */
+export const isLeaving = (): boolean => leaving
+
 /** The tab takes the person `K_user` holds now as its own. Called when the tab is opened; tests call it to open a tab on what they stored. */
 export const adoptStoredPerson = (): void => {
   tabPerson = storedPerson()
@@ -167,7 +170,8 @@ export const writeSignIn = (answer: unknown): boolean => {
   const storageOther = differsFrom(storedPerson(), after)
   const tabOther = differsFrom(tabPerson, after)
   // BEFORE anything is dropped or the tab takes the new person: from here to the load the tab saves nothing.
-  if (storageOther || tabOther) { leaving = true }
+  // Set from what THIS write found, not only raised: the same person signing in after a write that failed leaves it as it is.
+  leaving = storageOther || tabOther
   if (storageOther) {
     clearPersonData()
   } else if (tabOther) {
