@@ -19,7 +19,7 @@ const adaInTwoTabs = async (first: Page, second: Page) => {
   await first.getByRole('button', { name: 'Sign in as ada' }).click()
   await first.getByRole('button', { name: 'Ask as the one signed in' }).click()
   await expect(first.getByTestId('conversation')).toContainText(CONVERSATION)
-  await expect.poll(() => first.evaluate(() => Object.values(localStorage).some((value) => value.includes('only ada asked')))).toBe(true)
+  await expect.poll(() => first.evaluate(() => Object.keys(localStorage).some((key) => (localStorage.getItem(key) ?? '').includes('only ada asked')))).toBe(true)
   await first.reload()
   await open(second)
   await expect(first.getByTestId('conversation')).toContainText(CONVERSATION)

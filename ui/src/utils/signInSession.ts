@@ -146,7 +146,11 @@ export const writeSignIn = (answer: unknown): boolean => {
   const after = next.user?.username
   const storageOther = differsFrom(storedPerson(), after)
   const tabOther = differsFrom(tabPerson, after)
-  if (storageOther) { clearPersonData() } else if (tabOther) { dropTabState() }
+  if (storageOther) {
+    clearPersonData()
+  } else if (tabOther) {
+    dropTabState()
+  }
   localStorage.setItem('K_user', JSON.stringify(answer))
   tabPerson = after ?? ''
   if (tabOther) { reloadTab() }

@@ -13,7 +13,13 @@ const answerOf = (username: string) => ({ accessToken: `token-of-${username}`, g
 
 const Tab = () => {
   const { messages } = useSyncExternalStore(agentikoConversationStore.subscribe, agentikoConversationStore.getSnapshot)
-  const name = (() => { try { return (JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username ?? '' } catch { return '' } })()
+  const name = (() => {
+    try {
+      return (JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username ?? ''
+    } catch {
+      return ''
+    }
+  })()
 
   return (
     <div>

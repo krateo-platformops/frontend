@@ -252,17 +252,21 @@ describe('a tab that was opened with one person while another signs in elsewhere
 })
 
 describe('a sign-in with no account name', () => {
-  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); adoptStoredPerson() })
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    adoptStoredPerson()
+  })
 
   it('the earlier sign-in has no name: the new one is another person, whoever it is', () => {
     localStorage.setItem('K_user', JSON.stringify({ accessToken: 't', groups: [], user: null }))
     expect(isAnotherPerson(answer('ada'))).toBe(true)
-    expect(isAnotherPerson({ user: null as never })).toBe(true)
+    expect(isAnotherPerson({ user: null })).toBe(true)
   })
 
   it('there is no earlier sign-in at all: the only case that is not another person', () => {
     expect(isAnotherPerson(answer('ada'))).toBe(false)
-    expect(isAnotherPerson({ user: null as never })).toBe(false)
+    expect(isAnotherPerson({ user: null })).toBe(false)
   })
 
   it('writing the sign-in clears what the nameless sign-in left', () => {
