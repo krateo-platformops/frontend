@@ -25,6 +25,7 @@
  */
 
 import { formatAgo } from '../../utils/dateFormat'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import { ARCHIVE_KEY, CURRENT_KEY } from './storageKeys'
 import type { AgentikoMessage } from './types'
@@ -118,7 +119,7 @@ const readJson = <T >(key: string, fallback: T): T => {
 /** Best-effort write; swallows quota/security errors. Returns whether it stuck. */
 const writeJson = (key: string, value: unknown): boolean => {
   const ls = storage()
-  if (!ls) {
+  if (!ls || !mayWritePersonalData()) {
     return false
   }
   try {

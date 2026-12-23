@@ -99,6 +99,14 @@ let tabPerson: string | null = storedPerson()
 /** The tab takes the person `K_user` holds now as its own. Called when the tab is opened; tests call it to open a tab on what they stored. */
 export const adoptStoredPerson = (): void => { tabPerson = storedPerson() }
 
+/**
+ * Whether this tab may write what belongs to the person it holds (a conversation, a draft, recent pages, a seen-time, the menu's routes) into
+ * `localStorage` now. It may when it holds nobody, or when `K_user` still names the person it was opened with. After another tab signed
+ * somebody else in, and until the `storage` event reaches this tab, a write would put the first person's data in the second one's browser.
+ * Every writer of personal data asks this immediately before it writes, and writes nothing when the answer is no.
+ */
+export const mayWritePersonalData = (): boolean => tabPerson === null || tabPerson === storedPerson()
+
 /** Whether `next` is not provably the person `earlier` names. No earlier sign-in at all: false. An earlier one with no name: true. */
 const differsFrom = (earlier: string | null, next: string | undefined): boolean => earlier !== null && (!next || next !== earlier)
 

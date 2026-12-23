@@ -12,8 +12,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentikoComposerDraftStore } from '../components/Agentiko/composerDraftStore'
 import { agentikoConversationStore } from '../components/Agentiko/conversationStore'
 import { ARCHIVE_KEY, CURRENT_KEY } from '../components/Agentiko/storageKeys'
+import { rememberRecent } from '../components/CommandPalette/paletteModel'
+import { writeSeenAt } from '../components/Notifications/notificationsModel'
+import { writeDraft } from '../widgets/Form/formDrafts'
 
-import { adoptStoredPerson, clearPersonData, isAnotherPerson, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
+import { adoptStoredPerson, clearPersonData, isAnotherPerson, mayWritePersonalData, onPersonChange, setReloaderForTests, writeSignIn } from './signInSession'
 
 const answer = (username: string, displayName = username) => ({ accessToken: `token-of-${username}`, groups: [], user: { avatarURL: '', displayName, username } })
 
@@ -202,6 +205,44 @@ describe('a tab that was opened with one person while another signs in elsewhere
     window.dispatchEvent(new StorageEvent('storage', { key: 'other', newValue: 'x', storageArea: localStorage }))
     window.dispatchEvent(new StorageEvent('storage', { key: 'K_user', newValue: JSON.stringify(answer('grace')), storageArea: sessionStorage }))
     expect(reload).not.toHaveBeenCalled()
+  })
+
+  /** K_user is Grace's and storage holds nothing of Ada's; this tab, opened with Ada, has not been told (no event delivered). */
+  const graceSignedInElsewhereNoEvent = () => {
+    adaWasHere()
+    graceSignedInElsewhere()
+  }
+  const everything = () => JSON.stringify({ ...localStorage })
+
+  it('NO EVENT YET: every writer of personal data in the old tab writes nothing, so Ada’s data does not land beside Grace’s sign-in', () => {
+    graceSignedInElsewhereNoEvent()
+    expect(mayWritePersonalData()).toBe(false)
+    // the conversation store (sessionHistoryStore), a form draft, the palette's recent pages, the notifications' seen-time
+    agentikoConversationStore.setMessages([{ createdAt: 3, id: 'u3', role: 'user', text: 'one more thing ada asked' }])
+    expect(writeDraft('ada__ns__orders', { name: 'ada-order' }, 5)).toBe(false)
+    rememberRecent({ kind: 'resource', resourceType: 'x', subtitle: 's', target: { link: '/ada-secret' }, title: 'ada page' } as never, 7)
+    writeSeenAt(9)
+    expect(everything()).not.toMatch(/ada/)
+    expect(Object.keys(localStorage)).toEqual(['K_user'])
+  })
+
+  it('CONTROL: the same writes land when the tab’s person is still K_user’s', () => {
+    adaWasHere()
+    expect(mayWritePersonalData()).toBe(true)
+    agentikoConversationStore.setMessages([{ createdAt: 3, id: 'u3', role: 'user', text: 'one more thing ada asked' }])
+    expect(writeDraft('ada__ns__orders', { name: 'ada-order' }, 5)).toBe(true)
+    writeSeenAt(9)
+    expect(everything()).toMatch(/one more thing ada asked/)
+    expect(localStorage.getItem('K_draft__ada__ns__orders')).not.toBeNull()
+  })
+
+  it('a tab opened with nobody, or whose person K_user still names, may write; once K_user is gone or another’s it may not', () => {
+    expect(mayWritePersonalData()).toBe(true)
+    localStorage.setItem('K_user', JSON.stringify(answer('ada')))
+    adoptStoredPerson()
+    expect(mayWritePersonalData()).toBe(true)
+    localStorage.removeItem('K_user')
+    expect(mayWritePersonalData()).toBe(false)
   })
 
   it('a tab opened with nobody signed in has nothing to drop: no reload when somebody signs in', () => {
