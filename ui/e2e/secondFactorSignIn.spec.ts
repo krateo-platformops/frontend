@@ -41,6 +41,7 @@ const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [{ allowed: true, id: 'main', path: `/call?resource=paragraphs&apiVersion=${api}&name=orders&namespace=krateo-system`, resourceFullName: 'orders', verb: 'GET' }]),
   orders: widget('Paragraph', 'orders', { text: 'The orders page' }),
 }
+const USER_LOCALE_PATH = `/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system`
 const BOB = { accessToken: 'bob-token', groups: [], user: { avatarURL: '', displayName: 'Bob Builder', username: 'bob' } }
 
 type Answer = 'ok' | 'rejected' | 'reworded' | 'second-factor'
@@ -70,12 +71,14 @@ interface World {
   endSession: URL[]
   /** Every call of /oidc/stepup: there must be none during a sign-in. */
   stepups: number
+  /** The language the platform's `user-locale` read answers for the person: null = the read is not configured, '' = a read that holds no choice. */
+  userLocale: 'en' | 'it' | '' | null
   /** Whether the strategy offers `secondFactorAuthCodeURL`. */
   withSecondFactor: boolean
 }
 
 const newWorld = (answers: Answer[], withSecondFactor = process.env.E2E_NO_SECOND_FACTOR !== '1'): World => ({
-  answers, endSession: [], held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, withSecondFactor,
+  answers, endSession: [], held: [], hold: false, idp: [], idpSecond: 'code', logins: [], stepups: 0, userLocale: null, withSecondFactor,
 })
 
 /** authn's own state is in both addresses, as it prints them; ours must REPLACE it. */
@@ -100,7 +103,7 @@ const mock = async (page: Page, world: World) => {
   await context.route('**/sp/**', (route) => route.fulfill({ body: JSON.stringify({ message: 'not found' }), contentType: 'application/json', status: 404 }))
   await context.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
-      api: { AUTHN_API_BASE_URL: `${PORTAL}/sp/authn`, EVENTS_API_BASE_URL: `${PORTAL}/sp/events`, EVENTS_PUSH_API_BASE_URL: `${PORTAL}/sp/events`, INIT, SNOWPLOW_API_BASE_URL: `${PORTAL}/sp` },
+      api: { AUTHN_API_BASE_URL: `${PORTAL}/sp/authn`, EVENTS_API_BASE_URL: `${PORTAL}/sp/events`, EVENTS_PUSH_API_BASE_URL: `${PORTAL}/sp/events`, INIT, SNOWPLOW_API_BASE_URL: `${PORTAL}/sp`, ...(world.userLocale === null ? {} : { USER_LOCALE: USER_LOCALE_PATH }) },
       params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
     }),
     contentType: 'application/json',
@@ -108,6 +111,9 @@ const mock = async (page: Page, world: World) => {
   let signedIn = false
   await context.route('**/sp/call**', (route) => {
     const name = new URL(route.request().url()).searchParams.get('name') ?? ''
+    if (name === 'user-locale') {
+      return route.fulfill({ body: JSON.stringify({ status: { available: true, cmName: 'bob-settings', namespace: 'krateo-system', orgDefault: '', personal: world.userLocale ?? '', state: 'ready' } }), contentType: 'application/json' })
+    }
     const body = fixtures[name]
     // The session the page was opened with ran out: the reads are refused until somebody signs in.
     if (route.request().headers().authorization === 'Bearer stale-token' && !signedIn) {
@@ -329,6 +335,18 @@ test.describe('a sign-in that asks for a second factor', () => {
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
     checkRounds(world, 2)
+  })
+
+  test('9. the language: the sign-in pages follow the browser, the shell follows the person’s saved choice', async ({ page }) => {
+    const world = newWorld(['second-factor', 'ok'])
+    world.userLocale = 'it'
+    await mock(page, world)
+    await startWithProvider(page)
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await signedInAsBob(page)
+    await expect(page.getByRole('button', { name: /^Cerca risorse/ })).toBeVisible()
+    await expect(page.getByText('Search resources, pages, actions…')).toHaveCount(0)
+    await shot(page, 'shell-language-saved-italian')
   })
 
   for (const refusal of ['access_denied', 'login_required'] as const) {
