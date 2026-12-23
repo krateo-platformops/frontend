@@ -5302,6 +5302,7 @@
   "app.observability.component.state-not-found": "Non trovato",
   "app.observability.component.subtitle": "Deployment · {namespace} · creato {created}",
   "app.observability.component.subtitle-missing": "Deployment · {namespace} · non trovato",
+  "app.observability.component.subtitle-no-created": "Deployment · {namespace}",
   "app.observability.components-card.drift": "Dichiarata {declared}, in esecuzione {running}: un rollout è bloccato o in corso.",
   "app.observability.components-card.newer": "Dichiarata {declared}, in esecuzione {running}: è più recente di quella dichiarata dall’Installer.",
   "app.observability.components-card.ready": "Ogni replica richiesta è pronta.",
