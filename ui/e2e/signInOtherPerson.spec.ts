@@ -52,7 +52,7 @@ const mockBackend = async (page: Page, signsInAs: () => typeof ADA) => {
     const url = new URL(route.request().url())
     const name = url.searchParams.get('name') ?? ''
     // A's token is the one that "ran out": the same read answers 200 for anyone else.
-    if (adaRefused && route.request().headers().authorization === `Bearer ${ADA.accessToken}` && name === 'orders') {
+    if (adaRefused && route.request().headers().authorization === `Bearer ${ADA.accessToken}` && (name === 'orders' || name === 'app-shell')) {
       return route.fulfill({ body: JSON.stringify({ code: 401, kind: 'Status', message: 'token is expired', status: 'Failure' }), contentType: 'application/json', status: 401 })
     }
     const body = fixtures[name]
@@ -103,19 +103,33 @@ test.describe('another person signs in over the earlier one', () => {
     await page.getByLabel('Password').fill('pw')
     await page.getByRole('button', { name: /sign in/i }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
-    await expect(page.getByText('Bob Builder')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'BB Account menu' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0)
     expect(await everythingStored(page)).not.toContain('ADA-ONLY-DATA')
     expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username)).toBe('bob')
   })
 
-  test('provider, a stashed route: B lands on the stashed address, as B, with nothing of A', async ({ page }) => {
+  test('provider, from the sign-in page: B is signed in as B and lands on the start page, never on a failed sign-in', async ({ page }) => {
     await mockBackend(page, () => BOB)
-    await seedAda(page, { resumeNext: '/profile' })
+    await seedAda(page)
     await page.goto('/login')
     await page.getByRole('button', { name: 'Stub IdP' }).click()
+    await expect(page.getByRole('button', { name: 'BB Account menu' })).toBeVisible()
+    await expect(page).not.toHaveURL(/\/auth/)
+    await expect(page.getByText(/sign-in (failed|unavailable)/i)).toHaveCount(0)
+    expect(await everythingStored(page)).not.toContain('ADA-ONLY-DATA')
+    expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('K_user') ?? '{}') as { user?: { username?: string } }).user?.username)).toBe('bob')
+  })
+
+  test('provider, in the window over /profile: B lands on /profile as B, with nothing of A', async ({ page }) => {
+    await mockBackend(page, () => BOB)
+    await seedAda(page)
+    await page.goto('/profile')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Stub IdP' }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
-    await expect(page.getByText('Bob Builder')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'BB Account menu' })).toBeVisible()
     await expect(page.getByText(/sign-in (failed|unavailable)/i)).toHaveCount(0)
     expect(await everythingStored(page)).not.toContain('ADA-ONLY-DATA')
     expect(await page.evaluate(() => localStorage.getItem('K_sessionResumeNext'))).toBeNull()
@@ -149,7 +163,7 @@ test.describe('the same person signs in again: the page is not loaded again', ()
     await page.getByLabel('Password').fill('pw')
     await page.getByRole('button', { name: /sign in/i }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
-    await expect(page.getByText('Ada Lovelace')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'AL Account menu' })).toBeVisible()
     expect(await pageMark(page)).toBe('this page, not loaded again')
     // Her own things stay: it is still her.
     expect(await everythingStored(page)).toContain('ADA-ONLY-DATA')
