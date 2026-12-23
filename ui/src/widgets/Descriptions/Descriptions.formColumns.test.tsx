@@ -63,4 +63,22 @@ describe('Descriptions variant form honours `column`', () => {
   it('uses the width of the container, so three columns need room for three', () => {
     expect(sectionsOf(renderForm(3, 720).container)[0]?.getAttribute('style')).toContain('--description-columns: 3')
   })
+
+  it('an item with `span` takes that many columns of the grid, never more than there are', () => {
+    globalThis.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(element: Element) { this.callback([{ contentRect: { width: 1240 }, target: element } as ResizeObserverEntry], this) }
+      unobserve() { /* nothing */ }
+      disconnect() { /* nothing */ }
+    }
+    const spanItems = [{ label: 'Version', value: '1.2.0' }, { label: 'Digest', span: 2, value: 'sha256:abc' }, { label: 'Package', span: 5, value: 'oci://example' }]
+    const { container } = render(<Descriptions resourcesRefs={{ items: [] }} uid='s' widget={{} as never} widgetData={{ column: 2, items: spanItems, variant: 'form' } as never} />)
+    const fields = [...container.querySelectorAll<HTMLElement>('[class*="fieldGrid"]')]
+    expect(fields.map((field) => field.style.gridColumn)).toEqual(['', 'span 2', 'span 2'])
+  })
+
+  it('a span is ignored in one column, where every field already has its own row', () => {
+    const { container } = renderForm(1, 1240)
+    expect(container.querySelectorAll('[style*="grid-column"]')).toHaveLength(0)
+  })
 })
