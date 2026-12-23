@@ -8800,6 +8800,7 @@
   "app.blueprint-onboarding.reject.cancel": "Annulla",
   "app.blueprint-onboarding.reject.drawer-title": "Rifiuta questa versione",
   "app.blueprint-onboarding.reject.lost": "{which, select, ra {La versione {version} non è stata rifiutata. {by} l’aveva approvata un momento prima, il {at}.} rr {La versione {version} era già stata rifiutata. {by} l’ha rifiutata un momento prima, il {at}.} aa {La versione {version} era già stata approvata. {by} l’ha approvata un momento prima, il {at}.} other {La versione {version} non è stata approvata. {by} l’aveva rifiutata un momento prima, il {at}.}}",
+  "app.blueprint-onboarding.reject.lost-no-time": "{which, select, ra {La versione {version} non è stata rifiutata. {by} l’aveva approvata un momento prima.} rr {La versione {version} era già stata rifiutata. {by} l’ha rifiutata un momento prima.} aa {La versione {version} era già stata approvata. {by} l’ha approvata un momento prima.} other {La versione {version} non è stata approvata. {by} l’aveva rifiutata un momento prima.}}",
   "app.blueprint-onboarding.reject.rail-rejected": "Rifiutata da {by} · {at}",
   "app.blueprint-onboarding.reject.reason-help": "Chi ha inviato la versione e gli altri approvatori leggono questo testo. Non inserire password o altri segreti. La versione approvata resta approvata e in uso. Ti verrà chiesto il codice.",
   "app.blueprint-onboarding.reject.reason-old": "Per rifiutare serve una versione più recente della piattaforma.",
