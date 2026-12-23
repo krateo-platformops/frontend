@@ -415,7 +415,7 @@ const AgentikoRail = () => {
 
   const lastSuggestions = messages.length ? messages[messages.length - 1].suggestions : undefined
 
-  // The pill is for exceptions only (streaming, offline, out of credit): a permanent "live" told nobody anything.
+  // The pill is for exceptions only (streaming, offline): a permanent "live" told nobody anything.
   // On a narrow header the word is visually hidden and the pill shows its dot alone (.apLiveWord); the word stays
   // its text, so the title repeats it for the eye.
   const livePill = pillWord ? (
