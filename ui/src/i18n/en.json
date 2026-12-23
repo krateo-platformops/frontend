@@ -1669,6 +1669,7 @@
   "app.auth.login-failure.needs-another-step": "Your sign-in needs another step from you. Start again.",
   "app.auth.login-failure.no-sign-in": "There is no sign-in to finish here: this page was opened without an answer from your identity provider. Start the sign-in again.",
   "app.auth.login-failure.not-admitted": "Your identity provider signed you in, but your account is not allowed into this control plane. Ask its owner to give you access.",
+  "app.auth.login-failure.page-expired": "This sign-in page was open too long and has expired. Start again.",
   "app.auth.login-failure.platform": "Sign-in is unavailable: the platform could not check your credentials. This is not a problem with what you typed — retry shortly, and tell an administrator if it persists.",
   "app.auth.login-failure.platform-fault": "Sign-in could not be completed because of a fault on the platform’s side. This is not a problem with what you typed, and retrying will not help — tell an administrator.",
   "app.auth.login-failure.policy-refused": "Sign-in was refused by a cluster policy. Ask an administrator.",
