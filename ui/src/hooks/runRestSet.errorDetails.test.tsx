@@ -73,7 +73,7 @@ describe('runRestSet — an op\'s errorDetails', () => {
     const description = shownDescription(ctx)
     expect(isValidElement(description)).toBe(true)
     render(<>{description as never}</>)
-    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toContain('Op 1 of 1')
+    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toContain('Step 1 of 1')
     fireEvent.click(screen.getByRole('button', { name: /Details/ }))
     expect(screen.getByTestId('plain-refusal-help').textContent).toBe('Ask someone who can.')
   })
