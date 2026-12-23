@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 /**
  * The Table's row layout on a phone, measured in a real browser (jsdom lays nothing out). Two rules:
@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
  * - a table whose action buttons fold into the menu never cuts the row's name off: no name text ends under the pinned column.
  * Measured, not photographed: there is no baseline picture to keep.
  */
-const open = async (page: import('@playwright/test').Page, fixture: string, width: number) => {
+const open = async (page: Page, fixture: string, width: number) => {
   await page.setViewportSize({ height: 700, width: width + 32 })
   await page.goto(`/visual/index.html?fixture=${fixture}&width=${width}&mode=light`)
   await expect(page.getByTestId('box')).toBeVisible()
@@ -19,19 +19,27 @@ for (const width of [390, 1240]) {
     await open(page, 'table-row-stack', width)
     const box = (await page.getByTestId('box').boundingBox())!
     const rights = await page.locator('[class*="stackedPart"]').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().right))
-    if (width === 390) { expect(rights.length, 'the columns are stacked at 390').toBeGreaterThan(0) }
-    for (const right of rights) { expect(right).toBeLessThanOrEqual(box.x + box.width + 1) }
+    if (width === 390) {
+      expect(rights.length, 'the columns are stacked at 390').toBeGreaterThan(0)
+    }
+    for (const right of rights) {
+      expect(right).toBeLessThanOrEqual(box.x + box.width + 1)
+    }
   })
 
   test(`a folded action column never cuts the name off · ${width}`, async ({ page }) => {
     await open(page, 'table-row-inline', width)
-    const pinned = await page.locator('td').filter({ has: page.locator('button, [class*="ant-dropdown-trigger"]') }).first().boundingBox()
+    const pinnedCell = page.locator('td').filter({ has: page.locator('button, [class*="ant-dropdown-trigger"]') }).first()
+    const pinned = await pinnedCell.boundingBox()
     const names = await page.locator('td', { hasText: /^(storefront|payments-api-eu-west-1-blue|billing)$/ }).evaluateAll((cells) => cells.map((cell) => {
       const range = document.createRange()
       range.selectNodeContents(cell)
       return range.getBoundingClientRect().right
     }))
     expect(names.length).toBe(3)
-    if (pinned) { for (const right of names) { expect(right).toBeLessThanOrEqual(pinned.x + 1) } }
+    expect(pinned).not.toBeNull()
+    for (const right of names) {
+      expect(right).toBeLessThanOrEqual(pinned!.x + 1)
+    }
   })
 }
