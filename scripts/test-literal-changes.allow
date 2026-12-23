@@ -477,3 +477,4 @@
 {"literal": "'a path off the allowlist is refused unsent, and the form says it cannot submit'", "reason": "the test title was widened: Submit is now disabled from the start with its reason in the tooltip, and a send forced anyway is still refused unsent; the old assertions remain and the new ones are added"}
 {"literal": "'no `submitActionId`'", "reason": "the name is drawn as a code element without backticks; the expected text is the same words, read under Details"}
 {"literal": "'no `actions`'", "reason": "the name is drawn as a code element without backticks; the expected text is the same words, read under Details"}
+{"literal": "'a MISSED event: Grace signs in here, finds Ada as this tab’s own person although K_user already says Grace, and the tab reloads'", "reason": "writeSignIn no longer reloads the tab (the caller loads the page it goes to); the test now asserts that it does not"}
