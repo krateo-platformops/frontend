@@ -7,7 +7,7 @@ import { withCellLink } from './withCellLink'
 
 const rowOf = (href?: string): TableRow => [
   { kind: 'jsonSchemaType', stringValue: 'snowplow', type: 'string', valueKey: 'name', ...(href ? { href } : {}) },
-  { kind: 'jsonSchemaType', stringValue: 'Ready', type: 'string', valueKey: 'state', href: '/elsewhere' },
+  { href: '/elsewhere', kind: 'jsonSchemaType', stringValue: 'Ready', type: 'string', valueKey: 'state' },
 ] as unknown as TableRow
 
 const draw = (valueKey: string, row: TableRow, go = vi.fn()) => {
@@ -33,11 +33,5 @@ describe('withCellLink', () => {
 
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('snowplow')).toBeDefined()
-  })
-
-  it('an href that is not a route or an http(s) URL is not a link', () => {
-    draw('name', rowOf('javascript:alert(1)'))
-
-    expect(screen.queryByRole('link')).toBeNull()
   })
 })

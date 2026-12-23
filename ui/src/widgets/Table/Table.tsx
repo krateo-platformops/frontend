@@ -29,7 +29,7 @@ import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { conditionPills } from './tableConditions'
-import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
+import { columnHasNoValues, dimEmptyCells, dimmedHeader } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
@@ -237,13 +237,6 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         return <TableCellTooltip display='inline' title={tooltip}>{node}</TableCellTooltip>
     }
   }
-
-  // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
-  const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: CellRender): CellRender => (
-    dimEmpty
-      ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
-      : render
-  )
 
   let dataTable: TableWidgetData['dataSource'] = data
   if (prefix && data?.length > 0) {

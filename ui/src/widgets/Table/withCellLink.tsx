@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import type { TableRow } from './tableSorting'
 import TableCellLink from './TableCellLink'
+import type { TableRow } from './tableSorting'
 
 /**
  * A cell's own `href` makes the cell's content a link (TableCellLink): one rule for every kind, like the tooltip.
