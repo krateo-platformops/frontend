@@ -212,6 +212,6 @@ describe('the shapes of a reported chart (a nullable group of free maps, plain g
     expect(left(reportedStored)).toEqual([])
     expect(left({ name: 'a', pair: { item: {} } })).toEqual([])
     expect(left({ name: 'a', pair: { item: { key: 'k' } } })).toEqual(['pair.item.value'])
-    expect(left({ name: 'a', big: { b1: { p: 'x' } } })).toContain('big.b1.q')
+    expect(left({ big: { b1: { p: 'x' } }, name: 'a' })).toContain('big.b1.q')
   })
 })

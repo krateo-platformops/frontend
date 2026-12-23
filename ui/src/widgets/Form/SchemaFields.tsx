@@ -243,7 +243,7 @@ const FramedControl = ({ control, isRequired, node, scope, ...injected }: { cont
   // A text, number or switch control is never handed an object or a list (a value of a type the schema did not name, a union read
   // as a string): it would print "[object Object]", and typing in it would replace the stored value with that text. The JSON editor holds it as it is.
   if (typeof injected.value === 'object' && injected.value !== null && (isText || type === InputNumber || type === Switch)) {
-    return <JsonValueInput {...(injected as { id?: string; onChange?: (next: unknown) => void; value?: unknown })} />
+    return <JsonValueInput {...injected} />
   }
   // A boolean in the frame is a switch that says its state in words, on a row of its own (the item's class).
   if (framed && type === Switch) { return <StateSwitch {...(control.props)} {...(injected as object)} /> }

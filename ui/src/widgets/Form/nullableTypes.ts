@@ -37,7 +37,11 @@ export const normalizeNullableTypes = (schema: JSONSchema4): void => {
     }
     for (const keyword of SINGLE) {
       const child = node[keyword]
-      if (Array.isArray(child)) { child.forEach(walk) } else { walk(child) }
+      if (Array.isArray(child)) {
+        child.forEach(walk)
+      } else {
+        walk(child)
+      }
     }
     for (const keyword of LISTS) {
       const children = node[keyword]
@@ -52,4 +56,4 @@ export const normalizeNullableTypes = (schema: JSONSchema4): void => {
 }
 
 /** Whether the node was written "this or null" (`normalizeNullableTypes`). */
-export const isNullable = (node: JSONSchema4 | undefined): boolean => (node as Record<string, unknown> | undefined)?.[NULLABLE_KEY] === true
+export const isNullable = (node: JSONSchema4 | undefined): boolean => node?.[NULLABLE_KEY] === true
