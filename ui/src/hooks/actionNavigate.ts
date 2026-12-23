@@ -9,9 +9,11 @@ import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { withQueryKeys } from './actionQueryKeys'
 import { interpolateRedirectUrl } from './actionUrls'
+import { fillRowText } from './confirmationRow'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
 export { runCopy } from './actionCopy'
+export { runDismiss } from './actionDismiss'
 
 /** One sentence and no navigation: the destination a row names is missing or is not one the app follows. */
 const refuseRowDestination = (ctx: ActionContext, description: string): void => {
@@ -100,6 +102,21 @@ export const rowExtras = (mapping: Readonly<Record<string, string>> | undefined,
   return Object.keys(picked).length > 0 ? picked : undefined
 }
 
+/**
+ * The title of a drawer or dialog opened from a row, with the row's values in it: `${field}` placeholders (the same as a
+ * confirmation's) filled from the row the action was fired for. Written once for every row, a title such as "Delete secrets
+ * · ${name}" names the row that was clicked. A placeholder the row has no value for is left out together with the
+ * separator that led to it, so the title reads without it and never shows an empty or raw placeholder.
+ */
+export const titleFromRow = (title: string | undefined, row: unknown): string | undefined => {
+  if (!title || !title.includes('${')) { return title }
+  const { missing, text } = fillRowText(title, row)
+  if (!missing) { return text }
+  // Only the missing placeholders go: fill each one on its own, and tidy what is left around the gap.
+  const kept = title.replace(/\s*[·|:,–—-]?\s*\$\{([^}]+)\}/g, (whole, path: string) => (fillRowText(`\${${path}}`, row).missing ? '' : whole))
+  return fillRowText(kept, row).text.replace(/^[\s·|:,–—-]+|[\s·|:,–—-]+$/g, '').replace(/\s{2,}/g, ' ')
+}
+
 /** Most values a widget may hand the one it opens, and the longest of them (the same bounds a write's `setExtras` keeps). */
 const MAX_EXTRAS_VALUES = 16
 const MAX_EXTRAS_VALUE_LENGTH = 512
@@ -126,13 +143,13 @@ const openedExtras = (action: { extras?: Readonly<Record<string, string>>; extra
 export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
   const extras = openedExtras(action, runtime?.customPayload)
-  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  ctx.openDrawer({ size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
   const extras = openedExtras(action, runtime?.customPayload)
-  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): void => {

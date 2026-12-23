@@ -1095,6 +1095,19 @@ export interface Card {
           }
         }[]
         /**
+         * dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error.
+         */
+        dismiss?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of dismiss action
+           */
+          type: 'dismiss'
+        }[]
+        /**
          * client-side navigation actions
          */
         navigate?: {
@@ -1171,7 +1184,7 @@ export interface Card {
            */
           size?: 'default' | 'large'
           /**
-           * title shown in the drawer header
+           * title shown in the drawer header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
            */
           title?: string
           /**
@@ -1233,7 +1246,7 @@ export interface Card {
            */
           requireConfirmation?: boolean
           /**
-           * title shown in the modal header
+           * title shown in the modal header. `${field}` placeholders are filled from the row the action was fired for (as in a confirmation's text), e.g. `Delete secrets · ${name}`; a placeholder the row has no value for is left out together with the separator before it.
            */
           title?: string
           /**
