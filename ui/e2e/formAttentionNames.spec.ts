@@ -74,7 +74,7 @@ const open = async (page: Page, required: number) => {
 
 test.use({ locale: 'it-IT' })
 
-for (const width of [1280, 600, 400, 320]) {
+for (const width of [1240, 600, 400, 320]) {
   for (const required of [1, 6]) {
     test(`${required} missing name(s) at ${width}px are read in full`, async ({ page }) => {
       await page.setViewportSize({ height: 900, width })
@@ -86,6 +86,7 @@ for (const width of [1280, 600, 400, 320]) {
       for (const title of TITLES.slice(0, shown)) { await expect(names).toContainText(title) }
       if (required > 3) { await expect(names).toContainText(`+${required - 3}`) }
       // Nothing is cut: the text fits its box, no ellipsis is set, and the box stays inside the screen.
+      if (process.env.FORM_SHOTS) { await page.screenshot({ path: `${process.env.FORM_SHOTS}/names-${required}-${width}.png` }) }
       const cut = await names.evaluate((element) => ({ ellipsis: getComputedStyle(element).textOverflow === 'ellipsis', hidden: element.scrollWidth > element.clientWidth + 1 }))
       expect(cut).toEqual({ ellipsis: false, hidden: false })
       const box = await names.boundingBox()
