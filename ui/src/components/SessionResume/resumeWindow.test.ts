@@ -49,7 +49,8 @@ const returned = (state: string, code = 'the-code') => ({ code, state, type: RES
 
 const storageSnapshot = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
 
-let fetchMock: ReturnType<typeof vi.fn>
+type FetchFn = (address: string, init?: { headers: Record<string, string> }) => Promise<Response>
+let fetchMock: ReturnType<typeof vi.fn<FetchFn>>
 const answer = (status: number, body: unknown) => {
   fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
 }
@@ -65,7 +66,7 @@ const openAndWait = async (popup: FakeWindow) => {
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
-  fetchMock = vi.fn()
+  fetchMock = vi.fn<FetchFn>()
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(cancelVerifyPopup).mockClear()
 })
