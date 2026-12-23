@@ -53,6 +53,12 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 const SUFFIX = 'Key'
 const PARAMS_SUFFIX = 'Params'
 const LOCALES_SUFFIX = 'Locales'
+const KEYS_SUFFIX = 'Keys'
+/**
+ * A LIST of texts takes a list of keys: `fooKeys[i]` names the catalog message for `foo[i]`, which stays the fallback for that one
+ * position. Only the lists named here (a Descriptions item's `tags`): the rule is not guessed from a name that ends in `Keys`.
+ */
+const LIST_FIELDS: ReadonlySet<string> = new Set(['tags'])
 const VERIFY_SUFFIX = 'Verify'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -134,6 +140,21 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return owner[stem] === undefined || typeof owner[stem] === 'string'
   }
 
+  // `fooKeys` beside a list `foo` that takes one: a list of strings (or nothing at all) beside a list of keys.
+  const isKeysOfList = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
+    if (!name.endsWith(KEYS_SUFFIX) || !Array.isArray(value)) { return false }
+    const stem = name.slice(0, -KEYS_SUFFIX.length)
+    if (!LIST_FIELDS.has(stem)) { return false }
+    const literal = owner[stem]
+    return literal === undefined || (Array.isArray(literal) && literal.every((entry) => typeof entry === 'string'))
+  }
+
+  /** Each position of the list: its key when it has a non-empty string one, else its literal. The literals decide how many there are: a key past the last one is ignored. */
+  const resolveList = (literals: unknown, keys: unknown[]): string[] => (Array.isArray(literals) ? literals as string[] : []).map((literal, index) => {
+    const key = keys[index]
+    return typeof key === 'string' && key !== '' ? resolveMessage(key, { literal, source }) : literal
+  })
+
   const walk = (node: unknown): unknown => {
     if (Array.isArray(node)) {
       let changed = false
@@ -158,11 +179,19 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
       if (isLocalesOf(name, value, node)) { localized.set(name.slice(0, -LOCALES_SUFFIX.length), value as Record<string, unknown>) }
     }
 
-    let changed = keyed.size > 0 || localized.size > 0
+    const listKeyed = new Map<string, unknown[]>()
+    for (const [name, value] of Object.entries(node)) {
+      if (isKeysOfList(name, value, node)) { listKeyed.set(name.slice(0, -KEYS_SUFFIX.length), value as unknown[]) }
+    }
+    let changed = keyed.size > 0 || localized.size > 0 || listKeyed.size > 0
     const next: Record<string, unknown> = {}
     if (keyed.size > 0) { LITERALS.set(next, new Map([...keyed.keys()].map((field) => [field, node[field]]))) }
     for (const [name, value] of Object.entries(node)) {
-      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isVerifyOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
+      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isVerifyOfKey(name, value, node) || isLocalesOf(name, value, node) || isKeysOfList(name, value, node)) { continue }
+      if (listKeyed.has(name)) {
+        next[name] = resolveList(value, listKeyed.get(name)!)
+        continue
+      }
       if (localized.has(name)) {
         next[name] = localizedOf(localized.get(name)!) ?? value
         continue
