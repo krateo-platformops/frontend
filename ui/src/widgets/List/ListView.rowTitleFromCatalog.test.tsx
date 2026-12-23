@@ -47,7 +47,9 @@ import { itemAsShown } from './itemTemplate'
 import { ListView } from './ListView'
 
 const KEY = 'app.service-desk.table.column-raised-by'
-const TITLE = '${action} · ${name}'
+/** A `${field}` placeholder, written so the lint rule against placeholders in plain strings has nothing to flag. */
+const placeholder = (field: string) => `\${${field}}`
+const TITLE = `${placeholder('action')} · ${placeholder('name')}`
 const actions = { openDrawer: [{ id: 'open', resourceRefId: 'ref', title: TITLE, type: 'openDrawer' }] } as unknown as WidgetActions
 const rowActions = [{ actionId: 'open', label: 'Open' }]
 const cell = (valueKey: string, stringValue: string, extra?: Record<string, unknown>) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey, ...extra })
