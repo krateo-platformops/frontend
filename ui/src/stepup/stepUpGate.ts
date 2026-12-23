@@ -11,6 +11,7 @@ import { getUserInfo } from '../utils/getUserInfo'
 
 import { type GatedAction, matchGatedAction, verbOfMethod } from './gatedActions'
 import { readGatedActions } from './gatedActionsRead'
+import { gatedLabelOf } from './gatedLabel'
 import { clockTime, credentialStatus, dropCredential, type StepUpCredential } from './stepUpCredential'
 
 export type GateDecision =
@@ -57,7 +58,7 @@ export const decideGate = async (
     verb,
     version: target.gvr.version,
   })
-  if (entry) { return statusToDecision(entry.acr, entry.label, now) }
+  if (entry) { return statusToDecision(entry.acr, gatedLabelOf(entry), now) }
   if (resumedAcr !== undefined) {
     const decision = statusToDecision(resumedAcr, undefined, now)
     if (decision.kind === 'held') { return decision }
@@ -95,7 +96,7 @@ export const parseStepUpRequired = (message: unknown): { acr: string; capability
 /** What a refused write asks of the step-up flow. */
 export type StepUpRefusal =
   /** Verify, then reopen the action. `expiredAt` when the credential the request carried had run out. */
-  | { kind: 'require'; acr?: string; label?: string; expiredAt?: number }
+  | { kind: 'require'; acr?: string; label?: string; expiredAt?: number; capability?: string }
   /** A step-up credential was sent and the platform still wants one: another trip cannot help. */
   | { kind: 'dead-end' }
 
@@ -120,7 +121,7 @@ export const stepUpRefusalOf = (
   if (status === 403) {
     const parsed = parseStepUpRequired((body as { message?: unknown } | null)?.message)
     if (parsed === null || sent !== undefined) { return null }
-    return { acr: parsed.acr, kind: 'require', label: parsed.label }
+    return { acr: parsed.acr, capability: parsed.capability, kind: 'require', label: parsed.label }
   }
   if (status !== 401) { return null }
   const cause = authFailureCauseOf(body, { tokenKind: sent ? 'step-up' : 'session' })
