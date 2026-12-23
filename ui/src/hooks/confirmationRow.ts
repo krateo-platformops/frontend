@@ -10,7 +10,7 @@
  * One that cannot be filled in `typeToConfirm.value` makes the whole result `null`: the gate the author asked
  * for cannot be shown, and showing the dialog without it would quietly drop the protection.
  */
-import { resolveMessageKeys, t } from '../i18n'
+import { resolveMessageKeys, resolveRowMessageKeys, t } from '../i18n'
 import type { RestActionConfirmation, WidgetAction } from '../types/Widget'
 
 const PLACEHOLDER = /\$\{([^}]+)\}/g
@@ -73,6 +73,55 @@ const fillDeep = (value: unknown, row: unknown, key?: string): unknown => {
   }
 
   return value
+}
+
+/** The value at `path` of the row as it is, when it is a number: a plural must get a number, not its digits as text. */
+const numberAt = (row: unknown, path: string): number | undefined => {
+  let value: unknown = row
+  for (const part of path.split('.')) {
+    if (typeof value === 'object' && value !== null && Object.prototype.hasOwnProperty.call(value, part)) { value = (value as Record<string, unknown>)[part] } else { return undefined }
+  }
+
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+/**
+ * The parameters of a catalog message (`fooParams` beside `fooKey`) filled from the row, so the message can be resolved at the click with
+ * the row's values in it (`select`, `plural`). A parameter that is exactly one placeholder over a number stays that number. When a value is
+ * not in the row the message is NOT resolved with a hole that would send a `select` to its `other` branch: its key and parameters are
+ * dropped here, and the literal beside it (filled below like any other text) is what the person reads.
+ */
+const withRowParams = (value: unknown, row: unknown, key?: string): unknown => {
+  if (key === 'changes') { return value }
+  if (Array.isArray(value)) { return value.map((item) => withRowParams(item, row)) }
+  if (typeof value !== 'object' || value === null) { return value }
+  const out: Record<string, unknown> = Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, withRowParams(inner, row, name)]))
+  for (const name of Object.keys(out)) {
+    if (!name.endsWith('Params')) { continue }
+    const stem = name.slice(0, -'Params'.length)
+    const params = out[name]
+    if (typeof out[`${stem}Key`] !== 'string' || typeof params !== 'object' || params === null || Array.isArray(params)) { continue }
+    let missing = false
+    const filled: Record<string, unknown> = {}
+    for (const [param, raw] of Object.entries(params)) {
+      const whole = typeof raw === 'string' ? /^\$\{([^}]+)\}$/.exec(raw) : null
+      const number = whole ? numberAt(row, whole[1].trim()) : undefined
+      if (number !== undefined) { filled[param] = number; continue }
+      if (typeof raw !== 'string') { filled[param] = raw; continue }
+      const text = fillRowText(raw, row)
+      if (text.missing) { missing = true }
+      filled[param] = text.text
+    }
+    if (missing) {
+      delete out[`${stem}Key`]
+      delete out[name]
+      delete out[`${stem}KeyVerify`]
+    } else {
+      out[name] = filled
+    }
+  }
+
+  return out
 }
 
 /** How many objects the Alert names before it counts the rest: a long list buries the Confirm. */
@@ -162,7 +211,10 @@ export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: u
     const { missing, text } = fillRowText(typed.value ?? '', row)
     if (missing || text.trim() === '') { return null }
   }
-  const filled = JSON.stringify(confirmation).includes('${') ? fillDeep(confirmation, row) as RestActionConfirmation : confirmation
+  // The messages the page held back (their parameters name row values) are resolved here, after the fill, in the language of this moment.
+  const filled = JSON.stringify(confirmation).includes('${')
+    ? resolveRowMessageKeys(fillDeep(withRowParams(confirmation, row), row)) as RestActionConfirmation
+    : confirmation
 
   return withAlertItemsFromRow(filled, row)
 }
