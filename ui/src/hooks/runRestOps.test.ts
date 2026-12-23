@@ -128,6 +128,55 @@ describe('dispatchAction — W3-2 ops (one submit → N DISTINCT writes via the 
     expect(ctx.navigate).toHaveBeenCalledWith('/settings/access/alice')
   })
 
+  it('an op with `when` joins the set only where its expression is true: one submit chooses between two sets of writes', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const jq = opsResolveJq()
+    const resolveJq = vi.fn((expr: string, vals: Record<string, unknown>): Promise<unknown> => {
+      const json = vals.json as { scope?: string }
+      if (expr.includes('scope == "namespace"')) { return Promise.resolve(json.scope === 'namespace') }
+      if (expr.includes('scope == "some"')) { return Promise.resolve(json.scope === 'some') }
+      return jq(expr, vals)
+    })
+    const base = opsAction()
+    const action = opsAction({ ops: [{ ...base.ops![0], when: '${ .json.scope == "namespace" }' }, { ...base.ops![1], when: '${ .json.scope == "some" }' }] })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', scope: 'some', subject: 'alice' }, resourcesRefs: rbacRefs() }, makeCtx({ resolveJq }))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toContain('resource=rolebindings')
+  })
+
+  it('every `when` false: nothing is sent and the person is told', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve(false)) })
+    const base = opsAction()
+    const action = opsAction({ ops: base.ops!.map((op) => ({ ...op, when: '${ false }' })) })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', subject: 'alice' }, resourcesRefs: rbacRefs() }, ctx)
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalled()
+  })
+
+  it('an op with okStatuses ["409"]: the Role is already there, so the binding is still written and the set succeeds', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, text: () => Promise.resolve('{"message":"roles already exists"}') })
+      .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') })
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: opsResolveJq() })
+    const base = opsAction()
+    const action = opsAction({ ops: [{ ...base.ops![0], okStatuses: ['409'] }, { ...base.ops![1], okStatuses: ['409'] }] })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', subject: 'alice' }, resourcesRefs: rbacRefs() }, ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(ctx.notification.success).toHaveBeenCalled()
+    expect(ctx.navigate).toHaveBeenCalledWith('/settings/access/alice')
+  })
+
   it('tells the Form the submit succeeded, before the drawer closes and the page moves on, only when ALL ops applied', async () => {
     const order: string[] = []
     const onSucceeded = vi.fn(() => { order.push('succeeded') })

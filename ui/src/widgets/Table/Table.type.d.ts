@@ -682,6 +682,14 @@ export interface Table {
              */
             fanOutPath?: string
             /**
+             * HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401 and 403 are accepted (a refused sign-in or a missing right is never `already as wanted`). Absent: any failure stops the set
+             */
+            okStatuses?: string[]
+            /**
+             * a `${...}` jq expression over the submitted values (`.json`): the entry joins the set only when it evaluates to true, so one submit can choose between sets of writes (for example one pair of writes when a scope field says `namespace` and another when it says `some`). Decided before anything is sent; an expression that cannot be evaluated sends nothing. Absent: the entry always joins
+             */
+            when?: string
+            /**
              * static payload sent with this op's request
              */
             payload?: {

@@ -152,13 +152,15 @@ const dispatchOp = async (
       method: op.verb,
     })
     const body = parseJsonResponse(await res.text())
-    const message = body.message ?? (res.ok ? 'OK' : `HTTP ${res.status}`)
+    // An op may name statuses that mean "already as wanted" (409 on a create, 404 on a delete): they count as applied.
+    const applied = res.ok || (op.okStatuses?.includes(res.status) ?? false)
+    const message = body.message ?? (applied ? 'OK' : `HTTP ${res.status}`)
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
     const uid = res.ok ? body.metadata?.uid : undefined
     return {
       body,
-      refusal: res.ok ? null : refusalOfOp(ctx, res.status, body, credential),
-      result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) },
+      refusal: applied ? null : refusalOfOp(ctx, res.status, body, credential),
+      result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: applied, status: res.status, ...(uid ? { uid } : {}) },
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
