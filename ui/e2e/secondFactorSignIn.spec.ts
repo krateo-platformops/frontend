@@ -24,11 +24,13 @@ const LOCALE = process.env.E2E_LOCALE ?? 'en-US'
 const SHOTS = process.env.E2E_SHOTS ?? ''
 const WIDTH = Number(process.env.E2E_WIDTH ?? 1240)
 
-const WORDS: Record<string, { again: RegExp; continue: string; onThisPage: string; step: string; title: RegExp }> = {
-  'en-US': { again: /Start the sign-in again/, continue: 'Continue', onThisPage: 'Sign in on this page instead', step: 'One more step', title: /Sign-in not completed/ },
-  'it-IT': { again: /Avvia di nuovo l’accesso/, continue: 'Continua', onThisPage: 'Accedi invece in questa pagina', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
+const WORDS: Record<string, { again: RegExp; continue: string; step: string; title: RegExp }> = {
+  'en-US': { again: /Start the sign-in again/, continue: 'Continue', step: 'One more step', title: /Sign-in not completed/ },
+  'it-IT': { again: /Avvia di nuovo l’accesso/, continue: 'Continua', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
 }
 const SAY = WORDS[LOCALE] ?? WORDS['en-US']
+/** The session dialog is inside the shell, so it speaks the person’s saved language (Italian in this mock), not the browser’s. */
+const ON_THIS_PAGE = /Sign in on this page instead|Accedi invece in questa pagina/
 
 test.use({ locale: LOCALE, viewport: { height: 800, width: WIDTH } })
 
@@ -459,9 +461,9 @@ test.describe('a sign-in that asks for a second factor', () => {
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
     await opened
     // The small window came back with a code and authn asked for a second factor: the dialog says it cannot be done in the window.
-    await expect(dialog.getByRole('button', { name: SAY.onThisPage })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: ON_THIS_PAGE })).toBeVisible()
     await shot(page, 'window-second-step')
-    await dialog.getByRole('button', { name: SAY.onThisPage }).click()
+    await dialog.getByRole('button', { name: ON_THIS_PAGE }).click()
     await expect(page.getByText(SAY.step)).toBeVisible()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page).toHaveURL(`${PORTAL}/profile`)
@@ -482,7 +484,7 @@ test.describe('a sign-in that asks for a second factor', () => {
     const opened = page.waitForEvent('popup')
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
     await opened
-    await dialog.getByRole('button', { name: SAY.onThisPage }).click()
+    await dialog.getByRole('button', { name: ON_THIS_PAGE }).click()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page.getByText(SAY.title)).toBeVisible()
     await startAgain(page).click()
