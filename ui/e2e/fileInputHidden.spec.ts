@@ -26,7 +26,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content')]),
   'file-field': widget('FileInput', 'file-field', { accept: ['image/png'], label: 'Logo', name: 'logo' }),
-  'file-form': widget('Form', 'file-form', { buttonConfig: { primary: { label: 'Save' } }, items: [{ resourceRefId: 'file-field' }], layout: 'vertical' }, [ref('file-field', 'fileinputs', 'file-field')]),
+  'file-form': widget('Form', 'file-form', { buttonConfig: { primary: { label: 'Save' } }, items: [{ resourceRefId: 'file-field' }], layout: 'vertical', submitPost: { path: '/save', responses: [{ result: { status: 'success', title: 'Done' }, when: { status: [200] } }] } }, [ref('file-field', 'fileinputs', 'file-field')]),
   'open-form': widget('Button', 'open-form', { actions: { openDrawer: [{ id: 'logo', resourceRefId: 'file-form', title: 'Logo', type: 'openDrawer' }] }, clickActionId: 'logo', label: 'Logo', type: 'primary' }, [ref('file-form', 'forms', 'file-form')]),
   'page-new': widget('Flex', 'page-new', { allowedResources: ['buttons'], items: [{ resourceRefId: 'open-form' }], vertical: true }, [ref('open-form', 'buttons', 'open-form')]),
   'sidebar-nav': widget('Menu', 'sidebar-nav', { items: [{ label: 'New', order: 1, path: '/new', resourceRefId: 'page' }] }, [ref('page', 'flexes', 'page-new')]),
