@@ -15,8 +15,8 @@ describe('the page somebody wanted, carried through a provider sign-in', () => {
     expect(localStorage.getItem(SESSION_RESUME_NEXT_FOR_KEY)).toBe('ada')
   })
 
-  it('only an address inside this portal: another site, a protocol-relative address and a script are not written', () => {
-    for (const raw of ['https://evil.test/x', '//evil.test', '/\\evil.test', 'javascript:alert(1)', '%E0%A4%A']) {
+  it('only an address inside this portal: another site, a protocol-relative address and a data address are not written', () => {
+    for (const raw of ['https://evil.test/x', '//evil.test', '/\\evil.test', 'data:text/html,x', '%E0%A4%A']) {
       carryNextThroughProvider(`?next=${encodeURIComponent(raw)}`)
       expect(localStorage.getItem(SESSION_RESUME_NEXT_KEY), raw).toBeNull()
     }
