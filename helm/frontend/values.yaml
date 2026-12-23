@@ -222,7 +222,7 @@ config:
   #   it, so a working action is never hidden by a failed check. NO schema default (scripts/gen-config-schema.py NO_DEFAULT).
   LICENCE_ACCESS: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=agentiko-licence-access&namespace=krateo-system
   # The platform's gated actions: the writes that need a stronger sign-in than the session has. The installer renders
-  #   them as ConfigMap krateo-system/krateo-gated-actions, key actions.json (a list of {capability, acr, match, label}).
+  #   them as ConfigMap krateo-system/krateo-gated-actions, key actions.json (a list of {capability, acr, match, label, labelKey?}).
   #   The portal reads it through snowplow /call AS THE PERSON, and before sending a write that matches an entry asks
   #   them to verify (redirect to the sign-in provider and back, then one click). "" = no read: the portal gates
   #   nothing itself, and the cluster's own refusal (a 403 naming the requirement) is the only gate. A list that is

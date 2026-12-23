@@ -6,7 +6,11 @@
  *   [{ "capability": "access-request.decide",
  *      "acr": "gold",
  *      "match": { "group": "identity.krateo.io", "resource": "accessrequests", "verbs": ["patch"] },
- *      "label": "Approving an access request" }]
+ *      "label": "Approving an access request",
+ *      "labelKey": "app.stepup.action.access-request-decide" }]
+ *
+ *   - `label` is the action's name in one language; `labelKey` (optional) names its catalog message, so each person reads it in their
+ *     language, and `label` is what shows where the catalog has no entry for the key.
  *
  *   - `group` is required; "" is the core group.
  *   - `verbs` are the apiserver verbs (create, update, patch, delete); the portal maps its HTTP method to one.
@@ -35,6 +39,11 @@ export interface GatedAction {
   acr: string
   match: GatedMatch
   label?: string
+  /**
+   * The catalog key for `label`, resolved like every other message key; `label` stays the fallback (a key the catalog does not have,
+   * a list that names none). A `labelKey` that is not a non-empty string is ignored, never a reason to drop the entry: that would un-gate it.
+   */
+  labelKey?: string
 }
 
 /** A write the portal is about to send, in the terms the list matches on. */
@@ -96,6 +105,7 @@ const validateEntry = (raw: unknown): GatedAction | string => {
     acr: entry.acr,
     capability: entry.capability,
     ...(isNonEmptyString(entry.label) ? { label: entry.label.trim() } : {}),
+    ...(isNonEmptyString(entry.labelKey) ? { labelKey: entry.labelKey.trim() } : {}),
     match: { apiVersions, group: spec.group, namespaces, resource: spec.resource.trim(), verbs: verbs.map((verb) => verb.toLowerCase()) },
   }
 }
