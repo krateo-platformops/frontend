@@ -33,6 +33,7 @@ import { columnHasNoValues, dimEmptyCells, dimmedHeader } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
+import { foldedRowActions } from './tableFoldedActions'
 import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
@@ -331,10 +332,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // the kebab's width. The author's `rowActionsDisplay` is the default, not a promise to overflow.
   const actionsDisplay = rowActionsDisplay === 'buttons' && containerWidth > 0 && buttonsWidth + MIN_DATA_WIDTH > containerWidth ? 'menu' : rowActionsDisplay
   const buttonsColumnWidth = buttonsWidth || (actionControls ? rowActionsColumnWidth(actionControls, 'buttons', actionTokens) : 0)
-  let actionsWidth: number | undefined
-  if (actionControls) {
-    actionsWidth = actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(actionControls, actionsDisplay, actionTokens)
-  }
+  // The buttons folded into the menu: the main actions stay beside the kebab and the links go into it, or all go in (tableFoldedActions.ts).
+  const shownActions = actionControls && foldedRowActions(actionControls, rowActionsDisplay === 'buttons' && actionsDisplay === 'menu', (beside) => rowActionsColumnWidth(beside, 'menu', actionTokens) + MIN_DATA_WIDTH <= containerWidth)
+  const actionsWidth = shownActions && (actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(shownActions, actionsDisplay, actionTokens))
   // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
   const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
   const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
@@ -443,7 +443,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         <RowActionControls
           display={actionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
-          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable)}
+          rowActions={visibleRowActions(shownActions ?? actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions, serviceUnavailable)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened
@@ -733,7 +733,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 console.error('Table rendering error: unknown kind')
                 return <span>{EMPTY_CELL}</span>
             }
-          }, (path) => navigateOrExternal(navigate, path)))), utcColumns),
+          }, (path) => navigateOrExternal(navigate, path)))), utcColumns, containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
