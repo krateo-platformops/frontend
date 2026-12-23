@@ -8144,6 +8144,7 @@
   "app.settings.brand.logo-address": "Logo address (https)",
   "app.settings.brand.logo-alt": "Logo description",
   "app.settings.brand.logo-file": "Logo file",
+  "app.settings.brand.logo-shape": "A wide, low logo works best: about five times as wide as it is tall, for example 200 by 40 pixels. The menu shows it 24 pixels high and no wider than the menu, so a very wide logo gets small and a very tall one turns into a thin line.",
   "app.settings.brand.name": "Name on the sign-in page",
   "app.settings.brand.name-hint": "Shown under Sign in, so everybody sees it before signing in. With your own logo it replaces Krateo PlatformOps. Up to 40 characters. Empty keeps the default.",
   "app.settings.brand.panel-logo": "Logo",

@@ -8144,6 +8144,7 @@
   "app.settings.brand.logo-address": "Indirizzo del logo (https)",
   "app.settings.brand.logo-alt": "Descrizione del logo",
   "app.settings.brand.logo-file": "File del logo",
+  "app.settings.brand.logo-shape": "Funziona meglio un logo largo e basso: circa cinque volte più largo che alto, per esempio 200 per 40 pixel. Il menu lo mostra alto 24 pixel e non più largo del menu, quindi un logo molto largo diventa piccolo e uno molto alto una linea sottile.",
   "app.settings.brand.name": "Nome nella pagina di accesso",
   "app.settings.brand.name-hint": "Compare sotto Accedi, quindi tutti lo vedono prima di accedere. Con il tuo logo sostituisce Krateo PlatformOps. Fino a 40 caratteri. Se lo lasci vuoto resta quello predefinito.",
   "app.settings.brand.panel-logo": "Logo",
