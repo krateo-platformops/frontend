@@ -39,12 +39,12 @@ const card = (rowActions: unknown[] = []) => ({
   },
 })
 const fixtures: Record<string, unknown> = {
-  'cards-plain': widget('Listy', 'cards-plain', card()),
-  'cards-menu': widget('Listy', 'cards-menu', { ...card([{ actionId: 'docs', label: 'Docs' }]), itemTemplate: { ...card().itemTemplate, rowActions: [{ actionId: 'docs', label: 'Docs' }], rowActionsDisplay: 'menu' } }),
   'cards-buttons': widget('Listy', 'cards-buttons', { ...card([{ actionId: 'docs', label: 'Docs' }]), itemTemplate: { ...card().itemTemplate, rowActions: [{ actionId: 'docs', label: 'Docs' }] } }),
-  'page-plain': widget('Flex', 'page-plain', { allowedResources: ['listies'], items: [{ resourceRefId: 'cards-plain' }], vertical: true }, [ref('cards-plain', 'listies', 'cards-plain')]),
-  'page-menu': widget('Flex', 'page-menu', { allowedResources: ['listies'], items: [{ resourceRefId: 'cards-menu' }], vertical: true }, [ref('cards-menu', 'listies', 'cards-menu')]),
+  'cards-menu': widget('Listy', 'cards-menu', { ...card([{ actionId: 'docs', label: 'Docs' }]), itemTemplate: { ...card().itemTemplate, rowActions: [{ actionId: 'docs', label: 'Docs' }], rowActionsDisplay: 'menu' } }),
+  'cards-plain': widget('Listy', 'cards-plain', card()),
   'page-buttons': widget('Flex', 'page-buttons', { allowedResources: ['listies'], items: [{ resourceRefId: 'cards-buttons' }], vertical: true }, [ref('cards-buttons', 'listies', 'cards-buttons')]),
+  'page-menu': widget('Flex', 'page-menu', { allowedResources: ['listies'], items: [{ resourceRefId: 'cards-menu' }], vertical: true }, [ref('cards-menu', 'listies', 'cards-menu')]),
+  'page-plain': widget('Flex', 'page-plain', { allowedResources: ['listies'], items: [{ resourceRefId: 'cards-plain' }], vertical: true }, [ref('cards-plain', 'listies', 'cards-plain')]),
 }
 
 const open = async (page: Page, route: string) => {
@@ -117,7 +117,11 @@ test.describe('a card with a cue', () => {
     await page.goBack()
     await expect(page.getByText('Incident one')).toBeVisible()
     const here = page.url()
-    await page.locator('.ant-list-item').first().getByRole('button').first().click()
+    await page.locator('.ant-list-item')
+      .first()
+      .getByRole('button')
+      .first()
+      .click()
     await expect(page.getByRole('menuitem', { name: 'Docs' })).toBeVisible()
     expect(page.url()).toBe(here)
   })
