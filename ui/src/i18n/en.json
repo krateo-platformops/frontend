@@ -6657,6 +6657,8 @@
   "app.settings.registries.remove-confirm-none": "Stops being listed. Its blueprints leave the Marketplace. Nothing installed is removed or changed: no installed blueprint came from this registry. Credentials are not deleted. {credentials, select, none {This registry has no credentials.} other {The Secret {credentials} stays where it is.}}",
   "app.settings.registries.remove-confirm-unread": "Stops being listed. Its blueprints leave the Marketplace. Nothing installed is removed or changed. We couldn’t check which installed blueprints came from this registry. Credentials are not deleted. {credentials, select, none {This registry has no credentials.} other {The Secret {credentials} stays where it is.}}",
   "app.settings.registries.field-type-title": "Type",
+  "app.settings.registries.remove-line-compositions": "{count, plural, one {# composition} other {# compositions}}",
+  "app.settings.registries.remove-line-not-counted": "not counted",
   "app.settings.registries.type-helm-repository": "Helm repository",
   "app.settings.registries.type-oci": "OCI registry",
   "app.settings.registries.type-oci-reason": "An OCI registry has no index, so it cannot be browsed.",
