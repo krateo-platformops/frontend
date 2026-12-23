@@ -26,12 +26,15 @@ const textOf = (value: unknown): string => (Array.isArray(value) ? value.join(',
 
 /**
  * The cell renderer of the column the stacked columns moved under: the cell as it was, then one small muted line per stacked column that
- * holds a value in this row, "<title>: <value>". With no stacked column it is the renderer itself, untouched.
+ * holds a value in this row, "<title>: <value>". With no stacked column it is the renderer itself, untouched. `visibleWidth` is the width
+ * of the table that a reader can see (the container less the pinned column and the cell's padding): the lines wrap inside it, also when
+ * another column keeps the table wider than the screen and it scrolls sideways, so no stacked text runs past the visible edge.
  */
 export const stackedParts = (
   stacked: Column[],
   render: (value: unknown, row: Row) => ReactNode,
   utcColumns: ReadonlySet<string> = new Set(),
+  visibleWidth?: number,
 ): ((value: unknown, row: Row) => ReactNode) => {
   if (stacked.length === 0) { return render }
   return (value, row) => {
@@ -49,7 +52,7 @@ export const stackedParts = (
     return (
       <div className={styles.stackedCell}>
         {render(value, row)}
-        <div className={styles.stackedParts}>
+        <div className={styles.stackedParts} style={visibleWidth === undefined ? undefined : { maxInlineSize: visibleWidth }}>
           {parts.map(({ body, long, title, valueKey }) => (
             <span className={long ? `${styles.stackedPart} ${styles.stackedPartLong}` : styles.stackedPart} key={valueKey}>{title}: {body}</span>
           ))}
