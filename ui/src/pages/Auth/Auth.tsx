@@ -460,8 +460,26 @@ const SocialAuthCallback = () => {
     )
   }
 
+  // The refused sign-in stored nothing, so say which provider this was before leaving through it.
+  const leaveRefusedSignIn = () => {
+    rememberIdpLogout(exchangedMethod.current?.extensions)
+    void signOut('/login')
+  }
+
   // The sign-in outcomes with a page of their own (the tile, the title, one sentence, the way on).
   if (showError && failure !== null) {
+    // A blocked account: the same frame as the others, with its one way on, Sign out. Nothing here retries.
+    if (failure.reason === 'AccountBlocked') {
+      return (
+        <SignInResult
+          actions={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
+          icon='user-lock'
+          kind='warning'
+          subTitle={failure.text}
+          title={LOGIN_FAILURE_TITLE[failure.action]}
+        />
+      )
+    }
     const second = exchangedMethod.current?.extensions?.secondFactorAuthCodeURL
     if (failure.action === 'second-factor' && second && exchangedMethod.current) {
       const method = exchangedMethod.current
@@ -530,11 +548,7 @@ const SocialAuthCallback = () => {
            * page" would describe the navigation rather than the action, and this is the one failure
            * on this page where the person can finish the job themselves.
            */
-          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, () => {
-            // The refused sign-in stored nothing, so say which provider this was before leaving through it.
-            rememberIdpLogout(exchangedMethod.current?.extensions)
-            void signOut('/login')
-          })}
+          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only
