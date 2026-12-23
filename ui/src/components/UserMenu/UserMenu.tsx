@@ -112,6 +112,8 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
 
   return (
     <Popover
+      // Shifted back into the window, not flipped to the other side of the button (a flip of a menu this wide runs off the other edge on a phone).
+      align={{ overflow: { adjustY: true, shiftX: true } }}
       arrow={false}
       className={styles.popover}
       content={
@@ -150,7 +152,9 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
       }
       onOpenChange={setOpen}
       open={open}
-      placement='topLeft'
+      // The header's button opens it downward with its right edges level (the button is at the right of the header); the sider's, at the
+      // bottom of the drawer, opens upward. Either way antd shifts it back inside the window when there is no room on a side.
+      placement={variant === 'sider' ? 'topLeft' : 'bottomRight'}
       trigger='click'
     >
       {/*
