@@ -127,26 +127,31 @@ describe('the Delete user grants sentence, over the row path', () => {
   const sentence = (): RestActionConfirmation => ({
     message: 'literal',
     messageKey: SUMMARY,
-    messageParams: { kept: ref('kept'), keptAny: ref('keptAny'), removed: ref('removed'), removedAny: ref('removedAny'), user: ref('user') },
+    messageParams: { kept: ref('kept'), keptAny: ref('keptAny'), nothingAny: ref('nothingAny'), removed: ref('removed'), removedAny: ref('removedAny'), user: ref('user') },
     okLabel: 'ok',
     title: 't',
   } as RestActionConfirmation)
 
   it.each([
-    ['en', 'yes', 'no', 'Access grants deleted with Ada: a. Rights Ada holds'],
-    ['en', 'no', 'yes', 'Kept, because other subjects are in them: b. Rights Ada holds'],
-    ['en', 'yes', 'yes', 'Access grants deleted with Ada: a. Kept, because other subjects are in them: b. Rights Ada holds'],
-    ['en', 'no', 'no', 'No access grants are deleted with Ada. Rights Ada holds'],
-    ['it', 'yes', 'no', 'Permessi di accesso eliminati insieme a Ada: a. I diritti che Ada ha'],
-    ['it', 'no', 'yes', 'Mantenuti, perché ci sono altri soggetti: b. I diritti che Ada ha'],
-    ['it', 'no', 'no', 'Insieme a Ada non viene eliminato nessun permesso di accesso. I diritti che Ada ha'],
-  ] as const)('%s removedAny=%s keptAny=%s', async (lang, removedAny, keptAny, start) => {
+    ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Access grants deleted with Ada: a. Rights Ada holds'],
+    ['en', { keptAny: 'yes', nothingAny: 'no', removedAny: 'no' }, 'Kept, because other subjects are in them: b. Rights Ada holds'],
+    ['en', { keptAny: 'yes', nothingAny: 'no', removedAny: 'yes' }, 'Access grants deleted with Ada: a. Kept, because other subjects are in them: b. Rights Ada holds'],
+    ['en', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'No access grants are deleted with Ada. Rights Ada holds'],
+    ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'no' }, 'Rights Ada holds'],
+    ['it', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Permessi di accesso eliminati insieme a Ada: a. I diritti che Ada ha'],
+    ['it', { keptAny: 'yes', nothingAny: 'no', removedAny: 'no' }, 'Mantenuti, perché ci sono altri soggetti: b. I diritti che Ada ha'],
+    ['it', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'Insieme a Ada non viene eliminato nessun permesso di accesso. I diritti che Ada ha'],
+    ['it', { keptAny: 'no', nothingAny: 'no', removedAny: 'no' }, 'I diritti che Ada ha'],
+  ] as const)('%s %j', async (lang, flags, start) => {
     await setLocale(lang)
-    expect(fillConfirmationRow(drawn(sentence()), { kept: 'b', keptAny, removed: 'a', removedAny, user: 'Ada' })?.message?.startsWith(start)).toBe(true)
+    expect(fillConfirmationRow(drawn(sentence()), { kept: 'b', removed: 'a', user: 'Ada', ...flags })?.message?.startsWith(start)).toBe(true)
+  })
+
+  it('a flag missing from the row shows the literal, never a sentence chosen on nothing', () => {
+    expect(fillConfirmationRow(drawn(sentence()), { kept: 'b', keptAny: 'no', removed: 'a', removedAny: 'no', user: 'Ada' })?.message).toBe('literal')
   })
 })
 
-/** A mouse click and the keyboard's Enter on a row action both reach the dispatcher through `handleAction`, which is where the dialog is built. */
 describe('through the dispatcher: the dialog a click opens', () => {
   const makeCtx = (seen: RestActionConfirmation[]): ActionContext => ({
     apiBaseUrl: 'http://sp',
