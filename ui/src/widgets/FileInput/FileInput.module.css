@@ -38,8 +38,12 @@
   align-items: center;
   background: var(--krateo-color-background-surface);
   border-radius: 8px;
+  box-sizing: border-box;
   display: flex;
   flex: 0 0 auto;
+
+  /* One height whatever the image's ratio (a wide logo and a square symbol side by side keep their buttons in line): the image's 48px and the padding above and below it. */
+  height: calc(48px + 2 * var(--spacing-smd));
   justify-content: center;
   max-width: 100%;
   padding: var(--spacing-smd) var(--spacing-md);

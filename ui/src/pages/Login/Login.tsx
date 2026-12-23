@@ -8,6 +8,7 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
@@ -21,6 +22,7 @@ import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { clearSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import { strategyLabel } from '../../utils/strategyLabel'
 
@@ -167,13 +169,14 @@ const Login = () => {
       if (ok) {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
-        localStorage.setItem('K_user', JSON.stringify(answer))
+        const anotherPerson = writeSignIn(answer)
         clearSignedOut()
         // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
         clearSignedInNote()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
-        void navigate(nextPath)
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(nextPath, anotherPerson, (to) => { void navigate(to) })
       } else {
         // This used to show `Login error (${status}: ${statusText})` and nothing else, which made a
         // misconfigured cluster and a mistyped password look identical: someone whose LDAP server

@@ -21,6 +21,7 @@ import { noticeForNoOffer, resolveStepUpOffer, startStepUp, type StepUpOffer } f
 import { verifiedLineOf } from './stepUpGate'
 import { showStepUpNotice } from './stepUpNotice'
 import type { PendingAction } from './stepUpPending'
+import { showTimeoutNotice } from './timeoutNotice'
 import { type VerifyView, verifyDialogProps } from './verifyDialogProps'
 
 /** What the confirm needs to know to offer Verify. */
@@ -83,15 +84,31 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
         onOk: (close) => { handlers.ok(close) },
       })
     }
-    const show = (next: VerifyView) => {
-      view = next
-      live.instance?.update(render())
-    }
     const settle = (value: boolean) => {
       if (settled) { return }
       settled = true
       clearTimeout(live.timer)
       resolve(value)
+    }
+    // Deny on silence, like every other confirm: an unanswered dialog does not hold the next action hostage. The five minutes run from the
+    // person's LAST step, not from the dialog's opening: every view the dialog shows starts them again, and they do not run while the verification
+    // window is open (the person is typing the code there; closing the window shows 'closed', which starts them again).
+    const arm = (next: VerifyView) => {
+      clearTimeout(live.timer)
+      if (next === 'waiting') { return }
+      live.timer = setTimeout(() => {
+        if (settled) { return }
+        session?.cancel()
+        live.instance?.destroy()
+        settle(false)
+        // Said, and held until closed: the dialog is gone, and what was filled in behind it is still there. Nothing was sent: this dialog never sends.
+        showTimeoutNotice('verify', { action: request.label })
+      }, timeoutMs)
+    }
+    const show = (next: VerifyView) => {
+      view = next
+      live.instance?.update(render())
+      arm(next)
     }
     const end = (close: () => void, value: boolean) => {
       close()
@@ -212,11 +229,6 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
     if (typed) {
       typed.refresh = () => { live.instance?.update(render()) }
     }
-    // Deny on silence, like every other confirm: an unanswered dialog does not hold the next action hostage.
-    live.timer = setTimeout(() => {
-      session?.cancel()
-      live.instance?.destroy()
-      settle(false)
-    }, timeoutMs)
+    arm(view)
   })
 }

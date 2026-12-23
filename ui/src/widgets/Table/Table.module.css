@@ -463,5 +463,17 @@
 /* A long value takes its own line and may wrap; label and a short value never part. */
 .stackedPartLong {
   flex-basis: 100%;
+  overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/* A cell's own `href`: the cell's content is a link, in the theme's link ink, underlined on hover and focus. */
+.cellLink {
+  color: var(--ant-color-link, inherit);
+  max-width: 100%;
+}
+
+.cellLink:hover,
+.cellLink:focus-visible {
+  text-decoration: underline;
 }

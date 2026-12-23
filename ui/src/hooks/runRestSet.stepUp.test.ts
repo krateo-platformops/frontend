@@ -155,7 +155,7 @@ describe('a write set and the step-up gate', () => {
       await runRestSet(PLAIN_SET, ctx, undefined, { reopen })
 
       expect(stepUp.require).toHaveBeenCalledTimes(1)
-      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: reopen, kind: 'require', label: 'Approving an access request' })
+      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: reopen, capability: 'access-request.decide', kind: 'require', label: 'Approving an access request' })
       expect(ctx.notification.error).not.toHaveBeenCalled()
     })
 
@@ -166,7 +166,7 @@ describe('a write set and the step-up gate', () => {
       await runRestSet(PLAIN_SET, ctx, undefined, { reopen })
 
       expect(writes(fetchMock)).toHaveLength(2)
-      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: null, applied: 1, kind: 'require', label: 'Approving an access request' })
+      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: null, applied: 1, capability: 'access-request.decide', kind: 'require', label: 'Approving an access request' })
       expect(ctx.notification.error).not.toHaveBeenCalled()
       expect(ctx.invalidateQueries).toHaveBeenCalled()
     })
@@ -206,7 +206,7 @@ describe('a write set and the step-up gate', () => {
     expect(stepUp.require).not.toHaveBeenCalled()
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     const shown = (ctx.notification.error as Mock).mock.calls[0][0] as { description: string; message: string }
-    expect(shown.message).toBe('Write set partially applied')
+    expect(shown.message).toBe('The change was only partly made')
     expect(shown.description).toContain('The first 1 op was already applied')
     expect(shown.description).toContain('The remaining 1 op was NOT executed')
     expect(getStepUpNotice()?.kind).toBe('not-configured')

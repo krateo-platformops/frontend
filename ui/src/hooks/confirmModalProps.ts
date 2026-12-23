@@ -158,6 +158,8 @@ export const confirmWithTimeout = (
   open: (onOk: () => void, onCancel: () => void) => DismissableModal,
   timeoutMs: number,
   onSettled?: () => void,
+  /** Called when the silence ended the dialog (not on Cancel, not on OK): the caller says so, so the person is not left with a form and no word. */
+  onTimeout?: () => void,
 ): Promise<boolean> => new Promise<boolean>((resolve) => {
   let timer: ReturnType<typeof setTimeout> | undefined
   // `settled` rather than relying on clearTimeout alone: `open` may invoke its callback
@@ -184,6 +186,7 @@ export const confirmWithTimeout = (
     timer = setTimeout(() => {
       instance.destroy()
       settle(false)
+      onTimeout?.()
     }, timeoutMs)
   }
 })

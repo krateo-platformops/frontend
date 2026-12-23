@@ -525,7 +525,15 @@ export const ListView = ({
                   )}
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
-                {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
+                {row.descriptionNote
+                  ? (
+                    <div className={styles.cardDescGroup}>
+                      {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
+                      <div className={styles.cardDescNote}>{row.descriptionNote}</div>
+                    </div>
+                  )
+                  : null}
+                {!row.descriptionNote && row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
                 {row.cardInstalled && (
                   <div className={styles.cardInstalled}>
                     {[t('app.widgets.list.installed-here', { version: row.cardInstalled.version }), row.cardInstalled.latest ? t('app.widgets.list.update-available', { version: row.cardInstalled.latest }) : ''].filter(Boolean).join(' · ')}

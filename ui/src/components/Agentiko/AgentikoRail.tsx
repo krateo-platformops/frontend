@@ -609,6 +609,7 @@ const AgentikoRail = () => {
                 <button className={styles.apNoteLink} onClick={() => { document.getElementById('agentiko-status-panel')?.focus() }} type='button'>{t('app.agentiko.rail.chat-input.why')}</button>
               ) : null}
               <div className={styles.apHint}>{t('app.agentiko.rail.chat-input.hint')}</div>
+              <div className={styles.apHint}>{t('app.agentiko.rail.chat-input.acts-with-permissions')}</div>
             </div>
           </div>
         </div>

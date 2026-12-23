@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Table as AntdTable, Progress, Result, Tag, theme, Typography } from 'antd'
+import { Table as AntdTable, Progress, Tag, theme, Typography } from 'antd'
 import type { TablePaginationConfig } from 'antd'
 import type { TableRef } from 'antd/es/table'
 import { useCallback, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
@@ -12,7 +12,7 @@ import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowA
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
-import { WidgetEmpty } from '../../components/WidgetStates'
+import { WidgetEmpty, WidgetError } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useLocale, useTranslation } from '../../i18n'
@@ -29,7 +29,7 @@ import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { conditionPills } from './tableConditions'
-import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
+import { columnHasNoValues, dimEmptyCells, dimmedHeader } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
@@ -45,6 +45,7 @@ import { stackedParts, stackHostOf } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
+import { withCellLink } from './withCellLink'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -238,13 +239,6 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }
   }
 
-  // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
-  const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: CellRender): CellRender => (
-    dimEmpty
-      ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
-      : render
-  )
-
   let dataTable: TableWidgetData['dataSource'] = data
   if (prefix && data?.length > 0) {
     dataTable = getFilteredData(data, prefix) as TableWidgetData['dataSource']
@@ -265,11 +259,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // TODO: check if this works with RESTAction, it should not be displayed
   if (!columns.length) {
     return (
-      <Result
-        status='error'
-        subTitle={t('app.widgets.table.no-columns')}
-        title={t('app.common.widget-states.error.title')}
-      />
+      <WidgetError technical={t('app.widgets.table.no-columns')} />
     )
   }
 
@@ -553,7 +543,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
-          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+          render: stackedParts(stackHost?.valueKey === valueKey ? stackedColumns : [], dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, withCellLink(valueKey, (_: unknown, row: TableRow) => {
             const cell = row.find((cell) => cell.valueKey === valueKey)
 
             if (!cell) {
@@ -743,7 +733,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 console.error('Table rendering error: unknown kind')
                 return <span>{EMPTY_CELL}</span>
             }
-          })), utcColumns, containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
+          }, (path) => navigateOrExternal(navigate, path)))), utcColumns, containerWidth > 0 ? Math.max(0, containerWidth - cellPadding - (trailingWidth ?? 0)) : undefined),
           // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))

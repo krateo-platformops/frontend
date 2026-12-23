@@ -9,6 +9,7 @@ import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { showTimeoutNotice } from '../stepup/timeoutNotice'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
 import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
@@ -26,6 +27,7 @@ import { handExtrasToPage } from './actionExtras'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
+import { schedulePostWriteRevalidation } from './actionRevalidate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
@@ -63,14 +65,8 @@ import { carriesBody, contentTypeOf, declaresContentType } from './writeContentT
  */
 const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 
-/**
- * Background re-invalidation delays (ms) after a successful mutating rest action.
- * snowplow can read the just-written object through an informer/watch-cache that
- * lags the write, so the single immediate refetch can land on pre-write state.
- * These staggered background refetches converge the UI without a manual refresh;
- * the spread covers both fast and slow (loaded-node) propagation.
- */
-export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
+// The post-write revalidation moved to ./actionRevalidate (max-lines); the delays are re-exported for their importer.
+export { POST_WRITE_REVALIDATE_DELAYS_MS } from './actionRevalidate'
 
 // fetchWithTimeout and parseJsonResponse moved to ./actionFetch (max-lines); re-exported for their importers.
 export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
@@ -542,9 +538,9 @@ const runRest = async (
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
-    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers))) { return held.span?.failed('the write was refused') }
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }), placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }, action.errorDetails), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -637,20 +633,8 @@ const runRest = async (
     return
   }
 
-  // Read-after-write coherence: snowplow may read the just-written object through an
-  // informer/watch-cache that lags the write by a few hundred ms, so the immediate
-  // invalidate above can refetch PRE-write state and the UI looks unchanged until a
-  // manual refresh (e.g. a range chip that PATCHes its ConfigMap but doesn't flip to
-  // selected). Schedule a couple of background re-invalidations to converge the UI
-  // once the write has propagated — no skeleton flash (data already exists, so these
-  // refetch in the background). Cleared if the widget unmounts first. Skipped for
-  // event-driven actions: they navigate on their awaited event, not on a refetch.
-  if (!onEventNavigateTo) {
-    for (const ms of POST_WRITE_REVALIDATE_DELAYS_MS) {
-      const timer = setTimeout(() => { void ctx.invalidateQueries() }, ms)
-      ctx.registerCleanup(() => clearTimeout(timer))
-    }
-  }
+  // Skipped for event-driven actions: they navigate on their awaited event, not on a refetch.
+  if (!onEventNavigateTo) { schedulePostWriteRevalidation(ctx) }
 }
 
 /**
@@ -818,6 +802,8 @@ export const useHandleAction = () => {
         (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
+        // Said, and held until closed: the dialog is gone and nothing was sent (the person's click on OK is what sends).
+        () => { showTimeoutNotice('confirm') },
       ).then(resolve)
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',

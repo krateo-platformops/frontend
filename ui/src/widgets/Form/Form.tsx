@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { WidgetError } from '../../components/WidgetStates'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -38,7 +39,7 @@ import { FormHeading } from './FormHeading'
 import { FooterNotice, FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
-import { withHiddenFields } from './hiddenFields'
+import { submittedValues } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
@@ -120,7 +121,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, publicSource, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -348,15 +349,15 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
   // with their row). What it counts is what a submit sends: the registered values completed with those fields.
   const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
   const liveValues = useMemo(
-    () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
-    [storeValues, form, jsonSchema],
+    () => storeValues && convertDayjsToISOString(submittedValues(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema, secretPaths)),
+    [storeValues, form, jsonSchema, secretPaths],
   )
   const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
@@ -459,7 +460,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // values and switch to the in-place Review step instead of submitting. Otherwise submit.
   const onFinish = (registered: Record<string, unknown>) => {
     // The registered fields lack a list's hiddenFields (they ride with a row without being drawn): put them back from the store.
-    const formValues = withHiddenFields(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema)
+    const formValues = submittedValues(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)
     if (reviewBeforeSubmit && reviewValues === null) {
       setReviewValues(convertDayjsToISOString(formValues))
 
@@ -501,13 +502,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       )
     }
     return (
-      <div className={styles.message}>
-        <Result
-          status='error'
-          subTitle={t('app.widgets.form.nothing')}
-          title={t('app.common.widget-states.error.title')}
-        />
-      </div>
+      <WidgetError technical={t('app.widgets.form.nothing')} />
     )
   }
 
@@ -518,9 +513,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const configProblem = submitModeProblem(widgetData) ?? labelledOptionsProblem(jsonSchema)
   if (configProblem) {
     return (
-      <div className={styles.message}>
-        <Result status='error' subTitle={configProblem} title={t('app.common.widget-states.error.title')} />
-      </div>
+      <WidgetError technical={configProblem} />
     )
   }
 

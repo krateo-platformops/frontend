@@ -407,6 +407,9 @@ spec:
                                             - label
                                           type: object
                                         type: array
+                                      itemsFrom:
+                                        description: 'the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer''s language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row''s whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert''s `message` computed from the same read. With `items` also set, `items` is what the Alert shows.'
+                                        type: string
                                       message:
                                         description: the Alert's text, e.g. "1 composition was created from it."
                                         type: string
@@ -504,6 +507,17 @@ spec:
                                   - message
                                   - okLabel
                                   - title
+                                type: object
+                              errorDetails:
+                                description: what the person can do about a refused write, shown under "Details" of the refusal toast ahead of the status and the server's own text, e.g. which permission is missing or whom to ask. The toast's one sentence stays the action's `errorMessage` (or the standard one); this is the longer help behind it. Omit it for no change.
+                                type: string
+                              errorDetailsKey:
+                                description: the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+                                type: string
+                              errorDetailsParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.'
                                 type: object
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
@@ -618,6 +632,17 @@ spec:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
                                   properties:
+                                    errorDetails:
+                                      description: what the person can do about it when THIS op is the one that fails, shown under "Details" of the toast ahead of the status and the server's own text. The toast's one sentence stays this op's `errorMessage`. Plain text. Omit it for no change.
+                                      type: string
+                                    errorDetailsKey:
+                                      description: the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorDetails` is shown, so keep writing it.
+                                      type: string
+                                    errorDetailsParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorDetailsKey`; if the message needs a value that is not here, `errorDetails` is shown.'
+                                      type: object
                                     errorMessage:
                                       description: a message that will be displayed inside a toast when this op fails, in place of the set's own sentence (which counts what was applied). The first failing op's message is shown and the ops after it are not sent; the toast still says whether anything was applied before it. Say what already succeeded in the message when it matters (what the person has to do next).
                                       type: string
@@ -657,6 +682,12 @@ spec:
                                     fanOutPath:
                                       description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
                                       type: string
+                                    okStatuses:
+                                      description: 'HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied. For a create, `["409"]` is an object that is already there; for a delete, `["404"]` is one that is already gone. Only 4xx statuses other than 401, 403, 408 and 429 are accepted (a refused sign-in, a missing right, a timeout or a rate limit is never `already as wanted`). A `409` counts as applied only when the answer says the object already exists (reason AlreadyExists) and is not still being deleted; a conflict on an update, an object still being deleted, or an answer that cannot be read fails the op. Absent: any failure stops the set'
+                                      items:
+                                        pattern: ^(402|40[4-79]|4(1[0-9]|2[0-8]|[3-9][0-9]))$
+                                        type: string
+                                      type: array
                                     onErrorSetExtras:
                                       additionalProperties:
                                         type: string
@@ -687,6 +718,9 @@ spec:
                                       type: array
                                     resourceRefId:
                                       description: 'the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base'
+                                      type: string
+                                    when:
+                                      description: 'a `${...}` jq expression over the submitted values (`.json`): the entry joins the set only when it evaluates to true, so one submit can choose between sets of writes (for example one pair of writes when a scope field says `namespace` and another when it says `some`). Decided before anything is sent; an expression that cannot be evaluated sends nothing. Absent: the entry always joins'
                                       type: string
                                   required:
                                     - resourceRefId
@@ -886,6 +920,9 @@ spec:
                                             - label
                                           type: object
                                         type: array
+                                      itemsFrom:
+                                        description: 'the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one line each, taken from the row that was clicked. Each entry is a name, or an object with `label` and optionally `href`, `tag`, and `tagKey` with `tagParams` for a tag in the viewer''s language (the same as `items`). A long list shows its first entries and counts the rest. Used for a confirmation written once for every row, e.g. "Removing this registry affects" the blueprints that use it. The list is the row''s whole list, so "and N more" counts from all of it, not from what a page has loaded; the row must carry it whole. The dialog cannot tell "nothing is affected" from "the list could not be read": without a list in the row it shows no lines. A page that may fail to read the list must say so itself, e.g. in the Alert''s `message` computed from the same read. With `items` also set, `items` is what the Alert shows.'
+                                        type: string
                                       message:
                                         description: the Alert's text, e.g. "1 composition was created from it."
                                         type: string
@@ -2318,6 +2355,9 @@ spec:
                       type: boolean
                     submitDisabledWhenPristine:
                       description: when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
+                      type: boolean
+                    submitNeedsSource:
+                      description: 'the form''s `publicSource` has to answer for the form to be sent. Set on a form that posts to a service (`submitPost`) whose `publicSource` is a read-only address of that same service that files nothing. A CLEAR failure of that read (404, a 5xx, or no answer at all) greys the submit button from the start, with its reason underneath, so nobody fills in a form that cannot be sent. A 429 (busy), any other 4xx, a body that is not JSON, a read still loading, and a path off the allowlist leave the submit usable: the send itself still decides. Without a `publicSource` it does nothing. (A path the page''s allowlist does not admit needs no field: every public form says so from the start.)'
                       type: boolean
                     submitPost:
                       description: submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`

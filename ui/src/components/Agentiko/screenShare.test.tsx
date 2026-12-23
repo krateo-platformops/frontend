@@ -133,6 +133,8 @@ describe('the context strip', () => {
     const strip = screen.getByTestId('agentiko-context-strip')
     expect(strip.getAttribute('aria-pressed')).toBe('true')
     expect(strip.textContent).toContain('can see this page')
+    expect(strip.textContent).not.toMatch(/widgets?\b/)
+    expect(strip.getAttribute('title')).toMatch(/^0 widgets in view\./)
     fireEvent.click(strip)
     expect(agentikoScreenShareStore.getSnapshot()).toBe(false)
     rerender(<ContextStrip context={{ identity: { username: 'acme' }, route: '', screen: 'hidden', widgets: [] }} />)

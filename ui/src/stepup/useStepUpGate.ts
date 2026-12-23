@@ -11,13 +11,15 @@ import { confirmWithTimeout } from '../hooks/confirmModalProps'
 import { getLocale, t } from '../i18n'
 import { getUserInfo } from '../utils/getUserInfo'
 
-import { DEFAULT_GATED_ACTIONS_PATH } from './gatedActionsRead'
+import { DEFAULT_GATED_ACTIONS_PATH, readGatedActions } from './gatedActionsRead'
+import { gatedLabelOf } from './gatedLabel'
 import { credentialStatus } from './stepUpCredential'
 import { noticeForNoOffer, resolveStepUpOffer, startStepUp } from './stepUpFlow'
 import { decideGate, type GateConfig, type GateDecision, recheckGate } from './stepUpGate'
 import { showStepUpNotice } from './stepUpNotice'
 import { type PendingAction, requestResume } from './stepUpPending'
 import { buildStepUpPromptProps } from './stepUpPrompt'
+import { showTimeoutNotice } from './timeoutNotice'
 
 /** How long an unanswered "verification required" dialog waits before it counts as Cancel. */
 const PROMPT_TIMEOUT_MS = 5 * 60 * 1000
@@ -26,6 +28,8 @@ export interface StepUpRequirement {
   /** The level to verify for. Absent (a bare 401): the first one the sign-in method advertises. */
   acr?: string
   label?: string
+  /** The capability the cluster named in its refusal (the 403 path): the entry of the list with it gives the action's name in the viewer's language. */
+  capability?: string
   /** When an earlier verification ran out, for the "ran out at" wording. */
   expiredAt?: number
   /** Ops of a write set that were already written before the refusal (not rolled back); the prompt says so. */
@@ -71,6 +75,9 @@ const ask = async (
   const proceed = await confirmWithTimeout(
     (onOk, onCancel) => prompt(buildStepUpPromptProps({ applied: requirement.applied, expiredAt: requirement.expiredAt, label: requirement.label, locale }, onOk, onCancel)),
     PROMPT_TIMEOUT_MS,
+    undefined,
+    // Said, and held until closed. Earlier ops of the set may already be written (`applied`): then the notice says that, never "nothing was sent".
+    () => { showTimeoutNotice('confirm', { action: requirement.label, applied: requirement.applied }) },
   )
   if (!proceed) { return }
   const started = await startStepUp(offer, {
@@ -96,7 +103,10 @@ export const useStepUpGate = (config: GateConfig & { authnBase: string; locale?:
       if (inFlight.current) { return }
       inFlight.current = true
       try {
-        await ask(requirement, { authnBase, locale, prompt: (props) => modal.confirm(props) })
+        // The 403 path carries only the capability and the policy's English words: the list's entry with that capability names the action in the viewer's language.
+        const entry = requirement.capability ? (await readGatedActions(apiBaseUrl, gatedPath, getAccessToken)).find((one) => one.capability === requirement.capability) : undefined
+        const named = entry ? { ...requirement, label: gatedLabelOf(entry, requirement.label) } : requirement
+        await ask(named, { authnBase, locale, prompt: (props) => modal.confirm(props) })
       } finally {
         // The flag is a plain latch: nothing else writes it, so an interleaved write cannot be lost.
         // eslint-disable-next-line require-atomic-updates

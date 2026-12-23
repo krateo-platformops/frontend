@@ -25,3 +25,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* A title column is never narrower than its text. antd puts the dot at `titleSpan`/24 of the width and
+   gives the title the room before it, so at a narrow width a label such as "step 1" (nowrap) outgrew its
+   column and ran under the dot. The dot's position is the larger of that share and the room the longest
+   title needs (its characters at the data face's advance, about 0.62em, plus the gap to the dot). */
+.timeline:global(.ant-timeline):not(:global(.ant-timeline-horizontal)) {
+  --ant-timeline-head-span-ptg: max(
+    calc(var(--ant-timeline-head-span) / 24 * 100%),
+    calc(var(--krateo-timeline-title-chars, 0) * 0.62 * var(--krateo-text-label-sm) + 1.5rem)
+  );
+}

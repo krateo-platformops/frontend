@@ -27,6 +27,8 @@ vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }),
 }))
 
+import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
+
 import Table from './Table'
 import type { TableWidgetData } from './Table'
 
@@ -122,5 +124,52 @@ describe('Table stackBelow', () => {
     const parts = [...container.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
     expect(parts.map((part) => part.textContent)).toEqual(['Ready: 8', 'Note: a value long enough to need a line of its own, wrapped', 'Drifting: 3'])
     expect(parts.map((part) => part.className.includes('stackedPartLong'))).toEqual([false, true, false])
+  })
+  describe('a stacked value that carries a second text of its own', () => {
+    const changed = (now: string, extra: Record<string, unknown> = {}) => ({ kind: 'jsonSchemaType', secondaryColor: 'orange', secondaryText: 'changed', secondaryVariant: 'tag', stringValue: now, type: 'string', valueKey: 'now', ...extra })
+    const secondCols = [{ title: 'Setting', valueKey: 'what' }, { stackBelow: 520, title: 'Current', valueKey: 'now' }, { stackBelow: 520, title: 'Default', valueKey: 'was' }]
+    const draw = (rows: unknown, width = 358) => {
+      containerWidth = width
+      return render(
+        <MemoryRouter>
+          <App>
+            <Table resourcesRefs={{ items: [] }} uid='stack-second' widgetData={resolveMessageKeys({ allowedResources: [], columns: secondCols, dataSource: rows, fitContent: true }) as unknown as TableWidgetData} />
+          </App>
+        </MemoryRouter>,
+      )
+    }
+    const rows = [[text('what', 'region'), changed('eu-south'), text('was', 'eu-west')], [text('what', 'tier'), text('now', 'small'), text('was', 'small')]]
+
+    it('the second text travels with the value: "Current: eu-south" and its tag, drawn as the wide cell draws it', () => {
+      const { container } = draw(rows)
+      const tags = container.querySelectorAll('tbody tr.ant-table-row')[0].querySelectorAll('.ant-tag')
+      expect(tags).toHaveLength(1)
+      expect(tags[0].textContent).toBe('changed')
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].textContent).toContain('Current: eu-southchanged')
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].textContent).toContain('Default: eu-west')
+    })
+
+    it('wide, the same cell is drawn in its own column with the same tag (one drawing)', () => {
+      const { container } = draw(rows, 900)
+      expect(container.querySelectorAll('tbody tr.ant-table-row')[0].querySelectorAll('.ant-tag')).toHaveLength(1)
+      expect(container.querySelectorAll('[class*="stackedPart"]')).toHaveLength(0)
+    })
+
+    it('a value without a second text stays exactly the plain span it was (no tag, no block)', () => {
+      const { container } = draw(rows)
+      const [, second] = container.querySelectorAll('tbody tr.ant-table-row')
+      expect(second.querySelectorAll('.ant-tag')).toHaveLength(0)
+      const parts = [...second.querySelectorAll('[class*="stackedPart"]:not([class*="stackedParts"])')]
+      expect(parts.map((part) => `${part.tagName}:${part.textContent}`)).toEqual(['SPAN:Current: small', 'SPAN:Default: small'])
+    })
+
+    it('the second text is the catalog\'s, in the viewer\'s language', async () => {
+      i18n.addResources('en', 'translation', { 'test.stack.changed': 'changed' })
+      i18n.addResources('it', 'translation', { 'test.stack.changed': 'modificato' })
+      await setLocale('it')
+      const { container } = draw([[text('what', 'region'), changed('eu-south', { secondaryTextKey: 'test.stack.changed' }), text('was', 'eu-west')]])
+      expect(container.querySelector('tbody tr.ant-table-row .ant-tag')?.textContent).toBe('modificato')
+      await setLocale('en')
+    })
   })
 })

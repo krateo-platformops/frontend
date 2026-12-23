@@ -1,4 +1,4 @@
-import { Button, Empty, Result, Skeleton, Typography } from 'antd'
+import { Button, Collapse, Empty, Result, Skeleton, Typography } from 'antd'
 import { type ReactNode, useContext, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
@@ -40,18 +40,51 @@ export const WidgetEmpty = ({ children, description }: { children?: ReactNode; d
   </div>
 )
 
-/** Shared error state for a widget. Optional `children` render extra detail; `onRetry` adds a Retry button. */
-export const WidgetError = ({ children, onRetry, subtitle }: { children?: ReactNode; onRetry?: () => void; subtitle: string }) => {
+/** A text with `marked` parts drawn as code, the marks left out: the technical text names fields in backticks. */
+const withCodeMarks = (text: string): ReactNode[] => {
+  const nodes: ReactNode[] = []
+  text.split(/`([^`]+)`/).forEach((part, position) => { nodes.push(position % 2 ? <code key={`code-${nodes.length}`}>{part}</code> : part) })
+  return nodes
+}
+
+/**
+ * Shared error state for a widget. Optional `children` render extra detail; `onRetry` adds a Retry button.
+ *
+ * `technical`: the words for whoever wrote the page (what is missing, what the server said). They are not for the
+ * reader, so the card says in plain words that this part cannot be shown and what to do, and the technical text
+ * waits under "Details", closed. Without `technical`, `subtitle` is the sentence the reader sees, as before; with it,
+ * `subtitle` is not used and `children` go inside "Details" after the text.
+ */
+export const WidgetError = ({ children, onRetry, subtitle, technical }: { children?: ReactNode; onRetry?: () => void; subtitle?: string; technical?: string }) => {
   const { t } = useTranslation()
+  const folded = technical !== undefined
   return (
     <div className={styles.message} data-testid='widget-error'>
       <Result
         extra={onRetry ? <Button onClick={onRetry} type='primary'>{t('app.common.action.retry')}</Button> : undefined}
         status='error'
-        subTitle={subtitle}
-        title={t('app.common.widget-states.error.title')}
+        subTitle={folded ? t('app.common.widget-states.cannot-show.subtitle') : subtitle}
+        title={folded ? t('app.common.widget-states.cannot-show.title') : t('app.common.widget-states.error.title')}
       >
-        {children}
+        {folded
+          ? (
+            <Collapse
+              className={styles.details}
+              ghost
+              items={[{
+                children: (
+                  <>
+                    {technical ? <p className={styles.technical}>{withCodeMarks(technical)}</p> : null}
+                    {children}
+                  </>
+                ),
+                key: 'details',
+                label: t('app.common.widget-states.details'),
+              }]}
+              size='small'
+            />
+          )
+          : children}
       </Result>
     </div>
   )

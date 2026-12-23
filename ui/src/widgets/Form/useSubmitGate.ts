@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import type { WidgetAction, WidgetActions } from '../../types/Widget'
 
+import { usePostReadiness } from './postReadiness'
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
 interface SubmitGate {
@@ -20,6 +21,8 @@ interface SubmitGate {
 }
 
 interface Gate {
+  /** what a public form needs to say, before it is filled in, that it cannot be sent (usePostReadiness): its `submitPost` path, whether its service has to answer, and the source it reads */
+  postCheck?: { needsSource: boolean | undefined; path: string | undefined; sourcePath: string | undefined } | undefined
   actions?: WidgetActions | undefined
   submitActionId?: string | undefined
   effectiveInitialValues: Record<string, unknown>
@@ -45,10 +48,11 @@ interface Gate {
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, postCheck, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
   const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
+  const postUnavailable = usePostReadiness({ needsSource: postCheck?.needsSource, paths: postCheck?.path ? [postCheck.path] : [], sourcePath: postCheck?.sourcePath })
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
     if (!submitDisabledWhenPristine) { return false }
@@ -73,9 +77,9 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
     blockedByTyping,
     confirmation,
     setTyped,
-    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined,
+    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
-    submitDisabledReason: unavailable,
+    submitDisabledReason: unavailable ?? postUnavailable,
     typed,
   }
 }

@@ -34,6 +34,7 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import { prefetchNav } from '../../hooks/prefetchNav'
 import { isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { shouldInjectIdentity, useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { useLocale } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
@@ -59,19 +60,21 @@ const NavRoutesFromMenu = ({ endpoint }: { endpoint: string }) => {
   const navigate = useNavigate()
   const { queryResult } = useWidgetQuery(endpoint)
   const widget = queryResult.data
+  const locale = useLocale()
   const namespace = config?.params.FRONTEND_NAMESPACE
 
   useEffect(() => {
     if (!widget) { return }
     const model = navModelOf(widget, namespace)
     if (!model) { return }
-    const { landing, routes } = model
-    updateMenuRoutes(routes)
+    const { denied, landing, routes } = model
+    updateMenuRoutes(routes, denied, landing)
     registerRoutes(routeObjectsOf(routes))
     if (pathname === '/') {
       void navigate(carryScopeParams(landing ?? routes[0].path))
     }
-  }, [widget, namespace, pathname, navigate, registerRoutes, updateMenuRoutes])
+    // `locale` is no argument of navModelOf: the key resolver reads it through the i18n instance, and a language change writes the titles again.
+  }, [widget, namespace, pathname, locale, navigate, registerRoutes, updateMenuRoutes])
 
   return null
 }
@@ -118,7 +121,7 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
           void (async () => {
             await navigate(landingTarget(model.routes, model.landing, window.location), { flushSync: true, replace: true })
             flushSync(() => {
-              updateMenuRoutes(model.routes)
+              updateMenuRoutes(model.routes, model.denied, model.landing)
               registerRoutes(routeObjectsOf(model.routes))
             })
           })()

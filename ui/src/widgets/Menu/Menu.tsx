@@ -12,6 +12,7 @@ import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { carryScopeParams, navigateOrExternal } from '../../utils/navigation'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import styles from './Menu.module.css'
 import type { Menu as WidgetType } from './Menu.type'
@@ -120,7 +121,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
 
   useEffect(() => {
     if (routes.length > 0) {
-      localStorage.setItem('routes', JSON.stringify(routes))
+      if (mayWritePersonalData()) { localStorage.setItem('routes', JSON.stringify(routes)) }
       updateMenuRoutes(routes, denied, landing)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.

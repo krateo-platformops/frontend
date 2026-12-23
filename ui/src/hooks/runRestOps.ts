@@ -71,10 +71,31 @@ export const runRestOps = async (
     return
   }
 
+  // An entry with `when` joins the set only where its expression is true for the submitted values (`.json`): one submit
+  // can choose between sets of writes. Decided before anything is built or sent; an expression that cannot be
+  // evaluated dispatches NOTHING, like any other config error.
+  const liveOps: typeof ops = []
+  for (const op of ops) {
+    if (!op.when) {
+      liveOps.push(op)
+      continue
+    }
+    let verdict: unknown
+    try {
+      // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
+      verdict = await ctx.resolveJq(op.when, { json: customPayload ?? {} })
+    } catch {
+      fail(t('app.common.actions.ops.when-failed', { id: op.resourceRefId }))
+
+      return
+    }
+    if (verdict === true) { liveOps.push(op) }
+  }
+
   // Resolve + validate EVERY entry's ref BEFORE building anything: a config error anywhere
   // in the list dispatches NOTHING (and spends no jq round-trips on a doomed set).
   const targets: { path: string; payloadBase: object; verb: WriteOp['verb'] }[] = []
-  for (const op of ops) {
+  for (const op of liveOps) {
     const ref = getResourceRef(op.resourceRefId, runtime.resourcesRefs)
     if (!ref) {
       fail(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
@@ -93,7 +114,7 @@ export const runRestOps = async (
   // order): the entry's OWN payload/payloadToOverride (not the action's) build via the existing buildPayload
   // against the SAME submitted values (customPayload), the element standing in for the array field.
   const writeOps: WriteOp[] = []
-  for (const [index, op] of ops.entries()) {
+  for (const [index, op] of liveOps.entries()) {
     const { path: refPath, payloadBase, verb } = targets[index]
     const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
     const field = op.fanOutPath
@@ -114,10 +135,10 @@ export const runRestOps = async (
       const namespace = payload?.metadata?.namespace
       const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
       // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
-      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras)
-        ? { errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
+      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras || op.errorDetails)
+        ? { errorDetails: op.errorDetails, errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
         : undefined
-      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(secrets ? { secretValues: secrets } : {}) })
+      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(op.okStatuses?.length ? { okStatuses: op.okStatuses.map(Number) } : {}), ...(secrets ? { secretValues: secrets } : {}) })
     }
   }
   if (writeOps.length === 0) {

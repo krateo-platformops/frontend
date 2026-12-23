@@ -180,6 +180,8 @@ describe('Auth callback failures', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /return to the login page|start the sign-in again/i })).toBeNull()
     expect(catchError).not.toHaveBeenCalled()
+    // in the frame of the other sign-in results (the centred tile page), not a bare Result
+    expect(screen.getByTestId('sign-in-result')).toBeTruthy()
   })
 
   it('a person outside allowedGroups is told to ask for access, under its own title — not "Sign-in unavailable"', async () => {
