@@ -255,15 +255,20 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
 export const NotificationsBell = () => {
   const { t } = useTranslation()
   const { notifications, setOpen } = useNotifications()
-  const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
+  const warningCount = (notifications ?? []).filter(ev => ev.type === 'Warning').length
+  const hasWarning = warningCount > 0
+  // The dot says there is a warning; its name says how many, for the person who cannot see the dot, and the tooltip says the same.
+  // With no warning nothing changes: no number, nothing permanent.
+  const bellName = hasWarning ? t('app.shell.notifications.title-warning', { count: warningCount }) : t('app.shell.notifications.title')
 
   // #80 §0.7: geometry and the accessible-name requirement both come from HeaderIconButton now.
   // The Badge wrapper below stays here — the dot is this component's state, not header chrome.
   const bellButton = (
     <HeaderIconButton
-      ariaLabel={t('app.shell.notifications.title')}
+      ariaLabel={bellName}
       icon={['fas', 'bell'] as IconProp}
       onClick={() => { setOpen(true) }}
+      tooltip={bellName}
     />
   )
 

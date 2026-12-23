@@ -47,3 +47,8 @@ const HeaderContextEndpointContext = createContext<string | undefined>(undefined
 export const HeaderContextEndpointProvider = HeaderContextEndpointContext.Provider
 
 export const useHeaderContextEndpoint = (): string | undefined => useContext(HeaderContextEndpointContext)
+
+/** True while the header is too narrow for words: search and Agentiko are icons, so they name themselves by a tooltip and an accessible name. */
+const HeaderIconsContext = createContext(false)
+export const HeaderIconsProvider = HeaderIconsContext.Provider
+export const useHeaderIcons = (): boolean => useContext(HeaderIconsContext)
