@@ -27,7 +27,8 @@ const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content')]),
   'file-field': widget('FileInput', 'file-field', { accept: ['image/png'], label: 'Logo', name: 'logo' }),
   'file-form': widget('Form', 'file-form', { buttonConfig: { primary: { label: 'Save' } }, items: [{ resourceRefId: 'file-field' }], layout: 'vertical' }, [ref('file-field', 'fileinputs', 'file-field')]),
-  'page-new': widget('Flex', 'page-new', { allowedResources: ['forms'], items: [{ resourceRefId: 'file-form' }], vertical: true }, [ref('file-form', 'forms', 'file-form')]),
+  'open-form': widget('Button', 'open-form', { actions: { openDrawer: [{ id: 'logo', resourceRefId: 'file-form', title: 'Logo', type: 'openDrawer' }] }, clickActionId: 'logo', label: 'Logo', type: 'primary' }, [ref('file-form', 'forms', 'file-form')]),
+  'page-new': widget('Flex', 'page-new', { allowedResources: ['buttons'], items: [{ resourceRefId: 'open-form' }], vertical: true }, [ref('open-form', 'buttons', 'open-form')]),
   'sidebar-nav': widget('Menu', 'sidebar-nav', { items: [{ label: 'New', order: 1, path: '/new', resourceRefId: 'page' }] }, [ref('page', 'flexes', 'page-new')]),
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 }
@@ -41,8 +42,11 @@ test.describe('FileInput hides the native control', () => {
     if (process.env.FILEINPUT_NO_INLINE) {
       // the control: strip the inline style as it is drawn, so only the class hides the input
       await page.addInitScript(() => {
-        new MutationObserver(() => { document.querySelectorAll<HTMLElement>('input[type=file]').forEach((element) => { element.style.removeProperty('display') }) })
-          .observe(document, { attributes: true, childList: true, subtree: true })
+        new MutationObserver(() => {
+          document.querySelectorAll<HTMLElement>('input[type=file]').forEach((element) => {
+            element.style.removeProperty('display')
+          })
+        }).observe(document, { attributes: true, childList: true, subtree: true })
       })
     }
     await page.route('**/config/config.json', (route) => route.fulfill({
@@ -57,9 +61,11 @@ test.describe('FileInput hides the native control', () => {
       return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
     })
     await page.goto('/new')
-    const choose = page.getByRole('button', { name: /choose/i })
+    await page.getByRole('button', { name: 'Logo' }).click()
+    const body = page.locator('.ant-drawer-body')
+    const choose = body.getByRole('button', { name: /choose/i })
     await expect(choose).toBeVisible()
-    const native = page.getByTestId('file-input')
+    const native = body.getByTestId('file-input')
     const seen = await native.evaluate((element) => {
       const style = getComputedStyle(element)
       const rules: string[] = []
@@ -76,7 +82,7 @@ test.describe('FileInput hides the native control', () => {
     expect({ display: seen.display, height: seen.height, rules: seen.rules }).toEqual({ display: 'none', height: 0, rules: seen.rules })
     await expect(native).toBeHidden()
     // the only "No file chosen" on the page is our own hint, not the browser's
-    await expect(page.getByText('No file chosen', { exact: false }).filter({ visible: true })).toHaveCount(1)
+    await expect(body.getByText('No file chosen', { exact: false }).filter({ visible: true })).toHaveCount(1)
     const chooser = page.waitForEvent('filechooser')
     await choose.click()
     await (await chooser).setFiles({ buffer: PNG, mimeType: 'image/png', name: 'mark.png' })
