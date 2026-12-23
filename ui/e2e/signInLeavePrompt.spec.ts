@@ -79,7 +79,7 @@ test('Grace signs in in another tab: Ada’s tab is loaded again with no questio
   await other.getByLabel('Password').fill('pw')
   await other.getByRole('button', { name: /sign in/i }).click()
 
-  await expect.poll(() => ada.getByLabel('Chart URL').inputValue().catch(() => 'loading'), { timeout: 15000 }).toBe(STARTING_URL)
+  await expect(ada.getByLabel('Chart URL')).toHaveValue(STARTING_URL, { timeout: 15000 })
   expect(dialogs).toEqual([])
   expect(await signedInAs(ada)).toBe('grace')
 })
@@ -92,7 +92,7 @@ test('Grace signs in in the window over Ada’s changed form: no question, the f
   await dialog.getByLabel('Password').fill('pw')
   await dialog.getByRole('button', { name: /sign in/i }).click()
 
-  await expect.poll(() => page.getByLabel('Chart URL').inputValue().catch(() => 'loading'), { timeout: 15000 }).toBe(STARTING_URL)
+  await expect(page.getByLabel('Chart URL')).toHaveValue(STARTING_URL, { timeout: 15000 })
   expect(dialogs).toEqual([])
   expect(await signedInAs(page)).toBe('grace')
 })

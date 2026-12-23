@@ -143,8 +143,10 @@ test.describe('another person signs in over the earlier one', () => {
     await expect(dialog).toBeVisible()
     await markPage(page)
     await dialog.getByLabel('Password').fill('pw')
+    const loadedAgain = page.waitForEvent('load')
     await dialog.getByRole('button', { name: /sign in/i }).click()
-    await expect.poll(() => pageMark(page).catch(() => 'loading')).toBeNull()
+    await loadedAgain
+    expect(await pageMark(page)).toBeNull()
     await expect(page).toHaveURL(`${PORTAL}/`)
     await expect(page.getByText('The orders page')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
