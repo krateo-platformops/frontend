@@ -35,7 +35,7 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
   const [open, setOpen] = useState(false)
   // The language in force, and whether this person has a store to keep a choice in. `available` is the
   // dashboard's own answer to the same read (no per-person ConfigMap or Role: disabled, never hidden).
-  const { chooseLanguage, languageAvailable, locale, onSignOut } = useAccountActions()
+  const { chooseLanguage, languageAvailable, locale, onSignOut, signingOut } = useAccountActions()
 
   const userData = JSON.parse(localStorage.getItem('K_user') || '{}') as AuthResponseType
   const { avatarURL, displayName, email, username } = (userData.user || {}) as { avatarURL?: string; displayName?: string; email?: string; username?: string }
@@ -112,6 +112,8 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
 
   return (
     <Popover
+      // Shifted back into the window, not flipped to the other side of the button (a flip of a menu this wide runs off the other edge on a phone).
+      align={{ overflow: { adjustY: true, shiftX: true } }}
       arrow={false}
       className={styles.popover}
       content={
@@ -143,14 +145,16 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
             selectedKeys={[locale]}
           />
           <Divider className={styles.divider} />
-          <Button block className={styles.signOut} onClick={() => { void onSignOut() }}>{t('app.shell.user-menu.sign-out')}</Button>
+          <Button block className={styles.signOut} disabled={signingOut} loading={signingOut} onClick={() => { void onSignOut() }}>{signingOut ? t('app.auth.logout.in-progress') : t('app.shell.user-menu.sign-out')}</Button>
           {/* The build moved here from the sidebar footer: where support asks for it. */}
           <Typography.Text className={styles.build}>{t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })}</Typography.Text>
         </section>
       }
       onOpenChange={setOpen}
       open={open}
-      placement='topLeft'
+      // The header's button opens it downward with its right edges level (the button is at the right of the header); the sider's, at the
+      // bottom of the drawer, opens upward. Either way antd shifts it back inside the window when there is no room on a side.
+      placement={variant === 'sider' ? 'topLeft' : 'bottomRight'}
       trigger='click'
     >
       {/*

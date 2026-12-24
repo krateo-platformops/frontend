@@ -25,7 +25,7 @@ type UserData = {
 const Profile = () => {
   const { t } = useTranslation()
   const { mode, setMode } = useThemeMode()
-  const { chooseLanguage, languageAvailable, locale, onSignOut } = useAccountActions()
+  const { chooseLanguage, languageAvailable, locale, onSignOut, signingOut } = useAccountActions()
   // The header's scope (namespace / project) changes nothing on this page. A route cannot carry the root widget's
   // `krateo.io/scope-ignored`, so the page says the same thing itself, and takes it back when it goes.
   const reportScope = usePageScopeReporter()
@@ -111,7 +111,7 @@ const Profile = () => {
             </Space>
           </Descriptions.Item>
         </Descriptions>
-        <Button className={styles.signOut} onClick={() => { void onSignOut() }}>{t('app.shell.user-menu.sign-out')}</Button>
+        <Button className={styles.signOut} disabled={signingOut} loading={signingOut} onClick={() => { void onSignOut() }}>{signingOut ? t('app.auth.logout.in-progress') : t('app.shell.user-menu.sign-out')}</Button>
       </Card>
     </>
   )

@@ -25,6 +25,7 @@ import {
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
+  failureTitleOf,
   LOGIN_FAILURE_TITLE,
   loginFailureCauseOf,
   strategiesFailureOf,
@@ -32,6 +33,7 @@ import {
 import { signOut } from '../../utils/logout'
 import { resolveNextPath } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
+import { isSignOutState } from '../../utils/providerSignOut'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
 import { SignInTimedOut, useSlowAnswer } from '../../utils/signInLimit'
@@ -43,6 +45,7 @@ import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/L
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
+import ProviderSignOutReturn from './ProviderSignOutReturn'
 import SignInResult from './SignInResult'
 
 /*
@@ -189,7 +192,7 @@ const SocialAuthCallback = () => {
        * only fail, and which attempt to make next is the person's to choose. Without an answer in time the page
        * shows the restart it has for an unfinished sign-in, whose link starts again from the login page.
        */
-      let answer: { ok: boolean; parsed: unknown; status: number }
+      let answer: { ok: boolean; parsed: unknown; retryAfter: number | undefined; status: number }
       try {
         // One call for every caller that holds a code (utils/socialExchange.ts): limited, read once, never retried.
         answer = await exchangeAuthorizationCode(config!.api.AUTHN_API_BASE_URL, body)
@@ -198,7 +201,7 @@ const SocialAuthCallback = () => {
         if (thrown instanceof SignInTimedOut) { setFailure(CALLBACK_NO_ANSWER) }
         throw thrown
       }
-      const { ok, parsed, status } = answer
+      const { ok, parsed, retryAfter, status } = answer
 
       if (ok) {
         return parsed as AuthResponseType
@@ -209,7 +212,7 @@ const SocialAuthCallback = () => {
        * an unrecognised 4xx — including every cause authn adds after this file — from telling the
        * person to check credentials on a page that has no password field.
        */
-      const classified = loginFailureCauseOf(status, parsed, 'redirect')
+      const classified = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
       /*
        * A second factor asked for AGAIN, right after the second round, is not one more step a second time: the sign-in service did not report
        * a second factor, so the person is told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
@@ -233,7 +236,7 @@ const SocialAuthCallback = () => {
       if (!PAGE_SAYS_IT.has(cause.action) && cause.reason !== 'AccountBlocked') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
           status,
         }, 'notification')
       }
@@ -283,7 +286,7 @@ const SocialAuthCallback = () => {
           clearSignedInNote()
         }
         // What logout needs to end the provider's session too (utils/logout.ts).
-        rememberIdpLogout(methodData.extensions)
+        rememberIdpLogout(methodData.extensions, methodData.name)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
         // fetch reads the fresh token (mirrors SessionResumeModal / getAccessToken's contract).
         invalidateAccessTokenCache()
@@ -411,7 +414,7 @@ const SocialAuthCallback = () => {
       if (cause.action !== 'restart') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
         }, 'notification')
       }
     }
@@ -438,7 +441,7 @@ const SocialAuthCallback = () => {
 
   // The refused sign-in stored nothing, so say which provider this was before leaving through it.
   const leaveRefusedSignIn = () => {
-    rememberIdpLogout(exchangedMethod.current?.extensions)
+    rememberIdpLogout(exchangedMethod.current?.extensions, exchangedMethod.current?.name)
     void signOut('/login')
   }
 
@@ -452,7 +455,7 @@ const SocialAuthCallback = () => {
           icon='user-lock'
           kind='warning'
           subTitle={failure.text}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -475,7 +478,7 @@ const SocialAuthCallback = () => {
           icon='mobile-screen-button'
           kind='info'
           subTitle={failure.text}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -498,7 +501,7 @@ const SocialAuthCallback = () => {
           icon='key'
           kind='warning'
           subTitle={offered.length === 0 ? failure.text : t('app.auth.method-not-allowed.with', { names: names.join(` ${t('app.auth.method-not-allowed.or')} `) })}
-          title={LOGIN_FAILURE_TITLE[failure.action]}
+          title={failureTitleOf(failure)}
         />
       )
     }
@@ -509,7 +512,7 @@ const SocialAuthCallback = () => {
           icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
           kind='warning'
           subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
-          title={LOGIN_FAILURE_TITLE.restart}
+          title={failure.title ?? LOGIN_FAILURE_TITLE.restart}
         />
       )
     }
@@ -531,7 +534,7 @@ const SocialAuthCallback = () => {
            * so the page can never render an empty subtitle if a future path forgets to.
            */
           subTitle={failure?.text ?? t('app.auth.callback.generic-problem')}
-          title={failure === null ? t('app.auth.login-failure.title.retype') : LOGIN_FAILURE_TITLE[failure.action]}
+          title={failure === null ? t('app.auth.login-failure.title.retype') : failureTitleOf(failure)}
         />
       )
       : (
@@ -626,6 +629,8 @@ const PopupReturn = ({ opener, orphanKey, type }: { opener: Window | null; orpha
 
 const Auth = () => {
   const [searchParams] = useSearchParams()
+  // The return of the sign-out trip through the provider: it finishes that trip and signs nobody in.
+  if (isSignOutState(searchParams.get('state'))) { return <ProviderSignOutReturn /> }
   // The session dialog's sign-in window: it forwards the code to the portal window that opened it. A tab that carries this state without that
   // window (a copied link, a reload after the window lost its opener) is an ordinary return, which refuses a state this browser did not record.
   if (isResumeState(searchParams.get('state'))) {

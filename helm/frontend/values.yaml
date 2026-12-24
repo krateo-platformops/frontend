@@ -209,12 +209,15 @@ config:
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT): core-provider copies schema defaults
   #   into the composition spec, where a default freezes the value over this file.
   USER_LOCALE: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system
-  # The tenant's LLM credit: the portal's tenant-trial RESTAction (the dashboard's trial card reads it too), read through
-  #   snowplow /call as the person when the Agentiko rail opens and after a failed turn. While the credit is suspended its
+  # The tenant's AI credit: the dashboard-page chart's tenant-trial RESTAction (the dashboard's trial card reads it too), read through
+  #   snowplow /call as the person when the Agentiko rail opens and after a failed turn. The object lives in the namespace
+  #   the dashboard-page chart installs its page objects into (that chart's `namespace` value, `krateo-dashboard` by default),
+  #   so the address below names that namespace: an installation that installed the dashboard pages in another namespace
+  #   sets this value to it. An answer "not found" leaves the rail usable and says nothing. While the credit is suspended its
   #   `.status.credit` says why and until when; the rail shows it above the chat input and holds Send. "" = no read: the rail
   #   says nothing about credit. A failed read keeps what the rail knew.
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
-  TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system
+  TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-dashboard
   # The locked Agentiko rail's "Activate licence" gate: the portal's agentiko-licence-access RESTAction, read through snowplow
   #   /call as the person when the locked rail opens. Its `.status` is {allowed, evaluated}: the person's own
   #   SelfSubjectAccessReview for patching the frontend config ConfigMap that carries AGENTIKO_AVAILABLE. The button is hidden
@@ -441,6 +444,17 @@ config:
 #   highlights:
 #     - Compose cloud resources across your clusters
 #     - GitOps reconciliation in real time
+
+# ── Agentiko chat notice ─────────────────────────────────────────────────────
+# Optional plain-text notice drawn above the Agentiko chat's message box (for example, that the chat is a trial), rendered as
+# the "agentikoNotice" object of config.json and read by the SPA as `config.agentikoNotice`. One text per language, en and it.
+# Off when unset: left out of the defaults and with no schema default, so unset, config.json has no "agentikoNotice" object and
+# the chat is unchanged. The person's language is used, else the platform's default language, else English, else the first
+# one present. config.json is served before sign-in: anyone who can load the portal can read this text. The schema refuses a
+# further language, an empty string and a text over 240 characters.
+# agentikoNotice:
+#   en: "This assistant is a trial."
+#   it: "Questo assistente è in prova."
 
 # ── Preview sandbox (portal-builder live preview; w4 spec Addendum A) ─────────
 # Provisions the quarantined namespace where the portal-builder applies DRAFT

@@ -112,6 +112,14 @@ export interface FileInput {
        */
       inspect?: 'none' | 'svg'
       /**
+       * the height in pixels the preview image is drawn at, so it shows the file the way it will really look where it is used (the menu draws a saved logo 24 pixels high). Without it the image is drawn up to 48 pixels high.
+       */
+      previewHeight?: number
+      /**
+       * the widest the preview image may be, in pixels: a wider picture is scaled down to fit, as it is where it is used (the menu is 188 pixels wide for a logo). Without it the image is limited only by the width of the field.
+       */
+      previewWidth?: number
+      /**
        * the NAME of a theme colour token (without the leading `--`, e.g. `krateo-color-background-surface`) the image is shown on elsewhere in the product, so it follows the theme. The preview is drawn on that colour, and an image that barely differs from it draws a warning (not a refusal) under the field. Without it the preview sits on the page surface and nothing is judged.
        */
       surface?: string

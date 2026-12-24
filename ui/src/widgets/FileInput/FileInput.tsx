@@ -193,12 +193,14 @@ interface ControlProps extends Rules {
   disabled?: boolean | undefined
   onChange?: (value: string) => void
   preview?: 'image' | 'none' | undefined
+  previewHeight?: number | undefined
+  previewWidth?: number | undefined
   surface?: string | undefined
   value?: string
 }
 
 /** The control `Form.Item` injects `value` / `onChange` into. The field holds a data address, or an empty string. */
-const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange, preview, square, surface, value }: ControlProps) => {
+const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange, preview, previewHeight, previewWidth, square, surface, value }: ControlProps) => {
   const input = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState<string>()
   const [refused, setRefused] = useState<string>()
@@ -261,7 +263,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
             : <span className={styles.none}>{t('app.widgets.fileinput.none')}</span>}
         </div>
         {held && preview === 'image'
-          ? <div className={styles.preview} style={surface ? { background: `var(--${surface})` } : undefined}><img alt='' src={value} /></div>
+          ? <div className={styles.preview} style={surface ? { background: `var(--${surface})` } : undefined}><img alt='' src={value} style={previewHeight || previewWidth ? { height: previewHeight, maxWidth: previewWidth ? `min(100%, ${previewWidth}px)` : undefined } : undefined} /></div>
           : null}
       </div>
       <div className={styles.actions}>
@@ -294,7 +296,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
  * confirmation. A refused file leaves the previous value and says why under the field.
  */
 const FileInput = ({ uid, widgetData }: WidgetProps<FileInputWidgetData>) => {
-  const { accept, disabled, inspect, label, maxBytes, maxPixels, name, preview, required, square, surface } = widgetData
+  const { accept, disabled, inspect, label, maxBytes, maxPixels, name, preview, previewHeight, previewWidth, required, square, surface } = widgetData
   useRegisterFieldLabel(name, label)
 
   return (
@@ -304,7 +306,7 @@ const FileInput = ({ uid, widgetData }: WidgetProps<FileInputWidgetData>) => {
       name={name}
       rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
     >
-      <FileControl accept={accept} disabled={disabled} inspect={inspect} maxBytes={maxBytes} maxPixels={maxPixels} preview={preview} square={square} surface={surface} />
+      <FileControl accept={accept} disabled={disabled} inspect={inspect} maxBytes={maxBytes} maxPixels={maxPixels} preview={preview} previewHeight={previewHeight} previewWidth={previewWidth} square={square} surface={surface} />
     </Form.Item>
   )
 }

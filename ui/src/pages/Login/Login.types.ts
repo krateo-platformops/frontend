@@ -107,6 +107,8 @@ export type LoginFormAlert = {
   attempt: number
   title: string
   text: string
+  /** A warning, not an error: the person did nothing wrong (a session another device just ended). */
+  warning?: boolean
   /** authn refused the credentials: clear the password and put the cursor back in it. */
   retype: boolean
 }

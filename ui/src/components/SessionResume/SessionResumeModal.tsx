@@ -161,7 +161,7 @@ const SessionResumeModal = () => {
     const samePerson = Boolean(before) && before === login.user?.username
     // The one writer of the sign-in (it also tells another person's data apart); the page to land on is taken once.
     writeSignIn(login)
-    rememberIdpLogout(method.extensions)
+    rememberIdpLogout(method.extensions, method.name)
     invalidateAccessTokenCache()
     const next = takeCarriedNext(login.user?.username)
     if (samePerson) {

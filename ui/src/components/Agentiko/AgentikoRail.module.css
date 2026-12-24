@@ -270,7 +270,7 @@
    of padding. With the title, the pill, all five 26 px controls (history, new thread, speak-back,
    full width, collapse), their 8 px gaps and the two dividers between the control groups, the header
    needs about 405 px for a word like "streaming" or "offline", and more for a longer one in another
-   language. The pill only appears for an exception (streaming, offline, out of credit), so below 440 px
+   language. The pill only appears for an exception (streaming, offline), so below 440 px
    (a rail narrower than 465 px, the default 384 px one included) it keeps its dot and gives up its word.
    visual/agentikoRailHeader.spec.ts measures both sides. */
 @container agentiko-head (width < 440px) {
@@ -1666,4 +1666,11 @@
 .apInputOff .apTextarea {
   height: 1.5em !important;
   max-height: 1.5em;
+}
+
+/* The credit notice and the install's chat notice (ChatNotice) above the message box: credit first, and together at most a quarter of
+   the rail's height, so on a phone they never take the chat from the person. Scrolls inside that only if both are long. */
+.apNotices {
+  max-height: 25vh;
+  overflow-y: auto;
 }

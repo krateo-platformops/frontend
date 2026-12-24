@@ -8,10 +8,10 @@ import { useNavigate } from 'react-router'
 
 import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { useSignOut } from '../../hooks/useSignOut'
 import { useTranslation } from '../../i18n'
 import { nowMs } from '../../utils/clock'
 import { formatAgo } from '../../utils/dateFormat'
-import { signOut } from '../../utils/logout'
 import { carryScopeParams } from '../../utils/navigation'
 
 import styles from './CommandPalette.module.css'
@@ -58,6 +58,7 @@ const shortcutHint = isMac ? '⌘K' : 'Ctrl K'
  */
 const CommandPalette = () => {
   const { t, tRich } = useTranslation()
+  const { signOut } = useSignOut()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')

@@ -1,3 +1,4 @@
+import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import { reconnectDelayMs } from './sseBackoff'
@@ -202,6 +203,11 @@ export const createSseClient = (credential: SseCredential): SseClient => {
    * reopen cannot each get it subtly different.
    */
   const reopen = (url: string, connection: SseConnection) => {
+    // This tab is ending the session: nothing is reopened (the click closed the streams, and a later subscription gets none).
+    if (isSessionEnding()) {
+      teardown(url, connection)
+      return
+    }
     connection.controller.abort()
     connection.controller = new AbortController()
     const { controller } = connection
@@ -254,6 +260,10 @@ export const createSseClient = (credential: SseCredential): SseClient => {
    * errors, or is aborted. Resolves when the stream is done; never rejects.
    */
   async function stream(url: string, connection: SseConnection, controller: AbortController): Promise<void> {
+    if (isSessionEnding()) {
+      teardown(url, connection)
+      return
+    }
     let token: string
     try {
       token = credential.getAccessToken()
@@ -315,6 +325,11 @@ export const createSseClient = (credential: SseCredential): SseClient => {
         return
       }
       if (response.status === 401) {
+        // The end this tab itself began (Sign out) answers its own stream 401 SessionEnded: that raises nothing and retries nothing.
+        if (isSessionEnding()) {
+          teardown(url, connection)
+          return
+        }
         // A token this connection already saw refused is a dead credential, not a fresh expiry: asking
         // again would raise the resume, reopen with the same token and be refused, without end.
         if (connection.refusedToken === token) {
@@ -510,6 +525,15 @@ export const createSseClient = (credential: SseCredential): SseClient => {
       }
     }
   }
+
+  // The click on Sign out closes every stream at once, ahead of the call that ends the session, so the end does not answer them with errors.
+  onSessionEnding(() => {
+    connections.forEach((connection) => {
+      connection.controller.abort()
+      clearRetry(connection)
+    })
+    connections.clear()
+  })
 
   /** Test-only: abort + drop all connections. */
   const __resetSseConnections = (): void => {

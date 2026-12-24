@@ -113,3 +113,15 @@ describe('exportFilename', () => {
     expect(exportFilename('csv', '')).toBe('export.csv')
   })
 })
+
+describe('what a file can hold is what the table draws', () => {
+  it('names only the columns the table declares: a helper cell a row carries (a flag, a reason key) has no column, so it is never a field of the file', () => {
+    const columns = [column('name'), column('phase'), { notExported: true, title: 'Hidden on purpose', valueKey: 'internalId' }]
+    const request = buildExportRequest(columns, 'csv')!
+    expect(request.fields).toEqual(['name', 'phase'])
+    expect(paramsOf(request.params).get('fields')).toBe('name,phase')
+    for (const helper of ['canPause', 'writeBlockKey', 'apiVersion', 'resource', 'internalId']) {
+      expect(request.fields).not.toContain(helper)
+    }
+  })
+})
