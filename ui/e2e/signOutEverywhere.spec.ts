@@ -142,9 +142,19 @@ const shot = async (page: Page, name: string) => {
 
 const SIGN_OUT_BUTTON = /^(Sign out|Esci|Disconnetti)$/
 
-const signOutFromMenu = async (page: Page) => {
+/**
+ * The account menu, open and at rest. It grows out of its corner while it opens, so a click aimed at the button during those first
+ * milliseconds lands beside it and nothing is sent. A person cannot be that fast; the test waits until the menu stands still.
+ */
+const openAccountMenu = async (page: Page) => {
   await page.goto('/')
   await page.getByRole('button', { name: /^BB\b/ }).click()
+  await expect(page.getByRole('button', { name: SIGN_OUT_BUTTON })).toBeVisible()
+  await expect(page.locator('.ant-popover')).not.toHaveClass(/ant-zoom-big/)
+}
+
+const signOutFromMenu = async (page: Page) => {
+  await openAccountMenu(page)
   await page.getByRole('button', { name: SIGN_OUT_BUTTON }).click()
   await expect(page.getByLabel(/Username|Nome utente/)).toBeVisible()
 }
@@ -276,8 +286,7 @@ test.describe('signing out ends the session everywhere', () => {
     world.hold = new Promise<void>((resolve) => { release = resolve })
     await mock(page, world)
     await signedIn(page)
-    await page.goto('/')
-    await page.getByRole('button', { name: /^BB\b/ }).click()
+    await openAccountMenu(page)
     await page.getByRole('button', { name: SIGN_OUT_BUTTON }).click({ noWaitAfter: true })
     const busy = page.getByRole('button', { name: /Signing out|Disconnessione in corso/ })
     await expect(busy).toBeVisible()
@@ -333,8 +342,7 @@ test.describe('signing out ends the session everywhere', () => {
       world.providerEnd = { provider: 'unconfirmed' }
       await mock(page, world)
       await signedIn(page, IDP_RECORD_WITH_TRIP)
-      await page.goto('/')
-      await page.getByRole('button', { name: /^BB\b/ }).click()
+      await openAccountMenu(page)
       await page.getByRole('button', { name: SIGN_OUT_BUTTON }).click()
       await expect(page.getByText('provider sign-out page')).toBeVisible()
       expect(world.idpSaw.at(-1)).toBe('provider own end-session page')
@@ -345,8 +353,7 @@ test.describe('signing out ends the session everywhere', () => {
       world.providerEnd = { status: 403 }
       await mock(page, world)
       await signedIn(page, IDP_RECORD_WITH_TRIP)
-      await page.goto('/')
-      await page.getByRole('button', { name: /^BB\b/ }).click()
+      await openAccountMenu(page)
       await page.getByRole('button', { name: SIGN_OUT_BUTTON }).click()
       await expect(page.getByText('provider sign-out page')).toBeVisible()
       expect(await page.evaluate(() => localStorage.getItem('K_user'))).toBeNull()
@@ -367,8 +374,7 @@ test.describe('signing out ends the session everywhere', () => {
       const world = newWorld([{ status: 200 }])
       await mock(page, world)
       await signedIn(page, IDP_RECORD)
-      await page.goto('/')
-      await page.getByRole('button', { name: /^BB\b/ }).click()
+      await openAccountMenu(page)
       await page.getByRole('button', { name: SIGN_OUT_BUTTON }).click()
       await expect(page.getByText('provider sign-out page')).toBeVisible()
       expect(world.idpSaw).toEqual(['provider own end-session page'])

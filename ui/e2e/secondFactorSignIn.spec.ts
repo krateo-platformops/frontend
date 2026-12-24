@@ -304,6 +304,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
     await page.getByRole('button', ACCOUNT).click()
+    // The menu grows out of its corner while it opens: a click during that lands beside the button (see signOutEverywhere.spec.ts).
+    await expect(page.locator('.ant-popover')).not.toHaveClass(/ant-zoom-big/)
     await page.getByRole('button', { name: /^(Sign out|Esci)$/ }).click()
     await expect(page.getByRole('button', { name: 'Stub IdP' })).toBeVisible()
     await shot(page, 'after-sign-out')
