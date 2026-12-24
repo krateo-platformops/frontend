@@ -286,11 +286,17 @@ spec:
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                 type: string
+                              titleKeyField:
+                                description: 'optional, for a row action of a Table or List: the name of a field of the row that holds a catalog message KEY for the drawer title, so the title reads in the viewer''s language in the row''s own words (as a Listy item''s `primaryTextKeyField` does). Where the row has no such field or the catalog has no entry for it, `title` is shown.'
+                                type: string
                               titleParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                                 type: object
+                              titleParamsField:
+                                description: 'optional, with `titleKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -1333,6 +1339,9 @@ spec:
                       description: boolean fields drawn as a Checkbox whose text is the field's label (its schema `title`, else its key), where a boolean is otherwise a Switch. The label is plain text; one phrase of it can be a link. A REQUIRED checkbox must be ticked to submit
                       items:
                         properties:
+                          fromPick:
+                            description: 'the `name` of one of this form''s `sourcePicks`: the checkbox''s text comes from the entry that pick chose (a text up to 300 characters with no line break is the label itself; a longer one, or one with a line break, stands open above the box in its own scroll area, and the label is a neutral sentence). While the pick''s block is missing from the source the checkbox is drawn as written here, unchanged; while the block is there but has no list for the pick, the thing is not offered and the field is left out of the form (only a top-level field can be left out).'
+                            type: string
                           hideOptionalMark:
                             description: '`true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected'
                             type: boolean
@@ -1376,6 +1385,29 @@ spec:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `requiredMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown.'
+                            type: object
+                          sourceLink:
+                            description: 'with `fromPick`: the link that goes with the picked text, on its own line under it (the plain `link` stays for a label as written). `from` names the field of the chosen entry that holds its address, so the text and the address always come from the SAME entry, in the same language; only an https address is drawn as a link, and a field that is there but is not https draws none. When the entry has no such field, `href` is the address; with neither there is no link.'
+                            properties:
+                              from:
+                                description: the field of the chosen entry that holds the link's address
+                                type: string
+                              href:
+                                description: the address to use when the chosen entry has no `from` field
+                                type: string
+                              text:
+                                description: the words of the link
+                                type: string
+                              textKey:
+                                description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                type: string
+                              textParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                type: object
+                            required:
+                              - text
                             type: object
                         required:
                           - name
@@ -1539,12 +1571,15 @@ spec:
                                       description: the Result's actions, in order
                                       items:
                                         properties:
+                                          clear:
+                                            description: 'only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)'
+                                            type: boolean
                                           href:
                                             description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                                             pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                             type: string
                                           kind:
-                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
+                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`'
                                             enum:
                                               - button
                                               - link
@@ -1709,12 +1744,15 @@ spec:
                                     description: the Result's actions, in order
                                     items:
                                       properties:
+                                        clear:
+                                          description: 'only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)'
+                                          type: boolean
                                         href:
                                           description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`'
                                           enum:
                                             - button
                                             - link
@@ -2250,7 +2288,7 @@ spec:
                         type: string
                       type: array
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
                       properties:
                         fill:
                           description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
@@ -2318,6 +2356,31 @@ spec:
                         - middle
                         - large
                       type: string
+                    sourcePicks:
+                      description: 'entries of the `publicSource` list chosen by the viewer''s language, for the fields that name one (`checkboxes[].fromPick`, `submitPost.bodyFromPicks`). Each pick looks at the object `block` of the source: while the source has no such object nothing depends on the pick and the form is exactly as written. The entry whose language is the viewer''s is chosen (the same tag, else the same primary language, so `it` and `it-IT` meet), else the entry of the language `fallbackLanguage` names, else none: an entry is never chosen as "the first one".'
+                      items:
+                        properties:
+                          block:
+                            description: dotted path of the object in the source that carries the feature; while it is absent the pick is off
+                            type: string
+                          fallbackLanguage:
+                            description: dotted path, inside the block, of the language tag to use when the viewer's language has no entry
+                            type: string
+                          from:
+                            description: dotted path, inside the block, of the list of entries, one per language
+                            type: string
+                          languageField:
+                            description: the entry's field that holds its language tag (default `language`)
+                            type: string
+                          name:
+                            description: the name fields and the body refer to
+                            type: string
+                        required:
+                          - block
+                          - from
+                          - name
+                        type: object
+                      type: array
                     stringSchema:
                       description: 'Same JSON schema as `schema`, but as a raw JSON STRING. Preferred over `schema` when present: the client JSON.parses it, preserving key insertion order, so fields render in the source values.schema.json order rather than the alphabetized order a CRD-sourced object schema yields. Typically populated server-side from the blueprint''s per-version jsonschema ConfigMap (which keeps authoring order). Falls back to `schema` when absent or not valid JSON.'
                       type: string
@@ -2367,6 +2430,28 @@ spec:
                             type: string
                           description: 'body key → the name of one of the page''s fragment extras (the keys its root declares in `krateo.io/fragment-keys`), e.g. `{ submission: s, token: t }`: those values are sent in the request BODY, never in a URL, and never enter the form. A key the page was not opened with is left out'
                           type: object
+                        bodyFromPicks:
+                          description: 'body keys whose value is a field of the entry a pick chose, not of a form field: what is sent is exactly the entry that was drawn. A key is left out while its pick has no entry, and, with `onlyWhenChecked`, while that checkbox is not ticked.'
+                          items:
+                            properties:
+                              field:
+                                description: the field of the chosen entry whose value is sent
+                                type: string
+                              key:
+                                description: the body key
+                                type: string
+                              onlyWhenChecked:
+                                description: 'the name of a checkbox: the key is sent only while it is ticked'
+                                type: string
+                              pick:
+                                description: the `name` of one of the form's `sourcePicks`
+                                type: string
+                            required:
+                              - field
+                              - key
+                              - pick
+                            type: object
+                          type: array
                         otherwise:
                           description: the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form."
                           properties:
@@ -2460,12 +2545,15 @@ spec:
                                   description: the Result's actions, in order
                                   items:
                                     properties:
+                                      clear:
+                                        description: 'only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)'
+                                        type: boolean
                                       href:
                                         description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`'
                                         enum:
                                           - button
                                           - link
@@ -2567,12 +2655,15 @@ spec:
                                   description: the Result's actions, in order
                                   items:
                                     properties:
+                                      clear:
+                                        description: 'only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)'
+                                        type: boolean
                                       href:
                                         description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`'
                                         enum:
                                           - button
                                           - link
@@ -2708,6 +2799,78 @@ spec:
                                   - title
                                   - type
                                 type: object
+                              changedSource:
+                                description: 'the answer says that what the form showed has changed since it was drawn (the source it reads was updated): the named fields are cleared (a checkbox unticked) with `fieldMessage` under them, every other value is kept, the `publicSource` is read again so the new text and its version are drawn, and `alert` is shown above the buttons. Used instead of `result`, `fieldErrors` and `alert` of the same entry.'
+                                properties:
+                                  alert:
+                                    description: an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+                                    properties:
+                                      description:
+                                        description: antd Alert `description`
+                                        type: string
+                                      descriptionKey:
+                                        description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                        type: string
+                                      descriptionParams:
+                                        additionalProperties:
+                                          x-kubernetes-int-or-string: true
+                                        description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
+                                        type: object
+                                      retryAfterDescription:
+                                        description: 'the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown'
+                                        type: string
+                                      retryAfterDescriptionKey:
+                                        description: the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+                                        type: string
+                                      retryAfterDescriptionParams:
+                                        additionalProperties:
+                                          x-kubernetes-int-or-string: true
+                                        description: 'the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown.'
+                                        type: object
+                                      title:
+                                        description: antd Alert `title`
+                                        type: string
+                                      titleKey:
+                                        description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                        type: string
+                                      titleParams:
+                                        additionalProperties:
+                                          x-kubernetes-int-or-string: true
+                                        description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                        type: object
+                                      type:
+                                        description: antd Alert `type`
+                                        enum:
+                                          - warning
+                                          - error
+                                          - info
+                                        type: string
+                                    required:
+                                      - title
+                                      - type
+                                    type: object
+                                  fieldMap:
+                                    additionalProperties:
+                                      type: string
+                                    description: a name in that list → the form field it stands for; a name not listed here is used as written, and names that are no field of the form are ignored
+                                    type: object
+                                  fieldMessage:
+                                    description: the message shown under each field that was cleared
+                                    type: string
+                                  fieldMessageKey:
+                                    description: the i18n message key for `fieldMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `fieldMessage` is shown, so keep writing it.
+                                    type: string
+                                  fieldMessageParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `fieldMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `fieldMessageKey`; if the message needs a value that is not here, `fieldMessage` is shown.'
+                                    type: object
+                                  namesFrom:
+                                    description: the field of the response body (a dotted path) listing the names of what changed
+                                    type: string
+                                required:
+                                  - namesFrom
+                                type: object
                               fieldErrors:
                                 description: errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert
                                 properties:
@@ -2751,12 +2914,15 @@ spec:
                                     description: the Result's actions, in order
                                     items:
                                       properties:
+                                        clear:
+                                          description: 'only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)'
+                                          type: boolean
                                         href:
                                           description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`'
                                           enum:
                                             - button
                                             - link

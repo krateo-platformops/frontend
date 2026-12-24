@@ -2,12 +2,13 @@ import { Pie } from '@ant-design/plots'
 
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
-import { useTranslation } from '../../i18n'
-import { chartMargins, getChartCatPalette, seriesColours, wrappingLegend } from '../../theme/chart-utils'
+import { useLocale, useTranslation } from '../../i18n'
+import { chartMargins, getChartCatPalette, legendGrowth, seriesColours, wrappingLegend, yValueTooltip } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { chartWords, legendFormatter, seriesWord } from '../../utils/chartLabels'
+import { formatNumber } from '../../utils/numberSeparators'
 
 import styles from './PieChart.module.css'
 import type { PieChart as WidgetType } from './PieChart.type'
@@ -54,6 +55,7 @@ const legendFor = (position: LegendPosition, entries: number, width: number, wor
  */
 const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   const { t } = useTranslation()
+  const locale = useLocale()
   // The chart's colours (the legend ink, the palette) are read from the theme when G2 draws, and
   // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
   // (in light, a legend drawn in dark kept white labels on the white card).
@@ -93,7 +95,9 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   const position = widgetData.legendPosition ?? 'bottom'
   const beside = widgetData.legend !== false && isBeside(position)
   // As tall as the operator says, or as the one column beside the donut needs.
-  const height = Math.max(widgetData.height ?? 240, beside ? legendHeight(entries) : 0)
+  // A legend above or below the donut adds the rows it has beyond the first to the box; the donut keeps the height the author set.
+  const across = widgetData.legend !== false && !beside
+  const height = Math.max(widgetData.height ?? 240, beside ? legendHeight(entries) : 0) + (across ? legendGrowth([...new Set([...mapped, ...present])].map((name) => seriesWord(words, name)), width) : 0)
 
   return (
     <div className={styles.pieChart} ref={ref} style={{ height }}>
@@ -114,7 +118,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           scale={scale}
           title={widgetData.title}
           // The tooltip names the slice as the legend does; its colour is the slice's own.
-          {...(words?.legend ? { tooltip: { items: [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: row[widgetData.angleField] })] } } : {})}
+          tooltip={{ items: words?.legend ? [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: formatNumber(row[widgetData.angleField], locale) })] : [yValueTooltip(locale)] }}
           width={width}
         />
       ) : null}

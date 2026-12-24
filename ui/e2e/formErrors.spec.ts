@@ -80,8 +80,8 @@ const open = async (page: Page, stringSchema = accountSchema) => {
 /** The field says what is wrong in words, under it, and the input is tied to that text. */
 const expectMessage = async (page: Page, label: string, id: string, message: string) => {
   await expect(page.getByText(message, { exact: true })).toBeVisible()
-  await expect(page.getByLabel(label)).toHaveAttribute('aria-describedby', `${id}_help`)
-  await expect(page.locator(`#${id}_help`)).toContainText(message)
+  await expect(page.getByLabel(label)).toHaveAttribute('aria-describedby', new RegExp(`__${id}_help$`))
+  await expect(page.locator(`[id$="__${id}_help"]`)).toContainText(message)
 }
 
 const shot = async (page: Page, name: string) => {
@@ -114,7 +114,7 @@ for (const scheme of ['light', 'dark'] as const) {
           const box = element.getBoundingClientRect()
           return { bottom: Math.round(box.bottom), left: Math.round(box.left), top: Math.round(box.top) }
         }
-        const owner = document.getElementById('account_owner')?.closest('.ant-form-item') as HTMLElement
+        const owner = document.querySelector<HTMLElement>('[id$="__account_owner"]')?.closest('.ant-form-item') as HTMLElement
         const following = owner.nextElementSibling as HTMLElement
         return {
           nextId: following.querySelector('input')?.id,
@@ -151,7 +151,7 @@ for (const scheme of ['light', 'dark'] as const) {
  * is not it). Nothing may touch the sentence: at least the field gap, 16px.
  */
 const gapBelowError = (page: Page, id: string) => page.evaluate((fieldId) => {
-  const item = document.getElementById(fieldId)?.closest('.ant-form-item') as HTMLElement
+  const item = document.querySelector<HTMLElement>(`[id$="__${fieldId}"]`)?.closest('.ant-form-item') as HTMLElement
   const explain = item.querySelector('.ant-form-item-explain-error') as HTMLElement
   const own = item.getBoundingClientRect().top
   const tops = [...document.querySelectorAll('.ant-form-item-label label')]
@@ -191,15 +191,15 @@ for (const scheme of ['light', 'dark'] as const) {
       test('a field alone on its row and a field in a paired row both leave the field gap under their error', async ({ page }) => {
         await open(page, gapSchema)
         await page.getByRole('button', { name: 'Create' }).click()
-        await expect(page.locator('#plan_summary_help')).toBeVisible()
+        await expect(page.locator('[id$="__plan_summary_help"]')).toBeVisible()
         await page.waitForTimeout(500)
         // (a) Summary stands alone: the next row is Follow up.
         const alone = await gapBelowError(page, 'plan_summary')
         console.warn(`GAP ${scheme} ${width} alone`, alone)
         expect.soft(alone).toBeGreaterThanOrEqual(16)
         // (b) Owner has an error and Team does not: the next row is Closing note, below the pair.
-        await page.locator('#plan_team').fill('payments')
-        await expect(page.locator('#plan_team_help')).toHaveCount(0)
+        await page.locator('[id$="__plan_team"]').fill('payments')
+        await expect(page.locator('[id$="__plan_team_help"]')).toHaveCount(0)
         await page.waitForTimeout(500)
         const paired = await gapBelowError(page, 'plan_owner')
         console.warn(`GAP ${scheme} ${width} paired`, paired)

@@ -152,16 +152,16 @@ describe('frame 1: matched causes', () => {
   it('focuses the first bad field in section order, switching section first', async () => {
     await refuse([cause('spec.storage.size'), cause('spec.networking.hostname')])
     // Networking precedes Storage in the schema, so it is the one that takes focus.
-    await waitFor(() => { expect(document.activeElement?.id).toBe('networking_hostname') })
-    expect(document.querySelector<HTMLElement>('#networking_hostname')?.closest('[style*="display: none"]')).toBeNull()
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__networking_hostname$/) })
+    expect(document.querySelector<HTMLElement>('[id$="__networking_hostname"]')?.closest('[style*="display: none"]')).toBeNull()
   })
 
   it('a link in the alert switches to the field\'s section and focuses it', async () => {
     await refuse([cause('spec.image'), cause('spec.storage.size')])
-    await waitFor(() => { expect(document.activeElement?.id).toBe('image') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__image$/) })
     fireEvent.click(within(alertEl() as HTMLElement).getByRole('link', { name: 'Size' }))
-    await waitFor(() => { expect(document.activeElement?.id).toBe('storage_size') })
-    expect(document.querySelector<HTMLElement>('#storage_size')?.closest('[style*="display: none"]')).toBeNull()
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__storage_size$/) })
+    expect(document.querySelector<HTMLElement>('[id$="__storage_size"]')?.closest('[style*="display: none"]')).toBeNull()
   })
 })
 
@@ -220,10 +220,10 @@ describe('mapping: metadata, array items, the cap', () => {
   it('an array index is the item: spec.ports[0].port is Port in item 1 of Ports', async () => {
     await refuse([cause('spec.ports[0].port', 'Invalid value: 70000: must be between 1 and 65535', 'FieldValueInvalid')])
     expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Port (Ports, item 1)' })).toBeTruthy()
-    const ports = [...document.querySelectorAll<HTMLElement>('.ant-form-item')].filter((el) => el.querySelector('input#ports_0_port, input#ports_1_port'))
+    const ports = [...document.querySelectorAll<HTMLElement>('.ant-form-item')].filter((el) => el.querySelector('input[id$="__ports_0_port"], input[id$="__ports_1_port"]'))
     await waitFor(() => { expect(errorsOf(ports[0])).toEqual(['Must be between 1 and 65535']) })
     expect(errorsOf(ports[1])).toEqual([])
-    await waitFor(() => { expect(document.activeElement?.id).toBe('ports_0_port') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__ports_0_port$/) })
   })
 
   it('an array item inside a section puts the dot on that section', async () => {
@@ -247,7 +247,7 @@ describe('editing', () => {
     await waitFor(() => { expect(dots()).toEqual(['General', 'Networking']) })
     await errorShown('Image', ['Required'])
     await errorShown('Hostname', ['Required'])
-    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    fireEvent.change(document.querySelector('input[id$="__image"]') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(errorsOf(itemOf('Image'))).toEqual([]) })
     await waitFor(() => { expect(dots()).toEqual(['Networking']) })
     expect(itemOf('Hostname').className).toContain('ant-form-item-has-error')
@@ -258,7 +258,7 @@ describe('editing', () => {
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('2 fields need attention')).toBeTruthy()
     await errorShown('Image', ['Required'])
-    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    fireEvent.change(document.querySelector('input[id$="__image"]') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy() })
     expect(within(alertEl() as HTMLElement).queryByRole('link', { name: 'Image' })).toBeNull()
     expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Replicas' })).toBeTruthy()
@@ -267,7 +267,7 @@ describe('editing', () => {
   it('every field fixed: only the unmatched lines remain', async () => {
     await refuse([cause('spec.image'), cause('metadata.labels', 'bad label', 'FieldValueInvalid')])
     await errorShown('Image', ['Required'])
-    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    fireEvent.change(document.querySelector('input[id$="__image"]') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('Save refused')).toBeTruthy() })
     expect(alertEl()?.querySelectorAll('a')).toHaveLength(0)
     // Nothing else is said, so it is the one reason, not an "also".
@@ -278,7 +278,7 @@ describe('editing', () => {
   it('every field fixed and nothing unmatched: no Alert', async () => {
     await refuse([cause('spec.image')])
     await errorShown('Image', ['Required'])
-    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    fireEvent.change(document.querySelector('input[id$="__image"]') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(alertEl()).toBeNull() })
   })
 

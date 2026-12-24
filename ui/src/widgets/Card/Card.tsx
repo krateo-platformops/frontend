@@ -160,7 +160,6 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
         notification.error({
           description: t('app.widgets.form.no-action', { id: clickActionId }),
           message: t('app.common.actions.error-title'),
-          placement: 'bottomLeft',
         })
       }
 

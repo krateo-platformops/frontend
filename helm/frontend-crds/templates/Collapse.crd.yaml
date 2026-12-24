@@ -289,11 +289,17 @@ spec:
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                 type: string
+                              titleKeyField:
+                                description: 'optional, for a row action of a Table or List: the name of a field of the row that holds a catalog message KEY for the drawer title, so the title reads in the viewer''s language in the row''s own words (as a Listy item''s `primaryTextKeyField` does). Where the row has no such field or the catalog has no entry for it, `title` is shown.'
+                                type: string
                               titleParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                                 type: object
+                              titleParamsField:
+                                description: 'optional, with `titleKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -1395,7 +1401,7 @@ spec:
                                   type: string
                               type: object
                             text:
-                              description: '{dot.path} template for the pill''s words, resolved against the item (data, shown as delivered).'
+                              description: '{dot.path} template for the pill''s words, resolved against the item (data, shown as delivered). A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"); it works in a message''s parameter too (`{"when": "{date:2026-12-12}"}`). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow''s cache.'
                               type: string
                             textKeyField:
                               description: 'optional: the name of a field of each item that holds a catalog message KEY for the pill''s words, so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.'
@@ -1575,11 +1581,17 @@ spec:
                               labelKey:
                                 description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                                 type: string
+                              labelKeyField:
+                                description: 'optional: the name of a field of the row that holds a catalog message KEY for this action''s words, so each row''s button says its own words in the viewer''s language (for example one that names the row: `Open {name}`). On a row where the field is a non-empty string the button shows that message, filled from `labelParamsField`, in place of `label`, which stays the text shown where the catalog has no entry for it. Without a usable key on the row, `label` is shown as before. A button whose words come out empty is not drawn on that row. Read on a card row (`rowVariant: card`).'
+                                type: string
                               labelParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
                                 type: object
+                              labelParamsField:
+                                description: 'optional, with `labelKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"name": "payments"}`.'
+                                type: string
                               type:
                                 description: 'the button''s emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.'
                                 enum:
@@ -1655,6 +1667,15 @@ spec:
                               description: 'optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                               type: string
                           type: object
+                        statusNote:
+                          description: '{dot.path} to a short status sentence about the row (e.g. why a card is gray or red: an alert that is over and waits for a person), a line of its own between a card''s `description` and its `descriptionNote`, in the secondary colour; only rendered by the card rowVariant. Not clamped with the description. A time token in it (`{ago:<iso>}`) resolves as in `description`. Unset or empty: the card is drawn as before, with no extra line.'
+                          type: string
+                        statusNoteKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s status line (`statusNote`), so words the data builds read in the viewer''s language. Where the item''s field is empty or the catalog has no entry for it, `statusNote` is shown.'
+                          type: string
+                        statusNoteParamsField:
+                          description: 'optional, with `statusNoteKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         subPrimaryPlacement:
                           description: 'where a default row draws `subPrimaryText`: `below` (under the title, in the row''s text block; what an unset field draws) or `inline` (on the title''s own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.'
                           enum:
@@ -1831,7 +1852,7 @@ spec:
                         type: object
                       type: array
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
                       properties:
                         fill:
                           description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'

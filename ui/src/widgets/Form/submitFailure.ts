@@ -46,6 +46,17 @@ export const failureText = (failure: ActionFailure): FailureText => {
       title: t(failure.timeout ? 'app.widgets.form.failure.timeout.title' : 'app.widgets.form.failure.network.title'),
     }
   }
+  if (failure.kind === 'unsent') {
+    // Said in the form, where a refused write is shown, and kept there until the next attempt. Nothing was sent, and trying again
+    // changes nothing: it is how the form is set up, so no "try again" line and no advice of its own.
+    return {
+      advice: '',
+      detailsLabel: t('app.widgets.form.failure.details', { reason: failure.reason }),
+      raw: failure.message,
+      retry: false,
+      title: t('app.common.actions.secret-refused'),
+    }
+  }
   const { help, message, note, reason, status } = failure
   const detailsLabel = t('app.widgets.form.failure.response', { reason, status })
   const raw = message || reason

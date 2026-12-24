@@ -62,13 +62,13 @@ for (const width of [1240, 390]) {
     test('the edited drawer form still has Test connection, inside the footer and inside the window', async ({ page }) => {
       await openPage(page)
       const drawer = page.locator('.ant-drawer-body')
-      await expect(drawer.locator('#host')).toBeVisible()
+      await expect(drawer.locator('[id$="__host"]')).toBeVisible()
       // the slide-in is done when the drawer's right edge is the screen's
       await expect.poll(async () => {
         const edge = (await page.locator('.ant-drawer-content-wrapper').last().boundingBox())!
         return Math.round(edge.x + edge.width)
       }).toBe(width)
-      await drawer.locator('#host').fill('db.other')
+      await drawer.locator('[id$="__host"]').fill('db.other')
       await expect(page.locator('[data-form-unsaved]')).toBeVisible()
       const check = page.getByRole('button', { name: 'Test connection' })
       await expect(check).toBeVisible()

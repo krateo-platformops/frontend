@@ -106,7 +106,7 @@ const toReview = async () => {
 }
 
 /** a field by the id antd gives it: its path */
-const field = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLElement
+const field = (container: HTMLElement, id: string) => container.querySelector(`[id$="__${id}"]`) as HTMLElement
 
 const group = (container: HTMLElement, id: string) => container.querySelector(`[data-review-group="${id}"]`) as HTMLElement
 

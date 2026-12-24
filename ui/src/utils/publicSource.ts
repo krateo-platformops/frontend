@@ -22,20 +22,41 @@ export const readField = (source: Source, path: string): unknown => {
 }
 
 const UNITS: Record<string, number> = { days: 86_400, hours: 3_600, minutes: 60 }
-const TOKEN = /^\{source:([\w.-]+)(?:\|(days|hours|minutes))?\}$/
+const TOKEN = /^\{source:([\w.-]+)(?:\|(days|hours|minutes|duration))?\}$/
 
-/** The ICU argument a `{source:…}` value stands for, or `undefined` when the source does not have it. */
-const argumentOf = (token: string, source: Source): number | string | undefined => {
+/** The units a `|duration` is written in, largest first: the first that divides the seconds exactly. */
+const DURATION_UNITS = [{ seconds: 3_600, unit: 'hour' }, { seconds: 60, unit: 'minute' }, { seconds: 1, unit: 'second' }] as const
+
+/**
+ * A length of time as the viewer's language writes it ("15 minutes", "90 minutes", "24 hours"): the largest of hour, minute and second that
+ * holds it EXACTLY, so no figure is rounded into a different lifetime. `undefined` for anything that is not a positive whole number of seconds.
+ */
+const durationText = (seconds: unknown, locale: string): string | undefined => {
+  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds <= 0) { return undefined }
+  const { seconds: size, unit } = DURATION_UNITS.find((candidate) => seconds % candidate.seconds === 0) ?? DURATION_UNITS[2]
+
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(seconds / size)
+}
+
+/**
+ * The ICU argument a `{source:…}` value stands for, or `undefined` when the source does not have it. A unit (`|hours`, `|minutes`, `|days`) gives
+ * the number of those units only when the seconds are exactly that many and more than none: 15 minutes is not "0 hours". `|duration` gives the
+ * finished text above, for a message that takes a length of time as one argument.
+ */
+const argumentOf = (token: string, source: Source, locale: string): number | string | undefined => {
   const [, field, unit] = TOKEN.exec(token) ?? []
   const value = readField(source, field)
-  if (unit) { return typeof value === 'number' && Number.isFinite(value) ? Math.round(value / UNITS[unit]) : undefined }
+  if (unit === 'duration') { return durationText(value, locale) }
+  if (unit) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 && value % UNITS[unit] === 0 ? value / UNITS[unit] : undefined
+  }
   return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }
 
 const referencesSource = (params: Record<string, unknown>): boolean => Object.values(params).some((value) => typeof value === 'string' && TOKEN.test(value))
 
-const fill = (node: unknown, source: Source): unknown => {
-  if (Array.isArray(node)) { return node.map((item) => fill(item, source)) }
+const fill = (node: unknown, source: Source, locale: string): unknown => {
+  if (Array.isArray(node)) { return node.map((item) => fill(item, source, locale)) }
   if (!isPlainObject(node)) { return node }
 
   // `fooParams` that names the source: filled, or, when the source lacks one of its fields, the text it belongs to goes.
@@ -45,7 +66,7 @@ const fill = (node: unknown, source: Source): unknown => {
     if (name.endsWith('Params') && isPlainObject(value) && referencesSource(value)) {
       const filled: Record<string, unknown> = {}
       for (const [param, entry] of Object.entries(value)) {
-        filled[param] = typeof entry === 'string' && TOKEN.test(entry) ? argumentOf(entry, source) : entry
+        filled[param] = typeof entry === 'string' && TOKEN.test(entry) ? argumentOf(entry, source, locale) : entry
       }
       if (Object.values(filled).some((entry) => entry === undefined)) {
         const stem = name.slice(0, -'Params'.length)
@@ -57,7 +78,7 @@ const fill = (node: unknown, source: Source): unknown => {
       }
       continue
     }
-    next[name] = fill(value, source)
+    next[name] = fill(value, source, locale)
   }
   return Object.fromEntries(Object.entries(next).filter(([name]) => !dropped.has(name)))
 }
@@ -71,14 +92,14 @@ const fillsOf = (widgetData: unknown): { forPath: string; source: string }[] => 
 }
 
 /**
- * `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source, and every `publicSource.fill`
+ * `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source (`locale`: the language a `|duration` is written in), and every `publicSource.fill`
  * entry written: `forPath` (a dotted path into the widget's data) is set to the source's number, or, when the source
  * lacks it (or it is not a number), left unset so the feature it feeds stays off. The same object when it has neither.
  */
-export const applyPublicSource = <T>(widgetData: T, source: Source): T => {
+export const applyPublicSource = <T>(widgetData: T, source: Source, locale = 'en'): T => {
   const fills = fillsOf(widgetData)
   if (!JSON.stringify(widgetData ?? null).includes('{source:') && fills.length === 0) { return widgetData }
-  const filled = cloneDeep(fill(widgetData, source)) as T
+  const filled = cloneDeep(fill(widgetData, source, locale)) as T
   for (const { forPath, source: field } of fills) {
     const read = readField(source, field)
     if (typeof read === 'number' && Number.isFinite(read)) {

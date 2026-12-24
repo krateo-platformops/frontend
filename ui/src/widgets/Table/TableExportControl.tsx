@@ -45,7 +45,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
   const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  // `App.useApp()`, not `antd/es/app/useApp`: the one that reads the `<App>` a test renders (the `es` path is a second copy of its context). The notices come from it too: the static `notification` hangs outside the ConfigProvider (no theme, no dark mode, antd's own words in English).
+  // `App.useApp()`, not `antd/es/app/useApp`: the one that reads the `<App>` a test renders (the `es` path is a second copy of its context). The notices come from it too: the static `notification` hangs outside the ConfigProvider (no theme, no dark mode, antd's own words in English) and ignores the one placement ToastHost sets (top on a phone).
   const { modal, notification } = App.useApp()
   // The export is a read, so it goes through the transport in scope like the table's own read.
   const transport = useWidgetTransport()
@@ -69,7 +69,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
     if (!request) {
       // The trigger is not rendered in this case, so reaching here means the columns changed
       // under an open menu. Say something rather than appear to do nothing.
-      notification.warning({ message: t('app.widgets.table.export-no-columns'), placement: 'bottomLeft' })
+      notification.warning({ message: t('app.widgets.table.export-no-columns') })
       return
     }
     setRunning(format)
@@ -82,7 +82,6 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
         notification.warning({
           description: <>{said.map((line) => <div key={line}>{line}</div>)}</>,
           message: t('app.widgets.table.export-incomplete', { format: format.toUpperCase() }),
-          placement: 'bottomLeft',
         })
       } else if (!outcome.ok && !('sessionExpired' in outcome) && !('cancelled' in outcome)) {
         // The session-expired path already raised the resume modal; a second message there would
@@ -90,7 +89,6 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
         notification.error({
           description: outcome.message,
           message: t('app.widgets.table.export-failed', { format: format.toUpperCase() }),
-          placement: 'bottomLeft',
         })
       }
     } finally {

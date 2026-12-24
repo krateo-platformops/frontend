@@ -84,10 +84,10 @@ export const useFormDrafts = ({ draftOffered, form, owner, schema, secretPaths, 
       delete values.__owner
       const now = Date.now()
       if (!writeDraft(owner, values, now)) {
-        notification.error({ message: t('app.widgets.form.draft-full'), placement: 'bottomLeft' })
+        notification.error({ message: t('app.widgets.form.draft-full') })
         return false
       }
-      notification.success({ message: t('app.widgets.form.draft-saved'), placement: 'bottomLeft' })
+      notification.success({ message: t('app.widgets.form.draft-saved') })
       setSavedAt(now)
       adopt(snapshot())
       return true

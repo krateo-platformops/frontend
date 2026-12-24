@@ -1,5 +1,6 @@
 import { Statistic as AntdStatistic } from 'antd'
 
+import FitFigure, { figureText } from '../../components/FitFigure/FitFigure'
 import TimeText from '../../components/TimeText'
 import { useLocale } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -22,7 +23,8 @@ const countdownFormat = (endsAt: number) => (endsAt - Date.now() >= 3_600_000 ? 
 const Statistic = ({ uid, widgetData: { countdownTo, format, numberValue, ...fields } }: WidgetProps<StatisticWidgetData>) => {
   // `numberValue`: the value as a number with decimals, where `value` takes an integer or a string; it stands in for `value` when set.
   const widgetData = typeof numberValue === 'number' && Number.isFinite(numberValue) ? { ...fields, value: numberValue } : fields
-  const separators = separatorsOf(useLocale())
+  const locale = useLocale()
+  const separators = separatorsOf(locale)
   // Distinguish a GENUINE computed value (including 0) from data-missing: null / undefined /
   // empty-string means the source produced nothing, so render a MUTED em-dash instead of a
   // bare blank that a viewer would read as a real zero. A genuine 0 still renders as "0".
@@ -49,7 +51,10 @@ const Statistic = ({ uid, widgetData: { countdownTo, format, numberValue, ...fie
   if (!isMissing) {
     // `format`: the value is an ISO time, written in its form in the browser (utils/dateFormat), full date on hover.
     const time = format && toInstant(widgetData.value) ? { formatter: () => <TimeText form={format} value={widgetData.value} /> } : {}
-    return <AntdStatistic className={isTextValue(widgetData.value) ? `${styles.statistic} ${styles.textValue}` : styles.statistic} key={uid} {...separators} {...widgetData} {...time} />
+    // A figure is written by the one number function and fits the tile (FitFigure); a text, a time and a value with `precision` keep antd's own.
+    const text = figureText(widgetData.value, locale)
+    const fit = !time.formatter && text !== undefined && widgetData.precision === undefined ? { formatter: () => <FitFigure text={text} /> } : {}
+    return <AntdStatistic className={isTextValue(widgetData.value) ? `${styles.statistic} ${styles.textValue}` : styles.statistic} key={uid} {...separators} {...widgetData} {...time} {...fit} />
   }
 
   return (

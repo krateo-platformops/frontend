@@ -1,4 +1,5 @@
 import { t } from '../../i18n'
+import type { PickState } from '../../utils/sourcePick'
 
 import { resolveResult, type ResultSpec } from './FormResult'
 import { firstMatch, interpolate, type PostOutcome, type PostWhen, valueAt } from './postOutcome'
@@ -34,7 +35,24 @@ export interface SubmitFieldErrorsSpec {
   message?: string
 }
 
+/** `changedSource`: the answer says what the form showed has changed (see the schema). */
+export interface ChangedSourceSpec {
+  alert?: SubmitAlertSpec
+  fieldMap?: Record<string, string>
+  fieldMessage?: string
+  namesFrom: string
+}
+
+/** `submitPost.bodyFromPicks`: a body key whose value is a field of the entry a pick chose. */
+export interface BodyFromPick {
+  field: string
+  key: string
+  onlyWhenChecked?: string
+  pick: string
+}
+
 export interface SubmitResponseSpec {
+  changedSource?: ChangedSourceSpec
   when?: PostWhen
   result?: ResultSpec
   fieldErrors?: SubmitFieldErrorsSpec
@@ -54,6 +72,7 @@ export interface RequiresExtrasSpec {
 export interface SubmitPostSpec {
   path: string
   bodyExtras?: Record<string, string>
+  bodyFromPicks?: BodyFromPick[]
   requiresExtras?: RequiresExtrasSpec
   timeoutMs?: number
   responses?: SubmitResponseSpec[]
@@ -146,4 +165,28 @@ export const mapSubmitOutcome = (spec: SubmitPostSpec, outcome: PostOutcome): Su
     }
   }
   return { alert: defaultSubmitAlert(), kind: 'alert' }
+}
+
+/**
+ * The body keys `bodyFromPicks` names: each is a field of the entry its pick chose, so what is sent is exactly what was drawn.
+ * A key is left out while its pick has no entry, and while the checkbox `onlyWhenChecked` names is not ticked.
+ */
+export const bodyFromPicks = (specs: readonly BodyFromPick[] | undefined, picks: Readonly<Record<string, PickState>>, values: Readonly<Record<string, unknown>>): Record<string, string | number | boolean> => {
+  const body: Record<string, string | number | boolean> = {}
+  for (const { field, key, onlyWhenChecked, pick } of specs ?? []) {
+    if (onlyWhenChecked && values[onlyWhenChecked] !== true) { continue }
+    const chosen = picks[pick]
+    if (chosen?.state !== 'picked') { continue }
+    const value = chosen.entry[field]
+    if (value !== undefined) { body[key] = value }
+  }
+  return body
+}
+
+/** The names a `changedSource` answer lists, as the form's own field names (`fieldMap`, else as written), each once. */
+export const changedFieldNames = (spec: ChangedSourceSpec, body: unknown): string[] => {
+  const listed = valueAt(body, spec.namesFrom)
+  if (!Array.isArray(listed)) { return [] }
+  const names = listed.filter((name): name is string => typeof name === 'string').map((name) => spec.fieldMap?.[name] ?? name)
+  return [...new Set(names)]
 }

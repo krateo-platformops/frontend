@@ -10,7 +10,7 @@
  * Used for AUTO-assigned chart series (no operator colour). Operator-specified colours still go
  * through getColorCode(name) — intentional control, not overridden.
  */
-import { formatCount } from '../utils/numberSeparators'
+import { formatNumber } from '../utils/numberSeparators'
 
 import { activeThemeMode, getColorCode } from './palette'
 import { KRATEO_CHART_DARK, KRATEO_CHART_LIGHT } from './tokens'
@@ -84,6 +84,56 @@ export const chartMargins = { marginLeft: CHART_MARGIN, marginRight: CHART_MARGI
 const LEGEND_INSET = chartMargins.marginLeft + chartMargins.marginRight
 export const wrappingLegend = (width: number): { length?: number; maxRows: number } => ({ ...(width > LEGEND_INSET ? { length: width - LEGEND_INSET } : {}), maxRows: 99 })
 
+/**
+ * What a legend under or over the plot takes of a chart's height. G2 makes room for the legend out of the chart's own height, so a legend of
+ * several rows squeezed the plot: 9 long names took the height of the plot of a card the author made 240 px tall down to a strip. The author
+ * sets the height of the PLOT, so the box grows by the rows the legend has beyond the first (one row is part of the design, as it always was).
+ * The rows are worked out before the first drawing, from the names, their width in the legend's type and the room the legend wraps in
+ * (`wrappingLegend`), so the box is the size it will stay and nothing moves once the chart is on the page.
+ */
+const LEGEND_FONT = '12px sans-serif'
+/** The width of one character when no canvas can measure (px). */
+const LEGEND_CHAR = 6.4
+/** One legend entry besides its text: the marker and the space around it (px), as G2 lays it out (measured on a render). */
+const LEGEND_ENTRY_CHROME = 17
+/** The room between two entries on a row (px), and the height one more row takes (px). */
+const LEGEND_ENTRY_GAP = 12
+export const LEGEND_ROW = 24
+
+let measurer: CanvasRenderingContext2D | null | undefined
+const textWidth = (text: string): number => {
+  if (measurer === undefined) {
+    measurer = typeof document === 'undefined' ? null : (document.createElement('canvas').getContext?.('2d') ?? null)
+  }
+  if (!measurer) { return text.length * LEGEND_CHAR }
+  measurer.font = LEGEND_FONT
+  return measurer.measureText(text).width
+}
+
+/** The rows a legend of `names` takes in a chart `width` px wide: entries fill a row from the left and the next one starts a new row when it does not fit. */
+export const legendRows = (names: readonly string[], width: number, widthOf: (text: string) => number = textWidth): number => {
+  const room = width - LEGEND_INSET
+  if (names.length === 0) { return 0 }
+  if (room <= 0) { return 1 }
+  let rows = 1
+  let used = 0
+  for (const name of names) {
+    const size = widthOf(name) + LEGEND_ENTRY_CHROME
+    if (used === 0) {
+      used = size
+    } else if (used + LEGEND_ENTRY_GAP + size <= room) {
+      used += LEGEND_ENTRY_GAP + size
+    } else {
+      rows += 1
+      used = size
+    }
+  }
+  return rows
+}
+
+/** The px a chart's box grows by for its legend: a row each beyond the first, none for one row or no legend. `names` are the entries as the viewer reads them. */
+export const legendGrowth = (names: readonly string[], width: number, widthOf?: (text: string) => number): number => Math.max(0, legendRows([...new Set(names)], width, widthOf) - 1) * LEGEND_ROW
+
 /** The series names a chart's rows carry in their `colorField`, in row order (none without one). */
 export const seriesOf = (rows: readonly Record<string, unknown>[], colorField: string | undefined): string[] => (colorField ? rows.map((row) => String(row[colorField])) : [])
 
@@ -125,16 +175,17 @@ const titleThatFits = (title: unknown, height: number | undefined): unknown => {
 
 /** One formatter per language, so two charts (and two renders of one) hand G2 the same function. */
 const countFormatters = new Map<string, (value: unknown) => unknown>()
-const countLabels = (locale: string): ((value: unknown) => unknown) => {
+export const countLabels = (locale: string): ((value: unknown) => unknown) => {
   const known = countFormatters.get(locale)
   if (known) { return known }
-  const made = (value: unknown) => (typeof value === 'number' ? formatCount(value, locale) : value)
+  const made = (value: unknown) => formatNumber(value, locale)
   countFormatters.set(locale, made)
   return made
 }
 
 /**
- * Default axis tick/title fill = theme ink (G2's near-black default is invisible on the Petrol void). Merged
+ * Default axis tick/title fill = the theme's secondary text colour, drawn at full strength: G2 draws tick labels at 45% and the title at 90% of their
+ * colour, which left the figures at about 2:1 on the card, light and dark, where text needs 4.5:1. Gridlines stay as faint as they were. Merged
  * UNDER the CR's own `axis.x`/`axis.y`, so any explicit per-axis config still wins; preserves any other axis
  * keys the CR set. LineChart and BarChart, one mapping for both. `height` is the chart's, in px: it decides whether
  * the y axis title fits.
@@ -142,7 +193,7 @@ const countLabels = (locale: string): ((value: unknown) => unknown) => {
 export const axisWithInk = (axis: Record<string, unknown> | undefined, height?: number, locale?: string): ChartAxis => {
   const ink = getColorCode('gray')
   const axisObj = axis ?? {}
-  const merge = (key: 'x' | 'y') => ({ labelFill: ink, titleFill: ink, ...(key === 'x' ? FIT_X_LABELS : {}), ...((axisObj[key] as Record<string, unknown> | undefined) ?? {}) })
+  const merge = (key: 'x' | 'y') => ({ labelFill: ink, labelOpacity: 1, titleFill: ink, titleOpacity: 1, ...(key === 'x' ? FIT_X_LABELS : {}), ...((axisObj[key] as Record<string, unknown> | undefined) ?? {}) })
   // A whole-number tick is written with the thousands mark of the viewer's language; the CR's own labelFormatter wins.
   const y = { ...(locale ? { labelFormatter: countLabels(locale) } : {}), ...merge('y') }
   return { ...axisObj, x: merge('x'), y: 'title' in y ? { ...y, title: titleThatFits(y.title, height) } : y }
@@ -206,3 +257,9 @@ export const labelStep = (labels: readonly string[], plotWidth: number): number 
 
 /** The `labelFilter` of an x axis that keeps every `step`th label, from the last one back. */
 export const everyNthLabel = (count: number, step: number) => (step > 1 ? (_label: unknown, index: number) => (count - 1 - index) % step === 0 : undefined)
+
+/**
+ * The tooltip item that writes the y value of a mark in the viewer's language (G2 keeps its own name and marker for the item and
+ * hands the value to `valueFormatter`). A chart that has item functions of its own writes the value through `formatNumber` there.
+ */
+export const yValueTooltip = (locale: string): { channel: 'y'; valueFormatter: (value: unknown) => unknown } => ({ channel: 'y', valueFormatter: countLabels(locale) })

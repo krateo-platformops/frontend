@@ -13,7 +13,7 @@ import { WidgetError } from '../../components/WidgetStates'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
-import { omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
+import { secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
@@ -27,6 +27,7 @@ import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig, hasFillTextarea } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
+import { FormIdContext } from './fieldDomId'
 import { anyInputType } from './fieldInputs'
 import { createOptionRegistry } from './fieldOptions'
 import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } from './fieldPresentation'
@@ -43,6 +44,7 @@ import { submittedValues } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
+import { nothingToReset } from './resetGuard'
 import { useStartAgain } from './restartAfterCreate'
 import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
@@ -54,12 +56,15 @@ import { revealFailedField } from './scrollFailedField'
 import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { formSections } from './sections'
+import { useSourcePicks, useUntickOnTextChange } from './sourcePicks'
+import { SourceUnavailable } from './SourceUnavailable'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
 import { UnsavedBar } from './UnsavedBar'
 import { useBarSticks } from './useBarSticks'
 import { useDrawerEdit } from './useDrawerEdit'
+import { useEffectiveInitialValues } from './useEffectiveInitialValues'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
@@ -73,8 +78,7 @@ import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
 import { useUnsavedChanges } from './useUnsavedChanges'
-import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
-import { hiddenPaths, omitPaths } from './visibleWhen'
+import { fieldlessSchemaMessage } from './utils'
 
 const NO_CHANGES: readonly never[] = []
 
@@ -119,11 +123,14 @@ export { ReviewSummary }
  * stays mounted (hidden) so "Back to edit" keeps every value, and the final Review-step
  * button runs the same submit action. Default (flag off) is unchanged.
  */
-const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
+const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, publicSource, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, publicSource, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, sourcePicks, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
+  // `sourcePicks`: the entry of the public source's list for the viewer's language, per pick (sourcePicks.ts). No picks, no read.
+  const { picks: sourcePicksState, reload: reloadSource, retry: retrySource, unavailable: sourceUnavailable, verdict: sourceVerdict } = useSourcePicks(publicSource?.path, sourcePicks)
+  // `sourceUnavailable`: the texts of the ticks are not known (the read ended with no data, whatever the reason). No tick is drawn, so the form is not sent without them.
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -148,11 +155,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       }
     }
 
-    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, suggestions, textareas, validationMessages })
+    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, picks: sourcePicksState, suggestions, textareas, validationMessages })
   // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
   // the memo's only way to know it changed is to depend on it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, suggestions, textareas, validationMessages])
+  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, sourcePicksState, suggestions, textareas, validationMessages])
   const presentation = useMemo<FieldPresentation>(() => ({
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
@@ -164,6 +171,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const { notification } = useApp()
   const { handleAction, isActionLoading } = useHandleAction()
   const [form] = AntdForm.useForm()
+  /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
+  const formId = useId()
 
   // A controlled instance so the draft handler can read the live store (incl. values
   // seeded via initialValues but not rendered, e.g. the per-user draft key) — onFinish
@@ -183,15 +192,17 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const [frameSummary, setFrameSummary] = useState<FrameSummary>({ allRequiredFilled: false, changed: 0 })
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
-  const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
+  const attention = useFieldAttention({ form, formId, schema: jsonSchema, showFailed: setFailedFields })
 
   const cooldown = useSubmitCooldown(submitCooldown)
 
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer)
+  const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer, { picks: sourcePicksState, reload: reloadSource })
+  // A tick belongs to the text it was given for: when the text a checkbox draws changes, the box is unticked (sourcePicks.ts).
+  useUntickOnTextChange(form, checkboxes ?? [], sourcePicksState)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
-  const submitFailure = useSubmitFailure()
+  const submitFailure = useSubmitFailure(uid)
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
   const refused = useRefusal({ applyErrors: attention.applyErrors, busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
@@ -257,79 +268,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     }
   }
 
-  // Filter the Agentiko draft to the form's REAL field names (top-level schema properties). The model
-  // is told to use exact field names, but an invented or "closest-match" key would otherwise be held in
-  // the form store by setFieldsValue while the chip still claims "drafted the form" — a value landing
-  // nowhere. Apply only keys that are actual fields, so the draft can't mis-fill or silently vanish.
-  //
-  // AND NEVER A HIDDEN FIELD. `propertiesToHide` removes a property from the rendered form
-  // (SchemaForm `hide`), so a value the agent writes there is one the human cannot see, cannot
-  // correct, and does not know it is approving when they press submit. The whole premise of
-  // agent-fills-human-submits is that the human reviews what was filled; a field they were never
-  // shown is outside that review by construction. Dropped silently rather than refused: the
-  // model is not told which fields are hidden, so writing one is a mistake to absorb, not an
-  // attack to report — and the remaining fields still fill correctly. A SECRET field is dropped
-  // too (see secretPaths above): the agent never supplies a credential.
-  const safeAgentDraft = useMemo<Record<string, unknown> | undefined>(
-    () => {
-      const narrowed = narrowAgentDraft(agentDraft, jsonSchema?.properties, propertiesToHide)
-      if (!narrowed) { return narrowed }
-      // …and a field `displayingDependencies` would keep hidden once the draft lands: the person
-      // could not see what the agent wrote there, so it is not written.
-      const landed = { ...(jsonSchema ? getDefaultsFromSchema(jsonSchema) : {}), ...initialValues, ...savedDraft, ...narrowed }
-      return omitSecretPaths(omitPaths(narrowed, hiddenPaths(jsonSchema, landed)), secretPaths)
-    },
-    [agentDraft, jsonSchema, propertiesToHide, secretPaths, initialValues, savedDraft],
-  )
-
-  // Effective initial values = schema defaults < explicit initialValues < the resumed localStorage
-  // draft < the Agentiko draft — the SAME object handed to <AntdForm initialValues> below. Factored
-  // out so the pristine check compares against exactly what the form was seeded with.
-  const effectiveInitialValues = useMemo<Record<string, unknown>>(
-    () => {
-      const base = jsonSchema
-        ? { ...getDefaultsFromSchema(jsonSchema), ...initialValues, ...savedDraft }
-        : { ...(initialValues ?? {}), ...savedDraft }
-      return omitSecretPaths(safeAgentDraft ? { ...base, ...safeAgentDraft } : base, secretPaths)
-    },
-    [jsonSchema, initialValues, savedDraft, safeAgentDraft, secretPaths],
-  )
-
-  // Apply an Agentiko draft IMPERATIVELY. Seeding it through `initialValues` (above) does NOT work
-  // for blueprint forms: every schema field <SchemaForm> renders carries its own per-field
-  // `initialValue` (the schema default), and antd lets a field's own initialValue WIN over the
-  // form-level initialValues — so the draft only landed on fields WITHOUT a default (e.g. namespace)
-  // and silently dropped name/region/cidr/…. setFieldsValue overrides per-field defaults AND avoids
-  // a remount (so values the user already typed survive), so the Agentiko fills EVERY field it
-  // drafted. Fires ONCE per new draft, keyed by the provider's `nonce` (bumped on each
-  // prefillForm): `safeAgentDraft` alone is not a safe trigger because a widget refetch replaces
-  // the schema identity and recomputes it — re-applying the SAME draft over values the user has
-  // edited since (issue #33). The nonce guard keeps a genuinely-new draft applying (even over
-  // dirty fields — the user asked Agentiko to fill the form) while refetches are inert.
-  const appliedDraftNonceRef = useRef<number | null>(null)
-  // key -> the value Agentiko last wrote there. Read at review time to decide which fields carry
-  // the "Agentiko" mark; see the accumulation in the apply effect below.
-  const agentAuthoredRef = useRef<Record<string, unknown>>({})
-  useEffect(() => {
-    if (!safeAgentDraft || Object.keys(safeAgentDraft).length === 0) {
-      return
-    }
-    if (appliedDraftNonceRef.current === draftNonce) {
-      return
-    }
-    appliedDraftNonceRef.current = draftNonce
-    draftFilled.current = true
-    form.setFieldsValue(safeAgentDraft)
-    // ACCUMULATE what the agent has authored, across every prefill in the thread — the provider
-    // REPLACES `agentDraft` on each prefillForm while `setFieldsValue` MERGES into the store, so
-    // turn 1's values are still in the form but absent from the latest draft. Marking only the
-    // latest draft under-marked: fields the agent chose were presented as the human's own, and
-    // under-marking is the unsafe direction for a control whose job is to make the difference
-    // between review and rubber-stamp. Multi-turn incremental prefill is the designed usage
-    // (useAgentikoContext keeps a mounted form's field inventory in the envelope every turn
-    // precisely so the model can fill it as the user names things).
-    agentAuthoredRef.current = { ...agentAuthoredRef.current, ...safeAgentDraft }
-  }, [safeAgentDraft, draftNonce, draftFilled, form])
+  const { agentAuthoredRef, effectiveInitialValues } = useEffectiveInitialValues({ agentDraft, draftFilled, draftNonce, form, initialValues, jsonSchema, propertiesToHide, savedDraft, secretPaths })
 
   // Refetch-vs-dirty-form reconciliation (issue #33). A live-refresh/event-driven refetch
   // replaces `widgetData` (schema + initialValues get NEW identities) WITHOUT remounting the
@@ -351,11 +290,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [drafts, effectiveInitialValues, form, edited])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
   // with their row). What it counts is what a submit sends: the registered values completed with those fields.
+  // The notice that stands in place of the source's texts has its own Try again, so the greyed Submit does not offer a second one.
   const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
   const liveValues = useMemo(
     () => storeValues && convertDayjsToISOString(submittedValues(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema, secretPaths)),
@@ -364,9 +304,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
   const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
-
-  /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
-  const formId = useId()
 
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
   useReportFormPhases(formId, { result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
@@ -422,7 +359,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       notification.error({
         description: t('app.widgets.form.no-action', { id: submitActionId }),
         message: t('app.common.actions.error-title'),
-        placement: 'bottomLeft',
       })
 
       return
@@ -435,7 +371,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
         // console for whoever maintains the chart.
         description: t('app.widgets.form.not-configured'),
         message: t('app.widgets.form.cannot-submit'),
-        placement: 'bottomLeft',
       })
 
       return
@@ -533,7 +468,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }
 
   const busy = isActionLoading || posting
-  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs: opened().resourcesRefs, secretPaths, setFailedFields, submitFailure, widget: opened().widget })
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, formId, handleAction, jsonSchema, refused, resourcesRefs: opened().resourcesRefs, secretPaths, setFailedFields, submitFailure, widget: opened().widget })
   // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
   const drawerFooter = insideDrawer && footerSlot && liveChanges
     ? createPortal(
@@ -551,7 +486,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
         secondaryActions={secondaryButtons}
-        submitDisabled={submitBlocked || awaitingEvent} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry}
+        submitDisabled={submitBlocked || awaitingEvent} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry}
       />,
       footerSlot,
     )
@@ -592,11 +527,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       extraEndpoints={extraEndpoints}
       form={formId}
       loading={isActionLoading || posting}
+      nothingToReset={nothingToReset({ hasItems: (items?.length ?? 0) > 0, hide: propertiesToHide ?? [], properties: jsonSchema?.properties })}
       onDraft={drafts.save}
       secondaryActions={secondaryButtons}
       submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
-      submitRetry={submitRetry}
+      submitRetry={sourceUnavailable ? undefined : submitRetry}
     />
   )
 
@@ -620,7 +556,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
     if (barChanges && !reviewing) {
-      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={submitRetry} />
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry} />
     }
   }
 
@@ -635,71 +571,76 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={drafts.discard} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0 || !!stillRefused.message)
-        ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
+        ? <RefusalAlert formId={formId} onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
       <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
-        <AntdForm
-          // While a `submitPost` is in flight the fields keep their values and cannot change.
-          disabled={posting || disabled}
-          form={form}
-          id={formId}
-          initialValues={effectiveInitialValues}
-          layout={layout}
-          onFieldsChange={() => { attention.sync(); drafts.edited() }}
-          onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
-          onFinishFailed={({ errorFields }) => {
-            refused.clear()
-            setFailedFields(errorFields.map(({ name }) => name))
-            attention.failed(errorFields.map(({ name }) => name))
-            // The first invalid field comes into view, with its message (scrollFailedField.ts), and has focus.
-            if (errorFields[0]) { revealFailedField(form, errorFields[0].name) }
-          }}
-          onValuesChange={onValuesChange}
-          // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
-          // bubble before the form's rules run: the rules, under the fields, are the one report.
-          {...(anyInputType(fieldInputs) ? { noValidate: true } : {})}
-          requiredMark={antdRequiredMark(presentation.requiredMark, !!jsonSchema?.properties)}
-          size={size}
-        >
-          {jsonSchema?.properties
-            ? (
-              <FormRefsContext.Provider value={formRefs}>
-                {/* What the schema's source could not carry — e.g. the blueprint formdef's CRD
-                    fallback, which loses the authoring order of the fields. */}
-                <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
-                <EditRequestContext.Provider value={editRequestValue}>
-                  <FailedFieldsContext.Provider value={failedFields}>
-                    <FieldErrorsContext.Provider value={attention.paths}>
-                      <FieldPresentationContext.Provider value={presentation}>
-                        <FieldCheckContext.Provider value={checkEnv}>
-                          <HeaderToolsContext.Provider value={toolsSlot}>
-                            <RequiredLeftContext.Provider value={setRequiredLeft}>
-                              <FrameSummaryContext.Provider value={setFrameSummary}>
-                                <ChangeRowsContext.Provider value={liveChanges?.rows ?? NO_CHANGES}>
-                                  <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
-                                </ChangeRowsContext.Provider>
-                              </FrameSummaryContext.Provider>
-                            </RequiredLeftContext.Provider>
-                          </HeaderToolsContext.Provider>
-                        </FieldCheckContext.Provider>
-                      </FieldPresentationContext.Provider>
-                    </FieldErrorsContext.Provider>
-                  </FailedFieldsContext.Provider>
-                </EditRequestContext.Provider>
-              </FormRefsContext.Provider>
-            )
-            : (
-              <FormRefsContext.Provider value={formRefs}>
-                <SecretFieldsContext.Provider value={secretRegistry}>
-                  {items?.map(({ resourceRefId }, index) => {
-                    const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-                    return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
-                  })}
-                </SecretFieldsContext.Provider>
-              </FormRefsContext.Provider>
-            )}
-        </AntdForm>
+        <FormIdContext.Provider value={formId}>
+          <AntdForm
+            // While a `submitPost` is in flight the fields keep their values and cannot change.
+            disabled={posting || disabled}
+            form={form}
+            id={formId}
+            initialValues={effectiveInitialValues}
+            layout={layout}
+            // The fields' ids start with it (antd: `<name>_<path>`): two forms on one page never share one (fieldDomId.ts).
+            name={formId}
+            onFieldsChange={() => { attention.sync(); drafts.edited() }}
+            onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
+            onFinishFailed={({ errorFields }) => {
+              refused.clear()
+              setFailedFields(errorFields.map(({ name }) => name))
+              attention.failed(errorFields.map(({ name }) => name))
+              // The first invalid field comes into view, with its message (scrollFailedField.ts), and has focus.
+              if (errorFields[0]) { revealFailedField(form, errorFields[0].name, formId) }
+            }}
+            onValuesChange={onValuesChange}
+            // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
+            // bubble before the form's rules run: the rules, under the fields, are the one report.
+            {...(anyInputType(fieldInputs) ? { noValidate: true } : {})}
+            requiredMark={antdRequiredMark(presentation.requiredMark, !!jsonSchema?.properties)}
+            size={size}
+          >
+            {jsonSchema?.properties
+              ? (
+                <FormRefsContext.Provider value={formRefs}>
+                  {/* What the schema's source could not carry — e.g. the blueprint formdef's CRD
+                      fallback, which loses the authoring order of the fields. */}
+                  <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
+                  <EditRequestContext.Provider value={editRequestValue}>
+                    <FailedFieldsContext.Provider value={failedFields}>
+                      <FieldErrorsContext.Provider value={attention.paths}>
+                        <FieldPresentationContext.Provider value={presentation}>
+                          <FieldCheckContext.Provider value={checkEnv}>
+                            <HeaderToolsContext.Provider value={toolsSlot}>
+                              <RequiredLeftContext.Provider value={setRequiredLeft}>
+                                <FrameSummaryContext.Provider value={setFrameSummary}>
+                                  <ChangeRowsContext.Provider value={liveChanges?.rows ?? NO_CHANGES}>
+                                    <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                                    {sourceUnavailable ? <SourceUnavailable busy={sourceVerdict === 'busy'} retry={retrySource} /> : null}
+                                  </ChangeRowsContext.Provider>
+                                </FrameSummaryContext.Provider>
+                              </RequiredLeftContext.Provider>
+                            </HeaderToolsContext.Provider>
+                          </FieldCheckContext.Provider>
+                        </FieldPresentationContext.Provider>
+                      </FieldErrorsContext.Provider>
+                    </FailedFieldsContext.Provider>
+                  </EditRequestContext.Provider>
+                </FormRefsContext.Provider>
+              )
+              : (
+                <FormRefsContext.Provider value={formRefs}>
+                  <SecretFieldsContext.Provider value={secretRegistry}>
+                    {items?.map(({ resourceRefId }, index) => {
+                      const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+                      return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
+                    })}
+                  </SecretFieldsContext.Provider>
+                </FormRefsContext.Provider>
+              )}
+          </AntdForm>
+        </FormIdContext.Provider>
       </div>
       {submitDanger && activeConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={activeConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 

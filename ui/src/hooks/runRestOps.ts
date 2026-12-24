@@ -48,7 +48,7 @@ export const runRestOps = async (
 
   const fail = (description: string): void => {
     ctx.message.destroy()
-    ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description, message: t('app.common.actions.error-title') })
     ctx.setLoading(false)
   }
 
@@ -148,7 +148,7 @@ export const runRestOps = async (
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

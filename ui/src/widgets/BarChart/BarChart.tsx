@@ -4,13 +4,14 @@ import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useLocale, useTranslation } from '../../i18n'
-import { axisWithInk, chartMargins, chartScale, everyNthLabel, LAST_LABEL_ROOM, labelStep, seriesOf, withWholeYTicks, wrappingLegend } from '../../theme/chart-utils'
+import { axisWithInk, chartMargins, chartScale, everyNthLabel, LAST_LABEL_ROOM, labelStep, legendGrowth, seriesOf, withWholeYTicks, wrappingLegend, yValueTooltip } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { chartWords, legendFormatter, seriesWord, xWord } from '../../utils/chartLabels'
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay, formatMoment } from '../../utils/dateFormat'
+import { formatNumber } from '../../utils/numberSeparators'
 
 import styles from './BarChart.module.css'
 import type { BarChart as WidgetType } from './BarChart.type'
@@ -112,7 +113,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const titleOf = (x: unknown): unknown => xWord(words, x) ?? (xTimeUnit ? barTimeTitle(x, xTimeUnit) : x)
   const timeTooltip = xTimeUnit || words?.legend || words?.x
     ? {
-      ...(words?.legend ? { items: [(row: Record<string, unknown>) => ({ name: widgetData.colorField ? seriesWord(words, row[widgetData.colorField]) : widgetData.yField, value: row[widgetData.yField] })] } : {}),
+      ...(words?.legend ? { items: [(row: Record<string, unknown>) => ({ name: widgetData.colorField ? seriesWord(words, row[widgetData.colorField]) : widgetData.yField, value: formatNumber(row[widgetData.yField], locale) })] } : {}),
       title: (row: Record<string, unknown>) => titleOf(row[xField]),
     }
     : undefined
@@ -121,6 +122,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { slotField } = widgetData
   const slots = barSlotLayers(widgetData.data, {
     colorField: widgetData.colorField,
+    locale,
     slotField,
     stack: widgetData.stack,
     titleOf,
@@ -129,10 +131,14 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
     xTimeUnit,
     yField: widgetData.yField,
   })
-  const tooltip = slots.tooltip ?? timeTooltip
+  // The y value of a mark reads in the viewer's language; the chart's own item functions (above, and the slots') write it themselves.
+  const tooltip = slots.tooltip ?? { ...timeTooltip, items: timeTooltip?.items ?? [yValueTooltip(locale)] }
 
+  // The plot is as tall as the author set it: a legend of several rows makes the box taller by the rows beyond the first.
+  const legendNames = widgetData.legend === false || !widgetData.colorField ? [] : [...seriesOf(slots.data, widgetData.colorField), ...Object.keys(widgetData.colorMap ?? {})].map((name) => seriesWord(words, name))
+  const height = widgetData.height === undefined ? undefined : widgetData.height + legendGrowth(legendNames, width)
   const chart = (
-    <div className={styles.chart} ref={ref} style={{ minHeight: widgetData.height }}>
+    <div className={styles.chart} ref={ref} style={{ minHeight: height }}>
       {width > 0 ? (
         <Column
           {...(slots.marks.length ? { annotations: slots.marks } : {})}
@@ -143,7 +149,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
           colorField={widgetData.colorField}
           data={slots.data}
           group={widgetData.group}
-          height={widgetData.height}
+          height={height}
           interaction={{ tooltip: { ...chartTooltipCss(), ...(slotField ? { filter: hasTooltipValue } : {}) } }}
           key={`${uid}-${mode}`}
           legend={widgetData.legend === false ? false : inkLegend(width, words)}

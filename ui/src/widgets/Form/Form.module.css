@@ -1801,6 +1801,11 @@
   width: 100%;
 }
 
+/* The help under option cards is as far from them as they are from each other; under any other control it stays where antd puts it. */
+.field :global(.ant-form-item-control-input):has(.choiceCards) + :global(.ant-form-item-additional) :global(.ant-form-item-extra) {
+  margin-top: var(--spacing-sm);
+}
+
 /* A field's `fieldHelp`, under its input (antd Form.Item `extra`). */
 .fieldHelp {
   color: var(--gray-color);
@@ -2494,4 +2499,75 @@
 .choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardTitle,
 .choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardText {
   opacity: 0.55;
+}
+
+/* A long text from a public source, open above its checkbox: a box of bounded height that scrolls inside itself. */
+.sourceText {
+  margin-bottom: var(--spacing-sm);
+}
+
+.sourceTextBox {
+  background: var(--panelbg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: var(--krateo-text-body-sm);
+  line-height: 1.55;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: calc(var(--spacing-sm) + var(--spacing-xxs)) calc(var(--spacing-smd) + var(--spacing-xxs));
+}
+
+.sourceTextBox:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+
+.sourceTextParagraph {
+  margin: 0 0 var(--spacing-sm);
+  white-space: pre-line;
+}
+
+.sourceTextParagraph:last-child {
+  margin-bottom: 0;
+}
+
+.sourceTextHint {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin-top: var(--spacing-xs);
+}
+
+/* The link to the notice a source text goes with, on its own line, level with the text (measured: the text starts 18px after the box's edge in this theme). */
+.checkboxLinkLine {
+  display: block;
+  margin-left: calc(var(--spacing-md) + var(--spacing-xxs));
+}
+
+.checkboxLinkLine a {
+  text-decoration: underline;
+}
+
+/* A box that was cleared because its text changed: the tick, the link and the line that asks for a new yes stand together in one mark. */
+.sourceCheckbox:global(.ant-form-item-has-warning) {
+  background: var(--source-warning-bg);
+  border: 1px solid var(--source-warning-border);
+  border-radius: 6px;
+  padding: var(--spacing-sm) calc(var(--spacing-sm) + var(--spacing-xxs));
+}
+
+/* antd draws a field's message above its extra line; here the link to the notice belongs right under the text, and the line that asks for a new yes under the link. */
+.sourceCheckbox :global(.ant-form-item-extra) {
+  min-height: 0;
+  order: -1;
+}
+
+.sourceCheckbox :global(.ant-form-item-explain-warning) {
+  color: var(--error-color);
+  font-size: var(--krateo-text-caption);
+  margin-left: calc(var(--spacing-md) + var(--spacing-xxs));
+}
+
+/* The notice that stands where a source's texts would be: the same gap above and below as between two fields. */
+.sourceUnavailable {
+  margin-block: var(--spacing-md);
 }

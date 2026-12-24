@@ -44,7 +44,7 @@ const StepUpNoticeHost = () => {
   // A return that matched nothing is a toast: the page loads normally and nothing is blocked.
   useEffect(() => {
     if (notice?.kind !== 'not-used') { return }
-    notification.info({ description: copyOf(notice, t).text, message: copyOf(notice, t).title, placement: 'bottomLeft' })
+    notification.info({ description: copyOf(notice, t).text, message: copyOf(notice, t).title })
     dismissStepUpNotice()
   }, [notice, notification, t])
 

@@ -147,7 +147,7 @@ const renderWidget = (ui?: React.ReactNode) => render(
 )
 
 const getInput = (): HTMLInputElement => {
-  const input = document.getElementById('clusterName')
+  const input = document.querySelector<HTMLElement>('[id$="__clusterName"]')
   expect(input).toBeTruthy()
   return input as HTMLInputElement
 }

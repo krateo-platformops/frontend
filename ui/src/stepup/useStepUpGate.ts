@@ -11,7 +11,7 @@ import { confirmWithTimeout } from '../hooks/confirmModalProps'
 import { getLocale, t } from '../i18n'
 import { getUserInfo } from '../utils/getUserInfo'
 
-import { DEFAULT_GATED_ACTIONS_PATH, readGatedActions } from './gatedActionsRead'
+import { DEFAULT_GATED_ACTIONS_PATH, readGatedActions, readGatedLabels } from './gatedActionsRead'
 import { gatedLabelOf } from './gatedLabel'
 import { credentialStatus } from './stepUpCredential'
 import { noticeForNoOffer, resolveStepUpOffer, startStepUp } from './stepUpFlow'
@@ -99,13 +99,21 @@ export const useStepUpGate = (config: GateConfig & { authnBase: string; locale?:
     decide: (method, url, resumedAcr) => decideGate({ apiBaseUrl, gatedPath, getAccessToken }, method, url, resumedAcr),
     recheck: (decision) => recheckGate(decision),
     require: async (requirement) => {
+      const subjectOf = async (capability: string): Promise<string | undefined> => {
+        const entry = (await readGatedActions(apiBaseUrl, gatedPath, getAccessToken)).find((one) => one.capability === capability)
+        const fromList = gatedLabelOf(entry)
+        if (fromList !== undefined) { return fromList }
+
+        return gatedLabelOf((await readGatedLabels(apiBaseUrl, gatedPath, getAccessToken)).find((one) => one.capability === capability))
+      }
       // One verification at a time: a second ask while one is being set up or answered is the same ask.
       if (inFlight.current) { return }
       inFlight.current = true
       try {
-        // The 403 path carries only the capability and the policy's English words: the list's entry with that capability names the action in the viewer's language.
-        const entry = requirement.capability ? (await readGatedActions(apiBaseUrl, gatedPath, getAccessToken)).find((one) => one.capability === requirement.capability) : undefined
-        const named = entry ? { ...requirement, label: gatedLabelOf(entry, requirement.label) } : requirement
+        // The 403 path carries the capability and the policy's English sentence: the sentence is never the subject. The list's entry names the
+        // action in the viewer's language, then the names list does, and with neither the window says "this action". A requirement with no
+        // capability comes from the list itself and carries a label already in the viewer's language.
+        const named = requirement.capability ? { ...requirement, label: await subjectOf(requirement.capability) } : requirement
         await ask(named, { authnBase, locale, prompt: (props) => modal.confirm(props) })
       } finally {
         // The flag is a plain latch: nothing else writes it, so an interleaved write cannot be lost.

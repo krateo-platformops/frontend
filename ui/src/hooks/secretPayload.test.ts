@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ResourcesRefs, WidgetAction } from '../types/Widget'
 import { resolveJqExpression } from '../utils/jq-expression'
 
+import type { ActionFailure } from './actionFailure'
 import { buildPayload, dispatchAction, type ActionContext } from './useHandleActions'
 
 vi.mock('../utils/getAccessToken', () => ({ getAccessToken: () => 'tok' }))
@@ -223,5 +224,117 @@ describe('dispatchAction — a Secret never reaches a success/error template', (
     const radius = (ctx.confirm as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as unknown
     expect(JSON.stringify(radius)).not.toContain(TYPED)
     expect(requests.filter((request) => request.url.includes('resource=secrets')).map((request) => request.body).join('')).toContain(TYPED)
+  })
+})
+
+/**
+ * The edit form of a composition writes `spec: ${ .json }`: the whole form, secrets in it. A person who only holds a share has
+ * every free text marked write-only (the schema is the cluster's copy, which names no secret), so this was refused for them,
+ * and for anyone on a blueprint that has a password field. The whole form is resolved in the browser and is never an argument of /jq.
+ */
+describe('the edit form — the whole form as the object written', () => {
+  // What the form SENDS: a secret that was not typed into, or typed into and cleared, is not among the values (submittedValues).
+  const EDIT_OP: RestAction = {
+    headers: [],
+    id: 'submit',
+    payload: {},
+    payloadToOverride: [{ name: 'spec', value: '${ .json }' }],
+    resourceRefId: 'edit-composition',
+    type: 'rest',
+  }
+  const editRef = { allowed: true, id: 'edit-composition', path: '/call?resource=webapps', payload: {}, verb: 'PATCH' as const }
+  const SECRETS = [['message'], ['title']]
+  const NUMBERS = { autoscaling: { enabled: false, maxReplicas: 3 }, replicas: 2 }
+  const secretsOf = (...fields: string[]) => Object.fromEntries(fields.map((field) => [field, `${field}-${TYPED}`]))
+
+  it('an untouched secret is not in the body, the rest of the form is, and nothing goes to /jq', async () => {
+    const payload = await buildPayload(EDIT_OP, {}, NUMBERS, realResolveJq, SECRETS)
+    expect(payload).toEqual({ spec: NUMBERS })
+    expect(requests).toHaveLength(0)
+  })
+
+  it('a secret that was typed is in the body, the others are not, and nothing goes to /jq', async () => {
+    const payload = await buildPayload(EDIT_OP, {}, { ...NUMBERS, ...secretsOf('title') }, realResolveJq, SECRETS)
+    expect(payload).toEqual({ spec: { ...NUMBERS, title: `title-${TYPED}` } })
+    expect(requests).toHaveLength(0)
+  })
+
+  it('a secret typed and cleared again is not in the body (the form leaves it out of what it sends)', async () => {
+    const payload = await buildPayload(EDIT_OP, {}, { ...NUMBERS, ...secretsOf('title') }, realResolveJq, SECRETS)
+    const cleared = await buildPayload(EDIT_OP, {}, { ...NUMBERS }, realResolveJq, SECRETS)
+    expect(payload.spec).toHaveProperty('title')
+    expect(cleared).toEqual({ spec: NUMBERS })
+  })
+
+  it('the create form shape (.json | del(…) | del(…)) is resolved here too, and the reserved keys are not in spec', async () => {
+    const action: RestAction = {
+      ...EDIT_OP,
+      payloadToOverride: [
+        { name: 'metadata.name', value: '${ .json.__composition_name__ }' },
+        { name: 'spec', value: '${ .json | del(.__composition_name__) | del(.__composition_namespace__) }' },
+      ],
+    }
+    const form = { __composition_name__: 'site', __composition_namespace__: 'team', ...NUMBERS, ...secretsOf('message') }
+    const payload = await buildPayload(action, {}, form, realResolveJq, SECRETS)
+    expect(payload).toEqual({ metadata: { name: 'site' }, spec: { ...NUMBERS, message: `message-${TYPED}` } })
+    expect(requests).toHaveLength(0)
+  })
+
+  it('the whole form never becomes the object\'s metadata, and a computed key is never the whole form', async () => {
+    const asMetadata: RestAction = { ...EDIT_OP, payloadToOverride: [{ name: 'metadata.annotations', value: '${ .json }' }] }
+    await expect(buildPayload(asMetadata, {}, NUMBERS, realResolveJq, SECRETS)).rejects.toThrow(/object's metadata/)
+    const asKey: RestAction = { ...EDIT_OP, payloadToOverride: [{ name: 'spec', value: '${ { (.json): 1 } }' }] }
+    await expect(buildPayload(asKey, {}, NUMBERS, realResolveJq, SECRETS)).rejects.toThrow(/secret field/)
+    expect(requests).toHaveLength(0)
+  })
+
+  it('`.json | keys` and the like are refused before any request, as before', async () => {
+    const refusals = ['${ .json | keys }', '${ .json | tojson }', '${ .json | walk(.) }', '${ .json | del(.a, .b) }']
+      .map((value) => buildPayload({ ...EDIT_OP, payloadToOverride: [{ name: 'spec', value }] }, {}, NUMBERS, realResolveJq, SECRETS))
+    await Promise.all(refusals.map((refusal) => expect(refusal).rejects.toThrow(/reads the whole form/)))
+    expect(requests).toHaveLength(0)
+  })
+
+  it('a form with no secret field: the whole form still goes to /jq, as it always did', async () => {
+    await buildPayload(EDIT_OP, {}, NUMBERS, realResolveJq)
+    expect(jqBodies()).toHaveLength(1)
+  })
+
+  it('dispatch: the write carries the typed secret and the numbers, the confirmation shows no value of the form, no /jq call, no notice of refusal', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      requests.push({ body: (typeof init?.body === 'string' ? init.body : ''), url })
+      return Promise.resolve({ ok: true, text: () => Promise.resolve('{}') } as unknown as Response)
+    }))
+    const ctx = makeCtx(realResolveJq)
+    await dispatchAction(EDIT_OP, { customPayload: { ...NUMBERS, ...secretsOf('title') }, resourcesRefs: refs([editRef]), secretPaths: SECRETS }, ctx)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(jqBodies()).toHaveLength(0)
+    const write = requests.find((request) => request.url.includes('/call'))
+    expect(JSON.parse(write?.body ?? '{}')).toEqual({ spec: { ...NUMBERS, title: `title-${TYPED}` } })
+    const radius = JSON.stringify((ctx.confirm as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0])
+    expect(radius).not.toContain(TYPED)
+  })
+})
+
+describe('a write refused before anything was sent, from a Form', () => {
+  const REFUSED_OP: RestAction = { ...SECRET_OP, payloadToOverride: [{ name: 'stringData', value: '${ { password: (.json.password | ascii_downcase) } }' }] }
+
+  it('is handed to the form (onFailed) as an unsent failure naming the field, no toast, nothing sent; the form keeps it until its next attempt', async () => {
+    const ctx = makeCtx(realResolveJq)
+    const onFailed = vi.fn(() => true)
+    await dispatchAction(REFUSED_OP, { customPayload: FORM, onFailed, resourcesRefs: refs([secretRef]), secretPaths: SECRET_PATHS }, ctx)
+    expect(requests).toHaveLength(0)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(onFailed).toHaveBeenCalledTimes(1)
+    const [failure] = onFailed.mock.calls[0] as unknown as [ActionFailure]
+    expect(failure.kind).toBe('unsent')
+    expect(failure.message).toContain('"password"')
+    expect(failure.message).not.toContain(TYPED)
+  })
+
+  it('with no form to show it (no onFailed), the toast stands as before', async () => {
+    const ctx = makeCtx(realResolveJq)
+    await dispatchAction(REFUSED_OP, { customPayload: FORM, resourcesRefs: refs([secretRef]), secretPaths: SECRET_PATHS }, ctx)
+    expect(ctx.notification.error).toHaveBeenCalledTimes(1)
   })
 })

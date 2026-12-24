@@ -2,12 +2,13 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button as AntdButton, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useId, useRef } from 'react'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoCreditNote, useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
+import reasonStyles from '../../components/RowActions/ReasonNote.module.css'
 import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import { useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useHandleAction } from '../../hooks/useHandleActions'
@@ -15,6 +16,7 @@ import { t, useLocale } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { InMenuContext } from '../Dropdown/InMenuContext'
 import { previewSentence } from '../Form/previewSentence'
 
 import styles from './Button.module.css'
@@ -30,6 +32,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
   const draftCount = useDraftCount(drafts?.owner)
   const locale = useLocale()
+  const inMenu = useContext(InMenuContext)
+  const reasonId = useId()
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
@@ -74,7 +78,6 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       notification.error({
         description: t('app.widgets.form.no-action', { id: clickActionId }),
         message: t('app.common.actions.error-title'),
-        placement: 'bottomLeft',
       })
 
       return
@@ -136,11 +139,27 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // A button that has no label and no icon but a mount action draws nothing: it exists to run the action.
   if (mountActionId && !label && !icon) { return null }
 
+  // A note on the button (`tooltip`), above all the reason a disabled one cannot be used. antd draws
+  // a disabled button with pointer events off, so it gets no hover and no focus of its own: the note
+  // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
+  // one already), and antd names the note as the wrapper's description while it shows. The note opens on
+  // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
+  let note = (disabled && disabledReason) || tooltip
+  // The locked entry point says why it is locked (canvas A1 6b): not enabled on this platform. It stays live: its click opens the rail on the licence panel.
+  if (isLocked && !note) { note = t('app.agentiko.availability.not-enabled') }
+  if (isCreditLocked) { note = creditNote }
+  if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
+  // In the header's "…" menu a note on a locked entry is text under its label (nothing can be hovered on a phone), and the entry is described by it.
+  const menuNote = inMenu && note && (disabled || isUnreachable || isCreditLocked) ? note : undefined
+
+  const role: ReturnType<typeof roleProps> & { className?: string } = roleProps()
   const button = (
     <AntdButton
+      aria-describedby={menuNote ? reasonId : undefined}
       aria-label={computedAriaLabel}
       block={block}
-      {...roleProps()}
+      {...role}
+      className={[styles.fit, role.className].filter(Boolean).join(' ')}
       disabled={disabled || isUnreachable || isCreditLocked}
       ghost={isAgentiko ? false : ghost}
       icon={iconNode()}
@@ -156,16 +175,15 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
 
   const shown = isAgentiko ? <AgentikoBrandScope>{button}</AgentikoBrandScope> : button
 
-  // A note on the button (`tooltip`), above all the reason a disabled one cannot be used. antd draws
-  // a disabled button with pointer events off, so it gets no hover and no focus of its own: the note
-  // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
-  // one already), and antd names the note as the wrapper's description while it shows. The note opens on
-  // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
-  let note = (disabled && disabledReason) || tooltip
-  // The locked entry point says why it is locked (canvas A1 6b): not enabled on this platform. It stays live: its click opens the rail on the licence panel.
-  if (isLocked && !note) { note = t('app.agentiko.availability.not-enabled') }
-  if (isCreditLocked) { note = creditNote }
-  if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
+  if (menuNote) {
+    return (
+      <span className={styles.menuEntry}>
+        {shown}
+        <span className={`${reasonStyles.menuReason} ${styles.menuEntryReason}`} id={reasonId}>{menuNote}</span>
+      </span>
+    )
+  }
+
   if (note) {
     return (
       <Tooltip title={note} trigger={['hover', 'focus']}>
@@ -174,7 +192,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     )
   }
 
-  return <div>{shown}</div>
+  return <div className={styles.holder}>{shown}</div>
 }
 
 export default Button

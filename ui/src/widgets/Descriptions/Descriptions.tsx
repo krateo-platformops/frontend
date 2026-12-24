@@ -42,7 +42,7 @@ const contentOf = ({ foldAfter, format, href, lines, note, tagColor, tags, value
   // One block: antd lays a cell's children out in a row, and a list, its toggle and a note stack.
   return (
     <div className={styles.content}>
-      {tags ? <Flex gap='small' wrap>{tags.map((tag, index) => <Tag key={index} style={tagColor ? getTagStyle(tagColor) : undefined}>{tag}</Tag>)}</Flex> : null}
+      {tags ? <Flex gap='small' wrap>{tags.map((tag, index) => <Tag key={index} style={tagColor ? getTagStyle(tagColor) : undefined}>{withTimeTokens(tag)}</Tag>)}</Flex> : null}
       {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : (!tags && valueOf({ format, href, value }))}
       {note ? <Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text> : null}
     </div>

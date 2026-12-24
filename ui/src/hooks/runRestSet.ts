@@ -27,6 +27,7 @@ import { getLocale, t } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
 import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
+import { displayText } from '../utils/jq-expression'
 import { redactSecretValues } from '../utils/secretFields'
 import { signedInPerson } from '../utils/signInSession'
 import type { RestApiResponse } from '../utils/types'
@@ -57,6 +58,13 @@ export interface SetDispatchOptions {
    * It relaxes nothing; absent, the confirm reads as it always has.
    */
   confirmation?: RestActionConfirmation
+  /**
+   * The rest action's own `successMessage` (already in the viewer's language): shown as the description of the success toast
+   * in place of the set's own sentence. A `${…}` is read like a single write's: `.json` is `json` (the submitted values, secret
+   * fields left out) and `.response` is the LAST op's answer. An `ops` entry has no success words of its own (only the action
+   * does), so there is never more than one to choose from. A set that stopped on a failure shows none of it.
+   */
+  successMessage?: { json: Record<string, unknown>; text: string }
   /**
    * Called ONCE, the moment the set is past the gate — the person confirmed the blast radius (or
    * the set is sandbox-confined and no confirm interposes) — and BEFORE the first op is sent. Never
@@ -274,6 +282,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const provenance = await beginWriteProvenance(ctx, origin, radius, { confirmed: !sandboxConfined, requestedAt })
   const results: WriteOpResult[] = []
   let failedBody: RestApiResponse | null = null
+  let lastBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
   let stoppedForPerson = false
   try {
@@ -288,6 +297,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       const sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(decisions, index))
       const { result } = sent
       results.push(result)
+      lastBody = sent.body
       if (!result.ok) {
         refusal = sent.refusal
         failedBody = sent.body
@@ -321,17 +331,29 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
     if (!failed) {
+      const sentence = t('app.common.actions.set.all-applied', { count: ops.length })
+      const own = options?.successMessage
+      let description = sentence
+      if (own) {
+        // The same reading as a single write's (useHandleActions): a `${…}` over `.json` and `.response`, and the set's own sentence when
+        // it cannot be evaluated (the writes were made: a failed wording must never turn them into an error).
+        const secrets = ops.find((op) => op.secretValues)?.secretValues
+        const { resolveJq } = ctx
+        if (!own.text.startsWith('${')) {
+          description = own.text
+        } else if (resolveJq) {
+          description = await displayText(() => resolveJq(own.text, templateJqInput(own.json, [], lastBody, {}, secrets)), sentence)
+        }
+      }
       ctx.notification.success({
-        description: t('app.common.actions.set.all-applied', { count: ops.length }),
+        description,
         message: t('app.common.actions.set.applied'),
-        placement: 'bottomLeft',
       })
     } else if (stoppedForPerson) {
       // Another person signed in: the sentence is the whole story (what was not sent, what was already made), in one place.
       ctx.notification.error({
         description: failed.message,
         message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
-        placement: 'bottomLeft',
       })
     } else if (own) {
       // The failing op's own words (its `errorMessage` / `errorMessageCases`). The title still says whether anything was
@@ -339,7 +361,6 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       ctx.notification.error({
         description: details ?? own,
         message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
-        placement: 'bottomLeft',
       })
     } else {
       // Honest partial-state reporting: name the failed op, count what was already applied
@@ -350,7 +371,6 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       ctx.notification.error({
         description: describe ? describe(sentence) : sentence,
         message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
-        placement: 'bottomLeft',
       })
     }
   }

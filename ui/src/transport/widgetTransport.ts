@@ -30,6 +30,7 @@ import { createContext, useContext } from 'react'
 import type { SseSubscriber } from '../hooks/sseClient'
 import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
+import type { AuthFailureCause } from '../utils/authFailureCause'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import type { AllowlistedGet, AllowlistedPost, PostRefusal } from './allowlistedPost'
@@ -55,7 +56,7 @@ export interface SignedInSession {
   /** The tab's shared signed-in SSE client (hooks/signedInSseClient.ts), which authenticates with the bearer. */
   readonly subscribeSse: (url: string, topic: string, subscriber: SseSubscriber) => () => void
   /** The in-place session resume (utils/sessionResume), for a channel that met a 401 and must know how it ended. */
-  readonly resume: () => Promise<SessionResumeOutcome>
+  readonly resume: (cause?: AuthFailureCause) => Promise<SessionResumeOutcome>
   /** Whether a session resume is pending: error toasts hold off meanwhile, so the modal is not buried. */
   readonly isResumePending: () => boolean
   /**

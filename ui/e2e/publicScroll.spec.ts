@@ -204,7 +204,7 @@ test('no schema key is drawn beside a title on a public page', async ({ page }) 
 })
 
 /** How far the input's top sits below the bottom of its label's text, in px. */
-const labelToInput = (page: Page, id: string) => page.locator(`#${id}`).evaluate((input) => {
+const labelToInput = (page: Page, id: string) => page.locator(`[id$="__${id}"]`).evaluate((input) => {
   const item = input.closest('.ant-form-item') as HTMLElement
   const name = item.querySelector('[class*="fieldName"]') as HTMLElement
   const control = item.querySelector('.ant-form-item-control') as HTMLElement

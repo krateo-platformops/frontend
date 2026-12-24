@@ -91,7 +91,7 @@ describe('BarChart colorMap, scale, axis', () => {
   it('the y ticks of a count carry the thousands mark of the language, on both charts; a CR labelFormatter still wins', async () => {
     await setLocale('it')
     const format = (handed: Handed) => (handed.axis.y.labelFormatter as (value: unknown) => unknown)
-    expect([format(bar({}))(11300), format(bar({}))(4167), format(bar({}))('11300'), format(bar({}))(1.5)]).toEqual(['11.300', '4.167', '11300', 1.5])
+    expect([format(bar({}))(11300), format(bar({}))(4167), format(bar({}))('11300'), format(bar({}))(1.5)]).toEqual(['11.300', '4.167', '11300', '1,5'])
     expect(format(line({}))(11300)).toBe('11.300')
     expect(bar({ axis: { y: { labelFormatter: () => 'mine' } } }).axis.y.labelFormatter).not.toBe(format(bar({})))
     expect((bar({ axis: { y: { labelFormatter: () => 'mine' } } }).axis.y.labelFormatter as () => string)()).toBe('mine')

@@ -25,6 +25,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'expandLabel',
   'extra',
   'eyebrow',
+  'fieldMessage',
   'footer',
   'footerNotice',
   'group',

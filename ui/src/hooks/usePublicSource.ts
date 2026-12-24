@@ -12,11 +12,12 @@ import { useWidgetTransport } from '../transport/widgetTransport'
  * nothing), so this is a plain effect.
  */
 /**
- * What the read came to, beyond its data: `down` is a CLEAR failure of the service (404, a 5xx, or no answer at all), `ok` an answer,
- * and `unclear` anything else (429 = busy, another 4xx, a path off the allowlist, a body that is not a JSON object). Only `down` may
- * hold a person back: a service that is merely busy or answered oddly is not known to be absent.
+ * What the read came to, beyond its data: `down` is a CLEAR failure of the service (404, a 5xx, no answer at all, or an answer that is not
+ * JSON: a start page where the route does not exist answers 200 with HTML), `busy` a 429 (it is there and asks to be left alone: no automatic
+ * new read), `ok` an answer, and `unclear` anything else (another 4xx, a path off the allowlist, JSON that is not an object). A form that
+ * needs the source's texts is held back by all of them but `ok`; one that merely wants the service to answer only by `down`.
  */
-export type SourceVerdict = 'down' | 'ok' | 'unclear'
+export type SourceVerdict = 'busy' | 'down' | 'ok' | 'unclear'
 
 export interface SourceRead {
   data: Record<string, unknown> | undefined
@@ -29,6 +30,7 @@ const readsOf = new WeakMap<object, Reads>()
 
 const verdictOfStatus = (status: number): SourceVerdict => {
   if (status === 404 || status >= 500) { return 'down' }
+  if (status === 429) { return 'busy' }
   return 'unclear'
 }
 
@@ -40,8 +42,9 @@ const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>
     const body: unknown = await response.json()
     return typeof body === 'object' && body !== null && !Array.isArray(body) ? { data: body as Record<string, unknown>, verdict: 'ok' } : { data: undefined, verdict: 'unclear' }
   } catch (error) {
-    // The allowlist refused it: nothing was sent, so nothing is known about the service. Any other failure is no answer.
-    return { data: undefined, verdict: error instanceof PublicPostRefused || error instanceof SyntaxError ? 'unclear' : 'down' }
+    // The allowlist refused it: nothing was sent, so nothing is known about the service. Any other failure is no answer, and so is a body that is
+    // not JSON (the start page a gateway serves for a path it does not route).
+    return { data: undefined, verdict: error instanceof PublicPostRefused ? 'unclear' : 'down' }
   }
 }
 
@@ -52,7 +55,7 @@ const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>
  * on demand: a service that was away for a moment does not leave a page locked for good. No timer: it reads when the person or the browser says
  * something changed. Two widgets on one path share the one new read. A read made again that fails keeps the verdict; one that answers lifts it.
  */
-export const usePublicSourceRead = (path: string | undefined): (SourceRead & { retry: () => void }) | undefined => {
+export const usePublicSourceRead = (path: string | undefined): (SourceRead & { reload: () => Promise<SourceRead | undefined>; retry: () => void }) | undefined => {
   const { get } = useWidgetTransport()
   const [read, setRead] = useState<{ path: string; result: SourceRead } | undefined>()
   const [attempt, setAttempt] = useState(0)
@@ -91,7 +94,29 @@ export const usePublicSourceRead = (path: string | undefined): (SourceRead & { r
     }
   }, [down, retry])
 
-  return read && read.path === path ? { ...read.result, retry } : undefined
+  /**
+   * A fresh read now, bypassing what the page holds, for an answer that says the source has changed (a service refusing what the form
+   * showed). One that answers replaces what the page had; one that fails keeps it. The promise says how it ended.
+   */
+  const reload = useCallback(async (): Promise<SourceRead | undefined> => {
+    if (!path || !get) { return undefined }
+    const reads: Reads = readsOf.get(get) ?? (new Map() as Reads)
+    readsOf.set(get, reads)
+    const pending = readSource(get, path)
+    reads.set(path, pending)
+    const result = await pending
+    if (result.data === undefined) {
+      if (reads.get(path) === pending) { reads.delete(path) }
+      return result
+    }
+    setTimeout(() => {
+      if (reads.get(path) === pending) { reads.delete(path) }
+    }, 60_000)
+    setRead({ path, result })
+    return result
+  }, [path, get])
+
+  return read && read.path === path ? { ...read.result, reload, retry } : undefined
 }
 
 /** A widget's `publicSource`: the JSON at `path`, or undefined while loading and for good when the read failed. */

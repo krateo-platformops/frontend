@@ -163,7 +163,7 @@ const renderWidget = (ui?: React.ReactNode) => render(
 )
 
 const getInput = (): HTMLInputElement => {
-  const input = document.getElementById('clusterName')
+  const input = document.querySelector<HTMLElement>('[id$="__clusterName"]')
   expect(input).toBeTruthy()
   return input as HTMLInputElement
 }
@@ -172,7 +172,7 @@ const getInput = (): HTMLInputElement => {
 const selectClusterOption = async (container: HTMLElement, label: string) => {
   // antd 6: the multi-select's search input carries the Form.Item id; the clickable
   // opener is the `.ant-select` root (no `.ant-select-selector` in v6).
-  const select = container.querySelector('#clusters')?.closest('.ant-select')
+  const select = container.querySelector('[id$="__clusters"]')?.closest('.ant-select')
   expect(select).toBeTruthy()
   fireEvent.mouseDown(select!)
   const option = await waitFor(() => {

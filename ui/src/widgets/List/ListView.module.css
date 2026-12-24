@@ -600,19 +600,21 @@
   max-width: 100%;
 }
 
-/* 2-line clamped description body — grows to push the footer to the card bottom. */
+/* 2-line clamped description body. It is exactly its clamped height and never grows: a card stretched by the grid to its taller neighbour would
+   otherwise give this box more than two lines of room, and the lines after the ellipsis showed (half a line, then more text). The footer
+   (`margin-top: auto`) is what sits at the card's bottom. */
 .cardDesc {
   -webkit-box-orient: vertical;
   color: var(--gray-color);
   display: -webkit-box;
-  flex: 1;
+  flex: none;
   font-size: var(--krateo-text-body-sm);
   -webkit-line-clamp: 2;
   line-height: 1.5;
   overflow: hidden;
 }
 
-/* `descriptionNote`: a second, smaller line under the description, in the secondary colour. The group takes the description's place (it grows to push the
+/* `descriptionNote` and `statusNote`: a second and a third, smaller line under the description (status first), in the secondary colour. The group takes the description's place (it grows to push the
    footer down); the description keeps its two-line clamp inside it and the note, outside the clamp, is always whole. */
 .cardDescGroup {
   display: flex;
@@ -623,6 +625,13 @@
 
 .cardDescGroup .cardDesc {
   flex: none;
+}
+
+.cardStatusNote {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .cardDescNote {
@@ -663,6 +672,24 @@
   margin-left: auto;
   max-width: 100%;
   pointer-events: none;
+}
+
+/* A footer button is never wider than its card: it may shrink below its words (`min-width: 0`), and only the words are cut, with an ellipsis, the full
+   words being its title. The icon keeps its size (`flex: none`): at 390 px a long name squashed it to a sliver. */
+.cardFootActions :global(.ant-btn) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cardFootActions :global(.ant-btn .ant-btn-icon) {
+  flex: none;
+}
+
+.cardActionWords {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Footer-left navigation cue ("Open incident →") on clickable cards — amber, in the body face at body-sm (a link is prose, not code),

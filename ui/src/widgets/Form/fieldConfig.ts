@@ -1,6 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import { isSecretSchemaNode } from '../../utils/secretFields'
+import { isShortText, type PickState } from '../../utils/sourcePick'
 
 import { ROW } from './fieldDependencies'
 import { fieldInputOf, passwordInputOf, takesFieldInput } from './fieldInputs'
@@ -174,6 +175,9 @@ export const hasFillTextarea = (node: JSONSchema4 | undefined): boolean => {
   return children.some(hasFillTextarea)
 }
 
+/** An address the form may draw as a link to somewhere else: https only. */
+const httpsOnly = (value: unknown): string | undefined => (typeof value === 'string' && /^https:\/\//i.test(value) ? value : undefined)
+
 export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): JSONSchema4 | undefined => {
   if (!schema) { return schema }
   const root = cleanCopy(schema) as JSONSchema4
@@ -221,12 +225,41 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   }
 
   // A checkbox is a way to draw a boolean: an entry naming any other field is skipped.
+  const picks = isRecord(config.picks) ? (config.picks as Record<string, PickState>) : undefined
   for (const entry of entries(config.checkboxes)) {
     const node = at(entry.name)
     if (node?.type !== 'boolean') { continue }
     const spec: Raw = {}
+    // `fromPick`: the text comes from the entry a `sourcePicks` pick chose (sourcePicks.ts). A pick that is off (its block is not in the
+    // source) leaves the checkbox as written; one that is on but has no list for it means the thing is not offered: the field goes. So does
+    // a field whose source gave nothing at all (`unavailable`): a form never draws a sentence the source did not give.
+    const pickName = text(entry.fromPick)
+    const picked = pickName ? picks?.[pickName] : undefined
+    if (picked?.state === 'absent' || picked?.state === 'unavailable') {
+      const name = text(entry.name)
+      if (name && root.properties?.[name] === node) {
+        root.properties = Object.fromEntries(Object.entries(root.properties).filter(([key]) => key !== name))
+        if (Array.isArray(root.required)) { root.required = root.required.filter((each) => each !== name) }
+      }
+      continue
+    }
+    if (picked?.state === 'picked' && typeof picked.entry.text === 'string') {
+      const long = !isShortText(picked.entry.text)
+      spec.source = { language: picked.language, long, text: picked.entry.text, usedFallback: picked.usedFallback }
+      // A short text IS the label; for a long one the label is the neutral sentence the checkbox component draws.
+      if (!long) { node.title = picked.entry.text }
+    }
     const link = isRecord(entry.link) ? { href: text(entry.link.href), text: text(entry.link.text) } : undefined
     if (link?.href && link.text) { spec.link = link }
+    // `sourceLink`: the link that goes with a picked text, from the SAME entry as the text: its `from` field is the address (https only; a
+    // field that is there but is not https draws no link), else `href`, the entry's own address, when the entry has no such field.
+    if (picked?.state === 'picked' && isRecord(entry.sourceLink)) {
+      const field = text(entry.sourceLink.from)
+      const given = field ? picked.entry[field] : undefined
+      const href = httpsOnly(given === undefined ? text(entry.sourceLink.href) : given)
+      const phrase = text(entry.sourceLink.text)
+      spec.link = href && phrase ? { href, text: phrase } : undefined
+    }
     const requiredMessage = text(entry.requiredMessage)
     if (requiredMessage) { spec.requiredMessage = requiredMessage }
     if (entry.hideOptionalMark === true) { spec.hideOptionalMark = true }

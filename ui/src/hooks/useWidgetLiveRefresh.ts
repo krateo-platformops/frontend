@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { type RefreshCredential, refreshManager, type RefreshEntry } from './refreshSse'
 
@@ -21,10 +21,14 @@ export const useWidgetLiveRefresh = (
   baseUrl: string | undefined,
   enabled: boolean,
   credential: RefreshCredential | undefined,
+  isFetching?: () => boolean,
 ): void => {
+  // Read through a ref: a new function on every render must not re-arm the widget.
+  const fetchingRef = useRef(isFetching)
+  fetchingRef.current = isFetching
   useEffect(() => {
     if (!enabled || !entry || !baseUrl || !credential) { return undefined }
     refreshManager.configure(baseUrl, credential)
-    return refreshManager.arm(widgetId, entry.coords, entry.key, refetch, entry.bodyOnly)
+    return refreshManager.arm(widgetId, entry.coords, entry.key, refetch, entry.bodyOnly, () => fetchingRef.current?.() === true)
   }, [enabled, widgetId, entry, baseUrl, refetch, credential])
 }

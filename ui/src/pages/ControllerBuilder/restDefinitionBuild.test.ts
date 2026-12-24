@@ -238,9 +238,9 @@ describe('round 2 — an Aruba-like provider: findby envelopes, no get, status-s
     ])
   })
 
-  it('a Kind with findby and no get is told where its status comes from (oasgen#146)', () => {
+  it('a Kind with findby and no get is told where its status comes from', () => {
     expect(validateControllerRestDefinition(keys({ itemsPath: '.data' }), kms.doc).warnings).toEqual([
-      'Key has no get verb: oasgen builds its status from the findby response — one item of its envelope — and every observe walks the findby list (oasgen#146).',
+      'Key has no get verb: oasgen builds its status from the findby response — one item of its envelope — and every observe walks the findby list.',
     ])
   })
 

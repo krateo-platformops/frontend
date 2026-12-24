@@ -56,6 +56,7 @@ interface SecondaryParams {
   deniedRefIds: string[] | undefined
   disabled: boolean | undefined
   form: FormInstance
+  formId: string
   handleAction: HandleAction
   jsonSchema: JSONSchema4 | undefined
   refused: { clear: () => void }
@@ -71,7 +72,7 @@ interface SecondaryParams {
  * leaves the form open. What the answer means to the page is the action's `onSuccessSetExtras` / `onErrorSetExtras`.
  * Only a `rest` action can be run this way; an entry naming any other id is left out.
  */
-export const secondaryActionButtons = ({ actions, attention, busy, declared, deniedRefIds, disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget }: SecondaryParams): React.ReactNode => {
+export const secondaryActionButtons = ({ actions, attention, busy, declared, deniedRefIds, disabled, form, formId, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget }: SecondaryParams): React.ReactNode => {
   const items = secondaryActionsOf(declared, (id) => actions.some((candidate) => candidate.id === id && candidate.type === 'rest'))
   if (!items.length) { return undefined }
   const run = (actionId: string) => {
@@ -86,7 +87,7 @@ export const secondaryActionButtons = ({ actions, attention, busy, declared, den
       ({ errorFields }: { errorFields: Array<{ name: FieldPath }> }) => {
         setFailedFields(errorFields.map(({ name }) => name))
         attention.failed(errorFields.map(({ name }) => name))
-        if (errorFields[0]) { revealFailedField(form, errorFields[0].name) }
+        if (errorFields[0]) { revealFailedField(form, errorFields[0].name, formId) }
       },
     ).catch(() => undefined)
   }

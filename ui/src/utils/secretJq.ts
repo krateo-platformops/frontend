@@ -22,19 +22,27 @@
  * colons and commas of an object, but not inside a path):
  *
  *   expression := "${" body "}"
- *   body       := path | object
- *   path       := ".json" ( "." ident )+
+ *   body       := path [ deletes ] | object
+ *   path       := ".json" ( "." ident )*     (no ident at all: the WHOLE form)
+ *   deletes    := ( "|" "del(" "." ident ( "." ident )* ")" )+
  *   object     := "{" [ entry ( "," entry )* ] "}"
  *   entry      := key ":" path
- *   key        := ident | '"' <chars other than " and \> '"' | "(" path ")"
+ *   key        := ident | '"' <chars other than " and \> '"' | "(" fieldpath ")"
+ *   fieldpath  := ".json" ( "." ident )+     (a key is always a field, never the whole form)
  *   ident      := [A-Za-z_][A-Za-z0-9_]*
+ *
+ * THE WHOLE FORM (`${ .json }`, with or without `| del(.field)`) is what an edit form writes as the
+ * object it patches. It is resolved here, with the values the form SENDS (a secret never typed into,
+ * or typed and cleared, is not among them), and it is never sent to `/jq`. It counts as holding a
+ * secret: the value is masked in the confirmation, never put into metadata, never a key.
  *
  * Evaluation follows jq: a missing key (or a key under null) is `null`; indexing a string, number,
  * boolean or array with a name is an error (and so a refusal). A computed key `(.json.<field>)`
  * must resolve to a string (jq: "object keys must be strings") and must NOT be (or contain) a
  * secret field — a secret may only ever be a value. Lookups read OWN properties only
- * (`.json.constructor` is null, as in jq). Nothing else — no pipes, no operators, no string
- * concatenation, no optional `?`, no brackets — is accepted.
+ * (`.json.constructor` is null, as in jq). `del(.a.b)` removes a key from a copy, a missing one is
+ * left alone, as in jq. Nothing else — no other pipes, no operators, no string concatenation, no
+ * optional `?`, no brackets — is accepted.
  */
 import type { SecretPath } from './secretFields'
 import { ANY_ITEM, ANY_VALUE, isWildcardSegment, omitSecretPaths } from './secretFields'
@@ -43,16 +51,25 @@ import { ANY_ITEM, ANY_VALUE, isWildcardSegment, omitSecretPaths } from './secre
 export type LocalKey = { literal: string } | { path: string[] }
 
 export type LocalExpression =
-  | { kind: 'path'; path: string[] }
+  /** `deletes`: paths, relative to the value the path reads, that `| del(…)` removes from a copy of it. */
+  | { kind: 'path'; path: string[]; deletes: string[][] }
   | { kind: 'object'; entries: Array<[LocalKey, string[]]> }
 
 const IDENT = '[A-Za-z_][A-Za-z0-9_]*'
-const PATH_SOURCE = `\\.json(?:\\.${IDENT})+`
-const PATH_RE = new RegExp(`^${PATH_SOURCE}$`)
-const ENTRY_RE = new RegExp(`^(?:(${IDENT})|"([^"\\\\]*)"|\\(\\s*(${PATH_SOURCE})\\s*\\))\\s*:\\s*(${PATH_SOURCE})$`)
+// A computed KEY is always a field of the form: the whole form (or a secret) is never a key.
+const KEY_PATH_SOURCE = `\\.json(?:\\.${IDENT})+`
+// A VALUE may be the whole form: `.json` with no field after it.
+const PATH_SOURCE = `\\.json(?:\\.${IDENT})*`
+const DELETE_SOURCE = `\\|\\s*del\\(\\s*((?:\\.${IDENT})+)\\s*\\)`
+const PATH_RE = new RegExp(`^(${PATH_SOURCE})((?:\\s*${DELETE_SOURCE})*)$`)
+const DELETE_RE = new RegExp(DELETE_SOURCE, 'g')
+const ENTRY_RE = new RegExp(`^(?:(${IDENT})|"([^"\\\\]*)"|\\(\\s*(${KEY_PATH_SOURCE})\\s*\\))\\s*:\\s*(${PATH_SOURCE})$`)
 
-/** `.json.spec.password` → `['spec', 'password']`, relative to the form values. */
+/** `.json.spec.password` → `['spec', 'password']`, relative to the form values; `.json` → `[]`, the whole form. */
 const pathSegments = (source: string): string[] => source.split('.').slice(2)
+
+/** `.a.b` (relative to a value) → `['a', 'b']`. */
+const relativeSegments = (source: string): string[] => source.split('.').slice(1)
 
 /** The `${ … }` body, trimmed; null when the value is not a whole `${…}` expression. */
 const expressionBody = (expression: string): string | null => {
@@ -72,8 +89,10 @@ export const parseLocalExpression = (expression: string): LocalExpression | null
   if (body === null) {
     return null
   }
-  if (PATH_RE.test(body)) {
-    return { kind: 'path', path: pathSegments(body) }
+  const pathMatch = PATH_RE.exec(body)
+  if (pathMatch) {
+    const deletes = [...pathMatch[2].matchAll(DELETE_RE)].map((each) => relativeSegments(each[1]))
+    return { deletes, kind: 'path', path: pathSegments(pathMatch[1]) }
   }
   if (!body.startsWith('{') || !body.endsWith('}')) {
     return null
@@ -118,10 +137,32 @@ const lookup = (values: Record<string, unknown>, path: readonly string[]): unkno
   return current === undefined ? null : current
 }
 
+/**
+ * jq's `del(.a.b)` on a COPY of `value`: a missing key (or one under null) is left alone; indexing a string, number,
+ * boolean or array with a name is an error (and so a refusal), as in jq. Own properties only.
+ */
+const deleteAt = (value: unknown, path: readonly string[]): unknown => {
+  if (value === null || value === undefined) {
+    return null
+  }
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new LocalEvaluationError(`cannot index ${Array.isArray(value) ? 'array' : typeof value} with "${path[0]}"`)
+  }
+  const [head, ...rest] = path
+  const record = value as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(record, head)) {
+    return value
+  }
+  if (rest.length === 0) {
+    return Object.fromEntries(Object.entries(record).filter(([key]) => key !== head))
+  }
+  return { ...record, [head]: deleteAt(record[head], rest) }
+}
+
 /** Evaluate a parsed local expression against the form values (the `.json` of the jq input). */
 export const evaluateLocalExpression = (expression: LocalExpression, values: Record<string, unknown>): unknown => {
   if (expression.kind === 'path') {
-    return lookup(values, expression.path)
+    return expression.deletes.reduce((value, path) => deleteAt(value, path), lookup(values, expression.path))
   }
   return Object.fromEntries(expression.entries.map(([key, path]) => {
     if ('literal' in key) {

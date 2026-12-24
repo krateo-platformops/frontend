@@ -84,7 +84,7 @@ const rail = () => [...document.querySelectorAll('nav > button')].map((button) =
   name: button.firstElementChild?.textContent,
 }))
 const status = () => document.querySelector('[data-form-attention]') as HTMLElement
-const fill = (id: string, value: string) => { fireEvent.change(document.getElementById(id) as HTMLInputElement, { target: { value } }) }
+const fill = (id: string, value: string) => { fireEvent.change(document.querySelector<HTMLElement>(`[id$="__${id}"]`) as HTMLInputElement, { target: { value } }) }
 
 describe('screen 06: errors in every section are findable', () => {
   it('counts the failing fields per section on the rail, in text, and marks the section in view', async () => {
@@ -107,17 +107,17 @@ describe('screen 06: errors in every section are findable', () => {
   it('starts on the first failing field, and Go to next walks to the others in order, switching section', async () => {
     open()
     submit()
-    await waitFor(() => { expect(document.activeElement?.id).toBe('account_owner') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__account_owner$/) })
     const goNext = () => {
       act(() => { fireEvent.click(within(status()).getByRole('button', { name: 'Go to next' })) })
     }
     goNext()
-    await waitFor(() => { expect(document.activeElement?.id).toBe('account_team') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__account_team$/) })
     goNext()
-    await waitFor(() => { expect(document.activeElement?.id).toBe('storage_size') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__storage_size$/) })
     expect(rail().map((item) => item.current)).toEqual([null, 'true'])
     goNext()
-    await waitFor(() => { expect(document.activeElement?.id).toBe('account_owner') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__account_owner$/) })
   })
 
   it('fixing a field updates the counts, and the status goes when the last is fixed', async () => {
@@ -155,10 +155,10 @@ describe('screen 07: when the cluster refuses fields', () => {
     open(data)
     submit()
     await waitFor(() => { expect(status().textContent).toContain('The cluster refused 1 value') })
-    await waitFor(() => { expect(document.activeElement?.id).toBe('storage_size') })
-    ;(document.getElementById('account_owner') as HTMLElement).focus()
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__storage_size$/) })
+    ;(document.querySelector<HTMLElement>('[id$="__account_owner"]') as HTMLElement).focus()
     act(() => { fireEvent.click(within(status()).getByRole('button', { name: 'Go to it' })) })
-    await waitFor(() => { expect(document.activeElement?.id).toBe('storage_size') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__storage_size$/) })
   })
 })
 
@@ -177,7 +177,7 @@ describe('screen 07: any other failure of the submit is inline, above the action
     submit()
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(title)
-    expect((document.getElementById('account_owner') as HTMLInputElement).value).toBe('ada')
+    expect((document.querySelector<HTMLElement>('[id$="__account_owner"]') as HTMLInputElement).value).toBe('ada')
     // Directly above the action bar: the alert comes right before it in the form's column.
     expect(alert.closest('[data-form-failure]')?.parentElement?.nextElementSibling?.querySelector('button[type="submit"]')).toBeTruthy()
   })

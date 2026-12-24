@@ -30,6 +30,8 @@ interface FormExtraProps {
   extraEndpoints?: string[]
   form?: string | undefined
   loading?: boolean
+  /** the form has no field a Reset could reset: the Reset is greyed, with its reason (a Cancel, which is not a Reset, is never greyed by this) */
+  nothingToReset?: boolean | undefined
   // When set, a "Save draft" button is shown between Cancel and the primary; it is a
   // plain (htmlType='button') button so it does NOT trigger form validation — clicking
   // it persists the current field values as-is. Only wired for the inline (non-drawer)
@@ -64,7 +66,7 @@ export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: Resou
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel, submitRetry }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, nothingToReset = false, onDraft, secondaryActions, submitDisabled = false, submitDisabledReason, submitLabel, submitRetry }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -100,12 +102,13 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       </Button>
     )
     : null
+  const resetGreyed = nothingToReset && !dismisses
   const secondary = buttonConfig?.secondary?.hidden
     ? null
     : (
       <Button
         {...(dismisses ? dismissButtonProps : {})}
-        disabled={disabled}
+        disabled={disabled || resetGreyed}
         form={form}
         htmlType={dismisses ? 'button' : 'reset'}
         icon={buttonConfig?.secondary?.icon ? <FontAwesomeIcon icon={buttonConfig?.secondary?.icon as IconProp} /> : undefined}
@@ -115,6 +118,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
         {buttonConfig?.secondary?.label || t(closesDialog ? 'app.widgets.form.drawer-cancel' : 'app.widgets.form.reset')}
       </Button>
     )
+  const secondaryNoted = secondary && resetGreyed ? <ReasonNote reason={t('app.widgets.form.reset-nothing')}>{secondary}</ReasonNote> : secondary
   const primaryButton = (
     <Button
       block={primaryConfig?.block || undefined}
@@ -133,7 +137,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
   const primary = submitDisabled ? <ReasonNote reason={submitDisabledReason} retry={submitRetry}>{primaryButton}</ReasonNote> : primaryButton
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondaryNoted}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
@@ -144,7 +148,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       <Space>
         {extras}
         {secondaryActions}
-        {secondary}
+        {secondaryNoted}
         {primary}
       </Space>
     </div>

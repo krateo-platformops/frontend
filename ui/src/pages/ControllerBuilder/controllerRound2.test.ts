@@ -207,7 +207,7 @@ describe('2 + 3 — no get, an envelope with two arrays, and keyId vs id (Aruba-
     expect(resourceOf(files, path).additionalStatusFields).toEqual(['id'])
     expect(lintControllerDraft(files)).toEqual([])
     // 9 — no get: the Kind is told where its status comes from.
-    expect(readController(files).kinds[0].validation?.warnings).toContain('Km has no get verb: oasgen builds its status from the findby response — one item of its envelope — and every observe walks the findby list (oasgen#146).')
+    expect(readController(files).kinds[0].validation?.warnings).toContain('Km has no get verb: oasgen builds its status from the findby response — one item of its envelope — and every observe walks the findby list.')
   })
 
   it('itemsPath can be cleared, and is refused without a findby', () => {

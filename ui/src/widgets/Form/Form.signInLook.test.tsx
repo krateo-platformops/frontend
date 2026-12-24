@@ -75,7 +75,7 @@ const ruleOf = (css: string, selector: string) => [...css.matchAll(/([^{}]+)\{([
   .map((match) => match[2])
   .join('\n')
 
-const itemOf = (container: HTMLElement, id: string) => container.querySelector(`#${id}`)?.closest('.ant-form-item') as HTMLElement
+const itemOf = (container: HTMLElement, id: string) => container.querySelector(`[id$="__${id}"]`)?.closest('.ant-form-item') as HTMLElement
 
 describe('a Form in a brand frame: the sign-in card\'s form', () => {
   it('the form root carries the sign-in look; outside a frame it does not', () => {

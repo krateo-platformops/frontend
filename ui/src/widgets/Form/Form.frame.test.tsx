@@ -91,7 +91,7 @@ describe('the frame', () => {
     const [location] = cards()
     const row = location.querySelector('[class*="pairRow"]') as HTMLElement
     // A two-value namespace is segments (screen 03): its id is on the radio group, not on an input.
-    expect([...row.querySelectorAll('input:not([type="radio"]), [role="radiogroup"]')].map((control) => control.id)).toEqual(['name', 'namespace'])
+    expect([...row.querySelectorAll('input:not([type="radio"]), [role="radiogroup"]')].map((control) => control.id.replace(/^.*?__/, ''))).toEqual(['name', 'namespace'])
     expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()
   })
 
@@ -107,9 +107,9 @@ describe('the frame', () => {
 
   it('pairs the short fields of General, and leaves the long one between them alone', () => {
     open()
-    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id))
+    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id.replace(/^.*?__/, '')))
     expect(rows).toEqual([['instances', 'imageName'], ['enablePDB', 'max_connections']])
-    expect(cards()[1].querySelector('[class*="pairRow"] #description')).toBeNull()
+    expect(cards()[1].querySelector('[class*="pairRow"] [id$="__description"]')).toBeNull()
   })
 
   it('shows a group\'s own description under its heading, and humanises titles and labels from keys', () => {
@@ -148,7 +148,7 @@ describe('the outline', () => {
   it('counts what is left as the person fills it in', async () => {
     open()
     expect(item('Name and location').textContent).toBe('Name and location2 left')
-    fireEvent.change(document.getElementById('name') as HTMLInputElement, { target: { value: 'orders-db' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__name"]') as HTMLInputElement, { target: { value: 'orders-db' } })
     await waitFor(() => { expect(item('Name and location').textContent).toBe('Name and location1 left') })
     // The count of what is left is said once, in the action bar beside the button; the outline keeps its per-section marks.
     expect(screen.queryByText(/required filled/)).toBeNull()
@@ -201,7 +201,7 @@ describe('Show keys', () => {
 describe('fieldLayout', () => {
   it('forces a field full width and a pairing, over the automatic pairing', () => {
     open({ fieldLayout: [{ fields: ['instances'] }, { fields: ['imageName', 'enablePDB'] }] })
-    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id))
+    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id.replace(/^.*?__/, '')))
     expect(rows).toEqual([['imageName', 'enablePDB']])
   })
 })
@@ -237,15 +237,15 @@ describe('the frame\'s header, action bar and empty fields', () => {
   it('names the required fields still empty in the action bar, and says all are filled when none is left', async () => {
     open({ initialValues: { name: 'a', namespace: 'team-search' } })
     expect(status().textContent).toBe('1 required field left:Db name.')
-    fireEvent.change(document.getElementById('database_dbName') as Element, { target: { value: 'orders' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_dbName"]') as Element, { target: { value: 'orders' } })
     await vi.waitFor(() => expect(status().textContent).toBe('All required fields filled'))
   })
 
   it('shows the schema default, or Optional, in an empty field, and min N in a number with a minimum', () => {
     open({ schema: { ...SCHEMA, properties: { ...SCHEMA.properties, imageName: { default: 'postgres:16', type: 'string' }, max_connections: { minimum: 1, type: 'integer' } } } })
-    expect((document.getElementById('imageName') as HTMLInputElement).placeholder).toBe('postgres:16')
-    expect((document.getElementById('description') as HTMLInputElement).placeholder).toBe('Optional')
-    expect((document.getElementById('name') as HTMLInputElement).placeholder).toBe('')
-    expect(within(document.getElementById('max_connections')?.closest('.ant-input-number') as HTMLElement).getByText('min 1')).toBeTruthy()
+    expect((document.querySelector<HTMLElement>('[id$="__imageName"]') as HTMLInputElement).placeholder).toBe('postgres:16')
+    expect((document.querySelector<HTMLElement>('[id$="__description"]') as HTMLInputElement).placeholder).toBe('Optional')
+    expect((document.querySelector<HTMLElement>('[id$="__name"]') as HTMLInputElement).placeholder).toBe('')
+    expect(within(document.querySelector<HTMLElement>('[id$="__max_connections"]')?.closest('.ant-input-number') as HTMLElement).getByText('min 1')).toBeTruthy()
   })
 })

@@ -1,6 +1,8 @@
+import type { AuthFailureCause } from '../utils/authFailureCause'
 import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
+import { refusalCauseOf } from './refusalCause'
 import { reconnectDelayMs } from './sseBackoff'
 import { drainSseEvents, parseSseBlock } from './sseFrames'
 
@@ -145,7 +147,7 @@ export interface SseCredential {
   /** Register a listener for a credential change (sign-in, resume, logout). */
   readonly onAccessTokenInvalidated: (listener: () => void) => unknown
   /** The in-place session resume, raised on a 401. */
-  readonly resume: () => Promise<SessionResumeOutcome>
+  readonly resume: (cause?: AuthFailureCause) => Promise<SessionResumeOutcome>
 }
 
 export interface SseClient {
@@ -350,7 +352,7 @@ export const createSseClient = (credential: SseCredential): SseClient => {
         // never works": quieter, equally dead. One of the two reopens is redundant; neither is
         // safe to omit, and the guard is what makes the redundancy free.
         announceError(connection)
-        void credential.resume().then(
+        void refusalCauseOf(response).then((cause) => credential.resume(cause)).then(
           (outcome) => {
             if (connections.get(url) !== connection) { return }
             if (outcome === 'resumed') {

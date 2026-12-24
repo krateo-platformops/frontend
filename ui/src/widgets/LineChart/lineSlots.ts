@@ -35,7 +35,7 @@ const SEGMENT = '\u0000slotSegment'
 export interface LineSlotOptions {
   colorField?: string
   /** `valueFormat` and `tooltipFields` (lineTooltip): the y value's reading and the extra rows of a point. */
-  tooltip?: Pick<TooltipOptions, 'fields' | 'valueFormat'>
+  tooltip?: Pick<TooltipOptions, 'fields' | 'locale' | 'valueFormat'>
   slotField: string
   /** The CR's words for the series and the "so far" / "No data" marks (utils/chartLabels). */
   words?: ChartWords
@@ -162,7 +162,7 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
       const value = state === 'partial' ? valueSoFar.get(rowKey(row)) : row[yField]
-      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state, soFar) }
+      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat, tooltipOptions?.locale), state, soFar) }
     }, ...extras],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }

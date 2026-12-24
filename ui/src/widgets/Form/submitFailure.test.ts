@@ -49,3 +49,15 @@ describe('failureText', () => {
     expect(failureText({ kind: 'network', message: 'timed out', reason: 'TimeoutError', timeout: true }).title).toBe('The request took too long')
   })
 })
+
+describe('failureText — a write refused before anything was sent', () => {
+  const unsent: ActionFailure = { kind: 'unsent', message: 'The action value "spec" reads the whole form, which includes the secret field "title".', reason: 'SecretExpressionError' }
+  it('says so in the form: the title is the refusal, no "try again", the fields named behind the details, no value', () => {
+    const text = failureText(unsent)
+    expect(text.title).toBe('Not submitted — a secret field would have left the browser')
+    expect(text.retry).toBe(false)
+    expect(text.advice).toBe('')
+    expect(text.raw).toContain('"title"')
+    expect(text.detailsLabel).toBe('Details · SecretExpressionError')
+  })
+})

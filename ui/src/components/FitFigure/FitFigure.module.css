@@ -1,0 +1,22 @@
+/* The figure of a tile. It is one line and never wider than the room the tile gives it: its type size follows that room (FitFigure.tsx),
+   and what the floor still cannot fit is cut by this box with an ellipsis, the whole figure being the title. */
+.figure {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+/* Below the floor (the size of a level-3 heading) the figure wraps, and only at the breaks FitFigure.tsx gives it: after a thousands mark. */
+.figure[data-wrap] {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* A break opportunity only where the figure wraps: Chrome breaks at a <wbr> even under nowrap, so outside the wrapped state it draws nothing. */
+.figure:not([data-wrap]) wbr {
+  display: none;
+}

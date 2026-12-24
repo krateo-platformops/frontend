@@ -69,7 +69,7 @@ const resourcesRefs = {
   ],
 }
 
-const input = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input#${id}`)
+const input = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input[id$="__${id}"]`)
 
 describe('composable Form — a password Input is a secret field', () => {
   it('is not prefilled, and the submit names it secret', async () => {

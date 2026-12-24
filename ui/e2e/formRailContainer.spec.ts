@@ -87,7 +87,7 @@ const open = async (page: Page, width: number, schema = stringSchema, branded = 
   })
   await page.goto('/public/request-access')
   await page.addStyleTag({ content: `[class*="formFramed"], [class*="signInForm"] { max-width: ${width}px !important; }` })
-  await expect(page.locator(schema === stringSchema ? '[data-form-section]' : '#key').first()).toBeVisible()
+  await expect(page.locator(schema === stringSchema ? '[data-form-section]' : '[id$="__key"]').first()).toBeVisible()
   if (schema === stringSchema) { await expect.poll(async () => (await page.locator('[class*="formFramed"], [class*="signInForm"]').first().boundingBox())?.width).toBe(width) }
 }
 
@@ -104,7 +104,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, `rail-${scheme}-480`)
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
       await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
-      const name = await page.locator('#name').boundingBox()
+      const name = await page.locator('[id$="__name"]').boundingBox()
       expect(name?.width).toBeGreaterThanOrEqual(198)
       // Nothing is wider than the form: no horizontal scroll inside it.
       expect(await page.locator('[class*="formFramed"]').evaluate((form) => form.scrollWidth <= form.clientWidth)).toBe(true)
@@ -122,14 +122,14 @@ for (const scheme of ['light', 'dark'] as const) {
       const edges = await page.locator('[class*="formFramed"] input:visible, [class*="formFramed"] [role="radio"]:visible').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right))
       expect(edges.length).toBeGreaterThan(0)
       for (const right of edges) { expect(right).toBeLessThanOrEqual(box.x + box.width + 0.5) }
-      expect((await page.locator('#name').boundingBox())!.width).toBeGreaterThanOrEqual(198)
+      expect((await page.locator('[id$="__name"]').boundingBox())!.width).toBeGreaterThanOrEqual(198)
     })
 
     test('a flat form aligns on the content edge, on a page as in a drawer', async ({ page }) => {
       await open(page, 600, flatSchema)
       const edge = async () => {
         const form = (await page.locator('[data-inside-drawer]').first().boundingBox())!
-        const input = (await page.locator('#key').boundingBox())!
+        const input = (await page.locator('[id$="__key"]').boundingBox())!
         return input.x - form.x
       }
       const onPage = await edge()
@@ -171,7 +171,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('at 540 the field column is as wide as the threshold assumes', async ({ page }) => {
       await open(page, 540)
-      const name = await page.locator('#name').boundingBox()
+      const name = await page.locator('[id$="__name"]').boundingBox()
       // 540 - rail 210 - gap 32 - card border 2 - padding 64 - field inset 34 = 198: the narrowest input the form accepts.
       expect(Math.round(name?.width ?? 0)).toBe(198)
     })

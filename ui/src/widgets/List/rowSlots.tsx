@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { highlightText } from '../../components/HighlightedText'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 
 import type { ItemTemplate, ResolvedRow, RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
@@ -55,6 +56,9 @@ export const subPrimaryNode = (row: ResolvedRow, template: ItemTemplate) => (
     : slotLine(row, 'subPrimaryText', template.ellipsis, 'secondary')
 )
 
+/** A text with its time tokens written as words, for where only text goes (a title, a label read aloud): never `{date:2026-12-12}`. */
+const plainText = (text: string): string => (hasTimeTokens(text) ? timeTokensAsText(text) : text)
+
 /**
  * A slot's text in a tag, a badge or a bar label, on one line, the whole of it in the element's title
  * (P19, as Table's tag cells do): a value longer than its box ends in an ellipsis, it is not cut at the
@@ -62,8 +66,11 @@ export const subPrimaryNode = (row: ResolvedRow, template: ItemTemplate) => (
  */
 export const clipped = (row: ResolvedRow, slot: RowSlot) => {
   const node = slotNode(row, slot)
-  return node ? <span className={styles.clipped} title={row.times[slot] ? undefined : row[slot]}>{node}</span> : node
+  return node ? <span className={styles.clipped} title={row.times[slot] ? undefined : plainText(row[slot])}>{node}</span> : node
 }
+
+/** A pill's own text (a second pill, `extraTag`): its time tokens written as times, the plain words in its title, on one line like `clipped`. */
+export const clippedText = (text: string) => <span className={styles.clipped} title={plainText(text)}>{withTimeTokens(text)}</span>
 
 /**
  * A row's title with its joined part (`subPrimaryPlacement: inline`): the two on one line, after a middle dot. With no joined part

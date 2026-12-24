@@ -7,27 +7,28 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
+import FitFigure, { figureText } from '../../components/FitFigure/FitFigure'
 import { IconTile } from '../../components/IconTile'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
-import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t, useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
-import { formatCount, separatorsOf } from '../../utils/numberSeparators'
+import { formatCount, formatWrittenNumber, separatorsOf } from '../../utils/numberSeparators'
 import { pagerRange } from '../../utils/pagerRange'
 
 import CaptionLinks from './CaptionLinks'
 import { cardActionButtons } from './CardActionButtons'
+import { CardDescription } from './CardDescription'
 import fitGrid from './fitGrid'
 import { itemAsShown, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
 import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
-import { clipped, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
+import { clipped, clippedText, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
 import { StatusGlyph } from './StatusGlyph'
 
@@ -430,6 +431,9 @@ export const ListView = ({
           // Statistic widget draws it, never a blank a reader takes for a real 0.
           const missing = row.secondaryText === ''
           const valueStyle = statValueStyle(missing, accentCode)
+          // A figure fits its tile (FitFigure); a text keeps antd's own.
+          const figure = missing ? undefined : figureText(row.secondaryText, locale)
+          const fitted = figure === undefined ? {} : { formatter: () => <FitFigure text={figure} /> }
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
           // A tile that leads somewhere shows it at rest, not only on hover: a small arrow after the title (decoration; the link is the title).
           const goCue = navigates && row.primaryText ? <span aria-hidden className={styles.statGo}>→</span> : null
@@ -453,7 +457,7 @@ export const ListView = ({
                   styles={{ content: valueStyle }}
                   title={title}
                   value={missing ? '—' : row.secondaryText}
-                  {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : {})}
+                  {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : fitted)}
                 />
                 {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRow(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
               </Card>
@@ -523,7 +527,7 @@ export const ListView = ({
                         )}
                         {row.subPrimaryText && <span className={styles.verBadge}>{clipped(row, 'subPrimaryText')}</span>}
                         {row.extraTag && (
-                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
+                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
                         )}
                       </div>
                     )}
@@ -534,15 +538,7 @@ export const ListView = ({
                   )}
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
-                {row.descriptionNote
-                  ? (
-                    <div className={styles.cardDescGroup}>
-                      {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
-                      <div className={styles.cardDescNote}>{row.descriptionNote}</div>
-                    </div>
-                  )
-                  : null}
-                {!row.descriptionNote && row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
+                <CardDescription row={row} />
                 {row.cardInstalled && (
                   <div className={styles.cardInstalled}>
                     {[t('app.widgets.list.installed-here', { version: row.cardInstalled.version }), row.cardInstalled.latest ? t('app.widgets.list.update-available', { version: row.cardInstalled.latest }) : ''].filter(Boolean).join(' · ')}
@@ -603,6 +599,7 @@ export const ListView = ({
         // state-coloured on both.
         const isRail = row.bar?.variant === 'rail'
         const barStateColor = getColorCode(row.bar?.color)
+        const barLabel = row.bar ? formatWrittenNumber(row.bar.label, locale) : ''
         const barEl = row.bar
           ? (
             <div
@@ -611,15 +608,15 @@ export const ListView = ({
             >
               <Progress
                 // A bar is announced as its row: "Deployments: 3 of 4", not an unnamed progressbar.
-                aria-label={[row.primaryText, row.bar.label].filter(Boolean).join(': ') || `${row.bar.percent}%`}
+                aria-label={[row.primaryText, barLabel].filter(Boolean).join(': ') || `${row.bar.percent}%`}
                 percent={row.bar.percent}
                 showInfo={false}
                 size='small'
                 strokeColor={isRail ? getColorCode('cyan') : barStateColor}
               />
-              {row.bar.label && (row.bar.tooltip
-                ? <BarLabelTooltip color={barStateColor} label={row.bar.label} title={row.bar.tooltip} />
-                : <span className={styles.barLabel} style={{ color: barStateColor }} title={row.bar.label}>{row.bar.label}</span>)}
+              {barLabel && (row.bar.tooltip
+                ? <BarLabelTooltip color={barStateColor} label={barLabel} title={row.bar.tooltip} />
+                : <span className={styles.barLabel} style={{ color: barStateColor }} title={barLabel}>{barLabel}</span>)}
             </div>
           )
           : null
@@ -645,7 +642,7 @@ export const ListView = ({
                         ? (
                           <div className={styles.tagRow}>
                             {row.secondaryText && secondaryNode}
-                            <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
+                            <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
                           </div>
                         )
                         : secondaryNode

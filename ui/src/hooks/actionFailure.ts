@@ -28,6 +28,8 @@ export type ActionFailure =
     status: number
   }
   | { kind: 'network'; message: string; reason: string; timeout: boolean }
+  /** nothing was sent: the form's own write could not be prepared without sending a secret field to the server (SecretExpressionError). `message` names the fields, never a value. */
+  | { kind: 'unsent'; message: string; reason: string }
 
 /** One thing that stands in the way of a change (a `service` action's refusal): the cause's field, its message, and where it links, if the action says so. */
 export interface FailureCause {
@@ -53,6 +55,9 @@ export const networkFailure = (error: unknown, scrub: (text: string) => string):
   const name = error instanceof Error ? error.name : 'Error'
   return { kind: 'network', message: scrub(error instanceof Error ? error.message : String(error)), reason: name, timeout: name === 'TimeoutError' }
 }
+
+/** The failure of a write that was refused before anything was sent, because it would have needed a secret field on the server. */
+export const unsentFailure = (error: Error): ActionFailure => ({ kind: 'unsent', message: error.message, reason: error.name })
 
 /** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
 export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, answerHeaders?: Pick<Headers, 'get'>, help?: string): ActionFailure => ({

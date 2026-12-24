@@ -7,6 +7,7 @@ import { t, useTranslation } from '../../i18n'
 
 import { FailedFieldsContext } from './failedFields'
 import type { FieldPath } from './fieldDependencies'
+import { FormIdContext } from './fieldDomId'
 import styles from './Form.module.css'
 import { HighlightContext } from './highlight'
 import { SchemaRootContext } from './schemaRoot'
@@ -52,6 +53,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
 }): React.ReactNode => {
   useTranslation()
   const form = AntdForm.useFormInstance()
+  const formId = useContext(FormIdContext)
   const values = AntdForm.useWatch(scope, { form, preserve: true }) as unknown
   const root = useContext(SchemaRootContext)
   const { options: registry } = useContext(FormRefsContext)
@@ -87,7 +89,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   }, [failed])
   useEffect(() => {
     if (reveal.current && !filtering) {
-      revealFailedField(form, reveal.current)
+      revealFailedField(form, reveal.current, formId)
       reveal.current = null
     }
   })
