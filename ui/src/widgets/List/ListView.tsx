@@ -16,7 +16,7 @@ import { t, useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
-import { separatorsOf } from '../../utils/numberSeparators'
+import { formatCount, separatorsOf } from '../../utils/numberSeparators'
 import { pagerRange } from '../../utils/pagerRange'
 
 import CaptionLinks from './CaptionLinks'
@@ -410,7 +410,7 @@ export const ListView = ({
                   : { type: active ? 'primary' as const : 'default' as const, variant: active ? 'filled' as const : 'outlined' as const })}
               >
                 {row.primaryText}
-                {showCount && <span className={styles.chipCount}>{count}</span>}
+                {showCount && <span className={styles.chipCount}>{formatCount(count, locale)}</span>}
               </Button>
             </AntdList.Item>
           )

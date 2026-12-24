@@ -78,8 +78,8 @@ const open = async (page: Page) => {
   await expect(page.locator('tbody tr.ant-table-row')).toHaveCount(2)
 }
 
-const NOTHING = 'No access grants are deleted with zed.'
-const REMOVED = 'Access grants deleted with ada: ada-admin.'
+const NOTHING = 'No grants are deleted with zed.'
+const REMOVED = 'Grants deleted with ada: ada-admin.'
 
 /** Opens the Delete dialog of one row, reads it, and closes it again without confirming. */
 const dialogText = async (page: Page, user: string) => {
@@ -113,6 +113,6 @@ test.describe('a table whose one confirmation reads the row', () => {
     await dialogText(page, 'ada')
     const second = await dialogText(page, 'zed')
     expect(second).not.toContain('ada')
-    expect(second).not.toContain('Access grants deleted')
+    expect(second).not.toContain('Grants deleted')
   })
 })

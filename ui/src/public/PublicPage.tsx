@@ -37,6 +37,7 @@ import { useConfigContext } from '../context/ConfigContext'
 import { PageRootProvider } from '../context/PageRootContext'
 import { WidgetScopeProvider } from '../context/WidgetScopeContext'
 import { t } from '../i18n'
+import { LanguageSwitchHere } from '../i18n/browserLocale'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
 import Drawer from '../widgets/Drawer'
 import { FieldKeysContext } from '../widgets/Form/fieldPresentation'
@@ -71,8 +72,8 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
     postAllowlist: parsePublicPostPaths(allowlist),
   }), [allowlist])
 
-  if (state === 'serving-off') { return <main className={styles.page}><PublicServingOff /></main> }
-  if (state === 'not-shared' || !endpoint) { return <main className={styles.page}><PublicPageNotShared /></main> }
+  if (state === 'serving-off') { return <main className={styles.page}><LanguageSwitchHere /><PublicServingOff /></main> }
+  if (state === 'not-shared' || !endpoint) { return <main className={styles.page}><LanguageSwitchHere /><PublicPageNotShared /></main> }
 
   const onRootFailed = (status: number | undefined) => {
     if (status === 401) { setState('serving-off') }
@@ -99,6 +100,7 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
               call it): beside a title it reads as a stray word. */}
           <FieldKeysContext.Provider value={false}>
             <main className={styles.page}>
+              <LanguageSwitchHere />
               {/* P3 sits INSIDE the PageRoot, unlike P1 and P2, which replace the page. The PageRoot
                   holds the fragment captured when the page opened, and the failed root has already
                   cleared it from the address bar, so a Retry that remounted the PageRoot would read

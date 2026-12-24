@@ -213,6 +213,12 @@ describe('Listy rowVariant: statistic, the title', () => {
     expect(phone).toMatch(/\.statList :global\(\.ant-list-item\):last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1 \/ -1;/s)
   })
 
+  it('tiles in an antd grid of two columns on a phone: an odd last tile across the row, not half of it', () => {
+    // The audit page's strip has a `grid` (xs: 2), so it is Row and Col, not the strip above; its fifth tile stood alone beside an empty half.
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(sheet).toMatch(/@media \(width < 576px\)\s*\{\s*\.statGrid :global\(\.ant-row\) > \[style\*='width: 50%'\]:last-child:nth-child\(odd\)\s*\{[^}]*max-width:\s*100% !important;[^}]*width:\s*100% !important;/s)
+  })
+
   it('reads at a glance: body size, bold, the text colour (not antd\'s 13px muted label)', () => {
     const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = sheet.match(/\.statCard :global\(\.ant-statistic \.ant-statistic-title\)\s*\{([^}]*)\}/)?.[1] ?? ''

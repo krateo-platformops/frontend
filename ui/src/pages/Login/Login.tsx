@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
+import { LanguageSwitchHere } from '../../i18n/browserLocale'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
 import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { rememberIdpLogout } from '../../utils/idpLogout'
@@ -325,6 +326,7 @@ const Login = () => {
    */
   return (
     <div className={styles.login}>
+      <LanguageSwitchHere />
       <main className={styles.card}>
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>

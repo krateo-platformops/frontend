@@ -1,7 +1,8 @@
-/* The visitor's language choice: in the page's top corner, above the card, out of the card's own layout. */
+/* The visitor's language choice: in the top corner of the page, above the card, out of the card's own layout. It is positioned against its
+   container (a page that scrolls itself is `position: relative` and draws it first), so it scrolls away with the page's top instead of lying over the text below. */
 .switch {
   inset-block-start: var(--spacing-md);
   inset-inline-end: var(--spacing-md);
-  position: fixed;
+  position: absolute;
   z-index: 10;
 }

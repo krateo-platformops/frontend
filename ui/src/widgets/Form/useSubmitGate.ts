@@ -17,6 +17,8 @@ interface SubmitGate {
   submitDanger: boolean
   /** why the submit is disabled when it goes through a `service` action that cannot be used here; undefined otherwise */
   submitDisabledReason: string | undefined
+  /** the data, the pristine form or the typed confirmation hold the submit: the form's own submit stops there, silently */
+  submitHeld: boolean
   /** asks the public source again, when the reason is that it did not answer; undefined otherwise */
   submitRetry: (() => void) | undefined
   typed: string
@@ -82,6 +84,8 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
     submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
     submitDisabledReason: unavailable ?? postUnavailable,
+    // What holds the submit with nothing to say when it is forced anyway (a path or a service the page cannot use is refused in words by the submit itself).
+    submitHeld: submitPristine || submitDisabledByData === true || blockedByTyping,
     submitRetry: unavailable === undefined ? submitRetry : undefined,
     typed,
   }

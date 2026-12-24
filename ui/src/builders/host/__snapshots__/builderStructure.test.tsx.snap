@@ -2703,7 +2703,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -3739,7 +3739,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -4781,7 +4781,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -5841,7 +5841,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -6888,7 +6888,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -7931,7 +7931,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">
@@ -9040,7 +9040,7 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                       "Partly there"
                   <div class="_readinessBody_61220e">
                     <span class="_readinessTitle_61220e">
-                      "Follows platform contract v2"
+                      "Follows the platform contract (v2)"
                     <span class="_fieldText_61220e">
                       "Not adopted: values.yaml has no blueprintContract. Shown on the blueprint as its own fact."
             <p class="_fieldText_61220e">

@@ -5,8 +5,8 @@ import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
-import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, getChartCatPalette, LAST_LABEL_ROOM, withWholeYTicks } from '../../theme/chart-utils'
+import { useLocale, useTranslation } from '../../i18n'
+import { axisWithInk, chartMargins, chartScale, getChartCatPalette, LAST_LABEL_ROOM, seriesOf, withWholeYTicks, wrappingLegend } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -57,7 +57,7 @@ const brandAreaFill = (): { style: { fill: string } } => {
  * the Petrol void (G2's default is near-black). A function so getColorCode re-evaluates per
  * render/mode toggle.
  */
-const centeredLegend = (words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), layout: { justifyContent: 'center' }, position: 'bottom', ...legendFormatter(words) } })
+const centeredLegend = (width: number, words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), layout: { justifyContent: 'center' }, position: 'bottom', ...wrappingLegend(width), ...legendFormatter(words) } })
 
 type TimeUnit = NonNullable<LineChartWidgetData['xTimeUnit']>
 
@@ -121,6 +121,7 @@ const placeInTime = (
  */
 const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   const { t } = useTranslation()
+  const locale = useLocale()
   // The chart's colours (legend and axis ink, the palette) are read from the theme when G2 draws, and
   // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
   // (in light, a legend drawn in dark kept white labels on the white card).
@@ -161,10 +162,10 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
 
   // SERIES colours from `colorMap`, else the v2 categorical chart palette, merged into the CR's scale
   // (chartScale, shared with BarChart).
-  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale), widgetData.data, widgetData.yField)
+  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale, seriesOf(widgetData.data, widgetData.colorField)), widgetData.data, widgetData.yField)
   // A CR's own scale.x or axis.x still wins, as everywhere in this widget.
   const timeScale = xTimeUnit ? { ...scale, x: { type: 'time', ...(scale as { x?: object }).x } } : scale
-  const axis = axisWithInk(widgetData.axis, height)
+  const axis = axisWithInk(widgetData.axis, height, locale)
   // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
   const words = chartWords(widgetData)
   const timeAxis = xTimeUnit || words?.x
@@ -197,12 +198,13 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           area={widgetData.area ? brandAreaFill() : undefined}
           autoFit
           axis={timeAxis}
+          {...chartMargins}
           {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
           {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss(), filter: hasTooltipValue } } } : { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss() } } })}
           key={`${uid}-${mode}`}
-          legend={widgetData.legend === false ? false : centeredLegend(words)}
+          legend={widgetData.legend === false ? false : centeredLegend(width, words)}
           onReady={onReady}
           point={widgetData.point}
           scale={drawnScale}

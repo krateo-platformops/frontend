@@ -6,7 +6,7 @@
  * them and export every one of them.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { App, notification } from 'antd'
+import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -72,7 +72,6 @@ beforeEach(() => {
   })
 })
 afterEach(async () => {
-  notification.destroy()
   cleanup()
   vi.restoreAllMocks()
   await new Promise((resolve) => { setTimeout(resolve, 0) })

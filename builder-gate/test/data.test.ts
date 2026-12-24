@@ -118,6 +118,21 @@ describe('data', () => {
     expect(problems.join(' ')).not.toContain('unknown reason')
   })
 
+  it('snowplow#1882: NotInstalled is a known code — a note under continueOnError, else red with its meaning', async () => {
+    const draft = example()
+    Object.assign(objAt(byKind(draft, 'RESTAction'), 'spec', 'api', 0), { continueOnError: true, errorKey: 'podsErr' })
+    arrAt(byKind(draft, 'RESTAction'), 'spec', 'api').push({ name: 'nodes', path: '/api/v1/nodes' })
+    const { transport } = recorder(fakeSnowplow({
+      resolve: (_url, body) => resolveReply(200, { ...rec(body.object), status: {} },
+        [{ name: 'pods', ok: false, reason: 'NotInstalled' }, { name: 'nodes', ok: false, reason: 'NotInstalled' }]),
+    }))
+    const envelope = await run(draft, liveCtx(transport))
+    const { notes, problems } = dataOf(envelope)
+    expect(notes).toContain('widgets[3] (RESTAction/pod-sizing): stage pods failed (NotInstalled) — continueOnError, the page is expected to cope; checked at the driven Preview')
+    expect(problems).toEqual(['widgets[3] (RESTAction/pod-sizing): stage nodes failed (NotInstalled) — the type it reads is not installed on this cluster, so the page would show nothing here until it is'])
+    expect([...notes, ...problems].join(' ')).not.toContain('unknown reason')
+  })
+
   it('snowplow#904: a write SKIPPED because its continueOnError dependency failed is a NOTE, not red', async () => {
     // The regression this prevents. In a dry-run draft a failing continueOnError read followed
     // by a dependent write now reports Skipped; without semantics for it the gate calls it

@@ -110,6 +110,14 @@ export const STAGE_WRITE_REFUSED_REASON = 'WriteRefused'
 export const STAGE_NOT_FOUND_FOR_REQUESTER_REASON = 'NotFoundForRequester'
 
 /**
+ * snowplow#1882 (`NotInstalled`, 1.12.98): the type the stage reads is not installed on this cluster,
+ * for anybody. snowplow says so only when it knows (from the type's CRD and APIService) and only for a
+ * continueOnError stage, which gets the 404 under its errorKey without a request; otherwise the request
+ * is sent and its own failure is reported. So it is normally a note here, as any continueOnError stage.
+ */
+export const STAGE_NOT_INSTALLED_REASON = 'NotInstalled'
+
+/**
  * The CLOSED set of stage reason codes: snowplow's `StageReason*` constants (stage_outcomes.go).
  * Anything else is unknown, and red. `test/drift/` holds it equal to snowplow's set at the version
  * the installer pins, so a code snowplow adds fails CI here before a cluster reports it as unknown.
@@ -117,7 +125,7 @@ export const STAGE_NOT_FOUND_FOR_REQUESTER_REASON = 'NotFoundForRequester'
 export const STAGE_REASONS: ReadonlySet<string> = new Set([
   STAGE_NOT_EXECUTED_REASON, 'Forbidden', 'NotFound', 'Unauthorized', STAGE_NOT_RUN_REASON, STAGE_SKIPPED_REASON, STAGE_ABORTED_REASON, 'Error',
   STAGE_INVALID_PATH_REASON, STAGE_TEMPLATE_ERROR_REASON, STAGE_NOT_SENT_REASON, STAGE_TIMEOUT_REASON, STAGE_DESTINATION_REFUSED_REASON,
-  STAGE_UAF_NON_READ_REASON, STAGE_WRITE_REFUSED_REASON, STAGE_NOT_FOUND_FOR_REQUESTER_REASON,
+  STAGE_UAF_NON_READ_REASON, STAGE_WRITE_REFUSED_REASON, STAGE_NOT_FOUND_FOR_REQUESTER_REASON, STAGE_NOT_INSTALLED_REASON,
 ])
 export const STAGE_NOT_EXECUTED_MESSAGE = /^dry-run: stage .* is not executed$/
 

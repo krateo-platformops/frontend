@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Full-bleed on a phone. At 480px and under (the sign-in page's breakpoint, mockup v3 "Phone ·
  * 400") the public page drops its gutter, as /login does, and a centred, capped Card drops its cap,
@@ -41,5 +42,37 @@ describe('a public page on a phone', () => {
   it('a branded one fills the screen\'s height on its own surface; the page keeps its ground', () => {
     expect(ruleInMedia(read('../widgets/Card/Card.module.css'), 480, '.panel.branded.centered.capped')).toMatch(/min-height:\s*100dvh;/)
     expect(ruleInMedia(read('PublicPage.module.css'), 480, '.page')).not.toMatch(/background/)
+  })
+})
+
+/**
+ * The top gutter of a phone page: the page's own selector is read from its stylesheet and tried on a small page, in both directions.
+ */
+describe('a public page\'s top gutter on a phone', () => {
+  const css = read('PublicPage.module.css')
+  const gutterSelector = (): string => {
+    const [[, media]] = [...css.matchAll(/@media \(width <= 480px\)\s*\{([\s\S]*)\}\s*$/g)]
+    const rule = [...media.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => /padding-block-start:\s*var\(--spacing-md\)/.test(match[2]))
+    expect(rule, 'a rule with the top gutter').toBeTruthy()
+    return (rule as RegExpMatchArray)[1].trim()
+  }
+  const page = (html: string): Element => {
+    document.body.innerHTML = `<main class="page">${html}</main>`
+    return document.body.firstElementChild as Element
+  }
+  const hasGutter = (html: string): boolean => page(html).matches(gutterSelector())
+
+  it('a trail above the branded Card: gutter', () => {
+    expect(hasGutter('<div><div><ol></ol></div><div><div data-brand=""></div></div></div>')).toBe(true)
+  })
+  it('a trail above the branded Card that is a direct sibling of it: gutter', () => {
+    expect(hasGutter('<div><div><ol></ol></div><div data-brand=""></div></div>')).toBe(true)
+  })
+  it('the branded Card first: none, the band stays at the top', () => {
+    expect(hasGutter('<div><div><div data-brand=""></div></div><div><ol></ol></div></div>')).toBe(false)
+    expect(hasGutter('<div data-brand=""></div>')).toBe(false)
+  })
+  it('no branded Card at all: gutter', () => {
+    expect(hasGutter('<div><ol></ol></div>')).toBe(true)
   })
 })

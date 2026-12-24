@@ -3,7 +3,7 @@ import { Pie } from '@ant-design/plots'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
-import { getChartCatPalette } from '../../theme/chart-utils'
+import { chartMargins, getChartCatPalette, seriesColours, wrappingLegend } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -30,7 +30,7 @@ const legendHeight = (entries: number): number => (entries + 1) * LEGEND_ROW
  * donut (the Petrol status-breakdown layout). `justifyContent: center` keeps it aligned
  * with the centered donut on whichever axis the legend runs.
  */
-const legendFor = (position: LegendPosition, entries: number, words?: ReturnType<typeof chartWords>) => ({
+const legendFor = (position: LegendPosition, entries: number, width: number, words?: ReturnType<typeof chartWords>) => ({
   // itemLabelFill = theme ink: G2's default legend text is near-black → invisible on the
   // Petrol void. Resolved per render so it follows the light/dark toggle.
   color: {
@@ -40,7 +40,7 @@ const legendFor = (position: LegendPosition, entries: number, words?: ReturnType
     // ONE COLUMN beside the donut, however many entries. G2 starts a second one when the entries pass
     // the plot's height, unless the legend's own `length` gives it room; `maxCols: 1` is not that, it
     // hides the rest behind pager arrows.
-    ...(isBeside(position) ? { length: legendHeight(entries) } : {}),
+    ...(isBeside(position) ? { length: legendHeight(entries) } : wrappingLegend(width)),
     // The category as the viewer's language words it (`legendLabels`); one with no entry is listed as the data names it.
     ...legendFormatter(words),
   },
@@ -78,18 +78,11 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   // of its own. Left out of an explicit domain it was a slice drawn in the first named colour (read as
   // that category) and the legend, which G2 sizes from the domain but fills from the data, lost its
   // width: every label cut to a letter and a pager.
-  const unmapped = [...new Set(present)].filter((category) => !mapped.includes(category))
-  const named = mapped.map((key) => getColorCode(colorMap?.[key] ?? ''))
-  // Palette colours the named categories do not already use first, so an unnamed slice is not read as one of them.
-  const palette = getChartCatPalette()
-  const spare = palette.filter((colour) => !named.includes(colour))
-  const unnamedColours = unmapped.map((_category, index) => (spare.length ? spare : palette)[index % (spare.length || palette.length)])
-  const scale = colorMap
-    ? { color: { domain: [...mapped, ...unmapped], range: [...named, ...unnamedColours] } }
-    : { color: { range: palette } }
+  const { domain, range } = colorMap ? seriesColours(colorMap, present) : { domain: [...new Set(present)], range: getChartCatPalette() }
+  const scale = colorMap ? { color: { domain, range } } : { color: { range } }
   // A slice's colour as G2 will give it (the scale above), for the tooltip's marker.
-  const categories = colorMap ? [...mapped, ...unmapped] : [...new Set(present)]
-  const rangeColours = colorMap ? [...named, ...unnamedColours] : palette
+  const categories = domain
+  const rangeColours = range
   const colourOf = (category: unknown): string | undefined => {
     const at = categories.indexOf(String(category))
     return at < 0 ? undefined : rangeColours[at % rangeColours.length]
@@ -114,9 +107,10 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           height={height}
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
           interaction={{ tooltip: chartTooltipCss() }}
+          {...chartMargins}
           key={`${uid}-${mode}`}
           label={widgetData.label}
-          legend={widgetData.legend === false ? false : legendFor(position, entries, words)}
+          legend={widgetData.legend === false ? false : legendFor(position, entries, width, words)}
           scale={scale}
           title={widgetData.title}
           // The tooltip names the slice as the legend does; its colour is the slice's own.
