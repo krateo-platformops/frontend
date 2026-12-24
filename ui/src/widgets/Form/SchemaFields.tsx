@@ -20,7 +20,7 @@ import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
 import { inputOf, passwordInputOfNode } from './fieldInputs'
 import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
-import { isShortField, layoutRows } from './fieldLayout'
+import { drawnBefore, isShortField, layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
@@ -519,7 +519,7 @@ const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPa
   return rules.length ? rules : undefined
 }
 
-function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks, framed: boolean, root: SchemaRoot | null): React.ReactNode {
+function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks, framed: boolean, root: SchemaRoot | null, above?: string): React.ReactNode {
   const path = [...namePath, key]
   const scope = [...scopePath, key]
 
@@ -585,8 +585,9 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   // full-width label/wrapper columns so that stays true even under a Form `layout='horizontal'`
   // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
   // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
-  // A field a rule revealed says why it is there, under its control (the help, if any, comes first).
-  const why = revealNote(node, root?.schema, scopePath, registry)
+  // A field a rule revealed says why it is there, under its control (the help, if any, comes first) — unless the field
+  // that controls it is drawn directly above it, where the cause is in plain sight.
+  const why = revealNote(node, root?.schema, scopePath, registry, above)
   const item: FormItemProps = {
     children: leafControl(node, scope, isRequired, framed),
     className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : '', textareaOf(node)?.fill === true ? styles.fillField : ''].filter(Boolean).join(' '),
@@ -674,14 +675,15 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
-  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed, rootContext)
+  const entry = ([key, node]: [string, JSONSchema4], above?: string) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed, rootContext, above)
   // Short sibling fields share a row, and a `fieldLayout` entry overrides that (fieldLayout.ts); a
   // field alone on its row renders as it always did, with no wrapper.
   // `away` is the settings a fold's filter hides: each stays where it is, mounted, in a hidden wrapper, so
   // filtering moves nothing and a hidden field keeps its value, validates and submits as before.
-  const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
+  const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row, _at, laidOut) => {
     const shown = away ? row.filter(([key]) => !away.has(key)) : row
-    const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each)}</div> : entry(each))
+    // The field drawn right before one (side by side counts: stacked on a narrow card it is the one above) is the cause its note need not repeat.
+    const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each, drawnBefore(laidOut, each[0], away))}</div> : entry(each, drawnBefore(laidOut, each[0])))
     // A short field left alone on its row keeps the width it has beside a partner when the card is wide
     // (.aloneRow), where a field of that size across the whole card is hard to read; a long one fills it.
     if (row.length === 1) { return framed && pair && !away && isShortField(row[0][0], row[0][1]) ? <div className={styles.aloneRow} key={row[0][0]}>{place(row[0])}</div> : place(row[0]) }

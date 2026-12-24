@@ -379,11 +379,11 @@ describe('a short closed choice is segments, in the frame', () => {
     expect(segments()).not.toBeNull()
   })
 
-  it('is a Select outside the frame, and for an author\'s labelled options', () => {
+  it('is a Select outside the frame, and for labelled options with a title too long for a segment', () => {
     mount(choice(['a', 'b']), undefined, false)
     expect(select()).not.toBeNull()
     cleanup()
-    mount({ type: 'object', properties: { size: { type: 'string', enum: ['s', 'l'], oneOf: [{ const: 's', title: 'Small' }, { const: 'l', title: 'Large' }] } } }, undefined, true)
+    mount({ type: 'object', properties: { size: { type: 'string', enum: ['s', 'l'], oneOf: [{ const: 's', title: 'Small' }, { const: 'l', title: 'A title far too long for a segment' }] } } }, undefined, true)
     expect(segments()).toBeNull()
     expect(select()).not.toBeNull()
   })

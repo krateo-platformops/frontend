@@ -273,6 +273,8 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''}`, frameClasses].filter(Boolean).join(' ')}
       classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: hasBody ? styles.header : `${styles.header} ${styles.headerOnly}`, title: styles.title }}
       cover={coverNode}
+      // Marks the branded frame for the page that holds it: a public page keeps its band at the top of a phone (PublicPage.module.css).
+      data-brand={brand ? '' : undefined}
       // `anchorId` makes this panel an in-page scroll target: a `[…](#anchorId)` link (e.g. from a
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
       // app header so the panel top isn't hidden under it. (issue #69 — summary bullets as a ToC.)

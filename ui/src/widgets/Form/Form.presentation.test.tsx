@@ -124,9 +124,10 @@ describe('textareas', () => {
 
   it('ignores an entry naming a field with a list of values, or not a string', () => {
     const { container } = renderForm(base({ textareas: [{ name: 'tier' }, { name: 'country' }, { name: 'replicas' }, { name: 'nonexistent' }] }))
-    // a two-value enum is segments (screen 03), a longer or labelled one a Select: neither became a text area
+    // a two-value enum is segments (screen 03), and so is a labelled choice of short titles: neither became a text area
     expect(itemOf(container, 'Tier').querySelector('.ant-segmented')).not.toBeNull()
-    expect(itemOf(container, 'Country').querySelector('.ant-select')).not.toBeNull()
+    expect(itemOf(container, 'Country').querySelector('.ant-segmented')).not.toBeNull()
+    expect(itemOf(container, 'Country').querySelector('textarea')).toBeNull()
     expect(itemOf(container, 'Replicas').querySelector('textarea')).toBeNull()
   })
 
@@ -153,19 +154,21 @@ const codeInErrorCard = (container: HTMLElement): string[] => [...container.quer
 describe('labelled oneOf options', () => {
   it('shows the titles and submits the consts', async () => {
     const { container } = renderForm(base({ initialValues: { country: 'IT', description: 'd', name: 'x', priority: 'high' } }))
-    expect(itemOf(container, 'Country').querySelector('.ant-select-content, .ant-select-selection-item')?.textContent).toBe('Italy')
+    // Short titles are segments: the selected one reads its title, not its const
+    expect(itemOf(container, 'Country').querySelector('.ant-segmented-item-selected')?.textContent).toBe('Italy')
     // with an enum beside it, oneOf supplies the labels
-    expect(itemOf(container, 'Priority').querySelector('.ant-select-content, .ant-select-selection-item')?.textContent).toBe('High')
+    expect(itemOf(container, 'Priority').querySelector('.ant-segmented-item-selected')?.textContent).toBe('High')
     fireEvent.click(screen.getByText('Submit'))
     await waitFor(() => { expect(spies.submitted).toHaveLength(1) })
     expect(spies.submitted[0]).toMatchObject({ country: 'IT', priority: 'high' })
   })
 
   it('the dropdown lists the titles', async () => {
-    const { container } = renderForm(base())
+    const countries = { ...COUNTRY, oneOf: [...COUNTRY.oneOf, { const: 'ES', title: 'Spain' }, { const: 'DE', title: 'Germany' }] }
+    const { container } = renderForm(base({ schema: { ...SCHEMA, properties: { ...SCHEMA.properties, country: countries } } }))
     fireEvent.mouseDown(itemOf(container, 'Country').querySelector('.ant-select') as HTMLElement)
-    await waitFor(() => { expect(document.querySelectorAll('.ant-select-item-option').length).toBe(3) })
-    expect([...document.querySelectorAll('.ant-select-item-option')].map((option) => option.textContent)).toEqual(['Italy', 'France', 'United States'])
+    await waitFor(() => { expect(document.querySelectorAll('.ant-select-item-option').length).toBe(5) })
+    expect([...document.querySelectorAll('.ant-select-item-option')].map((option) => option.textContent)).toEqual(['Italy', 'France', 'United States', 'Spain', 'Germany'])
   })
 
   it('the review step shows the title beside the value', async () => {

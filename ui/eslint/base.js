@@ -224,6 +224,10 @@ export const baseConfig = {
         importNames: ['Drawer'],
         message: 'Use components/DrawerHeader + drawerCloseProps with an existing drawer surface; do not hand-roll a new antd Drawer (issue #86 §0.10).',
         name: 'antd',
+      }, {
+        importNames: ['message', 'notification'],
+        message: 'Use App.useApp(): the static message and notification hang outside the ConfigProvider (no theme, no dark mode, antd\'s own words in English).',
+        name: 'antd',
       }],
     }],
     'no-restricted-properties': [

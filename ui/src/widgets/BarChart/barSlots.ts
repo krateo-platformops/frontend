@@ -108,6 +108,8 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
       encode: { x: xField, y: LABEL_Y },
       style: { dy: -6, fill: ink, fontSize: 11, text: soFar, textAlign: 'center', textBaseline: 'bottom' },
       type: 'text',
+      // Above the bars: the word is wider than the narrow bar it sits over, and a taller bar beside it must not cover its first letters.
+      zIndex: 10,
     })
   }
 

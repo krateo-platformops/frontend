@@ -11,6 +11,7 @@
   height: 100dvh;
   overflow-y: auto;
   padding: var(--spacing-lg);
+  position: relative;
   width: 100%;
 }
 
@@ -27,5 +28,13 @@
 @media (width <= 480px) {
   .page {
     padding: 0;
+  }
+  /* …except where something stands above the branded Card (the trail of the request pages) or there is no branded Card at all: that
+     would sit on the very edge of the screen, so the page keeps a top gutter. A page whose first widget is the branded Card keeps
+     its band at the top. "Something above the Card" is: the Card, or an ancestor of it below the page, is not the first child. */
+  .page:has(:not(:first-child) [data-brand]),
+  .page:has([data-brand]:not(:first-child)),
+  .page:not(:has([data-brand])) {
+    padding-block-start: var(--spacing-md);
   }
 }

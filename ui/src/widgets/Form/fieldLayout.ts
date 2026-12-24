@@ -110,3 +110,10 @@ export const layoutRows = <T extends [string, JSONSchema4]>(entries: readonly T[
   closeOpen()
   return rows
 }
+
+/** The key of the field drawn right before `key` in reading order across `rows`, unless `away` hides it; undefined for the first. */
+export const drawnBefore = (rows: ReadonlyArray<ReadonlyArray<readonly [string, ...unknown[]]>>, key: string, away?: ReadonlySet<string>): string | undefined => {
+  const order = rows.flat().map(([each]) => each)
+  const previous = order[order.indexOf(key) - 1]
+  return previous !== undefined && !away?.has(previous) ? previous : undefined
+}

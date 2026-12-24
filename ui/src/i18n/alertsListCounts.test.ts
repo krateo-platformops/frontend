@@ -9,10 +9,10 @@ const say = (locale: string, key: string, values: Record<string, unknown>) => ne
 
 describe('alerts list (ALR-2): the count messages are plurals that read right for 0, 1 and 2', () => {
   const cases: Array<[string, string, number, string]> = [
-    ['en', 'app.alerts.stats.detail-not-resolved', 1, '1 not resolved'],
-    ['en', 'app.alerts.stats.detail-not-resolved', 2, '2 not resolved'],
-    ['it', 'app.alerts.stats.detail-not-resolved', 1, '1 non risolto'],
-    ['it', 'app.alerts.stats.detail-not-resolved', 2, '2 non risolti'],
+    ['en', 'app.alerts.stats.detail-not-resolved', 1, '1 unresolved incident'],
+    ['en', 'app.alerts.stats.detail-not-resolved', 2, '2 unresolved incidents'],
+    ['it', 'app.alerts.stats.detail-not-resolved', 1, '1 incidente non risolto'],
+    ['it', 'app.alerts.stats.detail-not-resolved', 2, '2 incidenti non risolti'],
     ['en', 'app.alerts.cards.unresolved', 1, '1 unresolved incident'],
     ['en', 'app.alerts.cards.unresolved', 2, '2 unresolved incidents'],
     ['it', 'app.alerts.cards.unresolved', 1, '1 incidente non risolto'],

@@ -141,16 +141,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(input).toHaveValue('team-own')
     })
 
-    test('a field a rule revealed says why it appeared, and the note goes with it', async ({ page }) => {
+    test('a field a rule revealed, drawn right under the field that reveals it, carries no note: the cause is in plain sight', async ({ page }) => {
       await openSignedIn(page, { namespaces: 0 })
       await expect(page.locator('#nodePort')).toHaveCount(0)
       await page.getByText('NodePort', { exact: true }).click()
-      const note = page.getByText('Shown because Service type is NodePort')
-      await expect(note).toBeVisible()
-      await expect(fieldOf(page, 'nodePort').getByText('Shown because Service type is NodePort')).toBeVisible()
+      await expect(page.locator('#nodePort')).toHaveCount(1)
+      await expect(page.getByText(/Shown because/)).toHaveCount(0)
       await shot(page, `nodeport-${scheme}`)
       await page.getByText('ClusterIP', { exact: true }).click()
-      await expect(note).toHaveCount(0)
       await expect(page.locator('#nodePort')).toHaveCount(0)
     })
   })

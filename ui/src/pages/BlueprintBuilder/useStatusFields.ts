@@ -30,7 +30,7 @@ export const useStatusFields = (
     void read(name).then((result) => {
       if (!live) { return }
       if ('error' in result) {
-        setAnswer({ name, read: { sentence: crdReadSentence(name, result.error), state: 'unavailable' } })
+        setAnswer({ name, read: { sentence: crdReadSentence(name, result.error, result.reason), state: 'unavailable' } })
         return
       }
       const fields = extractCrdStatusFields(result.crd, version)

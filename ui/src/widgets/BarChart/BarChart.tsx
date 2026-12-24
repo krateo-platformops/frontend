@@ -3,8 +3,8 @@ import { Column } from '@ant-design/plots'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
-import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, everyNthLabel, LAST_LABEL_ROOM, labelStep, withWholeYTicks } from '../../theme/chart-utils'
+import { useLocale, useTranslation } from '../../i18n'
+import { axisWithInk, chartMargins, chartScale, everyNthLabel, LAST_LABEL_ROOM, labelStep, seriesOf, withWholeYTicks, wrappingLegend } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -22,7 +22,7 @@ export type BarChartWidgetData = WidgetType['spec']['widgetData']
 // is legible in BOTH themes; getColorCode reads data-theme, so the colour follows the light/dark
 // toggle (mirrors LineChart/PieChart). A function, not a constant, so it re-evaluates per render
 // after a theme switch. The axes get the same ink from axisWithInk, shared with LineChart.
-const inkLegend = (words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), ...legendFormatter(words) } })
+const inkLegend = (width: number, words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), ...wrappingLegend(width), ...legendFormatter(words) } })
 
 type TimeUnit = NonNullable<BarChartWidgetData['xTimeUnit']>
 
@@ -72,6 +72,7 @@ export const barTimeTitle = (value: unknown, unit: TimeUnit): unknown => {
  */
 const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { t } = useTranslation()
+  const locale = useLocale()
   // The chart's colours (legend and axis ink, the palette) are read from the theme when G2 draws, and
   // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
   // (in light, a legend drawn in dark kept white labels on the white card).
@@ -94,8 +95,8 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { xField, xTimeUnit } = widgetData
   // `colorMap`, `scale` and `axis` as LineChart has them, through the same mapping (chartScale, axisWithInk):
   // series colours from the palette names, the CR's own scale and axis config winning over the defaults.
-  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale), widgetData.data, widgetData.yField)
-  const inkAxis = axisWithInk(widgetData.axis, widgetData.height)
+  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale, seriesOf(widgetData.data, widgetData.colorField)), widgetData.data, widgetData.yField)
+  const inkAxis = axisWithInk(widgetData.axis, widgetData.height, locale)
   const labels = xTimeUnit ? barTimeLabels(widgetData.data.map((row) => (row as Record<string, unknown>)[xField]), xTimeUnit) : undefined
   // A CR's own axis.x.labelFormatter still wins over the time labels, as on LineChart.
   // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
@@ -137,6 +138,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
           {...(slots.marks.length ? { annotations: slots.marks } : {})}
           autoFit
           axis={spacedAxis}
+          {...chartMargins}
           {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
           colorField={widgetData.colorField}
           data={slots.data}
@@ -144,7 +146,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
           height={widgetData.height}
           interaction={{ tooltip: { ...chartTooltipCss(), ...(slotField ? { filter: hasTooltipValue } : {}) } }}
           key={`${uid}-${mode}`}
-          legend={widgetData.legend === false ? false : inkLegend(words)}
+          legend={widgetData.legend === false ? false : inkLegend(width, words)}
           onReady={onReady}
           scale={scale}
           stack={widgetData.stack}

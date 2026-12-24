@@ -830,6 +830,16 @@
   min-width: 0;
 }
 
+/* Phone, two columns (antd's `xs: 2`): an odd last tile takes the whole row, not half of it beside an empty half (no useless empty space). antd
+   gives each tile's wrapper its width as an inline style (`width: 50%`), so only !important beats it; the wrapper is told apart by that very style,
+   so a grid of any other phone width (a third, a quarter) is left as it is. */
+@media (width < 576px) {
+  .statGrid :global(.ant-row) > [style*='width: 50%']:last-child:nth-child(odd) {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
+
 .statList .statCard :global(.ant-statistic) {
   display: contents;
 }

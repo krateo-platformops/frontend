@@ -133,14 +133,14 @@ describe('the Delete user grants sentence, over the row path', () => {
   })
 
   it.each([
-    ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Access grants deleted with Ada: a. Rights Ada holds'],
+    ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Grants deleted with Ada: a. Rights Ada holds'],
     ['en', { keptAny: 'yes', nothingAny: 'no', removedAny: 'no' }, 'Kept, because other subjects are in them: b. Rights Ada holds'],
-    ['en', { keptAny: 'yes', nothingAny: 'no', removedAny: 'yes' }, 'Access grants deleted with Ada: a. Kept, because other subjects are in them: b. Rights Ada holds'],
-    ['en', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'No access grants are deleted with Ada. Rights Ada holds'],
+    ['en', { keptAny: 'yes', nothingAny: 'no', removedAny: 'yes' }, 'Grants deleted with Ada: a. Kept, because other subjects are in them: b. Rights Ada holds'],
+    ['en', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'No grants are deleted with Ada. Rights Ada holds'],
     ['en', { keptAny: 'no', nothingAny: 'no', removedAny: 'no' }, 'Rights Ada holds'],
-    ['it', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Permessi di accesso eliminati insieme a Ada: a. I diritti che Ada ha'],
-    ['it', { keptAny: 'yes', nothingAny: 'no', removedAny: 'no' }, 'Mantenuti, perché ci sono altri soggetti: b. I diritti che Ada ha'],
-    ['it', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'Insieme a Ada non viene eliminato nessun permesso di accesso. I diritti che Ada ha'],
+    ['it', { keptAny: 'no', nothingAny: 'no', removedAny: 'yes' }, 'Concessioni eliminate insieme a Ada: a. I diritti che Ada ha'],
+    ['it', { keptAny: 'yes', nothingAny: 'no', removedAny: 'no' }, 'Mantenute, perché ci sono altri soggetti: b. I diritti che Ada ha'],
+    ['it', { keptAny: 'no', nothingAny: 'yes', removedAny: 'no' }, 'Insieme a Ada non viene eliminata nessuna concessione. I diritti che Ada ha'],
     ['it', { keptAny: 'no', nothingAny: 'no', removedAny: 'no' }, 'I diritti che Ada ha'],
   ] as const)('%s %j', async (lang, flags, start) => {
     await setLocale(lang)

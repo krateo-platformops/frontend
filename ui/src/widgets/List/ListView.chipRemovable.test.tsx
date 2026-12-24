@@ -36,6 +36,8 @@ vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }),
 }))
 
+import { setLocale } from '../../i18n'
+
 import { ListView } from './ListView'
 
 const activeFilters = [
@@ -87,5 +89,23 @@ describe('Listy chip `removable`', () => {
     renderChips()
     const clear = screen.getByRole('button', { name: 'Clear all' })
     expect(clear.querySelector('.anticon-close')).toBeNull()
+  })
+})
+
+describe('Listy chip `count`', () => {
+  afterEach(() => { cleanup() })
+
+  it('a numeric count is written with the thousands mark of the language; a text count is shown as it came', async () => {
+    await setLocale('it')
+    render(
+      <MemoryRouter>
+        <App>
+          <ListView itemTemplate={{ primaryText: '{label}', rowVariant: 'chip' }} items={[{ count: 11300, label: 'Alert' }, { count: '4167', label: 'Other' }]} rowKey='filters' />
+        </App>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('11.300')).toBeTruthy()
+    expect(screen.getByText('4167')).toBeTruthy()
+    await setLocale('en')
   })
 })

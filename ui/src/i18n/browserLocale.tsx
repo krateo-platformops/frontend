@@ -1,5 +1,5 @@
 import { Select } from 'antd'
-import { type ReactNode, useLayoutEffect } from 'react'
+import { createContext, type ReactNode, useContext, useLayoutEffect } from 'react'
 
 import styles from './browserLocale.module.css'
 import { useTranslation } from './chrome'
@@ -76,11 +76,21 @@ const VisitorLanguageSwitch = () => {
 }
 
 /**
+ * Whether the page under BrowserLocale draws the switch itself, inside its own scroll container (LanguageSwitchHere). A page that scrolls
+ * itself (the sign-in and the public pages: html and body do not scroll) must hold the switch in that container, or the switch stays on the
+ * screen over whatever is scrolled under it.
+ */
+const PageDrawsSwitch = createContext(false)
+
+/** Where a page that scrolls itself puts the language switch: first in its scroll container, which is `position: relative`. Nothing outside BrowserLocale. */
+export const LanguageSwitchHere = () => (useContext(PageDrawsSwitch) ? <VisitorLanguageSwitch /> : null)
+
+/**
  * Wraps a route that is OUTSIDE the signed-in shell (the sign-in page, its callbacks, the public pages):
  * it puts the browser's language in force before the first paint. The shell's LocaleBoot owns every
  * route inside it and is not touched: once a person is signed in their own decision replaces this.
  */
-export const BrowserLocale = ({ children }: { children: ReactNode }) => {
+export const BrowserLocale = ({ children, pageDrawsSwitch = false }: { children: ReactNode; pageDrawsSwitch?: boolean }) => {
   useLayoutEffect(() => {
     const wanted = readVisitorLocale() ?? localeFromBrowser(browserPreferences())
     if (wanted !== getLocale()) {
@@ -88,9 +98,9 @@ export const BrowserLocale = ({ children }: { children: ReactNode }) => {
     }
   }, [])
   return (
-    <>
-      <VisitorLanguageSwitch />
+    <PageDrawsSwitch.Provider value={pageDrawsSwitch}>
+      {pageDrawsSwitch ? null : <VisitorLanguageSwitch />}
       {children}
-    </>
+    </PageDrawsSwitch.Provider>
   )
 }

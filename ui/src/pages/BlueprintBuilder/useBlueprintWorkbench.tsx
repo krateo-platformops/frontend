@@ -280,7 +280,8 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       // Two different things, never one sentence: a read that failed, and a read that answered with
       // no spec schema at the pick's version.
       if ('error' in read) {
-        specNote = t('app.blueprint.workbench.crd-unreadable', { error: read.error })
+        // The note ends the sentence the chart comment goes on with (", so spec is empty"): no full stop of its own.
+        specNote = t('app.blueprint.workbench.crd-unreadable-reason', { reason: read.reason }).replace(/\.\s*$/, '')
       } else if (!spec) {
         specNote = t('app.blueprint.workbench.crd-no-spec', { version: crd.version })
       }

@@ -73,10 +73,10 @@ const ShellElement = () => <PageParamsProvider routes={usePageRoutes()}><ShellRo
 
 const defaultRoutes: RouteObject[] = [
   // Outside the signed-in shell, so the visitor's language is the browser's (i18n/browserLocale.tsx).
-  { element: <BrowserLocale><Login /></BrowserLocale>, path: '/login' },
+  { element: <BrowserLocale pageDrawsSwitch><Login /></BrowserLocale>, path: '/login' },
   { element: <BrowserLocale><Auth /></BrowserLocale>, path: '/auth' },
   { element: <BrowserLocale><Logout /></BrowserLocale>, path: '/logout' },
-  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <BrowserLocale><PublicRoute /></BrowserLocale>, path })),
+  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <BrowserLocale pageDrawsSwitch><PublicRoute /></BrowserLocale>, path })),
   {
     children: [
       { element: <Profile />, path: '/profile' },

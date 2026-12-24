@@ -10,6 +10,8 @@
  * Used for AUTO-assigned chart series (no operator colour). Operator-specified colours still go
  * through getColorCode(name) — intentional control, not overridden.
  */
+import { formatCount } from '../utils/numberSeparators'
+
 import { activeThemeMode, getColorCode } from './palette'
 import { KRATEO_CHART_DARK, KRATEO_CHART_LIGHT } from './tokens'
 
@@ -42,13 +44,58 @@ export const getChartCatColor = (index: number): string => {
 }
 
 /**
+ * The colours of a chart's series when the CR names some of them (`colorMap`). The ORDER is the data's: the series in the order they first
+ * appear, then any named series the data does not carry (a donut lists the operator's categories with or without a slice). `colorMap`
+ * decides a colour, never a position. A named series has its colour; every other series has a palette colour that no named series
+ * has (the palette's free colours in order, cycling only when they run out). Left out of the domain, a series the map does not name was
+ * drawn in the first named colour and read as that series. One function for PieChart, BarChart and LineChart.
+ */
+export const seriesColours = (colorMap: Record<string, string>, present: readonly string[]): { domain: string[]; range: string[] } => {
+  const mapped = Object.keys(colorMap)
+  const named = mapped.map((key) => getColorCode(colorMap[key]))
+  const palette = getChartCatPalette()
+  const spare = palette.filter((colour) => !named.includes(colour))
+  const free = spare.length ? spare : palette
+  const domain = [...new Set([...present, ...mapped])]
+  let nextFree = 0
+  const range = domain.map((name) => {
+    if (mapped.includes(name)) { return getColorCode(colorMap[name]) }
+    const colour = free[nextFree % free.length]
+    nextFree += 1
+    return colour
+  })
+  return { domain, range }
+}
+
+/**
+ * The margin around a chart's plot (px), set on each chart and the one number its legend's room is worked from. A legend above or below
+ * is placed in the area from the left margin and as wide as the plot (G2: the width less both margins), so its room is `width - 2 * margin`:
+ * the same constant on both sides, so the two cannot drift apart. G2's own default is 16; it is written here so that stays true.
+ */
+export const CHART_MARGIN = 16
+export const chartMargins = { marginLeft: CHART_MARGIN, marginRight: CHART_MARGIN }
+
+/**
+ * A legend under or over the plot is held to the room the plot has and may grow to as many rows as its entries need, never a pager:
+ * G2 laid the entries out for the whole chart width and drew them from the left margin, so the last one ran past the right edge
+ * ("queue" lost its last letter), and past three rows it hides the rest behind arrows. `length` is the room it wraps in, `maxRows` lifts
+ * the three. One place for BarChart, LineChart and PieChart (a legend beside the donut keeps its own column).
+ */
+const LEGEND_INSET = chartMargins.marginLeft + chartMargins.marginRight
+export const wrappingLegend = (width: number): { length?: number; maxRows: number } => ({ ...(width > LEGEND_INSET ? { length: width - LEGEND_INSET } : {}), maxRows: 99 })
+
+/** The series names a chart's rows carry in their `colorField`, in row order (none without one). */
+export const seriesOf = (rows: readonly Record<string, unknown>[], colorField: string | undefined): string[] => (colorField ? rows.map((row) => String(row[colorField])) : [])
+
+/**
  * A chart's G2 `scale` from its CR (LineChart and BarChart, one mapping for both). SERIES colours: each
  * `colorMap` category maps to a Krateo palette colour (read for the active mode), merged into the CR's own
- * `scale`, as PieChart's colorMap does. Without a colorMap, auto-assigned series take the v2 categorical
- * chart palette instead of G2's default palette, and a CR-supplied `scale.color` still wins.
+ * `scale`, as PieChart's colorMap does, and the series it does not name take the palette's free colours (`seriesColours`).
+ * Without a colorMap, auto-assigned series take the v2 categorical chart palette instead of G2's default
+ * palette, and a CR-supplied `scale.color` still wins.
  */
-export const chartScale = (colorMap: Record<string, string> | undefined, scale: Record<string, unknown> | undefined): Record<string, unknown> => (colorMap
-  ? { ...scale, color: { domain: Object.keys(colorMap), range: Object.keys(colorMap).map((key) => getColorCode(colorMap[key])) } }
+export const chartScale = (colorMap: Record<string, string> | undefined, scale: Record<string, unknown> | undefined, present: readonly string[] = []): Record<string, unknown> => (colorMap
+  ? { ...scale, color: seriesColours(colorMap, present) }
   : { color: { range: getChartCatPalette() }, ...scale })
 
 type ChartAxis = Record<string, unknown> & { x: Record<string, unknown>; y: Record<string, unknown> }
@@ -76,17 +123,28 @@ const titleThatFits = (title: unknown, height: number | undefined): unknown => {
   return title.length * TITLE_CHAR + TITLE_GAP > height - BEYOND_PLOT ? false : title
 }
 
+/** One formatter per language, so two charts (and two renders of one) hand G2 the same function. */
+const countFormatters = new Map<string, (value: unknown) => unknown>()
+const countLabels = (locale: string): ((value: unknown) => unknown) => {
+  const known = countFormatters.get(locale)
+  if (known) { return known }
+  const made = (value: unknown) => (typeof value === 'number' ? formatCount(value, locale) : value)
+  countFormatters.set(locale, made)
+  return made
+}
+
 /**
  * Default axis tick/title fill = theme ink (G2's near-black default is invisible on the Petrol void). Merged
  * UNDER the CR's own `axis.x`/`axis.y`, so any explicit per-axis config still wins; preserves any other axis
  * keys the CR set. LineChart and BarChart, one mapping for both. `height` is the chart's, in px: it decides whether
  * the y axis title fits.
  */
-export const axisWithInk = (axis: Record<string, unknown> | undefined, height?: number): ChartAxis => {
+export const axisWithInk = (axis: Record<string, unknown> | undefined, height?: number, locale?: string): ChartAxis => {
   const ink = getColorCode('gray')
   const axisObj = axis ?? {}
   const merge = (key: 'x' | 'y') => ({ labelFill: ink, titleFill: ink, ...(key === 'x' ? FIT_X_LABELS : {}), ...((axisObj[key] as Record<string, unknown> | undefined) ?? {}) })
-  const y = merge('y')
+  // A whole-number tick is written with the thousands mark of the viewer's language; the CR's own labelFormatter wins.
+  const y = { ...(locale ? { labelFormatter: countLabels(locale) } : {}), ...merge('y') }
   return { ...axisObj, x: merge('x'), y: 'title' in y ? { ...y, title: titleThatFits(y.title, height) } : y }
 }
 

@@ -29,9 +29,19 @@ import { getAccessToken } from '../../utils/getAccessToken'
 export const CRD_READ_MS = 15_000
 
 /** The CRD, or why not — `transient` when the read timed out, so it is not cached. */
-export type CrdRead = { crd: Record<string, unknown> } | { error: string; transient?: true }
+export type CrdRead = { crd: Record<string, unknown> } | { error: string; reason: CrdReadReason; transient?: true }
 
-const timedOut = (): CrdRead => ({ error: t('app.blueprint.crd.timed-out', { seconds: CRD_READ_MS / 1000 }), transient: true })
+/** Why a read failed, as the sentence that names it chooses its words (`{reason}` of the reason keys): not the server's text, which is never in the reader's language. */
+export type CrdReadReason = 'denied' | 'notfound' | 'other' | 'timeout' | 'unreachable'
+
+const reasonOfStatus = (status: number): CrdReadReason => {
+  if (status === 401 || status === 403) { return 'denied' }
+  if (status === 404) { return 'notfound' }
+  if (status === 504) { return 'timeout' }
+  return status === 502 || status === 503 ? 'unreachable' : 'other'
+}
+
+const timedOut = (): CrdRead => ({ error: t('app.blueprint.crd.timed-out', { seconds: CRD_READ_MS / 1000 }), reason: 'timeout', transient: true })
 
 const authHeader = (): Record<string, string> => {
   try {
@@ -44,7 +54,7 @@ const authHeader = (): Record<string, string> => {
 /** Read one CRD by name through snowplow. Never throws. */
 export const readCrd = async (base: string | undefined, name: string): Promise<CrdRead> => {
   if (!base) {
-    return { error: t('app.blueprint.crd.no-url') }
+    return { error: t('app.blueprint.crd.no-url'), reason: 'other' }
   }
   const abort = new AbortController()
   // A `TimeoutError` reason, not a bare abort: a timeout is an outcome, and browser telemetry
@@ -57,7 +67,7 @@ export const readCrd = async (base: string | undefined, name: string): Promise<C
     url.searchParams.set('name', name)
     const response = await fetch(url.toString(), { headers: { ...authHeader() }, signal: abort.signal })
     if (!response.ok) {
-      return { error: t('app.blueprint.crd.answered', { status: response.status }) }
+      return { error: t('app.blueprint.crd.answered', { status: response.status }), reason: reasonOfStatus(response.status) }
     }
     const body: unknown = await response.json().catch(() => null)
     if (abort.signal.aborted) {
@@ -65,12 +75,12 @@ export const readCrd = async (base: string | undefined, name: string): Promise<C
     }
     return typeof body === 'object' && body !== null && !Array.isArray(body)
       ? { crd: body as Record<string, unknown> }
-      : { error: t('app.blueprint.crd.no-object') }
+      : { error: t('app.blueprint.crd.no-object'), reason: 'other' }
   } catch (error) {
     if (abort.signal.aborted) {
       return timedOut()
     }
-    return { error: t('app.blueprint.crd.unreachable', { reason: error instanceof Error ? error.message : String(error) }) }
+    return { error: t('app.blueprint.crd.unreachable', { reason: error instanceof Error ? error.message : String(error) }), reason: 'unreachable' }
   } finally {
     clearTimeout(timer)
   }

@@ -196,7 +196,9 @@ describe('a field a rule revealed', () => {
   const noteText = 'Shown because Service type is NodePort'
 
   it('says why it appeared, and the note goes with the field', async () => {
-    const { container } = mount(SERVICE, { initialValues: { serviceType: 'ClusterIP' } })
+    // Another field stands between the one that reveals it and the one revealed: the note is the only thing connecting them.
+    const spaced: JSONSchema4 = { ...SERVICE, properties: Object.fromEntries([['serviceType', SERVICE.properties?.serviceType ?? {}], ['label', { title: 'Label', type: 'string' }], ['nodePort', SERVICE.properties?.nodePort ?? {}]]) }
+    const { container } = mount(spaced, { initialValues: { serviceType: 'ClusterIP' } })
     expect(container.querySelector('input#nodePort')).toBeNull()
     expect(screen.queryByText(noteText)).toBeNull()
     choose(container, 'serviceType', 'NodePort')
@@ -221,6 +223,7 @@ describe('a field a rule revealed', () => {
     const schema: JSONSchema4 = {
       properties: {
         'AWS region': { title: 'AWS region', type: 'string' },
+        label: { title: 'Label', type: 'string' },
         nodePort: { [VISIBLE_WHEN_KEY]: { field: 'AWS region', notEmpty: true }, title: 'Node port', type: 'integer' },
       },
       type: 'object',
@@ -232,10 +235,12 @@ describe('a field a rule revealed', () => {
   it('names the value by the label an options parent showed', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(json({ status: [{ label: 'Frankfurt', value: 'europe-west3' }] })))
     const schema: JSONSchema4 = {
-      properties: {
-        region: { [OPTIONS_KEY]: { closed: true, ref: 'regions' }, title: 'Region', type: 'string' },
-        zone: { [VISIBLE_WHEN_KEY]: { equals: 'europe-west3', field: 'region' }, title: 'Zone', type: 'string' },
-      },
+      // A field between the two, so the note is the only thing connecting them.
+      properties: Object.fromEntries([
+        ['region', { [OPTIONS_KEY]: { closed: true, ref: 'regions' }, title: 'Region', type: 'string' }],
+        ['label', { title: 'Label', type: 'string' }],
+        ['zone', { [VISIBLE_WHEN_KEY]: { equals: 'europe-west3', field: 'region' }, title: 'Zone', type: 'string' }],
+      ]),
       type: 'object',
     }
     const { container } = mount(schema)
@@ -258,5 +263,40 @@ describe('a field a rule revealed', () => {
     mount(both, { initialValues: { a: 'x', b: 'y' } })
     expect(screen.getByText('Shown because A is x and B is y')).toBeTruthy()
     expect(screen.queryAllByText(/Shown because/)).toHaveLength(1)
+  })
+  it('writes no note when the field that reveals it is drawn directly above', () => {
+    mount(SERVICE, { initialValues: { serviceType: 'NodePort' } })
+    expect(screen.getByLabelText('Node port')).toBeTruthy()
+    expect(screen.queryByText(/Shown because/)).toBeNull()
+  })
+
+  it('writes the note when another field stands between them, and when the rule also tests a field that is not above', () => {
+    const between: JSONSchema4 = {
+      properties: {
+        a: { title: 'A', type: 'string' },
+        b: { title: 'B', type: 'string' },
+        c: { [VISIBLE_WHEN_KEY]: { all: [{ equals: 'x', field: 'a' }, { equals: 'y', field: 'b' }] }, title: 'C', type: 'string' },
+        d: { title: 'D', type: 'string' },
+        f: { [VISIBLE_WHEN_KEY]: { equals: 'x', field: 'a' }, title: 'F', type: 'string' },
+      },
+      type: 'object',
+    }
+    mount(between, { initialValues: { a: 'x', b: 'y' } })
+    // c is under b but its rule also tests a; f is under d, not under a.
+    expect(screen.getByText('Shown because A is x and B is y')).toBeTruthy()
+    expect(screen.getByText('Shown because A is x')).toBeTruthy()
+  })
+
+  it('writes no note when every field the rule tests is the one directly above, even with several tests on it', () => {
+    const same: JSONSchema4 = {
+      properties: {
+        a: { title: 'A', type: 'string' },
+        b: { [VISIBLE_WHEN_KEY]: { all: [{ equals: 'x', field: 'a' }, { field: 'a', notEmpty: true }] }, title: 'B', type: 'string' },
+      },
+      type: 'object',
+    }
+    mount(same, { initialValues: { a: 'x' } })
+    expect(screen.getByLabelText('B')).toBeTruthy()
+    expect(screen.queryByText(/Shown because/)).toBeNull()
   })
 })
