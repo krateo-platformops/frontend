@@ -8,6 +8,7 @@ import { getEndpointUrl } from '../../utils/utils'
 
 import styles from './Dropdown.module.css'
 import type { Dropdown as WidgetType } from './Dropdown.type'
+import { InMenuContext } from './InMenuContext'
 
 export type DropdownWidgetData = WidgetType['spec']['widgetData']
 
@@ -59,7 +60,7 @@ const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidget
           role='menu'
           tabIndex={-1}
         >
-          {children}
+          <InMenuContext.Provider value>{children}</InMenuContext.Provider>
         </div>
       )}
       trigger={['click']}

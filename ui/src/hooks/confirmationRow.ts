@@ -234,6 +234,6 @@ export const withRowConfirmation = (action: WidgetAction, row: unknown): WidgetA
 }
 
 /** Tell the person the write did not run because its typed-name gate could not be built. */
-export const refuseUnbuildableGate = (notification: { error: (args: { description: string; message: string; placement: 'bottomLeft' }) => void }): undefined => {
-  notification.error({ description: t('app.common.action-confirmation.type-to-confirm.unresolved'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+export const refuseUnbuildableGate = (notification: { error: (args: { description: string; message: string }) => void }): undefined => {
+  notification.error({ description: t('app.common.action-confirmation.type-to-confirm.unresolved'), message: t('app.common.actions.error-title') })
 }

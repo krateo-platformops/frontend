@@ -198,7 +198,7 @@ describe('review of #430', () => {
     }
     expect(await at(403)).toMatch(/^controller-render-draft RESTAction responded 403 — you may not call the controller-render-draft RESTAction \(RBAC\)/)
     expect(await at(503)).toMatch(/^controller-render-draft RESTAction responded 503 — snowplow, or the server behind it, failed .*not a problem with the controller/)
-    expect(await at(404)).toMatch(/\(portal#277\)/)
+    expect(await at(404)).toMatch(/cannot preview a controller without its controller-render-draft RESTAction/)
     for (const message of [await at(403), await at(503), await at(404)]) {
       expect(message).toMatch(/Publish stays off\.$/)
     }

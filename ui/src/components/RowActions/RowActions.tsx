@@ -33,6 +33,14 @@ export interface RowAction {
    * (the kebab, `buttons` display, Table) it is shown as written.
    */
   label: string
+  /**
+   * The name of a field of the row that holds a catalog message KEY for this row's words, so each row's button says its own words in
+   * the viewer's language (List `card` row: "Open {name}"). On a row where the field is a non-empty string the button shows that message,
+   * filled from `labelParamsField`, in place of `label`, which stays the text shown where the catalog has no entry. Unset or empty: `label`.
+   */
+  labelKeyField?: string
+  /** The name of a field of the row holding the message's ICU values: an object, or JSON text of one. */
+  labelParamsField?: string
   /** Optional Font Awesome icon name for the menu item; on a List `card` row, `{path}` placeholders resolve against the row. */
   icon?: string
   /** Render the menu item in a destructive (red) style. */
@@ -165,7 +173,6 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
       notification.error({
         description: t('app.common.row-actions.no-action', { actionId, noun: noun === 'list' ? t('app.common.row-actions.noun-list') : t('app.common.row-actions.noun-table') }),
         message: t('app.common.row-actions.error'),
-        placement: 'bottomLeft',
       })
       return
     }
@@ -229,7 +236,7 @@ export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => 
         children: actions.slice(index, end).map((rowAction) => entry(rowAction, reason, false)),
         className: styles.reasonGroup,
         key: `${idPrefix}-group-${groupNumber}`,
-        label: <span>{reason}</span>,
+        label: <span className={styles.reasonHeading}>{reason}</span>,
         type: 'group',
       })
       if (end < actions.length) { items.push({ type: 'divider' }) }

@@ -4,10 +4,19 @@
   display: inline-block;
 }
 
-/* The reason of a disabled menu item, under its label. */
+/* The reason of a disabled menu item, under its label, and the heading that says it once for a group of entries. A menu is as wide as
+   its widest line, so a long reason on a wide window was one line across the page: it wraps at a reading width (ch of its own
+   text, caption size), one rule for every menu built by menuItems. A short reason is shorter than this and is not touched. */
 .menuReason {
   display: block;
   font-size: var(--krateo-text-caption);
+  max-width: 36ch;
+  white-space: normal;
+}
+
+.reasonHeading {
+  display: block;
+  max-width: 36ch;
   white-space: normal;
 }
 

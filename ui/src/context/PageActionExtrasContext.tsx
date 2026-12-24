@@ -12,7 +12,9 @@
  * long result belongs in a stored object the sibling reads, not here. With none set the extras of every
  * widget, which is its react-query key, are byte-identical to what they were before this existed.
  */
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react'
+
+import type { ActionFailure } from '../hooks/actionFailure'
 
 export type ActionExtras = Readonly<Record<string, string>>
 
@@ -57,7 +59,23 @@ export const withoutExtras = (previous: ActionExtras, keys?: readonly string[]):
   return Object.keys(rest).length ? Object.freeze(rest) : EMPTY_ACTION_EXTRAS
 }
 
+/**
+ * How the last submit of each Form of this page ended when it was refused, kept with the page's extras so that it travels with
+ * the reread an extra causes: that reread draws the Form's loading state, so the Form mounts again and its own state is gone.
+ * Page memory only, like the extras: dropped when the page is left, never in a URL or a request, and held in a ref, because
+ * nothing on the page may read again because a refusal was written. At most MAX_KEYS Forms are kept, the oldest dropped first.
+ */
+export interface FormRefusals {
+  /** The refusal the Form with this identity last showed, or null when it has none (or on a page that keeps none). */
+  readonly read: (formId: string) => ActionFailure | null
+  /** Keep this Form's refusal, or forget it with null. */
+  readonly write: (formId: string, failure: ActionFailure | null) => void
+}
+
+const NO_REFUSALS: FormRefusals = { read: () => null, write: () => undefined }
+
 interface Registry {
+  readonly refusals: FormRefusals
   readonly extras: ActionExtras
   readonly set: (values: Readonly<Record<string, unknown>>) => void
   readonly clear: (keys?: readonly string[]) => void
@@ -74,7 +92,18 @@ export const PageActionExtrasProvider = ({ children }: { children: ReactNode }) 
   const [extras, setExtras] = useState<ActionExtras>(EMPTY_ACTION_EXTRAS)
   const set = useCallback((values: Readonly<Record<string, unknown>>) => { setExtras((previous) => withExtras(previous, values)) }, [])
   const clear = useCallback((keys?: readonly string[]) => { setExtras((previous) => withoutExtras(previous, keys)) }, [])
-  const value = useMemo<Registry>(() => ({ clear, extras, set }), [clear, extras, set])
+  const held = useRef(new Map<string, ActionFailure>())
+  const refusals = useMemo<FormRefusals>(() => ({
+    read: (formId) => held.current.get(formId) ?? null,
+    write: (formId, failure) => {
+      held.current.delete(formId)
+      if (!failure) { return }
+      held.current.set(formId, failure)
+      const oldest = held.current.size > MAX_KEYS ? held.current.keys().next().value : undefined
+      if (oldest !== undefined) { held.current.delete(oldest) }
+    },
+  }), [])
+  const value = useMemo<Registry>(() => ({ clear, extras, refusals, set }), [clear, extras, refusals, set])
   return <PageActionExtrasContext.Provider value={value}>{children}</PageActionExtrasContext.Provider>
 }
 
@@ -86,3 +115,6 @@ export const usePageActionExtrasWriter = (): { clear: (keys?: readonly string[])
   const registry = useContext(PageActionExtrasContext)
   return useMemo(() => ({ clear: registry?.clear ?? (() => undefined), set: registry?.set ?? (() => undefined) }), [registry?.clear, registry?.set])
 }
+
+/** The refusals of this page's Forms. Keeps none outside a page root (a drawer's Form is not read again by an extra). */
+export const useFormRefusals = (): FormRefusals => useContext(PageActionExtrasContext)?.refusals ?? NO_REFUSALS

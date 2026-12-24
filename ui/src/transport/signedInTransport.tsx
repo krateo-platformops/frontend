@@ -42,7 +42,7 @@ export const signedInTransport: WidgetTransport = {
   session: {
     getAccessToken,
     isResumePending: () => isSessionResumePending(),
-    resume: () => raiseSessionExpired(),
+    resume: (cause) => raiseSessionExpired(cause),
     sessionEnded: () => { void raiseSessionExpired({ action: 'reauthenticate', reason: 'SessionEnded' }) },
     signInAgain: () => { window.location.replace('/login') },
     subscribeSse,

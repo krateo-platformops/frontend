@@ -31,14 +31,14 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
   const customRequest: UploadProps['customRequest'] = ({ file, onError, onProgress, onSuccess }) => {
     if (!writes || !session) {
       const error = new Error(signInToAct())
-      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
       onError?.(error)
       return
     }
 
     if (!resourceRef?.path) {
       const error = new Error(`Upload target not found (resourceRefId: ${resourceRefId})`)
-      notification.error({ description: error.message, message: t('app.widgets.upload.failed'), placement: 'bottomLeft' })
+      notification.error({ description: error.message, message: t('app.widgets.upload.failed') })
       onError?.(error)
       return
     }
@@ -60,20 +60,20 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onSuccess?.(xhr.response)
-        notification.success({ message: successMessage || t('app.widgets.upload.complete'), placement: 'bottomLeft' })
+        notification.success({ message: successMessage || t('app.widgets.upload.complete') })
         // Refresh widget data only (key ['widgets', ...]); don't blow away the SSE events cache.
         void queryClient.invalidateQueries({ queryKey: ['widgets'] })
       } else {
         const error = new Error(`Upload failed: ${xhr.status} ${xhr.statusText}`)
         onError?.(error)
-        notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed'), placement: 'bottomLeft' })
+        notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed') })
       }
     }
 
     xhr.onerror = () => {
       const error = new Error('Upload failed: network error')
       onError?.(error)
-      notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed'), placement: 'bottomLeft' })
+      notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed') })
     }
 
     xhr.send(formData)

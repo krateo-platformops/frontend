@@ -23,6 +23,7 @@ import {
   slotValue,
   xKey,
 } from '../../utils/chartSlots'
+import { formatNumber } from '../../utils/numberSeparators'
 
 /** The field a band's far edge is carried in, beside `xField`. Never a field a CR sends. */
 const BAND_END = '\u0000slotBandEnd'
@@ -32,6 +33,8 @@ const LABEL_Y = '\u0000slotLabelY'
 export interface BarSlotOptions {
   colorField?: string
   slotField?: string
+  /** The viewer's language: a tooltip value is written with its marks. */
+  locale?: string
   stack?: boolean
   /** The CR's words for the series and the "so far" / "No data" marks (utils/chartLabels). */
   words?: ChartWords
@@ -45,7 +48,7 @@ export interface BarSlotOptions {
 const isZero = (value: unknown): boolean => value === 0 || value === '0'
 
 export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions) => {
-  const { colorField, slotField, stack, titleOf, words, xField, xTimeUnit, yField } = options
+  const { colorField, locale, slotField, stack, titleOf, words, xField, xTimeUnit, yField } = options
   const soFar = words?.partial ?? soFarText()
   const noData = words?.missing ?? noDataDefault()
   const inSlot = new Map<unknown, ChartRow[]>()
@@ -117,7 +120,7 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     items: [(row: ChartRow) => {
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
-      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(row[yField], state, soFar) }
+      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(locale ? formatNumber(row[yField], locale) : row[yField], state, soFar) }
     }],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }

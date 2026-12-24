@@ -83,7 +83,9 @@ export const buildPayloadDetailed = async (
       // A secret never becomes identity: metadata is the object's name (the /call URL, the toast,
       // the audit record, every list that shows it), its labels and annotations.
       if (plan.mode === 'local' && plan.touchesSecret && toPath(name)[0] === 'metadata') {
-        throw new SecretExpressionError(name, referencedSecretFields(value, secretPaths).map(secretFieldLabel), 'would put into the object\'s metadata')
+        // The whole form names no field, so it is every secret field of the form that would be put there.
+        const named = referencedSecretFields(value, secretPaths)
+        throw new SecretExpressionError(name, (named.length > 0 ? named : secretPaths).map(secretFieldLabel), 'would put into the object\'s metadata')
       }
       return { expression: value, plan }
     })

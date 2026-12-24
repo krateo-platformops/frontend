@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
+import { keyedFields } from '../widgets/List/itemTemplate'
 
 import { withQueryKeys } from './actionQueryKeys'
 import { interpolateRedirectUrl } from './actionUrls'
@@ -19,7 +20,7 @@ export { runDismiss } from './actionDismiss'
 const refuseRowDestination = (ctx: ActionContext, description: string): void => {
   ctx.setLoading(false)
   ctx.message.destroy()
-  ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description, message: t('app.common.actions.error-title') })
 }
 
 /**
@@ -38,7 +39,7 @@ const runNavigateToRowValue = async (key: string, action: WidgetAction & { type:
 /** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
 export const refuseJqNavigate = (ctx: ActionContext): void => {
   ctx.message.destroy()
-  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title') })
 }
 
 /**
@@ -49,8 +50,8 @@ export const warnNextPageUnavailable = (ctx: ActionContext, wrote = true): void 
   ctx.message.destroy()
   // A read saved nothing: it does not say "Saved".
   ctx.notification.warning(wrote
-    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' }
-    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title'), placement: 'bottomLeft' })
+    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title') }
+    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title') })
 }
 
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
@@ -62,7 +63,6 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
     ctx.notification.error({
       description: t('app.common.actions.navigate.no-path'),
       message: t('app.common.actions.error-title'),
-      placement: 'bottomLeft',
     })
 
     return
@@ -140,10 +140,20 @@ const openedExtras = (action: { extras?: Readonly<Record<string, string>>; extra
   return Object.keys(merged).length > 0 ? merged : undefined
 }
 
+/**
+ * A drawer's title in the row's own words: `titleKeyField` names the row field holding the catalog key, `titleParamsField` the one holding its ICU values
+ * (an object or the JSON text of one), as a Listy item's `primaryTextKeyField` / `primaryTextParamsField` do. Where the row has no such field, or the catalog
+ * has no entry for the key, the `title` counts as it always did.
+ */
+const drawerTitle = (action: { title?: string; titleKeyField?: string; titleParamsField?: string }, row: unknown): string | undefined => {
+  const written = titleFromRow(action.title, row)
+  return keyedFields(action.titleKeyField, action.titleParamsField, row, written ?? '') || written
+}
+
 export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
   const extras = openedExtras(action, runtime?.customPayload)
-  ctx.openDrawer({ size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  ctx.openDrawer({ size: action.size, title: drawerTitle(action, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
@@ -171,7 +181,6 @@ export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, c
       ? t('app.common.actions.denied.description', { action: action.id })
       : t('app.common.actions.missing-ref', { id: refId ?? '' }),
     message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
-    placement: 'bottomLeft',
   })
   // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
   // returns here, before the try/finally that owns setLoading(false).

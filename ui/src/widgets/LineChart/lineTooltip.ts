@@ -8,6 +8,7 @@
  */
 import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import type { ChartRow } from '../../utils/chartSlots'
+import { formatNumber } from '../../utils/numberSeparators'
 
 export interface TooltipField {
   field: string
@@ -18,6 +19,8 @@ export interface TooltipField {
 export interface TooltipOptions {
   colorField?: string
   fields?: readonly TooltipField[]
+  /** The viewer's language: the numbers of the tooltip are written with its marks. */
+  locale?: string
   valueFormat?: string
   /** The CR's words for the series (utils/chartLabels). */
   words?: ChartWords
@@ -26,16 +29,18 @@ export interface TooltipOptions {
 type Item = { name: string; value: unknown } | null
 
 /** A value as text: a string as it is, a number or boolean written out, anything else as JSON. */
-const asText = (value: unknown): string => {
+const asText = (value: unknown, locale?: string): string => {
   if (typeof value === 'string') { return value }
-  if (typeof value === 'number' || typeof value === 'boolean') { return String(value) }
+  if (typeof value === 'number') { return String(locale ? formatNumber(value, locale) : value) }
+  if (typeof value === 'boolean') { return String(value) }
   return JSON.stringify(value)
 }
 
 /** A template in which `{value}` stands for the value; no template, the value as it is. */
-export const fromTemplate = (value: unknown, template?: string): unknown => {
-  if (!template || value === null || value === undefined) { return value }
-  return template.split('{value}').join(asText(value))
+export const fromTemplate = (value: unknown, template?: string, locale?: string): unknown => {
+  if (value === null || value === undefined) { return value }
+  if (!template) { return locale ? formatNumber(value, locale) : value }
+  return template.split('{value}').join(asText(value, locale))
 }
 
 /** A row's name: its label after its series ("Open · Interval"), or whichever of the two there is. */
@@ -57,9 +62,9 @@ export const extraItems = ({ colorField, fields = [], words }: TooltipOptions): 
 /** The tooltip's items for a chart without slots, when the CR asks for a format or for extra rows; else undefined. */
 export const plainItems = (options: TooltipOptions & { yField: string }): ((row: ChartRow) => Item)[] | undefined => {
   if (!options.valueFormat && !options.fields?.length && !options.words?.legend) { return undefined }
-  const { colorField, valueFormat, words, yField } = options
+  const { colorField, locale, valueFormat, words, yField } = options
   return [
-    (row) => ({ name: colorField ? seriesWord(words, row[colorField]) : yField, value: fromTemplate(row[yField], valueFormat) }),
+    (row) => ({ name: colorField ? seriesWord(words, row[colorField]) : yField, value: fromTemplate(row[yField], valueFormat, locale) }),
     ...extraItems(options),
   ]
 }

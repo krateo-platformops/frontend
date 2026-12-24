@@ -57,7 +57,7 @@ const fixtures: Record<string, unknown> = {
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 }
 
-const fieldOf = (page: Page, id: string) => page.locator(`#${id}`).locator('xpath=ancestor::div[contains(concat(" ",@class," ")," ant-form-item ")][1]')
+const fieldOf = (page: Page, id: string) => page.locator(`[id$="__${id}"]`).locator('xpath=ancestor::div[contains(concat(" ",@class," ")," ant-form-item ")][1]')
 
 /** How long the zones answer takes, so the loading text can be seen. */
 const ZONES_DELAY_MS = 1200
@@ -90,7 +90,7 @@ const openSignedIn = async (page: Page, counts: { namespaces: number }) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/new')
-  await expect(page.locator('#zone')).toBeAttached()
+  await expect(page.locator('[id$="__zone"]')).toBeAttached()
 }
 
 const shot = async (page: Page, name: string) => {
@@ -98,7 +98,7 @@ const shot = async (page: Page, name: string) => {
 }
 
 const pickRegion = async (page: Page) => {
-  await page.locator('#region').click({ force: true })
+  await page.locator('[id$="__region"]').click({ force: true })
   await page.getByTitle('europe-west3').click()
 }
 
@@ -135,7 +135,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(() => counts.namespaces).toBeGreaterThan(before)
       await line.getByRole('button', { name: 'Type it' }).click()
       await expect(line).toHaveCount(0)
-      const input = page.locator('input#namespace')
+      const input = page.locator('input[id$="__namespace"]')
       await expect(input).toBeVisible()
       await input.fill('team-own')
       await expect(input).toHaveValue('team-own')
@@ -143,13 +143,13 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('a field a rule revealed, drawn right under the field that reveals it, carries no note: the cause is in plain sight', async ({ page }) => {
       await openSignedIn(page, { namespaces: 0 })
-      await expect(page.locator('#nodePort')).toHaveCount(0)
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(0)
       await page.getByText('NodePort', { exact: true }).click()
-      await expect(page.locator('#nodePort')).toHaveCount(1)
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(1)
       await expect(page.getByText(/Shown because/)).toHaveCount(0)
       await shot(page, `nodeport-${scheme}`)
       await page.getByText('ClusterIP', { exact: true }).click()
-      await expect(page.locator('#nodePort')).toHaveCount(0)
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(0)
     })
   })
 }

@@ -59,7 +59,7 @@ const acceptWrite = (...args: unknown[]) => {
   return Promise.resolve()
 }
 
-const input = (container: HTMLElement, id: string) => container.querySelector(`input#${id}`) as HTMLInputElement
+const input = (container: HTMLElement, id: string) => container.querySelector(`input[id$="__${id}"]`) as HTMLInputElement
 const type = (container: HTMLElement, id: string, value: string) => { fireEvent.change(input(container, id), { target: { value } }) }
 
 type Verb = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT'

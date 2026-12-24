@@ -47,14 +47,14 @@ export const runCopy = async (action: WidgetAction & { type: 'copy' }, runtime: 
   const { missing, text } = fillRowText(action.text, runtime.customPayload ?? {}, true)
   ctx.message.destroy()
   if (missing || text === '') {
-    ctx.notification.error({ description: t('app.common.actions.copy.empty'), message: t('app.common.actions.copy.failed-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description: t('app.common.actions.copy.empty'), message: t('app.common.actions.copy.failed-title') })
 
     return
   }
   if (await writeClipboard(text)) {
-    ctx.notification.success({ description: action.successMessage ?? t('app.common.actions.copy.done'), message: t('app.common.actions.copy.done-title'), placement: 'bottomLeft' })
+    ctx.notification.success({ description: action.successMessage ?? t('app.common.actions.copy.done'), message: t('app.common.actions.copy.done-title') })
 
     return
   }
-  ctx.notification.error({ description: t('app.common.actions.copy.blocked'), message: t('app.common.actions.copy.failed-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.copy.blocked'), message: t('app.common.actions.copy.failed-title') })
 }

@@ -55,7 +55,7 @@ const data = (schema: unknown, extra: Partial<FormWidgetData> = {}): FormWidgetD
   submitActionId: 'submit',
   ...extra,
 })
-const input = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input#${id}`) as HTMLInputElement
+const input = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input[id$="__${id}"]`) as HTMLInputElement
 const sent = (): string => JSON.stringify(handleAction.mock.calls[0][2])
 const typeThenClear = (container: HTMLElement, id: string) => {
   fireEvent.change(input(container, id), { target: { value: 'typed' } })

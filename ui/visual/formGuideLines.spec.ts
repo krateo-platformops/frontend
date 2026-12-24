@@ -19,19 +19,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 const railColor = (el: Locator) => el.evaluate((node) => getComputedStyle(node).borderLeftColor)
 /** The Form.Item that carries the rail for the input with this id (its class is the module's `field`). */
-const fieldOf = (page: Page, id: string) => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "_field_")][1]')
+const fieldOf = (page: Page, id: string) => page.locator(`[id$="__${id}"]`).locator('xpath=ancestor::*[contains(@class, "_field_")][1]')
 
 for (const mode of ['light', 'dark'] as const) {
   test.describe(mode, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto(`/visual/index.html?fixture=form-guide-lines&mode=${mode}`)
-      await page.locator('#name').waitFor()
+      await page.locator('[id$="__name"]').waitFor()
     })
 
     test('a top-level field has no rail at rest, and lights it while focused', async ({ page }) => {
       const field = fieldOf(page, 'name')
       expect(await railColor(field)).toBe(TRANSPARENT)
-      await page.locator('#name').focus()
+      await page.locator('[id$="__name"]').focus()
       await expect.poll(() => railColor(field)).not.toBe(TRANSPARENT)
     })
 
@@ -39,7 +39,7 @@ for (const mode of ['light', 'dark'] as const) {
       // A top-level object is a SECTION (global); an object inside one is a nested GROUP (global.mirror).
       // Every section is on the one scroll: go to "Global values" from the outline, as a person would.
       await page.locator('[class*="_secNav_"]').getByText('Global values').click()
-      const nested = page.locator('#global_mirror_host')
+      const nested = page.locator('[id$="__global_mirror_host"]')
       await nested.waitFor()
       // The group is a heading ("Mirror") over its fields, in a wrapper that carries no rail.
       const group = nested.locator('xpath=ancestor::*[contains(@class, "_subGroup_")][1]')

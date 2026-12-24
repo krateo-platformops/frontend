@@ -2,8 +2,8 @@
 
 /**
  * A public form says it cannot be sent BEFORE it is filled in: the path is not on the install's allowlist (no request at all), or
- * the form's service CLEARLY does not answer (a 404, a 5xx, no answer). Everything unclear leaves it usable: a busy service (429),
- * any other 4xx, a body that is not JSON, a read still loading, a form that does not ask for it.
+ * the form's service CLEARLY does not answer (a 404, a 5xx, no answer, a body that is not JSON). Everything unclear leaves it usable: a busy service (429),
+ * any other 4xx, a read still loading, a form that does not ask for it.
  */
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -99,13 +99,11 @@ describe('the form\'s service must answer', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('a 200 whose body is not JSON is unclear: the form stays usable', async () => {
+  it('a 200 whose body is not JSON is no answer from the service (the start page a gateway serves for a path it does not route): the form is greyed', async () => {
     const fetchMock = answer(200, '<html>not json</html>')
     vi.stubGlobal('fetch', fetchMock)
     const { result } = readiness(needs)
-    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(1) })
-    await new Promise((resolve) => { setTimeout(resolve, 20) })
-    expect(result.current).toBeUndefined()
+    await waitFor(() => { expect(result.current).toBeDefined() })
   })
 
   it('while the read is loading the form is usable', () => {

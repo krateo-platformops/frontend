@@ -46,7 +46,7 @@ const renderForm = (fieldInputs: FormWidgetData['fieldInputs']) => render(
 describe('fieldInputs spellCheck and autoCapitalize', () => {
   it('a username Input: spellcheck="false", autocapitalize="none"', () => {
     const container = renderForm([{ autoCapitalize: 'none', autoComplete: 'username', name: 'username', spellCheck: false }])
-    const input = container.querySelector('input#username') as HTMLInputElement
+    const input = container.querySelector('input[id$="__username"]') as HTMLInputElement
     expect([input.getAttribute('spellcheck'), input.getAttribute('autocapitalize'), input.getAttribute('autocomplete')]).toEqual(['false', 'none', 'username'])
   })
 
@@ -58,7 +58,7 @@ describe('fieldInputs spellCheck and autoCapitalize', () => {
 
   it('an autoCapitalize outside the list is ignored; spellCheck beside it applies', () => {
     const container = renderForm([{ autoCapitalize: 'off' as never, name: 'username', spellCheck: false }])
-    const input = container.querySelector('input#username') as HTMLInputElement
+    const input = container.querySelector('input[id$="__username"]') as HTMLInputElement
     expect([input.getAttribute('spellcheck'), input.hasAttribute('autocapitalize')]).toEqual(['false', false])
   })
 })

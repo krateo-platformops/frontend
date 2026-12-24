@@ -6,7 +6,7 @@ import { fas } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { App as AntdApp, Spin } from 'antd'
+import { Spin } from 'antd'
 import { useEffect, useState } from 'react'
 import { createBrowserRouter } from 'react-router'
 // The DOM build of the provider hands the router React's `flushSync`, which the landing redirect uses (components/Shell/NavRoutesPrefetch).
@@ -20,6 +20,7 @@ import styles from './App.module.css'
 import { useLicenceFavicon, useSavedFavicon } from './components/Agentiko/favicon'
 import { onPreviewApplied } from './components/Agentiko/previewApplied'
 import FiltersProvider from './components/FiltesProvider/FiltersProvider'
+import ToastHost from './components/ToastHost/ToastHost'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
 import { useRoutesContext } from './context/RoutesContext'
 import { ROUTER_ROUTES, RoutesProvider } from './context/RoutesProvider'
@@ -76,11 +77,11 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ConfigProvider>
         <RoutesProvider>
-          <AntdApp className={styles.app}>
+          <ToastHost className={styles.app}>
             <FiltersProvider>
               <AppInitializer />
             </FiltersProvider>
-          </AntdApp>
+          </ToastHost>
         </RoutesProvider>
         <ReactQueryDevtools initialIsOpen={false} />
       </ConfigProvider>

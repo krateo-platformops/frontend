@@ -84,7 +84,7 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
 const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
-  const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, panelHeading, placeholder, prefix, queryParam, required, searchFrom, searchPlaceholder, size, summary, summaryWith } = widgetData
+  const { allCount, allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, panelHeading, placeholder, prefix, queryParam, required, searchFrom, searchPlaceholder, size, summary, summaryWith } = widgetData
   useRegisterFieldLabel(widgetData.name, widgetData.label)
   const counted = options?.some(hasCount) ?? false
   // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.
@@ -295,11 +295,11 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       )
     }
 
-    // The master row's figure. With counts it is how many items "all" covers, their sum; without,
-    // how many values there are to pick from.
-    const masterCount = counted
+    // The master row's figure. The author's `allCount` when it is set (several rows can stand for one item); else, with counts,
+    // how many items "all" covers, their sum; without, how many values there are to pick from.
+    const masterCount = allCount ?? (counted
       ? (options ?? []).reduce((sum, option) => sum + (hasCount(option) ? option.count : 0), 0)
-      : optionValues.length
+      : optionValues.length)
 
     // The footnote is the author's `panelFooter` (already resolved from `panelFooterKey`); the
     // widget writes none of its own.

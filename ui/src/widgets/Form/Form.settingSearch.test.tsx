@@ -75,9 +75,9 @@ const open = (count: number, extra: Partial<FormWidgetData> = {}) => {
 const search = () => screen.queryByRole('textbox', { name: 'Find a setting' })
 const type = (value: string) => { fireEvent.change(search() as HTMLInputElement, { target: { value } }) }
 /** The ids of the optional settings on view: a hidden one is still in the page, in a hidden wrapper. */
-const shown = () => [...document.querySelectorAll<HTMLElement>('[class*="optionalFold"] .ant-form-item [id^="setting_"], [class*="optionalFold"] .ant-form-item [id="multi_az"], [class*="optionalFold"] .ant-form-item [id^="backup_"], [class*="optionalFold"] .ant-form-item [id="deletion_protection"]')]
+const shown = () => [...document.querySelectorAll<HTMLElement>('[class*="optionalFold"] .ant-form-item [id*="__setting_"], [class*="optionalFold"] .ant-form-item [id$="__multi_az"], [class*="optionalFold"] .ant-form-item [id*="__backup_"], [class*="optionalFold"] .ant-form-item [id$="__deletion_protection"]')]
   .filter((field) => !field.closest('[hidden]') && !field.id.endsWith('_help'))
-  .map((field) => field.id)
+  .map((field) => field.id.replace(/^.*?__/, ''))
 
 describe('the threshold', () => {
   it('has no filter at 12 optional settings', () => {
@@ -96,7 +96,7 @@ describe('finding a setting', () => {
   it('humanises snake_case keys into labels', () => {
     open(48)
     expect(humanizeKey('backup_retention_period')).toBe('Backup retention period')
-    expect(document.getElementById('backup_retention_period')).toBeTruthy()
+    expect(document.querySelector<HTMLElement>('[id$="__backup_retention_period"]')).toBeTruthy()
     expect(screen.getByText('Backup retention period')).toBeTruthy()
   })
 
@@ -139,7 +139,7 @@ describe('finding a setting', () => {
 describe('the Changed toggle', () => {
   it('shows only the settings changed from their defaults, and counts them', async () => {
     open(48)
-    fireEvent.click(document.getElementById('multi_az') as HTMLElement)
+    fireEvent.click(document.querySelector<HTMLElement>('[id$="__multi_az"]') as HTMLElement)
     await waitFor(() => { expect(screen.getByText('Changed · 1')).toBeTruthy() })
     fireEvent.click(screen.getByText('Changed · 1'))
     expect(shown()).toEqual(['multi_az'])
@@ -149,7 +149,7 @@ describe('the Changed toggle', () => {
   it('names the changed and the unchanged settings in the folded row', async () => {
     open(48)
     expect(screen.getByText('48 at defaults or not set')).toBeTruthy()
-    fireEvent.click(document.getElementById('multi_az') as HTMLElement)
+    fireEvent.click(document.querySelector<HTMLElement>('[id$="__multi_az"]') as HTMLElement)
     await waitFor(() => { expect(screen.getByText('1 changed')).toBeTruthy() })
     expect(screen.getByText('47 at defaults or not set')).toBeTruthy()
   })
@@ -165,9 +165,9 @@ describe('there is no Required toggle', () => {
 describe('a setting the filter hides', () => {
   it('stays mounted, keeps its value and is still sent', async () => {
     open(48, { initialValues: { engine: 'postgres', identifier: 'orders', instance_class: 'db.t4g.medium', name: 'orders' }, reviewBeforeSubmit: true })
-    fireEvent.change(document.getElementById('backup_window') as HTMLInputElement, { target: { value: '09:46-10:16' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__backup_window"]') as HTMLInputElement, { target: { value: '09:46-10:16' } })
     type('multi-az')
-    const hidden = document.getElementById('backup_window') as HTMLInputElement
+    const hidden = document.querySelector<HTMLElement>('[id$="__backup_window"]') as HTMLInputElement
     expect(hidden.closest('[hidden]')).toBeTruthy()
     expect(hidden.value).toBe('09:46-10:16')
     fireEvent.submit(document.querySelector('form') as HTMLFormElement)
@@ -193,12 +193,12 @@ describe('the matched text', () => {
 describe('a hidden setting that fails validation', () => {
   it('lifts the filter, so the setting and its message are on view', async () => {
     open(48, { initialValues: { engine: 'postgres', identifier: 'orders', instance_class: 'db.t4g.medium', name: 'orders' } })
-    fireEvent.change(document.getElementById('backup_window') as HTMLInputElement, { target: { value: 'not a window' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__backup_window"]') as HTMLInputElement, { target: { value: 'not a window' } })
     type('multi-az')
     expect(shown()).toEqual(['multi_az'])
     fireEvent.submit(document.querySelector('form') as HTMLFormElement)
     await waitFor(() => { expect((search() as HTMLInputElement).value).toBe('') })
     expect(shown()).toContain('backup_window')
-    expect((document.getElementById('backup_window') as HTMLElement).closest('[hidden]')).toBeNull()
+    expect((document.querySelector<HTMLElement>('[id$="__backup_window"]') as HTMLElement).closest('[hidden]')).toBeNull()
   })
 })

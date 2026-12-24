@@ -12,3 +12,17 @@ export const gatedLabelOf = (entry: Pick<GatedAction, 'label' | 'labelKey'> | un
 
   return literal
 }
+
+/** One name of a capability, as the platform's names list carries it: names only, no level and no match, so it can gate nothing. */
+export interface GatedLabel { capability: string; label?: string; labelKey?: string }
+
+const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
+
+/** The entries that have a capability and a name; anything else in the list is left out, quietly. */
+export const parseGatedLabels = (parsed: readonly unknown[]): GatedLabel[] => parsed.flatMap((one) => {
+  if (typeof one !== 'object' || one === null) { return [] }
+  const { capability, label, labelKey } = one as Record<string, unknown>
+  const named = { capability: text(capability), label: text(label), labelKey: text(labelKey) }
+  if (named.capability === undefined || (named.label === undefined && named.labelKey === undefined)) { return [] }
+  return [{ capability: named.capability, ...(named.label === undefined ? {} : { label: named.label }), ...(named.labelKey === undefined ? {} : { labelKey: named.labelKey }) }]
+})

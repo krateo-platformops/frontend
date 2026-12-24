@@ -14,6 +14,7 @@
  */
 import { codeChallengeOf, newCodeVerifier, newSocialLoginState, socialLoginURL } from '../pages/Login/SocialLogin/SocialLogin'
 import { getUserInfo } from '../utils/getUserInfo'
+import { popupFeatures } from '../utils/popupFeatures'
 
 import { type ExchangeFailure, exchangeStepUpCode, type StepUpOffer } from './stepUpFlow'
 import { STEP_UP_STATE_PREFIX } from './stepUpPending'
@@ -48,8 +49,6 @@ export interface PopupSession {
   cancel: () => void
 }
 
-/** Where the popup sits: a normal small window, centred on the opener. */
-const FEATURES = 'popup=yes,width=520,height=680'
 /** How often the portal looks for a closed window (it gets no event for that). */
 const CLOSED_POLL_MS = 500
 
@@ -84,7 +83,7 @@ export const openVerifyPopup = (
     active.focus()
     return active
   }
-  const popup = deps.open('', STEP_UP_POPUP_NAME, FEATURES)
+  const popup = deps.open('', STEP_UP_POPUP_NAME, popupFeatures())
   if (popup === null) { return null }
 
   let state: string | null = null

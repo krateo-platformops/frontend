@@ -41,25 +41,25 @@ beforeEach(() => { lineProps.length = 0 })
 afterEach(cleanup)
 
 describe('LineChart tooltip, without slots', () => {
-  it('asks for nothing: G2\'s own tooltip, untouched (no items, no filter)', () => {
+  it('asks for nothing: G2\'s own tooltip, with only the y value written in the viewer\'s language (no item function, no filter)', () => {
     const drawn = draw({ data: DATA })
-    expect(drawn.tooltip).toBeUndefined()
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
     expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
   })
 
   it('valueFormat: the y value reads through the template', () => {
     const { tooltip } = draw({ colorField: 'series', data: DATA, valueFormat: '{value} ms' })
-    expect(rows(tooltip?.items, DATA[0])).toEqual([{ name: 'Open', value: '2500 ms' }])
+    expect(rows(tooltip?.items, DATA[0])).toEqual([{ name: 'Open', value: '2,500 ms' }])
   })
 
   it('tooltipFields: one row per field, from the point\'s own row, after the value', () => {
     const { tooltip } = draw({ data: DATA, tooltipFields: [{ field: 'tip', label: 'Interval' }] })
-    expect(rows(tooltip?.items, DATA[0])).toEqual([{ name: 'v', value: 2500 }, { name: 'Interval', value: 'between 2 s and 2.5 s' }])
+    expect(rows(tooltip?.items, DATA[0])).toEqual([{ name: 'v', value: '2,500' }, { name: 'Interval', value: 'between 2 s and 2.5 s' }])
   })
 
   it('a point without the field shows no such row (a null item, which the tooltip filter drops)', () => {
     const drawn = draw({ data: DATA, tooltipFields: [{ field: 'tip', label: 'Interval' }] })
-    expect(rows(drawn.tooltip?.items, DATA[1])).toEqual([{ name: 'v', value: 1500 }, null])
+    expect(rows(drawn.tooltip?.items, DATA[1])).toEqual([{ name: 'v', value: '1,500' }, null])
     expect(drawn.interaction?.tooltip.filter({ value: null })).toBe(false)
     expect(drawn.interaction?.tooltip.filter({ value: 0 })).toBe(true)
   })
@@ -67,7 +67,7 @@ describe('LineChart tooltip, without slots', () => {
   it('with several series each extra row is named after its series; a field\'s own format applies', () => {
     const { tooltip } = draw({ colorField: 'series', data: DATA, tooltipFields: [{ field: 'tip', format: '{value}!', label: 'Interval' }, { field: 'tip' }] })
     expect(rows(tooltip?.items, DATA[0])).toEqual([
-      { name: 'Open', value: 2500 },
+      { name: 'Open', value: '2,500' },
       { name: 'Open · Interval', value: 'between 2 s and 2.5 s!' },
       { name: 'Open', value: 'between 2 s and 2.5 s' },
     ])
@@ -88,7 +88,7 @@ describe('LineChart tooltip, with slots', () => {
   ]
   it('a whole slot: the formatted value and the extra row', () => {
     const { tooltip } = draw({ colorField: 'series', data: SLOTS, slotField: 'slot', tooltipFields: [{ field: 'tip', label: 'Interval' }], valueFormat: '{value} ms', xTimeUnit: 'hour' })
-    expect(rows(tooltip?.items, SLOTS[2])).toEqual([{ name: 'Open', value: '2500 ms' }, { name: 'Open · Interval', value: 'whole slot text' }])
+    expect(rows(tooltip?.items, SLOTS[2])).toEqual([{ name: 'Open', value: '2,500 ms' }, { name: 'Open · Interval', value: 'whole slot text' }])
   })
   it('a slot with no data has no row at all, extras included: its tooltip is the band\'s', () => {
     const { tooltip } = draw({ colorField: 'series', data: SLOTS, slotField: 'slot', tooltipFields: [{ field: 'tip', label: 'Interval' }], valueFormat: '{value} ms', xTimeUnit: 'hour' })
@@ -98,13 +98,13 @@ describe('LineChart tooltip, with slots', () => {
     const drawn = draw({ colorField: 'series', data: SLOTS, slotField: 'slot', tooltipFields: [{ field: 'tip' }], valueFormat: '{value} ms', xTimeUnit: 'hour' })
     // The row G2 hands the tooltip is the drawn one (its x a moment), not the one the CR sent.
     const [value, extra] = rows(drawn.tooltip?.items, drawn.data.find((row) => row.slot === 'partial')!) as { name: string; value: string }[]
-    expect(value.value).toMatch(/^1200 ms/)
+    expect(value.value).toMatch(/^1,200 ms/)
     expect(value.value).toMatch(/so far/i)
     expect(extra).toEqual({ name: 'Open', value: 'so far text' })
   })
-  it('without the new keys the slot tooltip is what it was: one item, the bare value', () => {
+  it('without the new keys the slot tooltip is what it was: one item, the bare value (written with the thousands mark of the language)', () => {
     const { tooltip } = draw({ colorField: 'series', data: SLOTS, slotField: 'slot', xTimeUnit: 'hour' })
-    expect(rows(tooltip?.items, SLOTS[2])).toEqual([{ name: 'Open', value: 2500 }])
+    expect(rows(tooltip?.items, SLOTS[2])).toEqual([{ name: 'Open', value: '2,500' }])
   })
 })
 

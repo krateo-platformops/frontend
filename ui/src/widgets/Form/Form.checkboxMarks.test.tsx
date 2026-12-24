@@ -95,10 +95,10 @@ const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items
 const renderWithKeys = (data: FormWidgetData) => render(<ShowKeysContext.Provider value><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /></ShowKeysContext.Provider>)
 
 /** The Form.Item a field is rendered in, found by its control's id (the field's name). */
-const itemOf = (container: HTMLElement, id: string) => container.querySelector(`#${id}`)?.closest('.ant-form-item') as HTMLElement
+const itemOf = (container: HTMLElement, id: string) => container.querySelector(`[id$="__${id}"]`)?.closest('.ant-form-item') as HTMLElement
 
 /** A field's antd Checkbox input — null where the field is still a Switch. */
-const checkbox = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input#${id}[type=checkbox]`)
+const checkbox = (container: HTMLElement, id: string) => container.querySelector<HTMLInputElement>(`input[id$="__${id}"][type=checkbox]`)
 
 const submitted = async (): Promise<Record<string, unknown>> => {
   await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) }, { timeout: 10_000 })
@@ -144,8 +144,8 @@ describe('checkboxes', () => {
 
   it('a required checkbox ticked then unticked is still refused (false is not consent)', async () => {
     const { container } = renderForm(widgetData({ checkboxes: CHECKBOXES, initialValues: { firstName: 'Jane' } }))
-    fireEvent.click(container.querySelector('#consent') as HTMLElement)
-    fireEvent.click(container.querySelector('#consent') as HTMLElement)
+    fireEvent.click(container.querySelector('[id$="__consent"]') as HTMLElement)
+    fireEvent.click(container.querySelector('[id$="__consent"]') as HTMLElement)
     fireEvent.click(screen.getByText('Submit'))
     await waitFor(() => { expect(itemOf(container, 'consent').textContent).toContain(CONSENT_MESSAGE) }, { timeout: 10_000 })
     expect(handleAction).not.toHaveBeenCalled()
@@ -276,7 +276,7 @@ describe('requiredMark: optional', () => {
     const keys = ['__secret_value__', '_private', '__prefixOnly', 'suffixOnly__', '____', 'a__b__c']
     const schema = { properties: Object.fromEntries(keys.map((key) => [key, { title: 'Title', type: 'string' }])), type: 'object' }
     const { container } = renderWithKeys(widgetData({}, schema))
-    const shown = keys.map((key) => container.querySelector(`[id="${key}"]`)?.closest('.ant-form-item')?.querySelector('label [aria-hidden="true"]')?.textContent ?? null)
+    const shown = keys.map((key) => container.querySelector(`[id$="__${key}"]`)?.closest('.ant-form-item')?.querySelector('label [aria-hidden="true"]')?.textContent ?? null)
     expect(shown).toEqual([null, '_private', '__prefixOnly', 'suffixOnly__', '____', 'a__b__c'])
   })
 
@@ -302,7 +302,7 @@ describe('requiredMark: optional', () => {
   it('renders the optional fields in place, in schema order, with no "Advanced" collapse', () => {
     const { container } = renderForm(widgetData({ checkboxes: CHECKBOXES, requiredMark: 'optional' }))
     expect(container.querySelector('.ant-collapse')).toBeNull()
-    const order = [...container.querySelectorAll('.ant-form-item input')].map((input) => input.id)
+    const order = [...container.querySelectorAll('.ant-form-item input')].map((input) => input.id.replace(/^.*?__/, ''))
     expect(order).toEqual(['firstName', 'phone', 'consent', 'news'])
   })
 
@@ -330,13 +330,13 @@ describe('hasFeedback: rules', () => {
 
   it('shows the error icon on an optional field whose rule fails', async () => {
     const { container } = renderForm(widgetData({ hasFeedback: 'rules', requiredMark: 'optional' }))
-    fireEvent.change(container.querySelector('#phone') as HTMLElement, { target: { value: '0039 333' } })
+    fireEvent.change(container.querySelector('[id$="__phone"]') as HTMLElement, { target: { value: '0039 333' } })
     await waitFor(() => { expect(icon(itemOf(container, 'phone'))).toContain('feedback-icon-error') }, { timeout: 10_000 })
   })
 
   it('and the success icon once it passes', async () => {
     const { container } = renderForm(widgetData({ hasFeedback: 'rules', requiredMark: 'optional' }))
-    fireEvent.change(container.querySelector('#phone') as HTMLElement, { target: { value: '+39 333 123' } })
+    fireEvent.change(container.querySelector('[id$="__phone"]') as HTMLElement, { target: { value: '+39 333 123' } })
     await waitFor(() => { expect(icon(itemOf(container, 'phone'))).toContain('feedback-icon-success') }, { timeout: 10_000 })
   })
 
@@ -357,7 +357,7 @@ describe('hasFeedback: rules', () => {
   it('without it, an optional field with a rule has no feedback, as before', async () => {
     const { container } = renderForm(widgetData({ requiredMark: 'optional' }))
     expect(itemOf(container, 'phone').className).not.toContain('ant-form-item-has-feedback')
-    fireEvent.change(container.querySelector('#phone') as HTMLElement, { target: { value: '0039 333' } })
+    fireEvent.change(container.querySelector('[id$="__phone"]') as HTMLElement, { target: { value: '0039 333' } })
     await waitFor(() => { expect(itemOf(container, 'phone').className).toContain('ant-form-item-has-error') }, { timeout: 10_000 })
     expect(itemOf(container, 'phone').querySelector('.ant-form-item-feedback-icon')).toBeNull()
   })

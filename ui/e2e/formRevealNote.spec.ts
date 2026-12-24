@@ -88,10 +88,10 @@ for (const width of [1240, 390]) {
   test.describe(`${width}px`, () => {
     test('the field that reveals it is drawn right before it: no note', async ({ page }) => {
       await open(page, width, false)
-      await expect(page.locator('#nodePort')).toHaveCount(0)
-      await page.locator('#serviceType').click({ force: true })
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(0)
+      await page.locator('[id$="__serviceType"]').click({ force: true })
       await page.getByTitle(NODE_PORT).click()
-      await expect(page.locator('#nodePort')).toHaveCount(1)
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(1)
       await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')).toHaveCount(0)
       await expect(note(page)).toHaveCount(0)
       if (SHOTS) { await page.screenshot({ path: `${SHOTS}/reveal-adjacent-${LANG}-${DARK ? 'dark' : 'light'}-${width}.png` }) }
@@ -99,15 +99,15 @@ for (const width of [1240, 390]) {
 
     test('another field stands between them: the note says why the field is there', async ({ page }) => {
       await open(page, width, true)
-      await expect(page.locator('#nodePort')).toHaveCount(0)
-      await page.locator('#serviceType').click({ force: true })
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(0)
+      await page.locator('[id$="__serviceType"]').click({ force: true })
       await page.getByTitle(NODE_PORT).click()
-      await expect(page.locator('#nodePort')).toHaveCount(1)
+      await expect(page.locator('[id$="__nodePort"]')).toHaveCount(1)
       await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')).toHaveCount(0)
       await expect(note(page)).toHaveCount(1)
       await expect(note(page)).toBeVisible()
       if (SHOTS) { await page.screenshot({ path: `${SHOTS}/reveal-between-${LANG}-${DARK ? 'dark' : 'light'}-${width}.png` }) }
-      await page.locator('#serviceType').click({ force: true })
+      await page.locator('[id$="__serviceType"]').click({ force: true })
       await page.getByTitle('ClusterIP').click()
       await expect(note(page)).toHaveCount(0)
     })

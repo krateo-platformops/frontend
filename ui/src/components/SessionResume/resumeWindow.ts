@@ -17,6 +17,7 @@ import type { AuthModeType, AuthResponseType } from '../../pages/Login/Login.typ
 import { codeChallengeOf, newCodeVerifier, newSocialLoginState, socialLoginURL, usesPkce } from '../../pages/Login/SocialLogin/SocialLogin'
 import { cancelVerifyPopup } from '../../stepup/popupVerify'
 import { failureTitleOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
+import { popupFeatures } from '../../utils/popupFeatures'
 import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 
 /** The `state` of every sign-in window request starts with this, so the callback can tell it from a login return and a step-up one. */
@@ -60,7 +61,6 @@ export interface ResumeDeps {
   origin: string
 }
 
-const FEATURES = 'popup=yes,width=520,height=680'
 /** How often the portal looks for a closed window (it gets no event for that). */
 const CLOSED_POLL_MS = 500
 
@@ -81,7 +81,7 @@ export const openResumeWindow = (method: AuthModeType, authnBase: string, deps: 
   }
   // The sign-in goes first: a step-up window left open would sit under the dialog.
   cancelVerifyPopup()
-  const popup = deps.open('', RESUME_WINDOW_NAME, FEATURES)
+  const popup = deps.open('', RESUME_WINDOW_NAME, popupFeatures())
   if (popup === null) { return null }
 
   let state: string | null = null

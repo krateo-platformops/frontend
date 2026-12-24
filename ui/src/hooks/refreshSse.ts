@@ -53,9 +53,11 @@
  */
 
 import type { Config } from '../context/ConfigContext'
+import type { AuthFailureCause } from '../utils/authFailureCause'
 import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
+import { refusalCauseOf } from './refusalCause'
 import { drainSseEvents, parseSseBlock } from './sseFrames'
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -315,7 +317,8 @@ export const __resetRefreshEntries = (): void => {
 // RefreshManager — one multiplexed /refreshes stream per tab
 // ────────────────────────────────────────────────────────────────────────────
 
-type Refetch = () => unknown
+/** What a widget hands over: react-query's `refetch`. The manager asks it NOT to cancel a read that is already running. */
+type Refetch = (options?: { cancelRefetch?: boolean }) => unknown
 
 /**
  * Holds the set of armed widgets, opens ONE fetch-SSE `/refreshes` stream for the
@@ -335,7 +338,7 @@ export interface RefreshCredential {
   /** The bearer. Throws when no session is stored. */
   readonly getAccessToken: () => string
   /** The in-place session resume, raised on a 401. */
-  readonly resume: () => Promise<SessionResumeOutcome>
+  readonly resume: (cause?: AuthFailureCause) => Promise<SessionResumeOutcome>
 }
 
 export class RefreshManager {
@@ -343,6 +346,8 @@ export class RefreshManager {
   private readonly armed = new Map<string, { bodyOnly: boolean; coords: RefreshCoords; key: string }>()
   private readonly keyToWidgets = new Map<string, Set<string>>()
   private readonly refetchById = new Map<string, Refetch>()
+  /** Per widget: is a read of its query running right now, whoever started it. Read when a read of ours is about to start. */
+  private readonly isFetchingById = new Map<string, () => boolean>()
   /**
    * Per-widget throttle window. `timer` runs for REFRESH_THROTTLE_MS after a leading-edge
    * refetch; `pending` records that at least one frame arrived inside it. Replaces the old
@@ -352,6 +357,14 @@ export class RefreshManager {
   /** FIFO of widgetIds waiting for a refetch slot, and the number currently in flight. */
   private readonly queue: string[] = []
   private inFlight = 0
+  /**
+   * Widgets with a read of OURS running, each under the token of that read. A report that arrives meanwhile never starts a
+   * second read (react-query would cancel the running one and start over: under constant reports a read longer than the
+   * window never finished, and the cancelled read held its slot as well). It is remembered in `again`, ONE per widget,
+   * whatever number of reports come, and answered by one more read when the running one ends.
+   */
+  private readonly running = new Map<string, symbol>()
+  private readonly again = new Map<string, boolean>()
   /** Widgets whose CURRENT refetch was triggered by a `refresh` frame — see wasRefetchEventTriggered. */
   private readonly eventTriggered = new Set<string>()
   /** Timers for a reconnect's staggered re-validation, so reset()/a newer reconnect can cancel them. */
@@ -396,10 +409,20 @@ export class RefreshManager {
    * to `refetch`. Returns a disarm fn (call on unmount). Re-arming the same
    * widgetId replaces its coords/key.
    */
-  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false): () => void {
+  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false, isFetching?: () => boolean): () => void {
+    // A report remembered during a running read named the key the widget HAD. Under another key (a filter, a page) the widget
+    // reads its new data by itself; the old report must not start a read for it.
+    if (this.armed.get(widgetId)?.key !== refreshKey) {
+      this.again.delete(widgetId)
+      // the window itself stays (a read just started), but a report caught inside it was for the old key too
+      const windowState = this.throttle.get(widgetId)
+      if (windowState) { windowState.pending = false }
+    }
     this.removeFromKeyIndex(widgetId)
     this.armed.set(widgetId, { bodyOnly, coords, key: refreshKey })
     this.refetchById.set(widgetId, refetch)
+    this.isFetchingById.delete(widgetId)
+    if (isFetching) { this.isFetchingById.set(widgetId, isFetching) }
     let set = this.keyToWidgets.get(refreshKey)
     if (!set) {
       set = new Set()
@@ -413,8 +436,10 @@ export class RefreshManager {
   private disarm(widgetId: string): void {
     this.armed.delete(widgetId)
     this.refetchById.delete(widgetId)
+    this.isFetchingById.delete(widgetId)
     this.clearThrottle(widgetId)
     this.eventTriggered.delete(widgetId)
+    this.again.delete(widgetId)
     // A queued refetch for an unmounted widget must not run: pump() re-checks refetchById, but
     // dropping it here keeps the queue from growing with dead ids on a page that churns widgets.
     const queued = this.queue.indexOf(widgetId)
@@ -492,6 +517,11 @@ export class RefreshManager {
    * spreads a burst rather than limiting it.
    */
   private enqueueRefetch(widgetId: string, fromFrame: boolean): void {
+    if (this.running.has(widgetId)) {
+      // A read is running: remember that one more is owed (one, however many reports), keeping whether a report asked for it.
+      this.again.set(widgetId, fromFrame || this.again.get(widgetId) === true)
+      return
+    }
     if (fromFrame) { this.eventTriggered.add(widgetId) }
     if (!this.queue.includes(widgetId)) { this.queue.push(widgetId) }
     this.pump()
@@ -508,14 +538,27 @@ export class RefreshManager {
         continue
       }
       this.inFlight += 1
+      const token = Symbol(widgetId)
+      this.running.set(widgetId, token)
+      // A read of ANOTHER trigger is already running (a filter or page that changed, a write's re-read, a manual refresh): it may have
+      // started before the change this report is about. We join it (it is not cancelled) and owe ONE more read when it ends.
+      if (this.isFetchingById.get(widgetId)?.() === true) { this.again.set(widgetId, this.eventTriggered.has(widgetId)) }
       // Refetch returns `unknown` (react-query hands back a promise; a test may hand back
       // nothing), so normalize before settling. A rejection is the query's business, not ours —
       // we only need the slot back.
-      void Promise.resolve(refetch())
+      // `cancelRefetch: false`: should a read of another trigger be running, this one joins it instead of cancelling it.
+      void Promise.resolve(refetch({ cancelRefetch: false }))
         .catch(() => undefined)
         .finally(() => {
+          // A reset() while it ran has already cleared its books: nothing of this read is left to settle.
+          if (this.running.get(widgetId) !== token) { return }
+          this.running.delete(widgetId)
           this.inFlight -= 1
           this.eventTriggered.delete(widgetId)
+          // The report remembered during the read: one more read, at the END of the queue; dropped if the widget is gone.
+          const owed = this.again.get(widgetId)
+          this.again.delete(widgetId)
+          if (owed !== undefined && this.refetchById.has(widgetId)) { this.enqueueRefetch(widgetId, owed) }
           this.pump()
         })
     }
@@ -703,7 +746,8 @@ export class RefreshManager {
       //
       // `logout` needs nothing: the session is gone, so getAccessToken() throws and connect()
       // returns early rather than opening a stream that would only 401 again.
-      void (this.credential?.resume() ?? Promise.resolve<SessionResumeOutcome>('logout')).then((outcome) => {
+      const { credential } = this
+      void (credential ? refusalCauseOf(response).then((cause) => credential.resume(cause)) : Promise.resolve<SessionResumeOutcome>('logout')).then((outcome) => {
         if (outcome === 'resumed') { this.scheduleReconnect() }
       }, () => undefined)
       return
@@ -861,6 +905,8 @@ export class RefreshManager {
     this.refetchById.clear()
     this.eventTriggered.clear()
     this.queue.length = 0
+    this.running.clear()
+    this.again.clear()
     this.inFlight = 0
     this.retryAttempt = 0
     this.revalidateOnConnect = false

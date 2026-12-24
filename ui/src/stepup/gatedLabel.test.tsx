@@ -111,14 +111,16 @@ describe('the 403 path: only the capability arrives', () => {
     expect(sentence()).toContain('Approvazione di una richiesta di accesso')
     expect(sentence()).not.toContain('The policy’s own words')
   })
-  it('CONTROL: an entry with no key, or a capability the list does not have, keeps the words the refusal carried', async () => {
+  it('CONTROL: an entry with no key keeps its label as written; a capability the list does not have is "this action", never the words the refusal carried', async () => {
     await setLocale('it')
     void ask([{ ...base, label: 'Approving an access request' }], { capability: 'access-request.decide', label: 'The policy’s own words' })
     await vi.waitFor(() => expect(confirmSpy).toHaveBeenCalled())
     expect(sentence()).toContain('Approving an access request')
+    expect(sentence()).not.toContain('The policy’s own words')
     confirmSpy.mockClear()
     void ask([{ ...base, labelKey: KEY }], { capability: 'something.else', label: 'The policy’s own words' })
     await vi.waitFor(() => expect(confirmSpy).toHaveBeenCalled())
-    expect(sentence()).toContain('The policy’s own words')
+    expect(sentence()).toMatch(/^Questa azione /)
+    expect(sentence()).not.toContain('The policy’s own words')
   })
 })

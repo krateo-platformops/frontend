@@ -194,11 +194,11 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   const sourcedWidget = useMemo(
     () => {
       if (!widget) { return widget }
-      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
-        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
+      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource, locale) !== widget.status.widgetData
+        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource, locale) } }
         : widget
     },
-    [widget, publicSource],
+    [widget, publicSource, locale],
   )
   const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)

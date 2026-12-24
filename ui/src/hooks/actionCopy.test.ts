@@ -81,7 +81,7 @@ describe('the copy action', () => {
     const ctx = makeCtx()
     await dispatchAction(copy('kind: Pod\nmetadata:\n  name: x\n'), { resourcesRefs: { items: [] } }, ctx)
     expect(writeText).toHaveBeenCalledWith('kind: Pod\nmetadata:\n  name: x\n')
-    expect(sent(ctx, 'success')).toEqual([{ description: 'Copied to the clipboard.', message: 'Copied', placement: 'bottomLeft' }])
+    expect(sent(ctx, 'success')).toEqual([{ description: 'Copied to the clipboard.', message: 'Copied' }])
     expect(fetchMock).not.toHaveBeenCalled()
     expect(ctx.setLoading).toHaveBeenLastCalledWith(false)
   })

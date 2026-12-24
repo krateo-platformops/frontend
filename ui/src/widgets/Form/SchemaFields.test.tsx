@@ -7,7 +7,7 @@
  * still mounted, so it validates and submits its value exactly like a flat field. `hide`
  * still omits a property from either partition.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Form as AntdForm } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -278,14 +278,14 @@ describe('SchemaFields — rows for lists of objects and typed maps', () => {
     fireEvent.click(screen.getByText('Add column'))
     fireEvent.change(document.getElementById('columns_0_title') as Element, { target: { value: 'Pod' } })
     fireEvent.click(screen.getByText('submit'))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Value key is required'))
+    await waitFor(() => { expect(document.body.textContent).toContain('Value key is required') })
     expect(onFinish).not.toHaveBeenCalled()
   })
 
   it('a required list with no rows says so', async () => {
     mount()
     fireEvent.click(screen.getByText('submit'))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Columns is required'))
+    await waitFor(() => { expect(document.body.textContent).toContain('Columns is required') })
   })
 })
 

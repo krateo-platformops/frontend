@@ -16,7 +16,7 @@ export interface Form {
      */
     widgetData: {
       /**
-       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
       publicSource?: {
         /**
@@ -997,6 +997,14 @@ export interface Form {
            */
           titleKey?: string
           /**
+           * optional, for a row action of a Table or List: the name of a field of the row that holds a catalog message KEY for the drawer title, so the title reads in the viewer's language in the row's own words (as a Listy item's `primaryTextKeyField` does). Where the row has no such field or the catalog has no entry for it, `title` is shown.
+           */
+          titleKeyField?: string
+          /**
+           * optional, with `titleKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          titleParamsField?: string
+          /**
            * request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widgets read and whose VALUES name the row field each takes its value from, e.g. `{"rowName": "name"}`. Only the fields named here are passed, never the whole row. They go into the request (`?extras=`) of EVERY widget inside the drawer or modal, not only the first (a Flex holding a Descriptions and a Form: each is read on its own), and win over the page's own query and route extras there. Snowplow folds them into each widget's template data at the TOP LEVEL, so a widgetDataTemplate or resourcesRefsTemplate reads `.<key>` (not `.extras.<key>`); a key the widget's apiRef result already has WINS over the extra and silently shadows it, so choose distinctive keys (e.g. `rowNamespace`, `rowKind`, `rowName`). In an apiRef RESTAction the extras are read as `.<key>`, and in step filters also as `.extras.<key>`; a key that names a reserved dict key is refused with a 400. REQUIRED on the chart side: every widget in the drawer or modal that reads one of these keys must declare it in its `spec.keyExtras`; otherwise snowplow keys its cache without the row and can serve a cell stored for another row, or one stored with no extras, as an unprefilled answer. Without `extras`, or when fired from no row, the widget opens exactly as before.
            */
           extras?: {
@@ -1332,6 +1340,37 @@ export interface Form {
          * `true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected
          */
         hideOptionalMark?: boolean
+        /**
+         * the `name` of one of this form's `sourcePicks`: the checkbox's text comes from the entry that pick chose (a text up to 300 characters with no line break is the label itself; a longer one, or one with a line break, stands open above the box in its own scroll area, and the label is a neutral sentence). While the pick's block is missing from the source the checkbox is drawn as written here, unchanged; while the block is there but has no list for the pick, the thing is not offered and the field is left out of the form (only a top-level field can be left out).
+         */
+        fromPick?: string
+        /**
+         * with `fromPick`: the link that goes with the picked text, on its own line under it (the plain `link` stays for a label as written). `from` names the field of the chosen entry that holds its address, so the text and the address always come from the SAME entry, in the same language; only an https address is drawn as a link, and a field that is there but is not https draws none. When the entry has no such field, `href` is the address; with neither there is no link.
+         */
+        sourceLink?: {
+          /**
+           * the words of the link
+           */
+          text: string
+          /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
+           * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+           */
+          textParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the field of the chosen entry that holds the link's address
+           */
+          from?: string
+          /**
+           * the address to use when the chosen entry has no `from` field
+           */
+          href?: string
+        }
       }[]
       /**
        * Configuration for the form fields who are dependent from other form fields. The field options are set via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format.
@@ -1588,9 +1627,13 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
                */
               kind: 'button' | 'link' | 'reopen'
+              /**
+               * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+               */
+              clear?: boolean
               /**
                * the button's or the link's text
                */
@@ -1743,9 +1786,13 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
                */
               kind: 'button' | 'link' | 'reopen'
+              /**
+               * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+               */
+              clear?: boolean
               /**
                * the button's or the link's text
                */
@@ -2392,9 +2439,13 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
                */
               kind: 'button' | 'link' | 'reopen'
+              /**
+               * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+               */
+              clear?: boolean
               /**
                * the button's or the link's text
                */
@@ -2443,6 +2494,27 @@ export interface Form {
          * the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
          */
         timeoutMs?: number
+        /**
+         * body keys whose value is a field of the entry a pick chose, not of a form field: what is sent is exactly the entry that was drawn. A key is left out while its pick has no entry, and, with `onlyWhenChecked`, while that checkbox is not ticked.
+         */
+        bodyFromPicks?: {
+          /**
+           * the body key
+           */
+          key: string
+          /**
+           * the `name` of one of the form's `sourcePicks`
+           */
+          pick: string
+          /**
+           * the field of the chosen entry whose value is sent
+           */
+          field: string
+          /**
+           * the name of a checkbox: the key is sent only while it is ticked
+           */
+          onlyWhenChecked?: string
+        }[]
         /**
          * what each response means, tried in order (first match wins)
          */
@@ -2509,9 +2581,13 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
                */
               kind: 'button' | 'link' | 'reopen'
+              /**
+               * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+               */
+              clear?: boolean
               /**
                * the button's or the link's text
                */
@@ -2649,6 +2725,86 @@ export interface Form {
              */
             retryAfterDescriptionKey?: string
           }
+          /**
+           * the answer says that what the form showed has changed since it was drawn (the source it reads was updated): the named fields are cleared (a checkbox unticked) with `fieldMessage` under them, every other value is kept, the `publicSource` is read again so the new text and its version are drawn, and `alert` is shown above the buttons. Used instead of `result`, `fieldErrors` and `alert` of the same entry.
+           */
+          changedSource?: {
+            /**
+             * the field of the response body (a dotted path) listing the names of what changed
+             */
+            namesFrom: string
+            /**
+             * a name in that list → the form field it stands for; a name not listed here is used as written, and names that are no field of the form are ignored
+             */
+            fieldMap?: {
+              [k: string]: string
+            }
+            /**
+             * the message shown under each field that was cleared
+             */
+            fieldMessage?: string
+            /**
+             * the values for the placeholders of the message `fieldMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `fieldMessageKey`; if the message needs a value that is not here, `fieldMessage` is shown.
+             */
+            fieldMessageParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `fieldMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `fieldMessage` is shown, so keep writing it.
+             */
+            fieldMessageKey?: string
+            /**
+             * an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+             */
+            alert?: {
+              /**
+               * antd Alert `type`
+               */
+              type: 'warning' | 'error' | 'info'
+              /**
+               * antd Alert `title`
+               */
+              title: string
+              /**
+               * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+               */
+              titleParams?: {
+                [k: string]: number | string
+              }
+              /**
+               * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+               */
+              titleKey?: string
+              /**
+               * antd Alert `description`
+               */
+              description?: string
+              /**
+               * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+               */
+              descriptionParams?: {
+                [k: string]: number | string
+              }
+              /**
+               * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+               */
+              descriptionKey?: string
+              /**
+               * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
+               */
+              retryAfterDescription?: string
+              /**
+               * the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown.
+               */
+              retryAfterDescriptionParams?: {
+                [k: string]: number | string
+              }
+              /**
+               * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+               */
+              retryAfterDescriptionKey?: string
+            }
+          }
         }[]
         /**
          * the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form."
@@ -2699,9 +2855,13 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
                */
               kind: 'button' | 'link' | 'reopen'
+              /**
+               * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+               */
+              clear?: boolean
               /**
                * the button's or the link's text
                */
@@ -2841,6 +3001,31 @@ export interface Form {
           }
         }
       }
+      /**
+       * entries of the `publicSource` list chosen by the viewer's language, for the fields that name one (`checkboxes[].fromPick`, `submitPost.bodyFromPicks`). Each pick looks at the object `block` of the source: while the source has no such object nothing depends on the pick and the form is exactly as written. The entry whose language is the viewer's is chosen (the same tag, else the same primary language, so `it` and `it-IT` meet), else the entry of the language `fallbackLanguage` names, else none: an entry is never chosen as "the first one".
+       */
+      sourcePicks?: {
+        /**
+         * the name fields and the body refer to
+         */
+        name: string
+        /**
+         * dotted path of the object in the source that carries the feature; while it is absent the pick is off
+         */
+        block: string
+        /**
+         * dotted path, inside the block, of the list of entries, one per language
+         */
+        from: string
+        /**
+         * dotted path, inside the block, of the language tag to use when the viewer's language has no entry
+         */
+        fallbackLanguage?: string
+        /**
+         * the entry's field that holds its language tag (default `language`)
+         */
+        languageField?: string
+      }[]
       /**
        * a static, open catalogue for a field: the options are offered, and any typed value is kept
        */

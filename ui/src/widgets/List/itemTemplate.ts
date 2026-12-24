@@ -140,6 +140,15 @@ export interface ItemTemplate {
   descriptionNoteKeyField?: string
   descriptionNoteParamsField?: string
   /**
+   * A short status sentence about the row (why a card is gray or red), a line of its own between a card's `description` and its `descriptionNote`, in the secondary
+   * colour: a `{path}` template, only rendered by the `card` rowVariant. Its own catalog words as `descriptionNote` has: `statusNoteKeyField` names the item's field
+   * holding the key, `statusNoteParamsField` the one holding its ICU values; `statusNote` is the fallback text. A time token in it resolves as in `description`.
+   * Unset or empty: the card is drawn exactly as before.
+   */
+  statusNote?: string
+  statusNoteKeyField?: string
+  statusNoteParamsField?: string
+  /**
    * Which item field holds which catalog words, for what a row action reads from the item (a drawer's title, a confirmation's sentence): the key is
    * the item's field name, `keyField` names the item's field holding the catalog key for it, `paramsField` the one holding the ICU values. The action
    * then gets the words in the viewer's language where the item holds the English text, as a Table's translated cell does. Unset: the item as it is.
@@ -295,6 +304,8 @@ export interface ResolvedRow {
   trailingText: string
   /** The resolved `descriptionNote`: empty when the template names none or it resolves empty. */
   descriptionNote: string
+  /** The resolved `statusNote`: empty when the template names none or it resolves empty. */
+  statusNote: string
   description: string
   cardCta: string
   icon: string
@@ -406,7 +417,7 @@ const paramsOf = (value: unknown): MessageParams | undefined => {
  * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
  * template's own text is the literal: shown where the catalog has no entry for the key.
  */
-const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
+export const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
   const key = keyField === undefined ? undefined : resolvePath(item, keyField)
   if (typeof key !== 'string' || key.trim() === '') { return undefined }
   return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
@@ -523,6 +534,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   secondaryText: resolveSlot(template, 'secondaryText', item),
   secondaryTextColor: template.secondaryTextColor ? resolveColor(template.secondaryTextColor, item) : undefined,
   status: template.status ? resolveStatus(template.status, item) : undefined,
+  statusNote: keyedFields(template.statusNoteKeyField, template.statusNoteParamsField, item, interpolate(template.statusNote, item)) ?? interpolate(template.statusNote, item),
   subPrimaryLinks: resolveCaptionLinks(template, item),
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),

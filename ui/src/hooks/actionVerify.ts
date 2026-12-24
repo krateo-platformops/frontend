@@ -31,7 +31,7 @@ const unsupportedWith = (action: { fanOutPath?: string; ops?: unknown; onEventNa
 export const refuseUnsupportedVerify = (action: Parameters<typeof unsupportedWith>[0], ctx: ActionContext): boolean => {
   if (!unsupportedWith(action)) { return false }
   ctx.message.destroy()
-  ctx.notification.error({ description: t('app.common.actions.verify-unsupported'), message: t('app.common.actions.warning-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.verify-unsupported'), message: t('app.common.actions.warning-title') })
   ctx.setLoading(false)
   return true
 }
@@ -52,7 +52,7 @@ export const warnIfNotVerified = async (
   let description = generic
   if (custom) { description = custom.startsWith('${') ? await displayText(() => render(custom), generic) : custom }
   ctx.message.destroy()
-  ctx.notification.warning({ description, message: t('app.common.actions.warning-title'), placement: 'bottomLeft' })
+  ctx.notification.warning({ description, message: t('app.common.actions.warning-title') })
   held.span?.failed('the write was accepted but did not take effect')
   return true
 }

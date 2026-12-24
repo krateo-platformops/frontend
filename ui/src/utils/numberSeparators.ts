@@ -17,3 +17,29 @@ export const formatCount = <Value extends number | string | undefined>(value: Va
   const digits = String(Math.abs(value)).replace(/\B(?=(\d{3})+(?!\d))/g, groupSeparator)
   return value < 0 ? `-${digits}` : digits
 }
+
+/**
+ * A number as the viewer's language writes it: the thousands mark of `formatCount`, and the decimal mark of the language
+ * for a figure with decimals (1.69 reads "1,69" in Italian). The one function a chart's tooltip values, axis ticks and
+ * labels go through, so no widget writes a figure its own way. At most six places are kept (the float noise of an axis
+ * tick, 0.1 + 0.2, is not a figure); anything that is not a finite number is returned as it came. Rendering only: an
+ * export carries the number raw.
+ */
+export const formatNumber = <Value>(value: Value, locale: string): Value | string => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) { return value }
+  if (Number.isInteger(value)) { return formatCount(value, locale) }
+  const { decimalSeparator, groupSeparator } = separatorsOf(locale)
+  const parts = new Intl.NumberFormat('en', { maximumFractionDigits: 6, useGrouping: false }).format(Math.abs(value)).split('.')
+  const whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, groupSeparator)
+  const text = parts[1] ? `${whole}${decimalSeparator}${parts[1]}` : whole
+  return value < 0 && Number(parts.join('.')) !== 0 ? `-${text}` : text
+}
+
+/**
+ * A string that is a real number as written ("640000", "1.5", "-3": no unit, no sign but a minus, no leading zeros) in the viewer's number format;
+ * any other text (a label, "3 of 4", "75%", an id such as "007") is returned as it came. For a value a template builds as text from a number,
+ * where the number itself is no longer there to format.
+ */
+export const formatWrittenNumber = (text: string, locale: string): string => (
+  /^-?\d+(\.\d+)?$/.test(text) && String(Number(text)) === text ? String(formatNumber(Number(text), locale)) : text
+)

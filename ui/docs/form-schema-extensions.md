@@ -206,6 +206,37 @@ An array whose `items` are objects with **no** declared fields (`imagePullSecret
 number when written in canonical form (`300`, not `0300`), else as the string typed; "Edit as
 JSON" gives exact control, and a list with nested objects opens as JSON.
 
+## `sourcePicks` — texts from a public source, in the viewer's language
+
+A form that reads a small public JSON (`publicSource`) can draw a checkbox from a list of texts in it, one per language, and send which one was drawn.
+
+```yaml
+publicSource: { path: /service/api/v1/config }
+sourcePicks:
+  - { name: first, block: doc, from: first.texts, fallbackLanguage: defaultLanguage }
+checkboxes:
+  - { name: agree, fromPick: first }          # the text of the chosen entry is the label
+submitPost:
+  path: /service/api/v1/requests
+  bodyFromPicks:
+    - { key: firstVersion, pick: first, field: version }
+  responses:
+    - when: { status: [409], bodyField: code, equals: [TextChanged] }
+      changedSource:
+        namesFrom: fields
+        fieldMap: { firstVersion: agree }
+        fieldMessage: Confirm the new text
+        alert: { type: warning, title: The text changed. }
+```
+
+- **Pick.** `block` is the object of the source that carries the feature; while the source has no such object NOTHING depends on the pick: the form is exactly what the CR says, and no `bodyFromPicks` key is sent. Inside the block, `from` is the list (relative to the block) with one entry per language. The entry whose `language` is the viewer's is chosen (same tag, else same primary language: `it` meets `it-IT`), else the entry of the language `fallbackLanguage` names, else none. An entry is never chosen as "the first one". A list that is missing from the block means the thing is not offered: its checkbox is left out of the form (top-level fields only).
+- **Short and long.** A text with no line break and at most 300 characters is SHORT: it IS the checkbox label, which a screen reader says as the box's own name, so what is ticked is exactly the text that is stored with its version. Anything else is LONG: it stands open above the box in a labelled, focusable scroll area (a region read before the box, which the box names as its description), with a neutral sentence beside the tick. An empty line starts a paragraph and a single line break stays a line break; the text is drawn as plain text, never markup. A text in another language than the viewer's carries its own `lang` and a small line says so.
+- **A source that gave nothing.** When the source itself could not be read (no answer, an error, not JSON), every checkbox with `fromPick` is left out, and nothing of the form's own stands in for a text it did not get: in their place stands the reason as plain text with a Try again button. When the source comes back the boxes are drawn and what was typed has stayed. A form without `sourcePicks` is exactly as written. With `submitNeedsSource` the Submit button is also disabled with the same reason.
+- **A link with the text.** `sourceLink: { text, from, href }` on a checkbox with `fromPick` draws one link on its own line under the text. `from` names the field of the CHOSEN entry that holds the address, so text and address always come from the same entry (also when the text is the fallback language's). That address wins over `href`, which is used only when the entry has no such field. Only an `https` address is drawn as a link (the entry's and `href` alike); an address that is there but is not https draws none, and with no address at all there is no link.
+- **What is sent.** `bodyFromPicks` adds body keys whose value is a field of the chosen entry (`onlyWhenChecked` names a checkbox that must be ticked for the key to be sent). The value is the one of the entry that is drawn.
+- **A tick belongs to its text.** When the text a checkbox draws changes (the source arrived after the first draw, was read again, or the viewer changed language) the box is unticked.
+- **`changedSource`.** For an answer that says what the form showed has changed: exactly the named fields (`namesFrom`, renamed by `fieldMap`) are cleared with `fieldMessage` under them, every other value is kept, the source is read again (bypassing what the page holds), and `alert` is shown above the buttons. The entry is chosen like any other (`when`: decide by a code and the names, not by a message).
+
 ## Implementation
 
 `../src/widgets/Form/`: `fieldConfig.ts` writes the lists on the schema nodes they name (the

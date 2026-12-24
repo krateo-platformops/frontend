@@ -17,6 +17,7 @@ import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, Widget
 import { displayText, useResolveJqExpression } from '../utils/jq-expression'
 import { navigateOrExternal } from '../utils/navigation'
 import { omitSecretPaths, redactSecretValues, secretValuesOf, type SecretPath } from '../utils/secretFields'
+import { SecretExpressionError } from '../utils/secretJq'
 import type { RestApiResponse } from '../utils/types'
 import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
@@ -24,7 +25,7 @@ import { openModal } from '../widgets/Modal/Modal'
 
 import type { EventData } from './actionEvents'
 import { handExtrasToPage } from './actionExtras'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, unsentFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
@@ -247,7 +248,6 @@ const runRest = async (
     ctx.notification.error({
       description: t('app.common.actions.both-navigate'),
       message: t('app.common.actions.warning-title'),
-      placement: 'bottomLeft',
     })
     ctx.setLoading(false)
 
@@ -375,7 +375,7 @@ const runRest = async (
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+        ctx.notification.error({ description, message: t('app.common.actions.error-title') })
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.
@@ -438,7 +438,6 @@ const runRest = async (
           ctx.notification.error({
             description: t('app.common.actions.redirect.undefined-route'),
             message: t('app.common.actions.redirect.error-title'),
-            placement: 'bottomLeft',
           })
           held.span?.failed('the awaited event resolved no redirect target')
 
@@ -454,7 +453,7 @@ const runRest = async (
         }
 
         ctx.message.destroy()
-        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title'), placement: 'bottomLeft' })
+        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title') })
         // X5: the outcome is on screen, so the interaction ends HERE — before the detach check
         // below, which decides only whether to also REDIRECT. The toast is raised app-wide whether
         // or not the widget is still mounted, so this is never an abandonment: what ended the span
@@ -474,7 +473,7 @@ const runRest = async (
   const headersObject = getHeadersObject(headers)
   if (!headersObject) {
     ctx.message.destroy()
-    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title') })
     held.span?.failed('the action\'s headers are not in the key: value format')
 
     return
@@ -540,7 +539,7 @@ const runRest = async (
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }, action.errorDetails), placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }, action.errorDetails) })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -600,7 +599,6 @@ const runRest = async (
         }),
         description,
         message: successTitle,
-        placement: 'bottomLeft',
       })
     }
     // X5: the outcome is rendered — the span ends OK here. Everything after it (cache
@@ -685,7 +683,7 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   if (action.type === 'rest' && ctx.writes === false) {
     ctx.setLoading(false)
     ctx.message.destroy()
-    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
 
     return
   }
@@ -712,7 +710,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
     if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
-    ctx.notification.error({ ...thrownNotice(error), placement: 'bottomLeft' })
+    // A write refused before anything was sent (a secret field it would have needed on the server): a Form says so in the form, and it stays there.
+    if (error instanceof SecretExpressionError && runtime.onFailed?.(unsentFailure(error))) { return }
+    ctx.notification.error({ ...thrownNotice(error) })
   } finally {
     ctx.setLoading(false)
   }
@@ -883,7 +883,7 @@ export const useHandleAction = () => {
   const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> => {
     // A write-set is writes; on a transport that makes none it is refused unsent, like a scalar `rest`.
     if (!writes || !session) {
-      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
       return null
     }
     return runRestSet(ops, buildCtx(), origin, options)

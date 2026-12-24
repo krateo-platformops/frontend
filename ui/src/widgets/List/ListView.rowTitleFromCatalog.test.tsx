@@ -102,7 +102,7 @@ describe('the title of a drawer opened from a row, in a Table and in a card list
     cleanup()
     handleActionSpy.mockClear()
     const fromList = titleFromRow(TITLE, firedRow(renderList().container, '.ant-list-item-action button'))
-    expect(fromTable).toBe('Presentata da · g-7')
+    expect(fromTable).toBe('Inviata da · g-7')
     expect(fromList).toBe(fromTable)
   })
 

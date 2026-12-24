@@ -105,7 +105,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
   const defaultPlace = tagsPlacement === 'below' ? 'belowSubtitle' : 'title'
   const pillsAt = (place: 'belowSubtitle' | 'belowTitle' | 'title') => (tags ?? []).flatMap((tag, index) => (
     (tag.placement ?? defaultPlace) === place
-      ? [<StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />]
+      ? [<StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={withTimeTokens(tag.label)} stateLabel={literalOf(tag, 'label')} />]
       : []
   ))
   const titlePills = pillsAt('title')

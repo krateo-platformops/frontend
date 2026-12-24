@@ -1,12 +1,15 @@
-import { Form as AntdForm, Checkbox } from 'antd'
+import { Form as AntdForm, Checkbox, type CheckboxProps, theme } from 'antd'
 import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
+
+import { getLocale, t } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
 import { CHECKBOX_KEY } from './fieldKeys'
 import { fieldHelpOf, type Marks, requiredMarkFor } from './fieldPresentation'
 import styles from './Form.module.css'
 import { fieldLabel, startedBy } from './schemaRules'
+import { SourceText } from './SourceText'
 
 /**
  * A boolean field drawn as a Checkbox whose text is the field's label — a `checkboxes` entry of
@@ -35,6 +38,11 @@ export interface CheckboxSpec {
    * sentence already says it is a choice ("Send me occasional news…"). A required box is unaffected.
    */
   hideOptionalMark?: boolean
+  /**
+   * Set by fieldConfig.ts from the entry a `fromPick` chose: a SHORT text is the label itself; a LONG one stands open above the box
+   * (SourceText.tsx) and the label is a neutral sentence. `language` is the text's own, `usedFallback` says the viewer's has none.
+   */
+  source?: { language: string; long: boolean; text: string; usedFallback: boolean }
 }
 
 export const getCheckboxSpec = (node: JSONSchema4): CheckboxSpec | undefined => {
@@ -70,9 +78,11 @@ export const safeHref = (href: string): string | undefined => {
 }
 
 /** The checkbox's text: the label, with the spec's link phrase as an anchor. */
-export const CheckboxText = ({ label, link }: { label: string; link?: CheckboxSpec['link'] }): React.ReactNode => {
+export const CheckboxText = ({ label, labelLang, link }: { label: string; labelLang?: string; link?: CheckboxSpec['link'] }): React.ReactNode => {
   const href = link ? safeHref(link.href) : undefined
-  if (!link || !href) { return label }
+  // The label's own language, when it is a text from a source: a screen reader says it in that language.
+  const said = (text: string): React.ReactNode => (labelLang ? <span lang={labelLang}>{text}</span> : text)
+  if (!link || !href) { return said(label) }
   const anchor = (
     <a
       href={href}
@@ -84,8 +94,8 @@ export const CheckboxText = ({ label, link }: { label: string; link?: CheckboxSp
     </a>
   )
   const at = label.indexOf(link.text)
-  if (at < 0) { return <>{label} {anchor}</> }
-  return <>{label.slice(0, at)}{anchor}{label.slice(at + link.text.length)}</>
+  if (at < 0) { return <>{said(label)} {anchor}</> }
+  return <>{said(label.slice(0, at))}{anchor}{said(label.slice(at + link.text.length))}</>
 }
 
 const DEFAULT_REQUIRED_MESSAGE = 'Tick this box to continue.'
@@ -101,6 +111,33 @@ export const mustBeTicked = (spec: CheckboxSpec, group: Array<string | number> |
     : Promise.reject(new Error(spec.requiredMessage ?? DEFAULT_REQUIRED_MESSAGE))),
 })
 
+/** The name of a language in the viewer's own language ("inglese" on the Italian page), or the tag itself when the runtime does not know it. */
+const languageName = (tag: string): string => {
+  try {
+    return new Intl.DisplayNames([getLocale()], { type: 'language' }).of(tag.split('-')[0]) ?? tag
+  } catch {
+    return tag
+  }
+}
+
+/**
+ * A checkbox whose description starts with the text it confirms. Form.Item replaces a child's own `aria-describedby` with the id of its
+ * extra line, so the id of the text region is put in front of what Form.Item passes, and the text is read first.
+ */
+/**
+ * Hands the box of a changed text the very fill and frame an Alert of type warning has in the theme in force: antd derives them from its
+ * seed (differently in light and in dark), so a colour of ours would match in one theme and not in the other.
+ */
+const WarningSurfaces = ({ children }: { children: React.ReactNode }) => {
+  const { token } = theme.useToken()
+  return <div style={{ '--source-warning-bg': token.colorWarningBg, '--source-warning-border': token.colorWarningBorder } as React.CSSProperties}>{children}</div>
+}
+
+const DescribedCheckbox = ({ readFirst, ...props }: CheckboxProps & { readFirst?: string }) => {
+  const by = [readFirst, props['aria-describedby']].filter(Boolean).join(' ')
+  return <Checkbox {...props} aria-describedby={by || undefined} />
+}
+
 /**
  * A boolean with a `checkboxes` entry: an antd Checkbox whose text is the field's label (with its
  * one link), and, when required, it must be ticked. The label is the checkbox's own, so the
@@ -108,14 +145,27 @@ export const mustBeTicked = (spec: CheckboxSpec, group: Array<string | number> |
  */
 export const checkboxItem = (key: string, node: JSONSchema4, path: Array<string | number>, isRequired: boolean, group: FieldPath | undefined, marks: Marks, groupDefaults?: unknown): React.ReactNode => {
   const spec = getCheckboxSpec(node) ?? {}
+  const { source } = spec
   const description = typeof node.description === 'string' ? node.description : ''
   const help = fieldHelpOf(node)
   let extra: React.ReactNode = description ? <span className={styles.fieldDesc}>{description}</span> : undefined
   // `fieldHelp` follows the description, both under the box.
   if (help) { extra = extra ? <>{extra} {help}</> : help }
-  return (
+  // A text that is not in the viewer's language says so, small, under the box (the text carries its own `lang`).
+  if (source?.usedFallback) {
+    const note = <span className={styles.fieldDesc}>{t('app.widgets.form.text-only-in-language', { language: languageName(source.language) })}</span>
+    extra = extra ? <>{extra} {note}</> : note
+  }
+  // A text from a source: the link to the notice stands on its OWN line under the text, level with it, not inside the sentence.
+  const linkHref = source && spec.link ? safeHref(spec.link.href) : undefined
+  if (source && spec.link && linkHref) {
+    const line = <span className={styles.checkboxLinkLine}><a href={linkHref} rel='noopener noreferrer' target='_blank'>{spec.link.text}</a></span>
+    extra = extra ? <>{line}{extra}</> : line
+  }
+  const textId = `source-text-${path.join('-')}`
+  const item = (
     <AntdForm.Item
-      className={styles.field}
+      className={source ? `${styles.field} ${styles.sourceCheckbox}` : styles.field}
       colon={false}
       extra={extra}
       key={path.join('.')}
@@ -125,10 +175,17 @@ export const checkboxItem = (key: string, node: JSONSchema4, path: Array<string 
       valuePropName='checked'
       wrapperCol={{ span: 24 }}
     >
-      <Checkbox className={styles.checkbox}>
-        <CheckboxText label={fieldLabel(key, node)} link={spec.link} />
+      <DescribedCheckbox className={styles.checkbox} readFirst={source?.long ? textId : undefined}>
+        <CheckboxText label={source?.long ? t('app.widgets.form.text-confirm') : fieldLabel(key, node)} labelLang={source && !source.long ? source.language : undefined} link={source ? undefined : spec.link} />
         {spec.hideOptionalMark && !isRequired ? null : requiredMarkFor(isRequired, marks)}
-      </Checkbox>
+      </DescribedCheckbox>
     </AntdForm.Item>
+  )
+  if (!source) { return item }
+  return (
+    <WarningSurfaces key={path.join('.')}>
+      {source.long ? <SourceText id={textId} language={source.language} text={source.text} /> : null}
+      {item}
+    </WarningSurfaces>
   )
 }

@@ -28,6 +28,16 @@ describe('the inline alert of a failed submit', () => {
     expect(screen.getByText('etcdserver: request timed out')).toBeTruthy()
   })
 
+  it('a write refused before anything was sent says so, names the field behind the details, keeps the values, and does not say to try again', () => {
+    show({ kind: 'unsent', message: 'The action value "spec" reads the whole form (.json), which includes the secret field "title".', reason: 'SecretExpressionError' })
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('Not submitted — a secret field would have left the browser')
+    expect(alert.textContent).toContain('Your values are kept.')
+    expect(alert.textContent).not.toContain('Try again.')
+    fireEvent.click(screen.getByText('Details · SecretExpressionError'))
+    expect(screen.getByText(/the secret field "title"/)).toBeTruthy()
+  })
+
   it('puts what the form says on its own line, so a server answer with no final stop does not run into it', () => {
     show({ kind: 'http', message: 'admission webhook denied the request: the blueprint is not published', reason: 'Invalid', status: 422 })
     const lines = [...screen.getByRole('alert').querySelectorAll('p')].map((line) => line.textContent)

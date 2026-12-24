@@ -112,7 +112,7 @@ describe('LineChart slotField', () => {
     expect(drawn.interaction?.tooltip.filter({ value: null })).toBe(false)
     expect(drawn.tooltip?.items?.[0](drawn.data[7])).toEqual({ name: 'v', value: '412 · so far' })
     expect(drawn.tooltip?.title(drawn.data[7])).toBe(formatFull(new Date(2026, 10, 25, 10, 40)))
-    expect(drawn.tooltip?.items?.[0](drawn.data[6])).toEqual({ name: 'v', value: 0 })
+    expect(drawn.tooltip?.items?.[0](drawn.data[6])).toEqual({ name: 'v', value: '0' })
   })
 
   it('each series ends on its own dashed segment, in its own colour', () => {
@@ -145,7 +145,7 @@ describe('LineChart slotField', () => {
     expect(drawn.data[7].v).toBe(412)
     expect(drawn.annotations).toBeUndefined()
     expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
-    expect(drawn.tooltip?.items).toBeUndefined()
+    expect(drawn.tooltip?.items).toEqual([{ channel: 'y', valueFormatter: expect.any(Function) as unknown }])
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
   })
 })
