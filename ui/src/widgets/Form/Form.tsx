@@ -43,6 +43,7 @@ import { submittedValues } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
+import { useStartAgain } from './restartAfterCreate'
 import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
@@ -340,6 +341,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // touched and would make the first server-side change freeze all future ones. The moment the
   // user has touched ANY field, refetched initialValues are never applied again: user input
   // wins, while fresh schema/options still flow in through the normal re-render.
+  const startFormAgain = useStartAgain(form, { initialValues, jsonSchema, secretPaths }, drafts.succeeded)
   const lastSeededInitialsRef = useRef(effectiveInitialValues)
   useEffect(() => {
     if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
@@ -451,8 +453,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
+    // A form that creates and stays open starts again once its write was accepted (restartAfterCreate.ts).
+    const afterAccepted = accepted(() => { startFormAgain(effectiveAction, opened().resourcesRefs) })
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(accepted(drafts.succeeded)))
+    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(afterAccepted))
     setTyped('')
   }
 
