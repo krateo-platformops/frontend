@@ -109,6 +109,8 @@ const CHART_KEY_PREFIXES = [
   'app.access-reviews.',
   // The portal chart settings-page.
   'app.settings.',
+  // Sentences for a form when what it depends on changed
+  'app.common.read-first.',
   // The portal chart public-pages: the request-access form an anonymous visitor fills in.
   'app.public.',
   // The portal chart resources-page.

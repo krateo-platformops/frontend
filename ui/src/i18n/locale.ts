@@ -42,7 +42,22 @@ export const setLocale = async (locale: Locale): Promise<void> => {
   await i18n.changeLanguage(locale)
 }
 
-const ANTD_LOCALES = { en: enUS, it: itIT } as const satisfies Record<Locale, unknown>
+// antd's Italian pack says "(opzionale)" for an optional field; our word, in the 26 places the catalogue
+// uses it, is "facoltativo". Only that word is overridden here; the other antd words that contradict the
+// word rules are listed in locale.antdWords.test.ts, not changed.
+//
+// antd's locale files are CommonJS (`module.exports = require('../lib/locale/it_IT')`). Under the test runner the default import is the pack;
+// in the built program it can be the module object that holds the pack as its `default`, and spreading THAT puts our word beside a
+// `default` that antd's ConfigProvider unwraps (its own guard for the same shape), so the override was lost and the browser said
+// "(opzionale)" while the unit test said "(facoltativo)". `packOf` takes the pack out first, whichever shape the import has.
+export const packOf = <Pack extends object>(imported: Pack): Pack => {
+  const inner = (imported as { default?: unknown }).default
+  return typeof inner === 'object' && inner !== null ? inner as Pack : imported
+}
+const itITPack = packOf(itIT)
+const itITOurWords = { ...itITPack, Form: { ...itITPack.Form, optional: '(facoltativo)' } } as typeof itITPack
+
+const ANTD_LOCALES = { en: packOf(enUS), it: itITOurWords } as const satisfies Record<Locale, unknown>
 
 /** antd's locale pack for a locale: what the ConfigProvider is given so antd's own text follows. */
 export const antdLocaleOf = (locale: Locale) => ANTD_LOCALES[locale]

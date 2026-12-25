@@ -8,7 +8,7 @@ import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
-import { useFormResultPhase } from '../Form/resultPhase'
+import { useAnyFormNotOffered, useFormResultPhase } from '../Form/resultPhase'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
 
 import { hasDetails, type StepItem, stepLayout, type StepLayout, type StepState, stepStates } from './stepLayout'
@@ -32,7 +32,7 @@ const eyebrowOf = (item: StepItem, index: number, state: StepState): string => {
   return [item.eyebrow ?? t('app.widgets.steps.step-n', { n: number }), item.who, word].filter(Boolean).join(' · ')
 }
 
-const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
+const StepsTrail = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
   const { current, items = [], narrow, orientation, percent, resultCurrent, reviewCurrent, status } = widgetData
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
@@ -170,6 +170,19 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
       })}
     </ol>,
   )
+}
+
+/**
+ * A trail above a Form that is not offered (a checkbox's `withoutLinkResult` took the form's place) has no step to show: whoever cannot
+ * ask has no step 1.
+ * It leaves nothing but the strip the page keeps above its card on a phone (Steps.module.css `trailGone`). Only a trail that says so
+ * (`hideWhenFormNotOffered`) goes; the decision is the Form's own (resultPhase.ts).
+ */
+const Steps = (props: WidgetProps<StepsWidgetData>) => {
+  const formNotOffered = useAnyFormNotOffered()
+  // The trail's place is not given away on a phone: the page's top strip is as high as the visitor's language choice needs, and it sits there.
+  if (formNotOffered && props.widgetData.hideWhenFormNotOffered) { return <div aria-hidden className={styles.trailGone} /> }
+  return <StepsTrail {...props} />
 }
 
 export default Steps

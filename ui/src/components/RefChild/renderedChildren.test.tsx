@@ -14,11 +14,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { setViewportWidth } from '../../test/viewportWidth'
 import type { ResourcesRefs } from '../../types/Widget'
+import Alert from '../../widgets/Alert/Alert'
+import ButtonGroup from '../../widgets/ButtonGroup/ButtonGroup'
 import Card from '../../widgets/Card/Card'
 import Col from '../../widgets/Col/Col'
 import Collapse from '../../widgets/Collapse/Collapse'
+import Filters from '../../widgets/Filters/Filters'
 import Flex from '../../widgets/Flex/Flex'
 import Layout from '../../widgets/Layout/Layout'
+import PageHeader from '../../widgets/PageHeader/PageHeader'
 import Row from '../../widgets/Row/Row'
 import Table from '../../widgets/Table/Table'
 import Tabs from '../../widgets/Tabs/Tabs'
@@ -39,7 +43,7 @@ vi.mock('../../hooks/useHandleActions', () => ({
 }))
 // Table reads its rows through the filters context; unfiltered here, as in Table's own tests.
 vi.mock('../FiltesProvider/FiltersProvider', () => ({
-  useFilter: () => ({ getFilteredData: (data: unknown) => data }),
+  useFilter: () => ({ clearFilters: () => undefined, getFilteredData: (data: unknown) => data, getFilters: () => undefined, setFilters: () => undefined }),
 }))
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -85,6 +89,13 @@ const child = (resourceRefId: string) => ({ resourceRefId })
 const widgetCell = (id: string) => [{ kind: 'widget', resourceRefId: id, valueKey: 'w' }]
 
 const CASES: Array<{ kind: string; Widget: AnyWidget; data: Record<string, unknown>; ids: string[]; search?: string; want: string[] }> = [
+  // Kinds that draw every one of their children at once. The others that draw through WidgetRenderer are NOT listed, on purpose: Dropdown
+  // (its entries only when open), Drawer and Modal (their body only when opened), Steps (the current step only on a narrow screen), List
+  // (the rows of the page in view).
+  { Widget: PageHeader as unknown as AnyWidget, data: { items: [child('a'), child('b')], title: 'Fleet' }, ids: ['a', 'b'], kind: 'PageHeader', want: ['a', 'b'] },
+  { Widget: ButtonGroup as unknown as AnyWidget, data: { items: [child('a'), child('b')] }, ids: ['a', 'b'], kind: 'ButtonGroup', want: ['a', 'b'] },
+  { Widget: Alert as unknown as AnyWidget, data: { actions: [child('a'), child('b')], title: 'Heads up', type: 'info' }, ids: ['a', 'b'], kind: 'Alert', want: ['a', 'b'] },
+  { Widget: Filters as unknown as AnyWidget, data: { items: [child('a'), child('b')], prefix: 'p' }, ids: ['a', 'b'], kind: 'Filters', want: ['a', 'b'] },
   { Widget: Flex as unknown as AnyWidget, data: { items: [child('a'), child('b')] }, ids: ['a', 'b'], kind: 'Flex', want: ['a', 'b'] },
   { Widget: Col as unknown as AnyWidget, data: { items: [child('a'), child('b')] }, ids: ['a', 'b'], kind: 'Col', want: ['a', 'b'] },
   { Widget: Row as unknown as AnyWidget, data: { items: [child('a'), child('b')] }, ids: ['a', 'b'], kind: 'Row', want: ['a', 'b'] },
@@ -92,6 +103,9 @@ const CASES: Array<{ kind: string; Widget: AnyWidget; data: Record<string, unkno
   { Widget: Collapse as unknown as AnyWidget, data: { items: [{ key: 'open', label: 'Open', resourceRefId: 'shown', status: 'warn' }, { key: 'shut', label: 'Shut', resourceRefId: 'folded' }] }, ids: ['folded', 'shown'], kind: 'Collapse', want: ['shown'] },
   { Widget: Tabs as unknown as AnyWidget, data: { items: [{ label: 'One', resourceRefId: 'first' }, { label: 'Two', resourceRefId: 'second' }] }, ids: ['first', 'second'], kind: 'Tabs', want: ['first'] },
   { Widget: Tabs as unknown as AnyWidget, data: { items: [{ label: 'One', resourceRefId: 'first' }, { label: 'Two', resourceRefId: 'second' }] }, ids: ['first', 'second'], kind: 'Tabs', search: '?tab=two', want: ['second'] },
+  // The address names a tab by its key (the same in every language), its label or its resource: the label alone is what Italian changes.
+  { Widget: Tabs as unknown as AnyWidget, data: { items: [{ key: 'overview', label: 'Panoramica', resourceRefId: 'first' }, { key: 'events', label: 'Eventi', resourceRefId: 'second' }] }, ids: ['first', 'second'], kind: 'Tabs', search: '?tab=events', want: ['second'] },
+  { Widget: Tabs as unknown as AnyWidget, data: { items: [{ label: 'One', resourceRefId: 'first' }, { label: 'Two', resourceRefId: 'second' }] }, ids: ['first', 'second'], kind: 'Tabs', search: '?tab=second', want: ['second'] },
   { Widget: Table as unknown as AnyWidget, data: { allowedResources: [], columns: [{ title: 'W', valueKey: 'w' }], dataSource: [widgetCell('r1'), widgetCell('r2'), widgetCell('r3')], pagination: { pageSize: 2 } }, ids: ['r1', 'r2', 'r3'], kind: 'Table', want: ['r1', 'r2'] },
   { Widget: Timeline as unknown as AnyWidget, data: { items: [{ content: 'One' }, { content: 'Two', resourceRefId: 'a' }, { content: 'Three', resourceRefId: 'b' }] }, ids: ['a', 'b'], kind: 'Timeline', want: ['a', 'b'] },
   { Widget: Layout as unknown as AnyWidget, data: { content: 'body', hasSider: true, header: 'top', sider: { header: 'logo', resourceRefId: 'nav', width: 236 } }, ids: ['body', 'logo', 'nav', 'top'], kind: 'Layout', want: ['body', 'logo', 'nav', 'top'] },

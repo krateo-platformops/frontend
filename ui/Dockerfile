@@ -22,7 +22,9 @@ RUN npm run build
 
 # remove config folder that is used for local development
 #in production a volume is mounted in the container
-RUN rm -r dist/config 
+RUN rm -r dist/config
+# compressed copies beside the files, for nginx gzip_static (nginx.conf)
+RUN sh scripts/compress-static.sh dist
 
 # server environment — official upstream nginx UNPRIVILEGED variant (NOT bitnami/nginx, whose free
 # Docker Hub images are being sunset). nginxinc/nginx-unprivileged is the same official image, built

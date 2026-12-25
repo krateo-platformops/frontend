@@ -178,6 +178,24 @@ export const hasFillTextarea = (node: JSONSchema4 | undefined): boolean => {
 /** An address the form may draw as a link to somewhere else: https only. */
 const httpsOnly = (value: unknown): string | undefined => (typeof value === 'string' && /^https:\/\//i.test(value) ? value : undefined)
 
+/**
+ * The link a checkbox is finally drawn with, or undefined when it has none. `sourceLink` (with a text a pick chose): the link that goes with
+ * that text, from the SAME entry as the text: its `from` field is the address (https only; a field that is there but is not https draws no
+ * link), else `href`, the entry's own address, when the entry has no such field. Otherwise the plain `link`, when it has an address and a phrase.
+ * One function for what is drawn and for `withoutLinkResult`, so the two can never disagree about whether a link is there.
+ */
+export const checkboxLink = (entry: Raw, picked: PickState | undefined): { href: string; text: string } | undefined => {
+  if (picked?.state === 'picked' && isRecord(entry.sourceLink)) {
+    const field = text(entry.sourceLink.from)
+    const given = field ? picked.entry[field] : undefined
+    const href = httpsOnly(given === undefined ? text(entry.sourceLink.href) : given)
+    const phrase = text(entry.sourceLink.text)
+    return href && phrase ? { href, text: phrase } : undefined
+  }
+  const plain = isRecord(entry.link) ? { href: text(entry.link.href), text: text(entry.link.text) } : undefined
+  return plain?.href && plain.text ? { href: plain.href, text: plain.text } : undefined
+}
+
 export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): JSONSchema4 | undefined => {
   if (!schema) { return schema }
   const root = cleanCopy(schema) as JSONSchema4
@@ -249,17 +267,8 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
       // A short text IS the label; for a long one the label is the neutral sentence the checkbox component draws.
       if (!long) { node.title = picked.entry.text }
     }
-    const link = isRecord(entry.link) ? { href: text(entry.link.href), text: text(entry.link.text) } : undefined
-    if (link?.href && link.text) { spec.link = link }
-    // `sourceLink`: the link that goes with a picked text, from the SAME entry as the text: its `from` field is the address (https only; a
-    // field that is there but is not https draws no link), else `href`, the entry's own address, when the entry has no such field.
-    if (picked?.state === 'picked' && isRecord(entry.sourceLink)) {
-      const field = text(entry.sourceLink.from)
-      const given = field ? picked.entry[field] : undefined
-      const href = httpsOnly(given === undefined ? text(entry.sourceLink.href) : given)
-      const phrase = text(entry.sourceLink.text)
-      spec.link = href && phrase ? { href, text: phrase } : undefined
-    }
+    const link = checkboxLink(entry, picked)
+    if (link) { spec.link = link }
     const requiredMessage = text(entry.requiredMessage)
     if (requiredMessage) { spec.requiredMessage = requiredMessage }
     if (entry.hideOptionalMark === true) { spec.hideOptionalMark = true }

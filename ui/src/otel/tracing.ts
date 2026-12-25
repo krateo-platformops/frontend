@@ -5,7 +5,7 @@ import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
-import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions'
+import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions'
 
 import { agentikoConfig } from '../context/agentikoConfig'
 
@@ -161,6 +161,8 @@ export function initTracing(cfg: TracingConfig): void {
   const provider = new WebTracerProvider({
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: 'krateo-frontend',
+      // The build's version (package.json, set by the image build), so a duration can be told by release.
+      ...(typeof __APP_VERSION__ === 'string' ? { [ATTR_SERVICE_VERSION]: __APP_VERSION__ } : {}),
     }),
     spanProcessors: [
       // The contract processor WRAPS the batcher: it renames on start and filters on end, so only

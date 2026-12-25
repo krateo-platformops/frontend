@@ -112,7 +112,7 @@ const holdsRowPlaceholder = (params: unknown): boolean =>
   isPlainObject(params) && Object.values(params).some((value) => typeof value === 'string' && ROW_PLACEHOLDER.test(value))
 
 /**
- * 'draw': the page is being drawn. A message inside a `confirmation` whose parameters hold a row placeholder is NOT resolved: its key, its
+ * 'draw': the page is being drawn. A message inside a `confirmation` (or a rest action's `readFirst.mustHold`, whose words name what was just read) whose parameters hold a row placeholder is NOT resolved: its key, its
  * parameters and its literal stay as they are, because an ICU `select` or `plural` on a value that is not there yet would take its
  * `other` branch and the click, which fills the value in, comes too late to choose another.
  * 'click': the confirmation has been filled from the row; every key is resolved now, in the viewer's language of this moment, and the
@@ -232,7 +232,7 @@ const resolveWith = <T>(tree: T, source: string | undefined, translatable: Reado
         next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source, verifyLiteral: node[`${name}${SUFFIX}${VERIFY_SUFFIX}`] === true })
         continue
       }
-      const resolved = walk(value, inConfirmation || name === 'confirmation')
+      const resolved = walk(value, inConfirmation || name === 'confirmation' || name === 'mustHold')
       if (resolved !== value) { changed = true }
       next[name] = resolved
     }

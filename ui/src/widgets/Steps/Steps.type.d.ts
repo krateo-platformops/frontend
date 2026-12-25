@@ -63,6 +63,10 @@ export interface Steps {
        */
       resultCurrent?: number
       /**
+       * hide the steps while a Form on the same page is not offered: a checkbox's `withoutLinkResult` stands in the form's place, so nothing was started and there is no step to show. Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the form. Unset, the steps stay.
+       */
+      hideWhenFormNotOffered?: boolean
+      /**
        * the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.
        */
       reviewCurrent?: number

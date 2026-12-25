@@ -110,7 +110,7 @@ const Drawer = () => {
     >
       <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
         <WidgetExtrasProvider extras={extras}>
-          <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
+          <WidgetRenderer alone key={'drawer'} widgetEndpoint={widgetEndpoint} />
         </WidgetExtrasProvider>
       </DrawerProvider>
     </AntdDrawer>

@@ -23,11 +23,15 @@ describe('RefChild — X4: one visible result for one authoring mistake', () => 
     expect(screen.getByTestId('rendered').textContent).toBe('/widgets/good')
   })
 
-  it('renders a VISIBLE, ref-NAMING error for a dangling ref — the Tabs contract', () => {
-    render(<RefChild label='column' resourceRefId='typo' resourcesRefs={ALLOWED} />)
-    expect(screen.getByText(/Error while rendering column/)).toBeTruthy()
-    // Naming the id is the whole point: a silent drop sends the author hunting.
-    expect(screen.getByText(/resourceRefId: typo/)).toBeTruthy()
+  it('renders a VISIBLE error for a dangling ref, in plain words: no field name, no doubled noun; the id goes to the console only', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { container } = render(<RefChild label='column' resourceRefId='typo-ref-id' resourcesRefs={ALLOWED} />)
+    expect(screen.getByText('This part of the page can’t be shown')).toBeTruthy()
+    expect(screen.getByText('The rest of the page works. If this stays after a reload, tell an administrator.')).toBeTruthy()
+    expect(container.textContent).not.toContain('typo-ref-id')
+    expect(container.textContent).not.toContain('resourceRefId')
+    expect(warn.mock.calls.some((call) => String(call[0]).includes('typo-ref-id'))).toBe(true)
+    warn.mockRestore()
   })
 
   it('renders a COMPACT marker at inline density, not a full Result', () => {
@@ -37,6 +41,32 @@ describe('RefChild — X4: one visible result for one authoring mistake', () => 
     // A Result inside a table cell would destroy row height.
     expect(container.querySelector('.ant-result')).toBeNull()
     expect(container.querySelector('.anticon-warning')).toBeTruthy()
+  })
+})
+
+describe('RefChild: every part without an address says so once', () => {
+  const NO_PATH = { items: [{ allowed: true, id: 'a' }, { allowed: true, id: 'b' }, { allowed: true, id: 'c' }] } as unknown as ResourcesRefs
+  const SOME_PATH = { items: [{ allowed: true, id: 'a' }, { allowed: true, id: 'b', path: '/widgets/b' }, { allowed: true, id: 'c' }] } as unknown as ResourcesRefs
+
+  it('three children, none with an address: the sentence appears once, in the place of the first', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { container } = render(<>{['a', 'b', 'c'].map((id) => <RefChild key={id} resourceRefId={id} resourcesRefs={NO_PATH} />)}</>)
+    expect(screen.getAllByText('This part of the page can’t be shown')).toHaveLength(1)
+    expect(container.textContent).not.toContain('resourceRefId')
+    warn.mockRestore()
+  })
+
+  it('the later ones are state "repeat", so a Row drops their column', () => {
+    expect(refChildState('a', NO_PATH)).toBe('dangling')
+    expect(refChildState('b', NO_PATH)).toBe('repeat')
+  })
+
+  it('CONTROL: when some child has an address, each one without it is shown', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    render(<>{['a', 'c'].map((id) => <RefChild key={id} resourceRefId={id} resourcesRefs={SOME_PATH} />)}</>)
+    expect(screen.getAllByText('This part of the page can’t be shown')).toHaveLength(2)
+    expect(refChildState('c', SOME_PATH)).toBe('dangling')
+    warn.mockRestore()
   })
 })
 

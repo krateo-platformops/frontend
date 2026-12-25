@@ -35,7 +35,10 @@ export const buildPayloadDetailed = async (
   resourcePayload: object,
   customPayload: Record<string, unknown> | undefined,
   resolveJq: ResolveJq,
-  secretPaths: readonly SecretPath[] = []
+  secretPaths: readonly SecretPath[] = [],
+  // `read`: the answers of the action's `readFirst` (`.read.<name>`, next to `.json`). `index`: for a fan-out write, the element's place (`.index`). `at`: the moment `{now}` and `{unix}` stand for,
+  // so a body built a second time (right before sending) is the same body as the one the person confirmed.
+  options: { at?: Date; index?: number; read?: Record<string, unknown> } = {}
 ): Promise<{ payload: Payload; secretTargets: string[] }> => {
   const { payload, payloadToOverride } = action
   const secretTargets: string[] = []
@@ -55,7 +58,7 @@ export const buildPayloadDetailed = async (
   // `{now}` and `{unix}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
   // built (a rendered widget is cached, so a time in it would be the same on every click). Both name the SAME instant, so a
   // name and a reference built from them in one send agree. It needs no form, so it is applied whether or not there are submitted values.
-  const stampedAt = new Date()
+  const stampedAt = options.at ?? new Date()
   const stampedIso = stampedAt.toISOString()
   const stampedUnix = String(Math.floor(stampedAt.getTime() / 1000))
   const stamp = (text: string) => text
@@ -79,7 +82,7 @@ export const buildPayloadDetailed = async (
       if (typeof value !== 'string' || !value.startsWith('${')) {
         return null
       }
-      const plan = planOverride(name, value, customPayload, secretPaths)
+      const plan = planOverride(name, value, customPayload, secretPaths, { index: options.index, read: options.read })
       // A secret never becomes identity: metadata is the object's name (the /call URL, the toast,
       // the audit record, every list that shows it), its labels and annotations.
       if (plan.mode === 'local' && plan.touchesSecret && toPath(name)[0] === 'metadata') {

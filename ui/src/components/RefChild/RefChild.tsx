@@ -1,10 +1,11 @@
 import { WarningOutlined } from '@ant-design/icons'
-import { Result, Tooltip, Typography } from 'antd'
+import { Tooltip, Typography } from 'antd'
 
 import { useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 import WidgetRenderer from '../WidgetRenderer'
+import { PartWithoutAddress } from '../WidgetStates'
 
 import FailedPart from './FailedPart'
 
@@ -55,17 +56,32 @@ export type RefChildProps = {
  * empty column of the same span would both look broken and hint that something was removed, which
  * is the leak X2 rules out.
  */
+/**
+ * When EVERY part the answer lists lacks an address (the page was refreshed while the thing it showed was deleted, say), the same sentence below one
+ * another says nothing more: it is shown once, in the place of the first, and the others draw nothing (and, in a Row, no empty column). When some part
+ * has an address, each one without it is shown as before. A ref the answer does not list at all (a typo) is never one of these.
+ */
+const isRepeatedMissing = (resourceRefId: string, resourcesRefs: ResourcesRefs): boolean => {
+  const listed = resourcesRefs?.items ?? []
+  if (listed.length < 2 || listed.some((item) => item.path)) { return false }
+  return listed.some(({ id }) => id === resourceRefId) && listed[0]?.id !== resourceRefId
+}
+
 export const refChildState = (
   resourceRefId: string,
   resourcesRefs: ResourcesRefs,
   deniedRefIds?: string[],
   failedRefs?: Record<string, RefFailure>,
-): 'dangling' | 'denied' | 'failed' | 'ok' => {
+): 'dangling' | 'denied' | 'failed' | 'ok' | 'repeat' => {
   if (getEndpointUrl(resourceRefId, resourcesRefs)) { return 'ok' }
   // A failure keeps its slot, like a dangling ref and unlike a denial (FailedPart).
   if (failedRefs?.[resourceRefId]) { return 'failed' }
-  return deniedRefIds?.includes(resourceRefId) ? 'denied' : 'dangling'
+  if (deniedRefIds?.includes(resourceRefId)) { return 'denied' }
+  return isRepeatedMissing(resourceRefId, resourcesRefs) ? 'repeat' : 'dangling'
 }
+
+/** The references already named in the console: once each, however often the page draws. */
+const told = new Set<string>()
 
 const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resourceRefId, resourcesRefs, skeleton }: RefChildProps) => {
   const { t } = useTranslation()
@@ -87,17 +103,23 @@ const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resource
     return null
   }
 
-  const message = t('app.common.ref-child.invalid-ref', { label: noun, resourceRefId })
+  if (isRepeatedMissing(resourceRefId, resourcesRefs)) { return null }
+
+  // The reference has no address: the page says so in plain words, the id is for whoever reads the console.
+  if (!told.has(resourceRefId)) {
+    told.add(resourceRefId)
+    console.warn(`A part of the page has no address: resourceRefId ${resourceRefId} (${noun}) was left without a path.`)
+  }
 
   if (density === 'inline') {
     return (
-      <Tooltip title={message}>
+      <Tooltip title={t('app.common.widget-states.no-address.title')}>
         <Typography.Text type='danger'><WarningOutlined /></Typography.Text>
       </Tooltip>
     )
   }
 
-  return <Result status='error' subTitle={message} title={t('app.common.ref-child.render-error', { label: noun })} />
+  return <PartWithoutAddress />
 }
 
 export default RefChild

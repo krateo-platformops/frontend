@@ -195,6 +195,18 @@ SSE-friendly settings, passing the caller's `Authorization` header through untou
 (`ui/nginx.conf`). It is used only when `agentgateway.enabled` is off — with the gateway on,
 the browser calls the gateway directly and nginx is not involved.
 
+### Compression
+
+The portal's own files (the shell, the scripts and styles under `/assets/`, svg and json) go out gzipped to a browser that
+sends `Accept-Encoding: gzip`: about a third of the bytes (the program of the first page is about 10.7 MB plain). The compressed
+copies (`name.gz`) are made once when the image is built (`ui/scripts/compress-static.sh`) and served by nginx's `gzip_static`;
+a file that has no copy beside it (the `config.json` the chart mounts) is compressed on the fly when it is above 1 KiB. Images and
+fonts are not touched. Compression is switched on **only** in the two static locations (`/assets/` and `/`): the agents' proxies
+(`/agentiko/`, `/autopilot/` and their sessions) and anything else stay as the upstream sent them, so an event stream is never
+buffered or re-encoded. Headers, `Cache-Control` and the validators (`ETag`, `If-None-Match` answered with 304) are the same
+with and without compression; `Vary: Accept-Encoding` tells a cache that both forms exist. `ui/scripts/test-nginx.sh` asks the real
+server for all of this.
+
 ### Security headers and framing (`.Values.frameAncestors`)
 
 Every answer of the image's nginx (the shell, assets, a 404, the configuration file, a hidden path) carries

@@ -451,7 +451,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // and ScrollPagination is only wired around DataGrid in WidgetRenderer.
 
   const resourcesRefsPaths = typeof queryResult.data?.status === 'object'
-    ? queryResult.data.status.resourcesRefs?.items?.map((item) => item.path) ?? []
+    ? queryResult.data.status.resourcesRefs?.items?.flatMap((item) => item.path ?? []) ?? []
     : []
 
   // The children this widget's answer holds: a preset retained for a widget that is no longer one of them goes (PageDefaultsContext).

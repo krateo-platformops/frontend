@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import type React from 'react'
 import { createContext, useContext } from 'react'
 
-import { fetchSavedBrand, type SavedBrand } from './brandJson'
+import { type SavedBrand } from './brandJson'
+import { readConfig, takeEarlyConfigRead } from './configRead'
 /**
  * The Agentiko runtime config keys, by the name after their prefix.
  *
@@ -323,24 +324,8 @@ interface ConfigContextType {
 export const ConfigContext = createContext<ConfigContextType | null>(null)
 
 export async function fetchConfig(): Promise<Config> {
-  let configPath = '/config/config.json'
-
-  const configName = import.meta.env.VITE_CONFIG_NAME
-  if (import.meta.env.DEV && configName) {
-    configPath = `/config/config.${configName}.json`
-  }
-
-  const configFile = await fetch(configPath, { cache: 'no-store' })
-
-  if (!configFile.ok) {
-    throw new Error(`Failed to fetch config: ${configFile.statusText}`)
-  }
-
-  const configJson = (await configFile.json()) as Config
-
-  // The saved brand wins over the preset, key by key; absent or unreadable, config.json stands as it came.
-  const brand = await fetchSavedBrand()
-  return brand ? { ...configJson, brand, login: { ...configJson.login, ...brand } } : configJson
+  // The read `startup.ts` started at the first line, the first time; every later ask reads the files again (context/configRead.ts).
+  return (takeEarlyConfigRead() ?? readConfig()).full
 }
 
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {

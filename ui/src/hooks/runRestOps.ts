@@ -29,15 +29,20 @@ import { getResourceRef } from '../utils/utils'
 
 import { reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
+import { recheckBeforeSend, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { buildPayloadDetailed, interpolateRedirectUrl, templateBodyOf, updateNameNamespace } from './useHandleActions'
 
+/** What the person confirmed, to be compared with what is built again right before the send: the requests themselves, in order. */
+const comparable = (ops: readonly WriteOp[] | null): unknown => ops?.map(({ path, payload, verb }) => ({ path, payload, verb })) ?? null
+
 export const runRestOps = async (
   action: WidgetAction & { type: 'rest' },
   runtime: ActionRuntime,
-  ctx: ActionContext
+  ctx: ActionContext,
+  read?: ReadAnswers
 ): Promise<void> => {
   const { fanOutPath, onEventNavigateTo, onSuccessNavigateTo, ops = [] } = action
   // Where the person is when the write starts: the success redirect is skipped if they have moved on by then (successRedirect.ts).
@@ -83,7 +88,7 @@ export const runRestOps = async (
     let verdict: unknown
     try {
       // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
-      verdict = await ctx.resolveJq(op.when, { json: customPayload ?? {} })
+      verdict = await ctx.resolveJq(op.when, read === undefined ? { json: customPayload ?? {} } : { json: customPayload ?? {}, read })
     } catch {
       fail(t('app.common.actions.ops.when-failed', { id: op.resourceRefId }))
 
@@ -113,34 +118,42 @@ export const runRestOps = async (
   // One WriteOp per entry, and per element of an entry's `fanOutPath` (one write for each, in the array's
   // order): the entry's OWN payload/payloadToOverride (not the action's) build via the existing buildPayload
   // against the SAME submitted values (customPayload), the element standing in for the array field.
-  const writeOps: WriteOp[] = []
-  for (const [index, op] of liveOps.entries()) {
-    const { path: refPath, payloadBase, verb } = targets[index]
-    const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
-    const field = op.fanOutPath
-    const held: unknown = field ? customPayload?.[field] : undefined
-    if (field && !Array.isArray(held)) {
-      fail(t('app.common.actions.fan-out.empty-field', { field }))
+  // Built from the answers of `readFirst` (none without it); built again right before the send, with the same `at`, to be compared.
+  const buildWriteOps = async (again: ReadAnswers | undefined, at: Date): Promise<WriteOp[] | null> => {
+    const writeOps: WriteOp[] = []
+    for (const [index, op] of liveOps.entries()) {
+      const { path: refPath, payloadBase, verb } = targets[index]
+      const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
+      const field = op.fanOutPath
+      const held: unknown = field ? customPayload?.[field] : undefined
+      if (field && !Array.isArray(held)) {
+        fail(t('app.common.actions.fan-out.empty-field', { field }))
 
-      return
+        return null
+      }
+      // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
+      const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...customPayload, [field]: element })) : [customPayload]
+      // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
+      const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
+      for (const [position, values] of valueSets.entries()) {
+        // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
+        const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, values, ctx.resolveJq, opSecretPaths, { at, ...(field ? { index: position } : {}), read: again })
+        const name = writeTargetName(verb, payload?.metadata?.name)
+        const namespace = payload?.metadata?.namespace
+        const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
+        // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
+        const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras || op.errorDetails)
+          ? { errorDetails: op.errorDetails, errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
+          : undefined
+        writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(op.okStatuses?.length ? { okStatuses: op.okStatuses.map(Number) } : {}), ...(secrets ? { secretValues: secrets } : {}) })
+      }
     }
-    // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
-    const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...customPayload, [field]: element })) : [customPayload]
-    // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
-    const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
-    for (const values of valueSets) {
-      // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
-      const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, values, ctx.resolveJq, opSecretPaths)
-      const name = writeTargetName(verb, payload?.metadata?.name)
-      const namespace = payload?.metadata?.namespace
-      const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
-      // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
-      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras || op.errorDetails)
-        ? { errorDetails: op.errorDetails, errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
-        : undefined
-      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(op.okStatuses?.length ? { okStatuses: op.okStatuses.map(Number) } : {}), ...(secrets ? { secretValues: secrets } : {}) })
-    }
+    return writeOps
   }
+  const stampedAt = new Date()
+  const writeOps = await buildWriteOps(read, stampedAt)
+  if (writeOps === null) { return }
+
   if (writeOps.length === 0) {
     fail(t('app.common.actions.ops.empty'))
 
@@ -148,7 +161,7 @@ export const runRestOps = async (
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildWriteOps(again, stampedAt)), comparable(writeOps)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

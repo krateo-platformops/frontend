@@ -144,11 +144,11 @@ describe('a Result\'s items', () => {
     expect(screen.getByText('This link has expired.')).toBeTruthy()
   })
 
-  it('a reference nothing resolves is shown as a missing part, naming the id; one the caller may not read draws nothing', () => {
+  it('a reference nothing resolves is shown as a part that cannot be shown, in plain words (no id); one the caller may not read draws nothing', () => {
     const lost: FormWidgetData = { ...FORM, submitPost: { ...FORM.submitPost!, requiresExtras: { keys: ['s'], result: { items: [{ resourceRefId: 'typo' }, { resourceRefId: 'denied' }], status: 'warning', title: 'Gone.' } } } }
     renderForm(lost, {}, refs({ id: 'note', path: '/widgets/note' }), ['denied'])
-    expect(screen.getByText(/resourceRefId: typo/)).toBeTruthy()
-    expect(screen.queryByText(/resourceRefId: denied/)).toBeNull()
+    expect(screen.getAllByText('This part of the page can’t be shown')).toHaveLength(1)
+    expect(screen.queryByText(/resourceRefId|typo|denied/)).toBeNull()
   })
 
   it('absent `items` is a Result as it was: actions only, no wrapper for the children', () => {

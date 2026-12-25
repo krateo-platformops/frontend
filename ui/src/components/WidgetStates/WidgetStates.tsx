@@ -91,6 +91,24 @@ export const WidgetError = ({ children, onRetry, subtitle, technical }: { childr
 }
 
 /**
+ * A part of the page that has no address: snowplow left the reference without one (the thing it named is not there, or no longer readable to this
+ * person). The same words wherever it happens: in a slot of the page, and, with `alone`, in a drawer or window where nothing else is beside it.
+ * Nothing technical is shown: the reference's id goes to the console only.
+ */
+export const PartWithoutAddress = ({ alone = false }: { alone?: boolean }) => {
+  const { t } = useTranslation()
+  return (
+    <div className={styles.message} data-testid='part-without-address'>
+      <Result
+        status='error'
+        subTitle={t(alone ? 'app.common.widget-states.no-address.alone' : 'app.common.widget-states.no-address.rest')}
+        title={t('app.common.widget-states.no-address.title')}
+      />
+    </div>
+  )
+}
+
+/**
  * Distinct, CALM timeout state — the server is reachable but slow / still working
  * (a request deadline, a cancelled fetch, or a 503/504 gateway timeout), as opposed
  * to a hard render error (`WidgetError`, red cross). Copy is reassuring, not alarming,

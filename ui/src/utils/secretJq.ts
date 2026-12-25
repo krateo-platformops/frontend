@@ -349,9 +349,17 @@ export const planOverride = (
   expression: string,
   values: Record<string, unknown>,
   secretPaths: readonly SecretPath[],
+  alongside?: { index?: number; read?: Record<string, unknown> },
 ): OverridePlan => {
+  // `read`: what a rest action's `readFirst` read just now (`.read.<name>`), and `index`: the place of the element a fan-out write is
+  // for in its array (`.index`), both next to `.json`. They are the server's answer and a position, not the form.
+  const withRead = (json: Record<string, unknown>): Record<string, unknown> => ({
+    json,
+    ...(alongside?.read === undefined ? {} : { read: alongside.read }),
+    ...(alongside?.index === undefined ? {} : { index: alongside.index }),
+  })
   if (secretPaths.length === 0) {
-    return { data: { json: values }, mode: 'jq' }
+    return { data: withRead(values), mode: 'jq' }
   }
   const allLabels = secretPaths.map(secretFieldLabel)
   const referenced = referencedSecretFields(expression, secretPaths)
@@ -368,7 +376,7 @@ export const planOverride = (
     if (opaque) {
       throw new SecretExpressionError(override, allLabels, `${opaque}, which could reach`)
     }
-    return { data: { json: omitSecretPaths(values, secretPaths) }, mode: 'jq' }
+    return { data: withRead(omitSecretPaths(values, secretPaths)), mode: 'jq' }
   }
 
   // In the local grammar: evaluated HERE, so nothing is sent at all.

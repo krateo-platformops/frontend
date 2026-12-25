@@ -132,11 +132,11 @@ describe('the step-up gate\'s require()', () => {
       const notice = getStepUpNotice()
       expect(notice?.kind).toBe('failed')
       expect(notice?.title).toBe('You didn’t confirm in time')
-      expect(notice?.text).toBe('Approving an access request: nothing was sent.')
+      expect(notice?.text).toBe('Approving an access request: nothing was changed.')
       expect(started).not.toHaveBeenCalled()
     })
 
-    it('never says "nothing was sent" when earlier ops of the set were already written', async () => {
+    it('never says "nothing was changed" when earlier ops of the set were already written', async () => {
       silent()
       await waitFiveMinutes(gate().require({ acr: 'gold', action, applied: 2, label: 'Approving an access request' }))
       expect(getStepUpNotice()?.text).toBe('2 earlier changes were already made. The rest was not sent.')

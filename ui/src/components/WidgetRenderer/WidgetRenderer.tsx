@@ -21,13 +21,14 @@ import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from 
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
+import FrameForbidden from '../ErrorState/FrameForbidden'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
 import { ScrollPagination } from '../Pagination/ScrollPagination'
 import { partitionRefs } from '../RefChild/partitionRefs'
 import { NavigationNotice } from '../WidgetPage/NavigationNotice'
 import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
-import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
+import { PartWithoutAddress, WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
 import type { SlotFailureKind } from '../WidgetStates'
 
 import { LoopStoppedNote } from './LoopStoppedNote'
@@ -40,6 +41,13 @@ type WidgetRendererProps = {
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
+  /**
+   * `true`: this renderer draws the app's own frame (the INIT layout, Shell). A 403 on it is the whole portal refused to the signed-in
+   * person, so it becomes the page that says so and carries Sign out (ErrorState/FrameForbidden); every other failure is as for any widget.
+   */
+  frame?: boolean
+  /** a drawer or window: nothing else is beside this widget, so a part without an address says only what to do */
+  alone?: boolean
   invisible?: boolean
   /**
    * The widget may not exist. A 404 for it means "nothing to apply" and renders nothing: no retry
@@ -137,7 +145,7 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
-const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, skeleton = true, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invisible = false, onLoadingChange, optional = false, prefix, skeleton = true, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
   // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
   // and never a second full card with its own Retry and the server's words.
@@ -323,6 +331,9 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     // reused here instead of re-classifying at the render.
     const status = (error as { status?: number } | null)?.status
     const detail = (error as { detail?: string } | null)?.detail
+    if (frame && status === 403) {
+      return <FrameForbidden />
+    }
     if (inChromeSlot) {
       return <WidgetSlotNotice detail={detail} kind={slotFailureKind(status, timedOut)} />
     }
@@ -524,6 +535,27 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   }
 
   return <>{withChain(withFreshness(renderedWidget))}{stoppedLine}</>
+}
+
+/**
+ * A window whose content has no address says so instead of failing. A ref that snowplow left without a path (the
+ * thing it named is no longer readable to this person, for instance after their access to it ended) reaches here as
+ * `undefined`; every read below takes the address apart, so one ref without it took the whole page down. It is
+ * caught before any read is made, and drawn as a part that cannot be shown (PartWithoutAddress; nothing at all when the slot is
+ * `invisible` or `optional`).
+ */
+let toldNoAddress = false
+
+const WidgetRenderer = (props: WidgetRendererProps) => {
+  if (typeof props.widgetEndpoint === 'string' && props.widgetEndpoint !== '') {
+    return <WidgetRendererRead {...props} />
+  }
+  if (props.invisible || props.optional) { return null }
+  if (!toldNoAddress) {
+    toldNoAddress = true
+    console.warn('A part of the page has no address: snowplow left its reference without a path.')
+  }
+  return <PartWithoutAddress alone={props.alone} />
 }
 
 export default WidgetRenderer

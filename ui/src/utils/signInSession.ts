@@ -18,6 +18,7 @@
  *   - the theme mode, the visitor language, the rail and table column widths, whether a sider or a builder guide is collapsed;
  *   - the keys of a sign-in under way (the stashed route to return to, the social-login state), which this very sign-in still reads.
  */
+import { noteSignedIn } from '../otel/loadTimings'
 import type { AuthResponseType } from '../pages/Login/Login.types'
 
 import { getUserInfo } from './getUserInfo'
@@ -183,6 +184,8 @@ export const writeSignIn = (answer: unknown): boolean => {
   }
   localStorage.setItem('K_user', JSON.stringify(answer))
   tabPerson = after ?? ''
+  // krateo.page.ready's signed_in_ms: this document took a sign-in (otel/loadTimings.ts).
+  noteSignedIn()
 
   return storageOther || tabOther
 }

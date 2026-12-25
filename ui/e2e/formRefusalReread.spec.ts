@@ -96,8 +96,11 @@ const afterFirst = (samples: boolean[]) => (samples.includes(true) ? samples.sli
 const refuse = async (page: Page, seen: Awaited<ReturnType<typeof open>>) => {
   await page.getByRole('button', { name: 'Add person' }).waitFor()
   await page.getByRole('button', { name: 'Add person' }).click()
+  // Every write asks first (a mutating verb is always gated), and the dialog opens a moment AFTER the click, once the
+  // request body is built: wait for it, never ask once whether it is there yet.
   const dialog = page.getByRole('dialog')
-  if (await dialog.count()) { await dialog.getByRole('button', { name: /confirm|ok|apply|create|send|add/i }).last().click() }
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: /confirm|ok|apply|create|send|add/i }).last().click()
   await expect.poll(() => seen.writes.length).toBe(1)
 }
 

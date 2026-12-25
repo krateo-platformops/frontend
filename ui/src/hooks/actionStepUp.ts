@@ -3,6 +3,7 @@
  * (max-lines) and kept together because they share one decision.
  *
  *   decideStepUp     BEFORE the dialog: is this write gated, and is a verification held? (so the dialog can say so)
+ *   gateWrite        the confirm of a write (its blast radius) or of a read that asks for one; null when the person declines
  *   confirmWrite     the same confirm as always; with a verification held it carries the "Verified as … until …" line
  *   stepUpBeforeSend AFTER the confirm, BEFORE the request: a gated write without a valid credential is not sent
  *   stepUpOnRefusal  after a refusal: the platform asking for a stronger sign-in enters the same flow
@@ -10,6 +11,7 @@
  * With no gate on the context (`ctx.stepUp` absent: a public page, a test) every step is a pass-through and the
  * write is byte-identical to what it was.
  */
+import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { getLocale } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
 import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
@@ -102,4 +104,36 @@ export const stepUpOnRefusal = async (
   }
 
   return true
+}
+
+/**
+ * The confirm of one rest action's request, with the gate decided before it. A mutating verb is ALWAYS confirmed (its blast radius is
+ * shown), except a person's own choice (`personalChoice`); a read is confirmed only when the action asks (`requireConfirmation`).
+ * Returns the radius that was confirmed (none for a read), or null when the person declined: nothing is sent and loading is off.
+ */
+export const gateWrite = async (
+  ctx: ActionContext,
+  action: WidgetAction & { type: 'rest' },
+  runtime: ActionRuntime,
+  gate: GateDecision | undefined,
+  what: { headers: readonly string[]; path: string; payload: Parameters<typeof buildBlastRadius>[0]['payload']; personalChoice: boolean; secretTargets: string[]; verb: string },
+): Promise<{ radius?: BlastRadius } | null> => {
+  const { headers, path, payload, personalChoice, secretTargets, verb } = what
+  if (!isMutatingVerb(verb)) {
+    if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation, runtime.triggerDanger))) {
+      ctx.setLoading(false)
+
+      return null
+    }
+
+    return {}
+  }
+  const radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path, payload, verb })
+  if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
+    ctx.setLoading(false)
+
+    return null
+  }
+
+  return { radius }
 }

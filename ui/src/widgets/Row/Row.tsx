@@ -38,7 +38,7 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
   // for a Form child a refetch wipes the user's dirty state.
   const visibleItems = items
     .map((item, index) => ({ index, item }))
-    .filter(({ item }) => refChildState(item.resourceRefId, resourcesRefs, deniedRefIds, failedRefs) !== 'denied')
+    .filter(({ item }) => !['denied', 'repeat'].includes(refChildState(item.resourceRefId, resourcesRefs, deniedRefIds, failedRefs)))
 
   // A Row with nothing to show is not there. It rendered an empty `<div>` all the same, and inside a
   // vertical Flex that is one more gap on the page. A Row whose `items` a template resolves to `[]`

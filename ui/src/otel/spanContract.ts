@@ -152,6 +152,10 @@ export const ATTR_NAVIGATION_TYPE = 'krateo.navigation.type'
 export const ATTR_PAGE_WIDGETS = 'krateo.page.widgets'
 export const ATTR_PAGE_WIDGETS_ERRORED = 'krateo.page.widgets_errored'
 export const ATTR_PAGE_INCOMPLETE = 'krateo.page.incomplete'
+/** The app's own version (package.json, as the build inlined it) on EVERY `krateo.page.ready`, first load and page switch: the resource's `service.version` does not get through snowplow's intake, this attribute does. Absent when the build did not inline one. */
+export const ATTR_APP_VERSION = 'krateo.page.app_version'
+/** Hard loads only (otel/loadTimings.ts, which holds them so that it can be the first of our own modules to run, with no import): whole milliseconds since the time origin, bytes, and a boolean. A value not known is absent, never 0. */
+export { ATTR_APP_START_MS, ATTR_PROGRAM_BYTES, ATTR_PROGRAM_CACHED, ATTR_ROUTES_READY_MS, ATTR_SIGNED_IN_MS } from './loadTimings'
 
 /**
  * `http.request.method` — the stable-semconv attribute every HTTP client span carries — and
