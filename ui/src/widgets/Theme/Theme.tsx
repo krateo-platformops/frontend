@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
-import { cssVariables, derivePrimary } from '../../theme/tokens'
+import { scaledTextRoles } from '../../theme/themeFontScale'
+import { deriveNeutrals, readableNav } from '../../theme/themeNeutrals'
+import { savedBeyondStock, usableThemeSeeds } from '../../theme/themeSeeds'
+import { cssVariables, derivePrimary, KRATEO_SEMANTIC_DARK, KRATEO_SEMANTIC_LIGHT } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
 import type { Theme as WidgetType } from './Theme.type'
@@ -21,12 +24,19 @@ export type ThemeWidgetData = WidgetType['spec']['widgetData']
  * (status / agent Signal Yellow / focus ring / chart palette) is not in the schema, so it is locked.
  */
 const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
-  const { mode, setMode, setPrimary } = useThemeMode()
+  const { mode, setMode, setModeLocked, setThemeSeeds } = useThemeMode()
   const { custom, mode: pinnedMode, token } = widgetData ?? {}
+  // What the Theme saved beyond the portal's own values, in the mode the page is in.
+  const saved = useMemo(() => savedBeyondStock(mode, usableThemeSeeds(token)), [mode, token])
   // The mode the page is in NOW: the cleanup below runs during the commit of the next render, whose
   // mode may differ from the one the effect it cleans up was made for.
   const modeRef = useRef(mode)
   modeRef.current = mode
+
+  // The switches are drawn only where the mode is open: once the Theme is read, it says whether it fixes the mode. Not read yet: the last known answer stays.
+  useEffect(() => {
+    if (widgetData) { setModeLocked(Boolean(pinnedMode)) }
+  }, [widgetData, pinnedMode, setModeLocked])
 
   // Pin the color mode if the tenant declares one (overrides the user's toggle preference).
   useEffect(() => {
@@ -45,22 +55,26 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
       }
     }
 
-    // Tier-1 tokens → legacy --*-color aliases AND the canonical --krateo-* tokens.
-    if (token) {
-      // The primary drives antd too (the ConfigProvider, via setPrimary) and every token derived from
-      // it (hover, pressed, link, focus, selected row and bar), from one derivation.
-      const primary = token.colorPrimary ? derivePrimary(token.colorPrimary, mode) : undefined
+    // Tier-1 tokens → legacy --*-color aliases AND the canonical --krateo-* tokens. Only the values saved BEYOND the portal's own are applied, so
+    // saving exactly the defaults changes nothing; a value that is not usable (not a colour, not a number) is left out and the default shows.
+    if (saved) {
+      // The primary drives every token derived from it (hover, pressed, link, focus, selected row and bar), from one derivation.
+      const primary = saved.colorPrimary ? derivePrimary(saved.colorPrimary, mode) : undefined
       if (primary) {
         Object.entries(primary.vars).forEach(([name, value]) => set(name, value))
-        setPrimary(token.colorPrimary)
       }
-      set('--background-color', token.colorBgLayout); set('--krateo-color-background-base', token.colorBgLayout)
-      set('--panelbg-color', token.colorBgContainer); set('--krateo-color-background-surface', token.colorBgContainer)
-      set('--border-color', token.colorBorder); set('--krateo-color-border-subtle', token.colorBorder)
-      set('--text-color', token.colorText); set('--krateo-color-text-default', token.colorText)
-      set('--font-family', token.fontFamily); set('--krateo-font-ui', token.fontFamily)
-      set('--krateo-text-body', token.fontSize)
+      set('--background-color', saved.colorBgLayout); set('--krateo-color-background-base', saved.colorBgLayout)
+      set('--panelbg-color', saved.colorBgContainer); set('--krateo-color-background-surface', saved.colorBgContainer)
+      set('--border-color', saved.colorBorder); set('--krateo-color-border-subtle', saved.colorBorder)
+      set('--text-color', saved.colorText); set('--krateo-color-text-default', saved.colorText)
+      set('--font-family', saved.fontFamily); set('--krateo-font-ui', saved.fontFamily)
+      // The saved size is the size of running text; every other role keeps its ratio to it (themeFontScale).
+      if (saved.fontSize) { Object.entries(scaledTextRoles(saved.fontSize)).forEach(([name, value]) => set(name, value)) }
+      // What follows the card, the border and the text: the neutral tints, the secondary and muted text, the hairlines.
+      Object.entries(deriveNeutrals(mode, saved)?.css ?? {}).forEach(([name, value]) => set(name, value))
     }
+    // Every value the form offers reaches antd too (the ConfigProvider, via setThemeSeeds), from the same saved set.
+    setThemeSeeds(saved)
 
     // Non-token chrome: sidebar rail gradient + nav-item colours.
     // Precedence (issue #52, per the maintainer's clarification): the DEFAULT rail equals
@@ -84,16 +98,27 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
       set('--menuitembg-color', custom.menu.itemSelectedBg)
       set('--krateo-nav-item-active', custom.menu.itemSelectedColor)
     }
+    // A sidebar the Theme painted (a gradient, or the card colour) is no longer the dark rail the menu's light text was made for. The menu
+    // colours the Theme did not save are then the readable ones of our two sets for that sidebar; a saved one is never changed.
+    const rail = (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-nav-background']
+    const paintedStart = custom?.sidebar?.bgGradientStart ?? (custom?.sidebar ? undefined : token?.colorBgContainer)
+    const paintedEnd = custom?.sidebar?.bgGradientEnd ?? (custom?.sidebar ? undefined : token?.colorBgContainer)
+    if (paintedStart || paintedEnd) {
+      const menu = custom?.menu
+      const missing = (['item', 'hover', 'active'] as const).filter((role) => !({ active: menu?.itemSelectedColor, hover: menu?.itemHoverColor, item: menu?.itemColor }[role]))
+      const filled = readableNav([paintedStart ?? rail, paintedEnd ?? rail], [...missing, 'group'])
+      Object.entries(filled).forEach(([name, value]) => set(name, value))
+    }
 
     // Undo exactly what was applied, then put the defaults back, so a value an admin removes (or the
     // whole theme, on Reset) stops applying without a reload. Without this a removed override stayed
     // on :root until the page was reloaded. The next effect run applies the new values on top.
     return () => {
-      setPrimary(undefined)
+      setThemeSeeds(undefined)
       applied.forEach((name) => { root.style.removeProperty(name) })
       cssVariables(modeRef.current)
     }
-  }, [mode, token, custom, setPrimary])
+  }, [mode, saved, custom, token?.colorBgContainer, setThemeSeeds])
 
   return null
 }

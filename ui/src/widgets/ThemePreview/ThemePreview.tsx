@@ -4,6 +4,7 @@ import type { FormInstance } from 'antd'
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
 import { getLocale, resolveMessage, t, useLocale } from '../../i18n'
 import { contrastRatio, opaqueOver } from '../../theme/contrast'
+import { themeSeedTokens } from '../../theme/themeSeeds'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -98,15 +99,8 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
             itemPaddingInline: spacing.sm,
           },
         },
-        token: {
-          colorBgContainer: theme.colorBgContainer,
-          colorBgLayout: theme.colorBgLayout,
-          colorBorder: theme.colorBorder,
-          colorPrimary: theme.colorPrimary,
-          colorText: theme.colorText,
-          fontFamily: theme.fontFamily,
-          fontSize: theme.fontSize,
-        },
+        // The same mapping from values to antd tokens the page uses for a saved Theme.
+        token: themeSeedTokens(theme),
       }}
     >
       {/* The page's own stylesheet gives every `.ant-layout` the PAGE's background and text colour, so a sample of the other mode

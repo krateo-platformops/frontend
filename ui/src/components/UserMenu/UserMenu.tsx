@@ -28,7 +28,7 @@ interface Props {
 
 const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
   const { t } = useTranslation()
-  const { mode, toggle } = useThemeMode()
+  const { mode, modeLocked, toggle } = useThemeMode()
   const { notifications, setOpen: setNotificationsOpen } = useNotifications()
   // Controlled so the trigger can announce its state via aria-expanded. antd's Popover is
   // uncontrolled by default, which leaves a screen reader no way to know the menu is open.
@@ -107,7 +107,8 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
     ...pageUtilities,
     { icon: <FontAwesomeIcon icon={['fas', 'user'] as IconProp} />, key: 'profile', label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link> },
     languageItem,
-    themeItem,
+    // A saved Theme that fixes the mode makes this row do nothing: it is not listed.
+    ...(modeLocked ? [] : [themeItem]),
   ]
 
   return (
