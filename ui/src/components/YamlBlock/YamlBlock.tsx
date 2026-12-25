@@ -1,8 +1,8 @@
 import { dump } from 'js-yaml'
-import SyntaxHighlighter from 'react-syntax-highlighter'
 
 import { useDocumentThemeMode } from '../../theme/palette'
 import { syntaxTheme } from '../../theme/syntaxTheme'
+import SyntaxHighlighter from '../CodeHighlighter'
 
 import styles from './YamlBlock.module.css'
 

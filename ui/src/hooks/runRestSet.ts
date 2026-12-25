@@ -76,6 +76,12 @@ export interface SetDispatchOptions {
    */
   onConfirmed?: () => void
   /**
+   * Called ONCE, after the gate and the step-up check and BEFORE `onConfirmed` and the first op: the caller's last look before anything is
+   * sent (a rest action's `readFirst` reads again here). `false` = it showed its own sentence and nothing is sent: the set ends like a
+   * declined confirm (loading off, `null` returned). Absent: nothing changes.
+   */
+  beforeSend?: () => Promise<boolean>
+  /**
    * Skip the aggregated blast-radius confirm IFF every op targets EXACTLY this
    * namespace (parsed from the op's own /call path — never trusted from the caller's
    * op list). The sandbox is quarantined, quota-bounded, TTL-swept and OUTSIDE every
@@ -265,6 +271,12 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // Past the confirm and before ANYTHING is sent: a gated op with no valid credential asks for one, and nothing goes.
   const decisions = await setBeforeSend(ctx, gated, options?.reopen ?? null)
   if (decisions === null) {
+    ctx.setLoading(false)
+
+    return null
+  }
+  // The caller's last look, with the gate passed and nothing sent yet (SetDispatchOptions.beforeSend): it may stop the set.
+  if (options?.beforeSend && !(await options.beforeSend())) {
     ctx.setLoading(false)
 
     return null

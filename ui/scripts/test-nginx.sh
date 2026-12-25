@@ -6,9 +6,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 IMAGE=${1:-$(awk '/^FROM .*nginx-unprivileged/{print $NF; exit}' Dockerfile)}
 W=$(mktemp -d); mkdir -p "$W/app/assets" "$W/app/config" "$W/app/.git"
-echo '<!doctype html>SHELL' > "$W/app/index.html"; echo 'js' > "$W/app/assets/index-abc.js"
-echo '{}' > "$W/app/config/config.json"
-for f in a.css f.woff2 i.svg p.png m.wasm w.mjs; do echo x > "$W/app/assets/$f"; done; echo x > "$W/app/favicon.ico"
+# Files above gzip_min_length (1 KiB), as the real ones are (the bundle is megabytes); the compressed copies are made by
+# the script the image build runs (scripts/compress-static.sh), and config.json is a MOUNTED file: no copy beside it.
+filler() { awk -v s="$1" -v n="$2" 'BEGIN { while (c < n) { print s; c += length(s) + 1 } }'; }
+{ echo '<!doctype html>SHELL'; filler '<!-- the shell of the portal -->' 3000; } > "$W/app/index.html"
+{ echo 'js'; filler 'const portal = "krateo";' 20000; } > "$W/app/assets/index-abc.js"
+{ echo '.a { color: red; }'; filler '.b { margin: 0; }' 4000; } > "$W/app/assets/a.css"
+for f in f.woff2 i.svg p.png m.wasm w.mjs; do echo x > "$W/app/assets/$f"; done; echo x > "$W/app/favicon.ico"
+sh scripts/compress-static.sh "$W/app"
+{ echo '{ "api": {'; filler '"k": "a mounted value",' 1500; echo '"z": 1 } }'; } > "$W/app/config/config.json"
 cp krateo-security-headers.inc "$W/headers.inc"
 # Present on disk on purpose: a hidden file must not be served even if one ever lands in the image.
 echo 'SECRET' > "$W/app/.env"; echo 'SECRET' > "$W/app/.git/config"
@@ -17,7 +23,8 @@ cp nginx.conf "$W/default.conf"; cp docker-entrypoint.sh "$W/hook.sh"; chmod -R 
 # The agents' upstream is a stand-in on the same network, under the name the config proxies to.
 NET=nginx-test-$$; docker network create "$NET" >/dev/null
 # The stand-in sets one of the security headers itself, as an upstream may: the portal must keep it and add no second one.
-printf 'server { listen 8080; add_header Referrer-Policy "no-referrer" always; location / { return 200 "AGENT $request_method $request_uri"; } }\n' > "$W/agent.conf"; chmod a+r "$W/agent.conf"
+BIG=$(head -c 3000 /dev/zero | tr '\0' 'a')   # an answer far above gzip_min_length, of the kinds the agents send
+printf 'server { listen 8080; add_header Referrer-Policy "no-referrer" always; location ~ /big-stream$ { default_type text/event-stream; return 200 "%s"; } location ~ /big-json$ { default_type application/json; return 200 "%s"; } location / { return 200 "AGENT $request_method $request_uri"; } }\n' "$BIG" "$BIG" > "$W/agent.conf"; chmod a+r "$W/agent.conf"
 A=$(docker create --network "$NET" --network-alias kagent-ui.krateo-system.svc.cluster.local "$IMAGE")
 C=$(docker create --network "$NET" -p 127.0.0.1::8080 "$IMAGE")
 trap 'docker rm -f "$C" "$A" >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; rm -rf "$W"' EXIT
@@ -32,6 +39,7 @@ for _ in $(seq 1 40); do [ -n "$(docker port "$C" 8080/tcp 2>/dev/null)" ] && br
 BASE="http://$(docker port "$C" 8080/tcp | head -1)"
 for _ in $(seq 1 60); do curl -s -o /dev/null "$BASE/" && break; sleep 0.5; done
 bad=0
+AEH=()   # extra request headers of the checks that ask with Accept-Encoding below
 # want = status, "shell" (200 and the app), or "AGENT <method> <uri>" (what the agents' upstream received).
 ask() {
   local want=$1 path=$2 body code got
@@ -51,7 +59,7 @@ ask 200 /assets/index-abc.js; ask 200 /config/config.json; ask 404 /assets/missi
 # under the same address), always a hashed asset, and nothing said for what the agents answer.
 cached() {
   local want=$1 path=$2 got
-  got=$(curl -s --max-time 30 -o /dev/null -D - "$BASE$path" | tr -d '\r' | awk -F': ' 'tolower($1)=="cache-control"{print $2}')
+  got=$(curl -s --max-time 30 -o /dev/null -D - ${AEH[@]+"${AEH[@]}"} "$BASE$path" | tr -d '\r' | awk -F': ' 'tolower($1)=="cache-control"{print $2}')
   if [ "$got" = "$want" ]; then echo "[PASS] $path cache-control -> ${got:-none}"; else echo "[FAIL] $path cache-control -> ${got:-none}, want ${want:-none}"; bad=$((bad + 1)); fi
 }
 for p in / /index.html /login /compositions/team-a/shop /config/config.json; do cached no-cache "$p"; done
@@ -70,7 +78,7 @@ done
 DENY="frame-ancestors 'none'"
 header_once() {
   local base=$1 path=$2 name=$3 want=$4 got n
-  got=$(curl -s --max-time 30 -o /dev/null -D - "$base$path" | tr -d '\r' | awk -v n="$name" 'BEGIN{FS=": "} tolower($1)==tolower(n){print substr($0, length($1)+3)}')
+  got=$(curl -s --max-time 30 -o /dev/null -D - ${AEH[@]+"${AEH[@]}"} "$base$path" | tr -d '\r' | awk -v n="$name" 'BEGIN{FS=": "} tolower($1)==tolower(n){print substr($0, length($1)+3)}')
   n=$(printf '%s\n' "$got" | grep -c . || true)
   if [ "$n" = 1 ] && [ "$got" = "$want" ]; then echo "[PASS] $path $name -> $got"; else echo "[FAIL] $path $name -> '$got' x$n, want '$want' x1"; bad=$((bad + 1)); fi
 }
@@ -123,4 +131,43 @@ https://b.example" "*"; do
   docker start -a "$X" >"$W/start.log" 2>&1 || true
   if [ "$(docker inspect -f '{{.State.Running}}' "$X")" = false ] && grep -q "FRONTEND_FRAME_ANCESTORS" "$W/start.log"; then echo "[PASS] '$(printf %s "$odd" | head -1)' stops the start with a message"; else echo "[FAIL] '$(printf %s "$odd" | head -1)' did not stop the start"; bad=$((bad + 1)); fi
 done
+# COMPRESSION: the portal's own files go out gzipped to a browser that asks for it, a proxied answer never does, and nothing else
+# about an answer changes (headers, validators, 404s). Each check below is RED on a config without compression.
+if docker exec "$C" nginx -V 2>&1 | grep -q http_gzip_static_module; then echo "[PASS] the image's nginx has the gzip_static module"; else echo "[FAIL] the image's nginx has no gzip_static module"; bad=$((bad + 1)); fi
+encoding() { curl -s --max-time 30 -o /dev/null -D - ${3:+-H "Accept-Encoding: $3"} "$BASE$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-encoding"{print tolower($2)}'; }
+expect_encoding() {  # path, Accept-Encoding ("" = none sent), wanted Content-Encoding ("" = none)
+  local got; got=$(encoding "$1" "" "$2")
+  if [ "$got" = "$3" ]; then echo "[PASS] $1 asked with '${2:-nothing}' -> content-encoding '${got:-none}'"; else echo "[FAIL] $1 asked with '${2:-nothing}' -> content-encoding '${got:-none}', want '${3:-none}'"; bad=$((bad + 1)); fi
+}
+for p in /assets/index-abc.js /assets/a.css / /login /config/config.json; do
+  expect_encoding "$p" 'gzip, deflate, br' gzip; expect_encoding "$p" '' ''; expect_encoding "$p" 'identity' ''
+done
+# small and already-compressed files are not touched
+for p in /assets/f.woff2 /assets/p.png /assets/i.svg /favicon.ico; do expect_encoding "$p" gzip ''; done
+for p in /agentiko/big-stream /autopilot/big-json /agentiko/sessions/big-json /autopilot/sessions/big-json; do
+  expect_encoding "$p" 'gzip, deflate, br' ''
+  n=$(curl -s --max-time 30 -H 'Accept-Encoding: gzip' "$BASE$p" | wc -c | tr -d ' ')
+  if [ "$n" = 3000 ]; then echo "[PASS] $p (proxied) comes through byte for byte: $n bytes"; else echo "[FAIL] $p (proxied) is $n bytes, want 3000"; bad=$((bad + 1)); fi
+done
+# what a browser gets, once decompressed, is the file; and a cache is told the answer depends on the request
+for p in /assets/index-abc.js /assets/a.css; do
+  if curl -s --max-time 30 --compressed "$BASE$p" | cmp -s - "$W/app$p"; then echo "[PASS] $p decompressed is the file"; else echo "[FAIL] $p decompressed is not the file"; bad=$((bad + 1)); fi
+  v=$(curl -s --max-time 30 -o /dev/null -D - -H 'Accept-Encoding: gzip' "$BASE$p" | tr -d '\r' | awk -F': ' 'tolower($1)=="vary"{print tolower($2)}')
+  if [[ $v == *accept-encoding* ]]; then echo "[PASS] $p says Vary: $v"; else echo "[FAIL] $p has no Vary: Accept-Encoding (got '${v:-none}')"; bad=$((bad + 1)); fi
+done
+ask 404 /assets/missing.js; AEH=(-H 'Accept-Encoding: gzip'); ask_ae() { local code; code=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' -H 'Accept-Encoding: gzip' "$BASE$1"); if [ "$code" = "$2" ]; then echo "[PASS] $1 asked with gzip -> $code"; else echo "[FAIL] $1 asked with gzip -> $code, want $2"; bad=$((bad + 1)); fi; }
+ask_ae /assets/missing.js 404; ask_ae /.env 404; ask_ae /assets/index-abc.js 200
+# the same headers on a compressed answer: security headers once each, Cache-Control as before
+for p in / /assets/index-abc.js /assets/missing.js /config/config.json; do security "$BASE" "$p" "$DENY" DENY; done
+for p in / /index.html /login /config/config.json; do cached no-cache "$p"; done
+cached 'public, max-age=31536000, immutable' /assets/index-abc.js; cached '' /assets/missing.js
+# the validators: a copy answers 304 for itself, compressed or not (the shell, the mounted config, a hashed asset)
+conditional() {  # path, Accept-Encoding the request is made with ("" = none)
+  local etag again
+  etag=$(curl -s -o /dev/null -D - ${2:+-H "Accept-Encoding: $2"} "$BASE$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="etag"{print $2}')
+  again=$(curl -s -o /dev/null -w '%{http_code}' ${2:+-H "Accept-Encoding: $2"} -H "If-None-Match: $etag" "$BASE$1")
+  if [ -n "$etag" ] && [ "$again" = 304 ]; then echo "[PASS] $1 unchanged, asked with '${2:-nothing}' -> 304"; else echo "[FAIL] $1 unchanged, asked with '${2:-nothing}' -> $again (etag ${etag:-none}), want 304"; bad=$((bad + 1)); fi
+}
+for p in /login /index.html /config/config.json /assets/index-abc.js; do conditional "$p" gzip; conditional "$p" ''; done
+AEH=()
 echo "$bad wrong answer(s) from $IMAGE"; exit "$bad"

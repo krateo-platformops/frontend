@@ -1,3 +1,8 @@
+import './otel/loadTimings.ts'
+// ORDER IS THE POINT, not style: the first two imports run before the rest of the program is evaluated, and `./startup.ts` starts the
+// configuration and the tracing module asking at that moment.
+// eslint-disable-next-line import/order -- must run before the program's other modules are evaluated
+import { earlyConfig, tracingModule } from './startup.ts'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
@@ -5,33 +10,8 @@ import { I18nextProvider } from 'react-i18next'
 import App from './App.tsx'
 import { ThemeModeProvider } from './context/ThemeModeContext.tsx'
 import { i18n } from './i18n'
-import { tracesEndpointOf, type TelemetryConfig } from './otel/endpoint.ts'
+import { bootstrapTracing } from './otel/bootstrapTracing.ts'
 import { installStaleChunkReload } from './utils/staleChunkReload.ts'
-
-/**
- * Optionally bootstrap browser-side OTel tracing BEFORE React mounts, so the
- * provider + fetch/XHR instrumentation are in place for the very first backend
- * calls. Gated default-OFF: we do a small standalone fetch of the runtime config
- * and only `import()` (and run) the OTel module when a traces endpoint is set.
- * When the key is absent — or the config fetch fails — nothing is loaded and the
- * default runtime path is byte-identical (no provider, no traceparent headers).
- * We never block the app on this: mounting proceeds regardless.
- */
-async function bootstrapTracing(): Promise<void> {
-  try {
-    const res = await fetch('/config/config.json', { cache: 'no-store' })
-    if (!res.ok) {
-      return
-    }
-    const cfg = (await res.json()) as { api?: TelemetryConfig }
-    if (tracesEndpointOf(cfg?.api)) {
-      const { initTracing } = await import('./otel/tracing')
-      initTracing(cfg as Parameters<typeof initTracing>[0])
-    }
-  } catch {
-    // Tracing is best-effort observability; never let it break app startup.
-  }
-}
 
 installStaleChunkReload()
 
@@ -47,4 +27,5 @@ function mount(): void {
   )
 }
 
-void bootstrapTracing().finally(mount)
+// The configuration and the tracing module were asked for at the first line (startup.ts); mount waits for the slower of the two.
+void bootstrapTracing(earlyConfig.configJson, tracingModule).finally(mount)

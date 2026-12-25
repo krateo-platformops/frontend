@@ -205,7 +205,7 @@ export const ShellRoute = () => {
                   <WidgetScopeProvider scope='chrome'>
                     {/* The route map, read in parallel with INIT rather than after the sider renders. */}
                     <NavRoutesPrefetch />
-                    <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
+                    <WidgetRenderer frame key='shell' widgetEndpoint={config!.api.INIT} />
                   </WidgetScopeProvider>
                 </AgentikoShell>
                 <Drawer />

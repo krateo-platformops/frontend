@@ -15,7 +15,7 @@ const specsOf = (raw: unknown): PickSpec[] => (Array.isArray(raw)
 
 const UNAVAILABLE: PickState = { state: 'unavailable' }
 
-export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown): { picks: Record<string, PickState>; reload: (() => Promise<unknown>) | undefined; retry: (() => void) | undefined; unavailable: boolean; verdict: SourceVerdict | undefined } => {
+export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown): { pending: boolean; picks: Record<string, PickState>; reload: (() => Promise<unknown>) | undefined; retry: (() => void) | undefined; unavailable: boolean; verdict: SourceVerdict | undefined } => {
   const specs = useMemo(() => specsOf(rawSpecs), [rawSpecs])
   const read = usePublicSourceRead(specs.length ? sourcePath : undefined)
   const locale = useLocale()
@@ -26,7 +26,7 @@ export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown
     () => Object.fromEntries(specs.map((spec) => [spec.name, gaveNothing ? UNAVAILABLE : resolvePick(spec, data, locale)])),
     [specs, data, locale, gaveNothing],
   )
-  return { picks, reload: read?.reload, retry: read?.retry, unavailable: gaveNothing && specs.length > 0, verdict: read?.verdict }
+  return { pending: specs.length > 0 && read === undefined, picks, reload: read?.reload, retry: read?.retry, unavailable: gaveNothing && specs.length > 0, verdict: read?.verdict }
 }
 
 /** What a tick was given for: the version of the entry that is drawn (else its text), or the state of the pick when there is none. */

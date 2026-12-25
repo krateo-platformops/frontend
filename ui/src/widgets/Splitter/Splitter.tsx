@@ -31,7 +31,7 @@ export const toCollapsible = (edge: Panel['collapsible']): PanelProps['collapsib
 const Splitter = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<SplitterWidgetData>) => {
   const { t } = useTranslation()
   const { height, items = [], lazy, orientation } = widgetData
-  const shown = items.filter(({ resourceRefId }) => refChildState(resourceRefId, resourcesRefs, deniedRefIds, failedRefs) !== 'denied')
+  const shown = items.filter(({ resourceRefId }) => !['denied', 'repeat'].includes(refChildState(resourceRefId, resourcesRefs, deniedRefIds, failedRefs)))
 
   return (
     <AntdSplitter

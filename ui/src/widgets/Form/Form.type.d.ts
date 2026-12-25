@@ -415,6 +415,69 @@ export interface Form {
            */
           successMessageKey?: string
           /**
+           * reads what the action depends on right before it writes, and writes only if it still holds. Each entry of `reads` is a GET the portal makes with the person's own sign-in; its answer is `.read.<name>` (a list, in the order of the picked values, when the entry has `each`) next to `.json` in every `${…}` of the action: `payloadToOverride` (`.index` too, the place of the element, in a fan-out write), `ops` entries and their `when`, `mustHold`, and the `successMessage` of a single write. The order is: read, check `mustHold`, build what will be sent, the confirmation (it shows what will really be sent), the second factor if one is needed, then the reads run AGAIN right before the first write and what will be sent is built again; if `mustHold` no longer holds or anything to be sent is different, nothing is sent and the person is told. A READ NEVER WRITES: a read is a GET, and a RESTAction it names must have no step with a writing verb (the chart lint refuses one). ALL OR NOTHING: a read that does not answer 2xx, an answer that is not JSON, or a `mustHold` check that is not exactly `true` sends nothing, and the action never falls back to the values the page was loaded with. Works with a single write, with `ops` and with `fanOutPath`; not with `onEventNavigateTo`.
+           */
+          readFirst?: {
+            /**
+             * the GETs, made in this order; a `path` may read the answers of the entries before it as `.read.<name>`
+             *
+             * @minItems 1
+             */
+            reads: [
+              {
+                /**
+                 * the name the answer is read by: `.read.<name>`. Unique in the list.
+                 */
+                name: string
+                /**
+                 * the path of the GET: text, or a `${…}` jq expression over `.json` (the submitted values) and `.read` (the entries before this one) that gives it. It must begin with `/call?`: the one way the portal reads, with the signed-in person's token. Anything else is refused as a wrong set-up and nothing is sent.
+                 */
+                path: string
+                /**
+                 * name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. Every one must answer 2xx, or nothing is sent.
+                 */
+                each?: string
+              },
+              ...{
+                /**
+                 * the name the answer is read by: `.read.<name>`. Unique in the list.
+                 */
+                name: string
+                /**
+                 * the path of the GET: text, or a `${…}` jq expression over `.json` (the submitted values) and `.read` (the entries before this one) that gives it. It must begin with `/call?`: the one way the portal reads, with the signed-in person's token. Anything else is refused as a wrong set-up and nothing is sent.
+                 */
+                path: string
+                /**
+                 * name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. Every one must answer 2xx, or nothing is sent.
+                 */
+                each?: string
+              }[]
+            ]
+            /**
+             * checks, made in this order after the reads (and again after the second reads). The first that does not hold stops the action with nothing sent, and says its own `message`. All of them must hold for the action to go on.
+             */
+            mustHold?: {
+              /**
+               * a `${…}` jq expression over `.json` (the submitted values), `.read` (the answers) and, for a fan-out, nothing else. It holds only when it gives exactly `true`; `false`, any other value, an expression that does not evaluate, or text that is not an expression stops the action with nothing sent.
+               */
+              that: string
+              /**
+               * what the person is told when THIS check does not hold. Unset: a generic sentence saying that what the action depends on is no longer as it was when the page was opened. Like `successMessage` it may be a `${…}` jq expression. `messageKey` names the catalog message for it, as for every text; unlike every other `messageParams`, a string value there that is a `${…}` jq expression over `.json` and `.read` is worked out when the check fails, so the sentence can name what was read (the one that was replaced).
+               */
+              message?: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
+              /**
+               * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+               */
+              messageParams?: {
+                [k: string]: number | string
+              }
+            }[]
+          }
+          /**
            * makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.
            */
           verify?: string
@@ -1370,6 +1433,101 @@ export interface Form {
            * the address to use when the chosen entry has no `from` field
            */
           href?: string
+        }
+        /**
+         * an antd Result shown INSTEAD of the form when this checkbox, as it is finally drawn, has no link: no `link` with an address and a phrase, and (when the text comes from a `sourcePicks` entry with a `sourceLink`) no https address from the chosen entry or from `href`. It is decided after the `publicSource` was read: while the source is loading, or could not be read, the form is as it is without it (the reason and Try again stand in the place of a text that was not given). Use it where a tick only means something with the notice it refers to, so a form with nothing to link to is not offered at all. A response's Result, when there is one, wins. It has no response to interpolate, so `{body.<dotted>}`, `{value}` and `{retryAfter}` are left as written. Its actions work as in `responses[].result`
+         */
+        withoutLinkResult?: {
+          /**
+           * antd Result `status`
+           */
+          status: 'success' | 'info' | 'warning' | 'error'
+          /**
+           * antd Result `title`
+           */
+          title: string
+          /**
+           * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+           */
+          titleParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
+           * antd Result `subTitle`
+           */
+          subtitle?: string
+          /**
+           * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+           */
+          subtitleParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+           */
+          subtitleKey?: string
+          /**
+           * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+           */
+          icon?: string
+          /**
+           * the Result's actions, in order
+           */
+          extra?: {
+            /**
+             * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"; with `clear` it comes back at its initial values), taking no `href`
+             */
+            kind: 'button' | 'link' | 'reopen'
+            /**
+             * only for `reopen`: the form comes back at its initial values (what was typed and every tick are cleared) instead of keeping what the person entered; absent or false keeps them. Use it when what was entered belongs to the answer just given (a consent given for one email address)
+             */
+            clear?: boolean
+            /**
+             * the button's or the link's text
+             */
+            label: string
+            /**
+             * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+             */
+            labelParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+             */
+            href?: string
+            /**
+             * plain text before a `link`, e.g. `Already have an account?`
+             */
+            text?: string
+            /**
+             * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+             */
+            textParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+             */
+            textKey?: string
+          }[]
+          /**
+           * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+           */
+          items?: {
+            /**
+             * the id of the `resourcesRefs` entry for the widget to draw
+             */
+            resourceRefId: string
+          }[]
         }
       }[]
       /**

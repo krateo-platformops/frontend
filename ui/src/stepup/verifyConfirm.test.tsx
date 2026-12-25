@@ -90,14 +90,14 @@ describe('the action dialog, verifying in place', () => {
   })
   afterEach(cleanup)
 
-  it('says Verify in place of Approve, with the action’s own title and body and "Nothing has been sent yet"', async () => {
+  it('says Verify in place of Approve, with the action’s own title and body and "Nothing has been changed yet"', async () => {
     const { host, state, text } = makeHost()
     void run(host)
     await settled()
     expect(state.props.okText).toBe('Verify')
     expect(state.props.title).toBe('Approve this request?')
     const shown = text()
-    expect(shown).toContain('Approving an access request needs a fresh verification. Nothing has been sent yet.')
+    expect(shown).toContain('Approving an access request needs a fresh verification. Nothing has been changed yet.')
     expect(shown).toContain('blast radius')
   })
 
@@ -143,7 +143,7 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     expect(state.props.okText).toBe('Approve')
     expect(text()).toMatch(/admin@example\.com until \d{2}[:.]\d{2}/)
-    // Nothing was sent: the dialog is still open and has not resolved.
+    // Nothing was changed: the dialog is still open and has not resolved.
     expect(state.closed).toBe(false)
     let resolved: boolean | undefined
     void result.then((value) => { resolved = value })
@@ -188,7 +188,7 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     expect(state.props.title).toBe('Verification not completed')
     expect(state.props.okText).toBe('Verify again')
-    expect(text()).toContain('Verification was not completed. Nothing was sent.')
+    expect(text()).toContain('Verification was not completed. Nothing was changed.')
 
     click('ok')
     expect(hoisted.open).toHaveBeenCalledTimes(2)
@@ -327,7 +327,7 @@ describe('the action dialog, verifying in place', () => {
     finish({ kind: 'failed', reason: 'different-person' })
     await settled()
     expect(state.props.title).toBe('Verified as a different account')
-    expect(text()).toContain('The sign-in service verified another account, not admin@example.com. Nothing was sent.')
+    expect(text()).toContain('The sign-in service verified another account, not admin@example.com. Nothing was changed.')
     expect(state.props.okText).toBe('Verify again')
   })
 
@@ -337,7 +337,7 @@ describe('the action dialog, verifying in place', () => {
     void run(host)
     await settled()
     expect(state.props.title).toBe('Couldn’t reach the sign-in service')
-    expect(text()).toContain('Check your connection and try again. Nothing was sent.')
+    expect(text()).toContain('Check your connection and try again. Nothing was changed.')
     expect(state.props.okText).toBe('Try again')
 
     click('ok')
@@ -390,7 +390,7 @@ describe('the action dialog, verifying in place', () => {
       return { ...hosted, finish, result, session }
     }
 
-    it('silence on the first step denies, destroys the dialog, and says so until closed (nothing was sent)', async () => {
+    it('silence on the first step denies, destroys the dialog, and says so until closed (nothing was changed)', async () => {
       const { result, state } = await start()
       await vi.advanceTimersByTimeAsync(1000)
       expect(await result).toBe(false)
@@ -398,7 +398,7 @@ describe('the action dialog, verifying in place', () => {
       const notice = getStepUpNotice()
       expect(notice?.kind).toBe('failed')
       expect(notice?.title).toBe('The check wasn’t finished')
-      expect(notice?.text).toBe('Approving an access request: nothing was sent.')
+      expect(notice?.text).toBe('Approving an access request: nothing was changed.')
       expect(hoisted.start).not.toHaveBeenCalled()
     })
 

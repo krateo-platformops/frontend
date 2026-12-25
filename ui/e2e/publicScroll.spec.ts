@@ -137,6 +137,27 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
       await expect(error).toBeVisible()
       await expect.poll(() => inView(page, error)).toBe(true)
     })
+
+    test('a refused submit brings the field above the action bar summary when its message was already open', async ({ page }) => {
+      await open(page)
+      await page.getByLabel('First name').fill('Ada')
+      await page.getByLabel('Last name').fill('Lovelace')
+      await page.getByLabel('Email').fill('ada@example.com')
+      await page.getByLabel('Company').fill('Analytical')
+      await page.getByLabel('Country').click()
+      await page.getByTitle('Italy').click()
+      await page.getByLabel(/What would you like/).fill('Try it')
+      // The box is ticked and unticked by hand: its message is open BEFORE the submit, so at the submit the field no longer changes
+      // its size, and what comes after the first scroll is the action bar's summary alone.
+      const consent = page.getByRole('checkbox', { name: /I agree that Example/ })
+      await consent.scrollIntoViewIfNeeded()
+      await consent.check()
+      await consent.uncheck()
+      const error = page.getByText(/Please agree to the processing/)
+      await expect(error).toBeVisible()
+      await page.getByRole('button', { name: 'Request access' }).click()
+      await expect.poll(() => inView(page, error)).toBe(true)
+    })
   })
 }
 
@@ -219,4 +240,16 @@ test('at size large each input sits right under its label (antd\'s large label h
   // The control: the same measure FAILS when antd's large label height is back, so it can see the gap.
   await page.addStyleTag({ content: '.ant-form-large .ant-form-item .ant-form-item-label > label { height: 40px !important }' })
   expect(await labelToInput(page, 'firstName'), 'control: the measure sees the gap').toBeGreaterThan(8)
+})
+
+test.describe('a browser in Italian', () => {
+  test.use({ locale: 'it-IT' })
+
+  test('the optional mark is the portal\u2019s word, in the built program', async ({ page }) => {
+    // The unit test reads the locale module under the test runner; the bundle can hold antd's CommonJS pack in another shape, and a
+    // word added beside it was lost there. This reads what a visitor sees.
+    await open(page)
+    await expect(page.getByText('(facoltativo)').first()).toBeVisible()
+    await expect(page.getByText('(opzionale)')).toHaveCount(0)
+  })
 })

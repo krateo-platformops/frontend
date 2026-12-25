@@ -64,6 +64,7 @@ describe('krateo.page.ready on the wire', () => {
     expect(attr(span, 'krateo.page.widgets_errored')).toEqual({ intValue: 1 })
     expect(attr(span, 'http.route')).toEqual({ stringValue: '/compositions/:namespace/:name' })
     expect(attr(span, 'krateo.navigation.type')).toEqual({ stringValue: 'in-app' })
+    expect(attr(span, 'krateo.page.app_version')).toEqual({ stringValue: __APP_VERSION__ })
     expect(attr(span, 'krateo.page.incomplete')).toBeUndefined()
     expect(attr(span, 'krateo.interaction.abandoned')).toBeUndefined()
     expect(attr(span, 'http.request.method')).toBeUndefined()

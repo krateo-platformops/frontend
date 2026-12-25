@@ -3,7 +3,7 @@ import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
-import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { useRoutesContext } from '../context/RoutesContext'
@@ -29,7 +29,7 @@ import { type ActionFailure, httpFailure, isTransportError, markTransportError, 
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
-import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
+import { decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
@@ -42,6 +42,7 @@ import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type Veri
 import { idleWhileConfirming } from './idleWhileConfirming'
 import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
+import { firstLook, recheckBeforeSend } from './readFirst'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice, refusalToast } from './refusalToast'
 import { refOfTarget, refuseUnbuildableTarget, withRowTarget } from './rowTarget'
@@ -227,15 +228,22 @@ const runRest = async (
   // W3-2: `ops` routes the whole submit through the set fabric — N DISTINCT writes
   // (each entry resolves its own ref + builds its own payload) as ONE gated set.
   // Checked FIRST so ops×fanOutPath surfaces as runRestOps' mutual-exclusion error.
+  // `readFirst`: read what the action depends on BEFORE anything is built (hooks/readFirst.ts). A read that fails, or a `mustHold` that
+  // does not hold, sends nothing and says so; the answers (`.read.<name>`) feed everything built below, and are read again before the send.
+  const looked = await firstLook(action, customPayload ?? {}, ctx)
+  if (looked === null) { return }
+  const { read } = looked
+  const readExtra: Record<string, unknown> = read === undefined ? {} : { read }
+
   if (action.ops) {
-    await runRestOps(action, runtime, ctx)
+    await runRestOps(action, runtime, ctx, read)
 
     return
   }
 
   // W3-1: `fanOutPath` routes the whole submit through the set fabric instead.
   if (action.fanOutPath) {
-    await runRestFanOut(action, resourceRef, runtime, ctx)
+    await runRestFanOut(action, resourceRef, runtime, ctx, read)
 
     return
   }
@@ -256,7 +264,9 @@ const runRest = async (
 
   // Build the request body BEFORE the gate so the blast-radius diff shows the real create /
   // update body the write will send (not the pre-override ref payload).
-  const { payload: builtPayload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths)
+  // One moment for `{now}` / `{unix}` in every build of this action: the body built again before the send is then the same body.
+  const stampedAt = new Date()
+  const { payload: builtPayload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths, { at: stampedAt, read })
   // A17: an object the agent created is identifiable as such. Stamped HERE — before the gate —
   // so the label appears in the blast-radius diff the human confirms, rather than being added to
   // the body afterwards. No-op for human-originated writes and for every verb but POST.
@@ -284,23 +294,21 @@ const runRest = async (
   const writeTarget = (path: string) => (action.target ? path : resolveWriteTarget(path, verb, payload, !!customPayload))
   const updatedUrl = writeTarget(url)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
-  let radius: BlastRadius | undefined
-  if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path: writeTarget(resourceRef.path), payload, verb })
-    if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
-      ctx.setLoading(false)
-
-      return
-    }
-  } else if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation, runtime.triggerDanger))) {
-    ctx.setLoading(false)
-
-    return
-  }
+  const gated = await gateWrite(ctx, action, runtime, gate, { headers, path: writeTarget(resourceRef.path), payload, personalChoice, secretTargets, verb })
+  if (gated === null) { return }
 
   // STEP-UP, after the confirm and before anything is sent: a gated write with no valid credential is not sent.
   const sendWith = await stepUpBeforeSend(ctx, gate, action, runtime)
   if (!sendWith) { return }
+
+  // `readFirst`, the last look: read again, build again, and send only what the person confirmed (hooks/readFirst.ts).
+  const requestOf = (body: typeof builtPayload) => {
+    const stamped = stampAgentCreated(body, verb, runtime.origin) as typeof builtPayload
+
+    return { path: action.target ? url : resolveWriteTarget(url, verb, stamped, !!customPayload), payload: stamped }
+  }
+  const rebuilt = async (again: Record<string, unknown>) => requestOf((await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths, { at: stampedAt, read: again })).payload)
+  if (action.readFirst && read !== undefined && !(await recheckBeforeSend(action.readFirst, customPayload ?? {}, ctx, rebuilt, requestOf(builtPayload)))) { return }
 
   // X5 — THE INTERACTION STARTS HERE: validation has passed, the gate (if any) has been confirmed,
   // and from this point on every millisecond is the portal's. A declined confirm returned above
@@ -313,8 +321,8 @@ const runRest = async (
   // it resolves (hooks/provenance.ts beginWriteProvenance). requestedAt is the browser clock at the
   // confirmation. Only a gated write (radius set) has provenance; a declined confirm returned above.
   const requestedAt = new Date().toISOString()
-  const provenance: WriteProvenance | undefined = radius
-    ? await beginWriteProvenance(ctx, runtime.origin, radius, { confirmed: !personalChoice, requestedAt })
+  const provenance: WriteProvenance | undefined = gated.radius
+    ? await beginWriteProvenance(ctx, runtime.origin, gated.radius, { confirmed: !personalChoice, requestedAt })
     : undefined
 
   let resourceUid: string | null = null
@@ -367,7 +375,7 @@ const runRest = async (
     let description = timeoutText
     if (errorMessage) {
       description = errorMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), timeoutText)
+        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), timeoutText)
         : errorMessage
     }
 
@@ -397,7 +405,7 @@ const runRest = async (
     // as "resolve it, or else give it back". Now that a malformed expression throws, an unguarded
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), t('app.common.actions.waiting-redirect'))
+      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), t('app.common.actions.waiting-redirect'))
       : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
@@ -423,7 +431,7 @@ const runRest = async (
           // if it starts with ${ resolve via the JQ endpoint, otherwise use the legacy method
           if (onEventNavigateTo.url.startsWith('${')) {
             // An address that could not be worked out is no address: nothing is navigated to (the notice below says so).
-            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), undefined)
+            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, event: eventData }, secrets)), undefined)
           }
 
           if (customPayload) {
@@ -448,7 +456,7 @@ const runRest = async (
         let successDescription = defaultSuccess
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
-            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), defaultSuccess)
+            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, event: eventData }, secrets)), defaultSuccess)
             : successMessage
         }
 
@@ -520,7 +528,7 @@ const runRest = async (
   // never awaited): it can never block, delay, or fail the primary write.
   provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
 
-  const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets))
+  const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets))
 
   if (!res.ok) {
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
@@ -539,7 +547,7 @@ const runRest = async (
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }, action.errorDetails) })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, gated.radius && { namespace: gated.radius.namespace, resource: gated.radius.gvr.resource, verb: gated.radius.verb }, action.errorDetails) })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -576,7 +584,7 @@ const runRest = async (
     let description = defaultDescription
     if (successMessage) {
       description = successMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), defaultDescription)
+        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), defaultDescription)
         : successMessage
     }
 
@@ -616,7 +624,7 @@ const runRest = async (
 
     // The write is made: an address that could not be worked out is not navigated to, and the person is told.
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), undefined)
+      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), undefined)
       : onSuccessNavigateTo
     if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx, isMutatingVerb(verb)) }
 

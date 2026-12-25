@@ -13,6 +13,7 @@ import { builderRoutes, builderRoutesSignature, mergeShellChildren, replaceBuild
 import ShellRoute from '../components/Shell'
 import WidgetPage from '../components/WidgetPage'
 import { BrowserLocale } from '../i18n/browserLocale'
+import { noteRoutesReady } from '../otel/loadTimings'
 import Auth from '../pages/Auth/Auth'
 import Login from '../pages/Login'
 import Logout from '../pages/Logout'
@@ -174,6 +175,8 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const registerRoutes = useCallback((newRoutes: RouteObject[]) => {
+    // krateo.page.ready's routes_ready_ms: the navigation's routes are here (otel/loadTimings.ts).
+    if (newRoutes.length > 0) { noteRoutesReady() }
     setRoutes((prevRoutes) => {
       const shellIndex = prevRoutes.findIndex((route) => route.id === SHELL_ROUTE_ID)
       if (shellIndex === -1) { return prevRoutes }
