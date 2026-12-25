@@ -36,7 +36,7 @@ jobs:
     # 1.9.3, with no dangling symlink, so package-and-push gets past "Prepare all required actions"
     # (proven by a caller dry run, alert-provider run 45083740900). NOT b030d3f, which cannot package.
     # 1.8.70 was republished on 1.1.0 (f6185ef) while this was broken.
-    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@16b20aaa0fd47885791fed7c107a044037e0b5c9 # 3.10.6
+    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@20ecfd632376bf053ed6cb9750971395a2be0d80 # 3.12.1
     permissions:
       contents: read
       packages: write
