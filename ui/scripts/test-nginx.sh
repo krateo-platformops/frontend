@@ -170,4 +170,104 @@ conditional() {  # path, Accept-Encoding the request is made with ("" = none)
 }
 for p in /login /index.html /config/config.json /assets/index-abc.js; do conditional "$p" gzip; conditional "$p" ''; done
 AEH=()
+# THE ACCESS LINE: one JSON line per request with seven fields, whatever the request carries. Each kind of location is asked with made-up
+# values in the places a request can carry them; none of them may be in anything the server writes (standard output and standard error
+# together), each request is exactly one line, and every line is valid JSON with exactly the seven fields. The path is the request's own
+# without its query (a page's $uri would read /index.html for every route). RED on a config with no log_format of its own.
+L=$(portal ''); EXTRA="$EXTRA $L"
+trap 'docker rm -f "$C" "$A" $EXTRA >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; rm -rf "$W"' EXIT
+docker start "$L" >/dev/null
+for _ in $(seq 1 40); do [ -n "$(docker port "$L" 8080/tcp 2>/dev/null)" ] && break; sleep 0.25; done
+LB="http://$(docker port "$L" 8080/tcp | head -1)"; LH=${LB#http://}
+for _ in $(seq 1 60); do curl -s -o /dev/null "$LB/" && break; sleep 0.5; done
+B0=$(docker logs "$L" 2>/dev/null | grep -c '^{' || true)   # lines of the readiness probing above: not part of the count
+MARK_NS=nsx9-marker; MARK_NAME=namey7-marker; MARK_USERNAME=anna4k-marker
+MARK_XFF=203.0.113.77; MARK_REF=ref-marker-7c1; MARK_Q=query-marker-9f2; MARK_UA=agent-marker-4d8; MARK_USER=user-marker-b35
+WANT=()   # the path each request must be logged with, in the order asked ("" = none can be told)
+lreq() {  # expected path, curl arguments (the URL last): a request carrying all the made-up values
+  WANT+=("$1"); shift
+  curl -s -o /dev/null --max-time 30 --path-as-is -H "X-Forwarded-For: $MARK_XFF" -H "Referer: https://$MARK_REF.invalid/r" -A "$MARK_UA" -u "$MARK_USER:pw" "$@" || true
+}
+raw() {  # expected path, the bytes of a request as sent (no HTTP client in the way)
+  WANT+=("$1"); exec 3<>"/dev/tcp/${LH%:*}/${LH#*:}"; printf "$2" >&3; timeout 10 cat <&3 >/dev/null || true; exec 3<&-
+}
+while read -r want p; do lreq "$want" "$LB$p?token=$MARK_Q&a=b"; done <<LIST
+/ /
+/login /login
+/compositions /compositions/$MARK_NS/$MARK_NAME
+/assets/index-abc.js /assets/index-abc.js
+/assets/missing.js /assets/missing.js
+/config/config.json /config/config.json
+/config/brand.json /config/brand.json
+/.env /.env
+/@vite /@vite/client
+/favicon.ico /favicon.ico
+/agentiko/ /agentiko/x
+/autopilot/ /autopilot/x
+/agentiko/ /agentiko/sessions/$MARK_NAME
+/autopilot/ /autopilot/sessions/$MARK_NAME
+LIST
+lreq / -H 'User-Agent: Wget' "$LB/?$MARK_Q"                                       # the health probe's own request
+lreq "/a" "$LB/a%3Fb?$MARK_Q"                                                       # an encoded "?" does not add a part
+lreq "/login" "$LB/login?$MARK_Q?$MARK_Q"                                          # a second "?" belongs to the query
+lreq "/settings" "$LB/settings%2Fusers%2F$MARK_USERNAME"                           # encoded slashes give no name through
+lreq "/settings" "$LB/settings%2fusers%2f$MARK_USERNAME?x=1"
+lreq "/" "$LB//settings//$MARK_USERNAME"                                           # doubled slashes: the first part is empty
+lreq "/compositions" "$LB/compositions/$MARK_NS/$MARK_NAME?x=1"
+lreq "/assets" "$LB/assets/../compositions/$MARK_NS/$MARK_NAME"                    # a way out of the files' directory is a page
+lreq "/assets" "$LB/assets/%2e%2e/compositions/$MARK_NS/$MARK_NAME"
+lreq "/config" "$LB/config/./../compositions/$MARK_NS/$MARK_NAME"
+lreq "/assets" "$LB/assets/a%2Fb/$MARK_NAME"
+lreq "/agentiko/" "$LB/agentiko/sessions/$MARK_USERNAME/tasks"
+head -c 2000000 /dev/zero > "$W/big"; lreq /login --data-binary "@$W/big" "$LB/login?$MARK_Q"   # a body above the limit
+lreq "" "$LB/assets/$(head -c 20000 /dev/zero | tr '\0' a)?$MARK_Q"                # a request line far too long
+raw "" "GET ?x=$MARK_Q HTTP/1.1\r\nHost: a\r\nReferer: https://$MARK_REF.invalid/\r\nX-Forwarded-For: $MARK_XFF\r\nConnection: close\r\n\r\n"
+raw "" "NOT-HTTP $MARK_Q\r\nReferer: https://$MARK_REF.invalid/\r\n\r\n"           # a request line that is not HTTP
+# The agents' upstream gone: a name that no longer resolves, then one that resolves and refuses the connection.
+docker stop "$A" >/dev/null
+for p in /agentiko/x /autopilot/sessions/x; do lreq "${p%%/[sx]*}/" "$LB$p?token=$MARK_Q"; done
+RF=$(docker create --network "$NET" --network-alias kagent-ui.krateo-system.svc.cluster.local --entrypoint sleep "$IMAGE" 600); EXTRA="$EXTRA $RF"; docker start "$RF" >/dev/null
+for p in /agentiko/x /autopilot/sessions/x; do lreq "${p%%/[sx]*}/" "$LB$p?token=$MARK_Q"; done
+sleep 1
+docker logs "$L" > "$W/log.out" 2> "$W/log.err" || true
+# The boot script's own lines come first; the access lines are everything after "ready for start up", less those of the readiness probing.
+awk 'f{print} /Configuration complete; ready for start up/{f=1}' "$W/log.out" | tail -n +$((B0 + 1)) > "$W/access.lines"
+n=$(grep -c . "$W/access.lines" || true)
+if [ "$n" = "${#WANT[@]}" ]; then echo "[PASS] ${#WANT[@]} requests, $n lines: exactly one line each"; else echo "[FAIL] ${#WANT[@]} requests but $n lines"; bad=$((bad + 1)); fi
+cat "$W/log.out" "$W/log.err" > "$W/log.all"
+leak=""
+for m in "$MARK_XFF" "$MARK_REF" "$MARK_Q" "$MARK_UA" "$MARK_USER" "$MARK_NS" "$MARK_NAME" "$MARK_USERNAME"; do grep -q -- "$m" "$W/log.all" && leak="$leak $m"; done
+grep -qE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' "$W/log.all" && leak="$leak <a dotted number>"
+if [ -z "$leak" ]; then echo "[PASS] none of the made-up values is anywhere in the server's output"; else echo "[FAIL] in the server's output:$leak"; bad=$((bad + 1)); fi
+if grep -qE 'client:|request: |referrer:|\[(error|warn)\]' "$W/log.err"; then echo "[FAIL] the error log carries a request"; bad=$((bad + 1)); else echo "[PASS] the error log carries no request"; fi
+printf '%s\n' "${WANT[@]}" > "$W/want.paths"
+if out=$(python3 - "$W/access.lines" "$W/want.paths" <<'PY'
+import json, re, sys
+lines = [l for l in open(sys.argv[1]).read().split('\n') if l]
+want = open(sys.argv[2]).read().split('\n')[:-1]
+keys = {'time', 'method', 'path', 'status', 'bytes', 'duration', 'upstream_status'}
+bad = []
+for i, l in enumerate(lines):
+    try:
+        o = json.loads(l)
+    except ValueError:
+        bad.append(f'line {i + 1} is not JSON: {l[:80]}'); continue
+    if not isinstance(o, dict) or set(o) != keys:
+        bad.append(f'line {i + 1} has the fields {sorted(o) if isinstance(o, dict) else o}'); continue
+    if not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d', o['time']): bad.append(f'line {i + 1}: time {o["time"]!r} is not ISO 8601')
+    if not isinstance(o['status'], int) or not isinstance(o['bytes'], int) or isinstance(o['duration'], bool) or not isinstance(o['duration'], (int, float)):
+        bad.append(f'line {i + 1}: status, bytes and duration must be numbers')
+    if not isinstance(o['path'], str) or '?' in o['path']: bad.append(f'line {i + 1}: path {o["path"]!r} holds a query')
+    if i < len(want) and o['path'] != want[i]: bad.append(f'line {i + 1}: path {o["path"]!r}, want {want[i]!r}')
+    if not isinstance(o['upstream_status'], str) or not isinstance(o['method'], str): bad.append(f'line {i + 1}: method and upstream_status must be strings')
+print('\n'.join(bad)); sys.exit(1 if bad else 0)
+PY
+); then echo "[PASS] every line is JSON with the seven fields, the path cut to its fixed part"; else printf '%s\n' "$out" | sed 's/^/[FAIL] /'; bad=$((bad + 1)); fi
+# What a failing proxy leaves in the line: the status, and what the proxied server answered where one did.
+statuses=$(python3 -c "
+import json,sys
+for l in open(sys.argv[1]):
+    o=json.loads(l) if l.startswith('{') else None
+    if o and o['path'].startswith(('/agentiko','/autopilot')): print(o['status'], repr(o['upstream_status']))" "$W/access.lines" 2>/dev/null | tail -8 | tr '\n' ';')
+if [[ $statuses == *"200 '200'"* && $statuses == *"502 '502'"* ]]; then echo "[PASS] a proxied answer says what the proxied server answered; a refused connection is a 502 with upstream_status 502"; else echo "[FAIL] the proxied requests read: $statuses"; bad=$((bad + 1)); fi
 echo "$bad wrong answer(s) from $IMAGE"; exit "$bad"

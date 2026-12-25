@@ -24,7 +24,7 @@ type UserData = {
 
 const Profile = () => {
   const { t } = useTranslation()
-  const { mode, setMode } = useThemeMode()
+  const { mode, modeLocked, setMode } = useThemeMode()
   const { chooseLanguage, languageAvailable, locale, onSignOut, signingOut } = useAccountActions()
   // The header's scope (namespace / project) changes nothing on this page. A route cannot carry the root widget's
   // `krateo.io/scope-ignored`, so the page says the same thing itself, and takes it back when it goes.
@@ -99,17 +99,19 @@ const Profile = () => {
               </Typography.Text>
             </Space>
           </Descriptions.Item>
-          <Descriptions.Item label={t('app.auth.profile.theme')}>
-            <Space direction='vertical' size='small'>
-              <Segmented
-                aria-label={t('app.auth.profile.theme')}
-                onChange={(value) => { setMode(value === 'dark' ? 'dark' : 'light') }}
-                options={[{ label: t('app.auth.profile.theme.light'), value: 'light' }, { label: t('app.auth.profile.theme.dark'), value: 'dark' }]}
-                value={mode}
-              />
-              <Typography.Text className={styles.hint} type='secondary'>{t('app.auth.profile.theme.note')}</Typography.Text>
-            </Space>
-          </Descriptions.Item>
+          {modeLocked ? null : (
+            <Descriptions.Item label={t('app.auth.profile.theme')}>
+              <Space direction='vertical' size='small'>
+                <Segmented
+                  aria-label={t('app.auth.profile.theme')}
+                  onChange={(value) => { setMode(value === 'dark' ? 'dark' : 'light') }}
+                  options={[{ label: t('app.auth.profile.theme.light'), value: 'light' }, { label: t('app.auth.profile.theme.dark'), value: 'dark' }]}
+                  value={mode}
+                />
+                <Typography.Text className={styles.hint} type='secondary'>{t('app.auth.profile.theme.note')}</Typography.Text>
+              </Space>
+            </Descriptions.Item>
+          )}
         </Descriptions>
         <Button className={styles.signOut} disabled={signingOut} loading={signingOut} onClick={() => { void onSignOut() }}>{signingOut ? t('app.auth.logout.in-progress') : t('app.shell.user-menu.sign-out')}</Button>
       </Card>

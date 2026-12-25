@@ -13,7 +13,8 @@ import { ThemeModeProvider } from '../context/ThemeModeContext'
 import type { WidgetProps } from '../types/Widget'
 import Theme, { type ThemeWidgetData } from '../widgets/Theme/Theme'
 
-import { derivePrimary, getAntdTheme, type ThemeMode } from './tokens'
+import { getAntdTheme } from './themeSeeds'
+import { derivePrimary, type ThemeMode } from './tokens'
 
 const SEED = '#E4572E'
 const rootVar = (name: string) => document.documentElement.style.getPropertyValue(name)

@@ -207,6 +207,20 @@ buffered or re-encoded. Headers, `Cache-Control` and the validators (`ETag`, `If
 with and without compression; `Vary: Accept-Encoding` tells a cache that both forms exist. `ui/scripts/test-nginx.sh` asks the real
 server for all of this.
 
+### The access line
+
+The image's nginx writes one JSON line per request on its standard output, with seven fields: `time` (ISO 8601), `method`, `path`,
+`status`, `bytes`, `duration` (seconds) and `upstream_status` (what the proxied server answered; empty where nothing was proxied).
+The path is cut by a fixed rule and never carries a query: a proxied route keeps its fixed prefix (`/agentiko/`, `/autopilot/`); a
+file that ships with the program (`/assets/…`, `/config/…`) keeps its full path when every part of it is a plain file name; anything
+else is a page, known or not, and keeps its first part only (`/settings`, `/compositions`; `/` stays `/`, and a file at the root such
+as the icon is one part). The first part ends at the first `/`, `?` or `%`, so an encoded or a doubled slash adds nothing to it, and
+a path that climbs out of `/assets/` with `..` is a page. It is not nginx's `$uri`, which reads `/index.html` for every page once the
+shell is served. A proxy that cannot reach the agents shows as a `502` (or `504`) on `/agentiko/` or `/autopilot/`, with
+`upstream_status` `502` where a connection was made and refused, and empty where the name did not resolve. The error log keeps
+the level `crit` and above; the lines it would write below that repeat the request as it was sent, and what a request came to is in its access line.
+`ui/scripts/test-nginx.sh` checks all of this on the real nginx, in CI.
+
 ### Security headers and framing (`.Values.frameAncestors`)
 
 Every answer of the image's nginx (the shell, assets, a 404, the configuration file, a hidden path) carries
