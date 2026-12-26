@@ -22,6 +22,16 @@ import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { type TypedName, typedNameMatches } from './typedName'
 
 /**
+ * How long a blast-radius confirm may sit unanswered before it DENIES.
+ *
+ * Deliberately the same five minutes as the Agentiko approval governor
+ * (`components/Agentiko/approval.ts`), and deliberately duplicated rather than imported: this
+ * hook gates every portal write, human or agent, and must not take a dependency on the
+ * Agentiko component tree to do it. If one moves, move the other.
+ */
+export const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
+
+/**
  * The blast-radius confirm modal's z-index. It MUST sit above the Agentiko preview
  * Drawer (previewSurface.tsx). Root cause of the "confirm opens BEHIND the preview"
  * bug (item Q): in antd 6 BOTH surfaces default to `token.zIndexPopupBase`
