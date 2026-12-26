@@ -22,7 +22,7 @@ import subprocess
 import sys
 import tempfile
 
-SECRET_LIMIT = 1024 * 1024
+RECORD_LIMIT = 1024 * 1024
 # Red well before the limit: an installer's controller adds labels to every object, and a release grows from one version to the next.
 FAIL_ABOVE = 850_000
 CALIBRATION = 1.01  # 957,940 measured / 948,420 modelled; the same factor puts 1.8.241, installed by the controller, within 100 bytes
@@ -78,7 +78,7 @@ def main(root):
         size = record_size(chart)
         verdict = 'TOO BIG' if size > FAIL_ABOVE else 'ok'
         over += size > FAIL_ABOVE
-        print(f'lint-release-size: {os.path.basename(chart)}: {size:,} B of {SECRET_LIMIT:,} (red above {FAIL_ABOVE:,}) {verdict}')
+        print(f'lint-release-size: {os.path.basename(chart)}: {size:,} B of {RECORD_LIMIT:,} (red above {FAIL_ABOVE:,}) {verdict}')
     if over:
         print('Shrink the chart before merging: over the limit it cannot be installed or upgraded.', file=sys.stderr)
     return over
