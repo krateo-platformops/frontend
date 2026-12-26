@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
+import { usePageParams } from '../context/PageParamsContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
@@ -38,7 +39,7 @@ import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPa
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
-import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
+import { buildConfirmModalProps, CONFIRM_TIMEOUT_MS, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
 import { idleWhileConfirming } from './idleWhileConfirming'
 import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
@@ -56,16 +57,6 @@ import { addressNow, stillAt } from './successRedirect'
 import { typedNameOf } from './typedName'
 import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
-
-/**
- * How long a blast-radius confirm may sit unanswered before it DENIES.
- *
- * Deliberately the same five minutes as the Agentiko approval governor
- * (`components/Agentiko/approval.ts`), and deliberately duplicated rather than imported: this
- * hook gates every portal write, human or agent, and must not take a dependency on the
- * Agentiko component tree to do it. If one moves, move the other.
- */
-const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 
 // The post-write revalidation moved to ./actionRevalidate (max-lines); the delays are re-exported for their importer.
 export { POST_WRITE_REVALIDATE_DELAYS_MS } from './actionRevalidate'
@@ -732,7 +723,8 @@ export const useHandleAction = () => {
   // token getter is the same `getAccessToken` this hook used to import; anonymous, there is no
   // session, writes are refused in dispatchAction, and the getter only throws.
   const { onUnauthorized, service, session, writes } = useWidgetTransport()
-  const pageParams = useParams()
+  // The PAGE's params, also in a drawer or a dialog: those are mounted beside the page, where useParams() is empty.
+  const pageParams = usePageParams()
   const getAccessToken = session?.getAccessToken ?? noSession
   const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
