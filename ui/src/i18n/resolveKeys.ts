@@ -112,7 +112,8 @@ const holdsRowPlaceholder = (params: unknown): boolean =>
   isPlainObject(params) && Object.values(params).some((value) => typeof value === 'string' && ROW_PLACEHOLDER.test(value))
 
 /**
- * 'draw': the page is being drawn. A message inside a `confirmation` (or a rest action's `readFirst.mustHold`, whose words name what was just read) whose parameters hold a row placeholder is NOT resolved: its key, its
+ * 'draw': the page is being drawn. A message inside a `confirmation` (or a rest action's `readFirst.mustHold`, or an `ops` entry's `await`, whose words name what was just read) whose parameters hold a row placeholder, or the title and message of a
+ * confirmation that has `fields` (the answers of the Form, read at the submit), is NOT resolved: its key, its
  * parameters and its literal stay as they are, because an ICU `select` or `plural` on a value that is not there yet would take its
  * `other` branch and the click, which fills the value in, comes too late to choose another.
  * 'click': the confirmation has been filled from the row; every key is resolved now, in the viewer's language of this moment, and the
@@ -201,8 +202,10 @@ const resolveWith = <T>(tree: T, source: string | undefined, translatable: Reado
     // The fields that wait for the click (see Mode), and the key, parameters and verify names that go with them or stay beside a resolved text.
     const waiting = new Set<string>()
     if (mode === 'draw' && inConfirmation) {
+      // `fields` (a Form's answers said in the confirmation, widgets/Form/confirmationFields.ts): the title and the message wait for the submit.
+      const answersWait = Array.isArray(node.fields) && node.fields.length > 0
       for (const field of keyed.keys()) {
-        if (holdsRowPlaceholder(node[`${field}${PARAMS_SUFFIX}`])) { waiting.add(field) }
+        if (holdsRowPlaceholder(node[`${field}${PARAMS_SUFFIX}`]) || (answersWait && (field === 'title' || field === 'message'))) { waiting.add(field) }
       }
     }
     const kept = new Set<string>()
@@ -232,7 +235,7 @@ const resolveWith = <T>(tree: T, source: string | undefined, translatable: Reado
         next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source, verifyLiteral: node[`${name}${SUFFIX}${VERIFY_SUFFIX}`] === true })
         continue
       }
-      const resolved = walk(value, inConfirmation || name === 'confirmation' || name === 'mustHold')
+      const resolved = walk(value, inConfirmation || name === 'confirmation' || name === 'mustHold' || name === 'await')
       if (resolved !== value) { changed = true }
       next[name] = resolved
     }

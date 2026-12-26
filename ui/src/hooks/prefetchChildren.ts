@@ -23,8 +23,10 @@ import type { QueryClient } from '@tanstack/react-query'
 import { optionalChildRefIds, renderedChildRefIds } from '../components/RefChild/renderedChildren'
 import type { WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
+import { hiddenBySource, sourcePathOf } from '../utils/publicSource'
 import { preloadWidgetForResource } from '../widgets/registry'
 
+import { sharedSourceRead } from './usePublicSource'
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
 
@@ -37,7 +39,7 @@ export interface ChildReadContext {
   readonly liveRefresh: boolean
   /** The search params the parent's widgets see (Tabs reads `?tab=` from them). */
   readonly search: URLSearchParams
-  readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
+  readonly transport: Pick<WidgetTransport, 'fetch' | 'get' | 'onUnauthorized'>
   /**
    * Whether the widget whose answer started this is still displayed (its query has an observer).
    * Checked before every level, so a page left before its answers arrive starts no reads for it, and
@@ -70,6 +72,33 @@ const optionalChildEndpoints = (widget: Widget): Set<string> => {
 }
 
 /**
+ * Whether the renderer will draw `widget` (the part the public source decides, `visibleWhenSource`): ONLY the rule of utils/publicSource `hiddenBySource`,
+ * given what the renderer would hold, the widget's own `publicSource` read, which is the SAME shared read (usePublicSource.sharedSourceRead: one request
+ * per page, whoever asks first). A source that is not named, cannot be read or is not an object is `undefined` to the renderer and so hides the widget here.
+ * A widget with no `visibleWhenSource` is not gated: true at once.
+ */
+const drawnBySource = async (widget: Widget, context: ChildReadContext): Promise<boolean> => {
+  const data = typeof widget.status === 'object' ? widget.status.widgetData : undefined
+  if (!hiddenBySource(data, undefined)) { return true }
+  const path = sourcePathOf(data)
+  const read = path && context.transport.get ? await sharedSourceRead(context.transport.get, path) : undefined
+  return !hiddenBySource(data, read?.data)
+}
+
+/** Run `start` (the reads of `parent`'s first-render children); for a widget the public source may hide, only once the source says it is drawn. */
+const whenDrawn = (parent: Widget, context: ChildReadContext, start: () => void): void => {
+  const data = typeof parent.status === 'object' ? parent.status.widgetData : undefined
+  if (!hiddenBySource(data, undefined)) {
+    start()
+
+    return
+  }
+  void drawnBySource(parent, context).then((drawn) => {
+    if (drawn && context.isWanted()) { start() }
+  })
+}
+
+/**
  * A child's page fetch for one read, then `onAnswer` with what came back. The key (endpoint, child
  * extras) determines the read; the base URL and the transport are the query client's own, as in
  * useWidgetQuery's fetchPage.
@@ -90,7 +119,9 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
   // page root changes the context it hands down, and the page root is never a prefetched child (the
   // route reads it). Without this the gain stopped one level down (the landing's sider Flex was
   // prefetched; its logo still waited a render).
-  const prefetchAnswer = (parent: Widget): void => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context, optionalChildEndpoints(parent)) }
+  const prefetchAnswer = (parent: Widget): void => {
+    whenDrawn(parent, context, () => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context, optionalChildEndpoints(parent)) })
+  }
   if (!context.isWanted()) { return }
   for (const endpoint of endpoints) {
     // A code-split child (a chart) fetches its code now, beside its data, not when it mounts.
@@ -110,5 +141,5 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
 }
 
 export const prefetchChildren = (queryClient: QueryClient, widget: Widget, context: ChildReadContext): void => {
-  prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context, optionalChildEndpoints(widget))
+  whenDrawn(widget, context, () => { prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context, optionalChildEndpoints(widget)) })
 }

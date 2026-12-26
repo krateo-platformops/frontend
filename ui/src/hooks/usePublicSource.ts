@@ -38,7 +38,11 @@ const verdictOfStatus = (status: number): SourceVerdict => {
 const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>['get']>, path: string): Promise<SourceRead> => {
   try {
     const response = await get(path)
-    if (!response.ok) { return { data: undefined, verdict: verdictOfStatus(response.status) } }
+    if (!response.ok) {
+      // The body of a refusal is never read: let go of it, so a body that is large or never ends does not keep one of the origin's connections busy.
+      void response.body?.cancel().catch(() => undefined)
+      return { data: undefined, verdict: verdictOfStatus(response.status) }
+    }
     const body: unknown = await response.json()
     return typeof body === 'object' && body !== null && !Array.isArray(body) ? { data: body as Record<string, unknown>, verdict: 'ok' } : { data: undefined, verdict: 'unclear' }
   } catch (error) {
@@ -46,6 +50,28 @@ const readSource = async (get: NonNullable<ReturnType<typeof useWidgetTransport>
     // not JSON (the start page a gateway serves for a path it does not route).
     return { data: undefined, verdict: error instanceof PublicPostRefused ? 'unclear' : 'down' }
   }
+}
+
+type SourceGet = NonNullable<ReturnType<typeof useWidgetTransport>['get']>
+
+/**
+ * THE ONE READ of `path` through this transport's `get`, shared by everyone who asks within the minute: the widgets that name it and the read-ahead
+ * that decides whether a widget's children are worth reading (prefetchChildren). Never rejects. A failure is not remembered: the next ask tries again.
+ */
+export const sharedSourceRead = (get: SourceGet, path: string): Promise<SourceRead> => {
+  const reads: Reads = readsOf.get(get) ?? (new Map() as Reads)
+  readsOf.set(get, reads)
+  let pending = reads.get(path)
+  if (!pending) {
+    pending = readSource(get, path)
+    reads.set(path, pending)
+    void pending.then((result) => {
+      if (result.data === undefined) { reads.delete(path) }
+    })
+    // A success is read once a minute at most, not once per widget.
+    setTimeout(() => { reads.delete(path) }, 60_000)
+  }
+  return pending
 }
 
 /**
@@ -64,19 +90,7 @@ export const usePublicSourceRead = (path: string | undefined): (SourceRead & { r
   useEffect(() => {
     if (!path || !get) { return undefined }
     let live = true
-    const reads: Reads = readsOf.get(get) ?? (new Map() as Reads)
-    readsOf.set(get, reads)
-    let pending = reads.get(path)
-    if (!pending) {
-      pending = readSource(get, path)
-      reads.set(path, pending)
-      // A failure is not remembered for good: the next page that names it tries again.
-      void pending.then((result) => {
-        if (result.data === undefined) { reads.delete(path) }
-      })
-      // A success is read once a minute at most, not once per widget.
-      setTimeout(() => { reads.delete(path) }, 60_000)
-    }
+    const pending = sharedSourceRead(get, path)
     void pending.then((result) => {
       if (live) { setRead({ path, result }) }
     })

@@ -20,7 +20,7 @@ import { credentialStatus } from './stepUpCredential'
 import { noticeForNoOffer, resolveStepUpOffer, startStepUp, type StepUpOffer } from './stepUpFlow'
 import { verifiedLineOf } from './stepUpGate'
 import { showStepUpNotice } from './stepUpNotice'
-import type { PendingAction } from './stepUpPending'
+import { afterOf, type PendingAction } from './stepUpPending'
 import { showTimeoutNotice } from './timeoutNotice'
 import { type VerifyView, verifyDialogProps } from './verifyDialogProps'
 
@@ -33,6 +33,8 @@ export interface VerifyRequest {
   expiredAt?: number
   /** What to reopen if the verification has to go by redirect (the browser refused the window); null where the origin cannot be reopened. */
   reopen: PendingAction | null
+  /** The action fires from a Form (hooks/actionStepUp.ts fromFormOf): the blocked view says that going to the full page loses what was entered, and the way back says nothing was kept. */
+  fromForm?: boolean
 }
 
 /** The part of antd's `modal` this needs. */
@@ -74,13 +76,14 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
     // A `SecondFactorRequired` earns ONE more round, the same way: the dialog stays open (what was typed in it with it), and a second
     // one from that round is told the service did not report a second factor, with a button that starts again from the beginning.
     let secondRound = false
-    const handlers = { cancel: () => undefined as void, ok: (_close: () => void) => undefined as void }
+    const handlers = { cancel: () => undefined as void, fullPage: () => undefined as void, ok: (_close: () => void) => undefined as void }
 
     const render = (): ModalFuncProps => {
       const status = credentialStatus(request.acr, getUserInfo().username)
       const verified = view === 'verified' && status.state === 'valid' ? verifiedLineOf(status.credential, getLocale()) : undefined
-      return verifyDialogProps(view, base(verified), { expiredAt: request.expiredAt, label: request.label, locale: getLocale(), username }, {
+      return verifyDialogProps(view, base(verified), { expiredAt: request.expiredAt, fromForm: request.fromForm, label: request.label, locale: getLocale(), username }, {
         onCancel: () => { handlers.cancel() },
+        onFullPage: () => { handlers.fullPage() },
         onOk: (close) => { handlers.ok(close) },
       })
     }
@@ -208,17 +211,32 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
       // THE CLICK: the window is opened here, before anything is awaited, or a popup blocker takes it.
       const popup = openVerifyPopup(offer, request.acr, authnBase, undefined, stale, secondRound)
       if (popup === null) {
-        // The browser refused the window: the redirect, which needs no window.
-        void (async () => {
-          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, redone: stale, returnTo, ...(secondRound ? { secondRound: true } : {}) })
-          if (!started) { showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') }) }
-          end(close, false)
-        })()
+        // The browser refused the window: the dialog says so and stays. The person allows pop-ups and tries again (this same button, a click
+        // of their own), or chooses the full page. Nothing leaves by itself: what was entered behind the dialog is still there.
+        show('blocked')
         return
       }
       session = popup
       show('waiting')
       afterWindow(close, popup)
+    }
+    // The full page: the redirect, which needs no window. The way back reopens the action where it can; where it cannot, the page says what happened.
+    handlers.fullPage = () => {
+      if (!offer.ok) { return }
+      const ready = offer
+      void (async () => {
+        const started = await startStepUp(ready, {
+          acr: request.acr,
+          action: request.reopen,
+          after: afterOf({ action: request.reopen, fromForm: request.fromForm }),
+          redone: stale,
+          returnTo,
+          ...(secondRound ? { secondRound: true } : {}),
+        })
+        if (!started) { showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') }) }
+        live.instance?.destroy()
+        settle(false)
+      })()
     }
     handlers.cancel = () => {
       session?.cancel()

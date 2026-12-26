@@ -1,11 +1,11 @@
 /**
- * The features of the small sign-in / step-up window: 520 wide and as tall as a provider's page can need (an authenticator app's first set-up is
- * about 900 high, and the field for the code sits at the bottom), but never taller than the screen offers: the height is the screen's available
- * height less a margin for the window's own bar and the desktop's, at most `MAX_HEIGHT`, at least `MIN_HEIGHT`. No fixed number that is too
- * big for a small laptop.
+ * The features of the small sign-in / step-up window: 520 wide and as tall as a provider's page can need (the first set-up of an authenticator
+ * app can be about 1200 high, with the field for the code and its button at the bottom; a page taller than the window scrolls), but never taller
+ * than the screen offers: the height is the screen's available height less a margin for the window's own bar and the desktop's, at most
+ * `MAX_HEIGHT`, at least `MIN_HEIGHT`. No fixed number that is too big for a small laptop.
  */
 export const POPUP_WIDTH = 520
-export const POPUP_MAX_HEIGHT = 940
+export const POPUP_MAX_HEIGHT = 1200
 export const POPUP_MIN_HEIGHT = 480
 const MARGIN = 80
 

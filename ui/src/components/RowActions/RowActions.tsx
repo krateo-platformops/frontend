@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, type MenuProps, Space, Typography } from 'antd'
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
@@ -9,6 +9,7 @@ import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'
+import { useMenuKeyboard } from '../MenuKeyboard/useMenuKeyboard'
 
 import styles from './ReasonNote.module.css'
 import RowActionButton, { agentikoLook } from './RowActionButton'
@@ -268,6 +269,8 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
   const reasonId = useId()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { giveBack, onTriggerKeyDown, trigger } = useMenuKeyboard(menuOpen, setMenuOpen)
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
@@ -287,20 +290,27 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
 
   const kebab = menuActions.length > 0 && (
     <Dropdown
+      autoFocus
       menu={{
         items: menuItems(menuActions, (rowAction) => agentikoLook(rowAction, licensed, unreachable, t), reasonId),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
+          // The focus is on the button before the action runs: a confirmation that is cancelled returns there.
+          giveBack()
           onFire(key, menuActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
+      onOpenChange={setMenuOpen}
+      open={menuOpen}
       trigger={['click']}
     >
       <Button
         aria-label={t('app.common.row-actions.aria')}
         icon={<FontAwesomeIcon icon={'fa-ellipsis-vertical' as IconProp} />}
         onClick={(event) => { event.stopPropagation() }}
+        onKeyDown={onTriggerKeyDown}
+        ref={trigger}
         size='small'
         type='text'
       />

@@ -178,7 +178,7 @@
             },
             "pattern": {
               "type": "string",
-              "description": "a regular expression (JavaScript, read with the Unicode flag) the typed value must match, as in a Form field's `pattern`. An empty field passes (use `required` for that); a value that does not match is refused with `patternMessage`, or with a sentence that names the expression. Ignored in a `queryParam` search box. An expression the browser cannot compile is ignored."
+              "description": "a regular expression (JavaScript, read with the Unicode flag) the typed value must match, as in a Form field's `pattern`. An empty field passes (use `required` for that); a value that does not match is refused with `patternMessage`, or with a sentence that says what to type for the common shapes, else \"Check the format of this value.\", and never the expression itself. Ignored in a `queryParam` search box. An expression the browser cannot compile is ignored."
             },
             "patternMessage": {
               "x-krateo-translatable": true,

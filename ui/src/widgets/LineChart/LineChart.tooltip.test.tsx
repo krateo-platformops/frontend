@@ -8,6 +8,8 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { i18n, setLocale } from '../../i18n'
+
 import type { LineChartWidgetData } from './LineChart'
 import LineChart from './LineChart'
 
@@ -124,5 +126,59 @@ describe('LineChart annotations on a time axis', () => {
   it('an object carries its x field, and only that is a moment, on either mark', () => {
     const [line] = marks([{ data: [{ t: at(8), v: 2000 }], type: 'lineY' }])
     expect(line.data).toEqual([{ t: new Date(at(8) * 1000), v: 2000 }])
+  })
+
+  describe('tooltipFields: a row\'s value by the message key and parameters of the point\'s own row', () => {
+    const BUNDLE = 'translation'
+    const KEYED = [
+      { calls: 206749, t: 'a', tip: 'between 1.0 s and 1.5 s', tipKey: 'test.tip.between', tipParams: { hi: 1500, lo: 1000 }, v: 1500 },
+      { t: 'b', tip: 'plain only', v: 900 },
+      { t: 'c', tip: 'unknown key', tipKey: 'test.tip.nothing-here', v: 800 },
+      { t: 'd', tip: 'as json', tipKey: 'test.tip.calls', tipParams: '{"count": 3412}', v: 700 },
+    ]
+    const field = { field: 'tip', label: 'Interval', valueKeyField: 'tipKey', valueParamsField: 'tipParams' }
+    beforeEach(() => {
+      i18n.addResources('en', BUNDLE, { 'test.tip.between': 'between {lo, number, grouped} ms and {hi, number, grouped} ms', 'test.tip.calls': '{count, plural, one {{count, number, grouped} call} other {{count, number, grouped} calls}}' })
+      i18n.addResources('it', BUNDLE, { 'test.tip.between': 'tra {lo, number, grouped} ms e {hi, number, grouped} ms', 'test.tip.calls': '{count, plural, one {{count, number, grouped} chiamata} other {{count, number, grouped} chiamate}}' })
+    })
+    afterEach(async () => {
+      i18n.removeResourceBundle('en', BUNDLE)
+      i18n.removeResourceBundle('it', BUNDLE)
+      await setLocale('en')
+    })
+
+    it('in English: the message written with the point\'s parameters', async () => {
+      await setLocale('en')
+      const { tooltip } = draw({ data: KEYED, tooltipFields: [field] })
+      expect(rows(tooltip?.items, KEYED[0])[1]).toEqual({ name: 'Interval', value: 'between 1,000 ms and 1,500 ms' })
+    })
+
+    it('in Italian: the same point, in the viewer\'s language, the parameters as a JSON text too', async () => {
+      await setLocale('it')
+      const { tooltip } = draw({ data: KEYED, tooltipFields: [field] })
+      expect(rows(tooltip?.items, KEYED[0])[1]).toEqual({ name: 'Interval', value: 'tra 1.000 ms e 1.500 ms' })
+      expect(rows(tooltip?.items, KEYED[3])[1]).toEqual({ name: 'Interval', value: '3.412 chiamate' })
+    })
+
+    it('a point with no key, or a key the catalog does not know, shows today\'s plain value', async () => {
+      await setLocale('it')
+      const { tooltip } = draw({ data: KEYED, tooltipFields: [field] })
+      expect(rows(tooltip?.items, KEYED[1])[1]).toEqual({ name: 'Interval', value: 'plain only' })
+      expect(rows(tooltip?.items, KEYED[2])[1]).toEqual({ name: 'Interval', value: 'unknown key' })
+    })
+
+    it('a field that names no key field behaves exactly as before', async () => {
+      await setLocale('it')
+      const { tooltip } = draw({ data: KEYED, tooltipFields: [{ field: 'tip', label: 'Interval' }] })
+      expect(rows(tooltip?.items, KEYED[0])[1]).toEqual({ name: 'Interval', value: 'between 1.0 s and 1.5 s' })
+    })
+
+    it('with slots (the path the SLO charts take) the keyed row is the same', async () => {
+      await setLocale('it')
+      const data = KEYED.map((row) => ({ ...row, series: 'Open', slot: 'ok' }))
+      const drawn = draw({ colorField: 'series', data, slotField: 'slot', tooltipFields: [field] })
+      const all = (drawn.tooltip?.items ?? []).map((one) => one(data[0])).filter(Boolean)
+      expect(all.map((i) => (i as { value: unknown }).value)).toContain('tra 1.000 ms e 1.500 ms')
+    })
   })
 })

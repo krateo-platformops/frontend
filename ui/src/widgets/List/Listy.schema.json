@@ -234,23 +234,23 @@
               "properties": {
                 "primaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the row's main label. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile's title always are)."
+                  "description": "{dot.path} to the row's main label. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} · {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile's title always are)."
                 },
                 "secondaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile's value always is: give it `formats`)."
+                  "description": "{dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} · {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile's value always is: give it `formats`)."
                 },
                 "subPrimaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill)."
+                  "description": "{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} · {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill)."
                 },
                 "subSecondaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
+                  "description": "{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} · {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
                 },
                 "description": {
                   "type": "string",
-                  "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
+                  "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} · {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
                 },
                 "cardInstalled": {
                   "type": "object",
@@ -258,7 +258,7 @@
                   "required": [
                     "version"
                   ],
-                  "description": "card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: \"Installed here 1.3.0 \u00b7 update 1.4.0\". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.",
+                  "description": "card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: \"Installed here 1.3.0 · update 1.4.0\". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.",
                   "properties": {
                     "version": {
                       "type": "string",
@@ -303,7 +303,7 @@
                     "below",
                     "inline"
                   ],
-                  "description": "where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: \"Name \u00b7 Met\"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined."
+                  "description": "where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: \"Name · Met\"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined."
                 },
                 "trailingText": {
                   "type": "string",
@@ -366,9 +366,10 @@
                   "type": "string",
                   "enum": [
                     "left",
-                    "right"
+                    "right",
+                    "detail"
                   ],
-                  "description": "where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end)."
+                  "description": "where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws), `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end) or `detail` (a detail line under `subPrimaryText`: smaller, after an arrow, in the same ink as `subPrimaryText`; the end text, the tag and the link move to the title's line, so the sentences run to the row's edge from the second line on). The line has its own words as `subSecondaryText` has (`subSecondaryTextKeyField`)."
                 },
                 "reserveActionSlot": {
                   "type": "boolean",
@@ -1144,6 +1145,16 @@
                                     "tagKey": {
                                       "type": "string",
                                       "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "success",
+                                        "warning",
+                                        "error",
+                                        "default"
+                                      ],
+                                      "description": "the colour of this item's tag, beside the tag's own word: `success`, `warning`, `error` or `default` (no colour). Any other value reads as `default`. It only colours the tag, so give the tag a word too"
                                     }
                                   }
                                 }
@@ -1195,6 +1206,56 @@
                               }
                             }
                           },
+                          "fields": {
+                            "type": "array",
+                            "description": "at most eight answers of the submitting Form that this confirmation says in its own words, so a title or message can name what the person has just chosen (\"Share with maria.verdi?\"). Each entry fills one placeholder of the message that `titleKey` or `messageKey` names: the Form reads the answer as the person submits and hands it over as that placeholder's value; the sentence itself stays the catalog's. A name also written by hand in `titleParams` or `messageParams` is refused. A secret field is never read: the mask stands in its place. If an entry cannot be filled (the field is not in the Form, or it is a group, an object or a list of objects) nothing is filled and the dialog shows the literal `title` and `message`, which the chart always writes beside the keys. Read by the Form only.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "param",
+                                "field"
+                              ],
+                              "properties": {
+                                "param": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                  "description": "the placeholder name in the message, e.g. `who` for `{who}`"
+                                },
+                                "field": {
+                                  "type": "string",
+                                  "description": "the Form field whose answer fills it: the field's whole name as one key, else its path (`group.name`); a leaf, never a group"
+                                },
+                                "as": {
+                                  "type": "string",
+                                  "enum": [
+                                    "value"
+                                  ],
+                                  "description": "for a choice: `value` asks for the stored value (the const); absent, the option's title in the viewer's language"
+                                },
+                                "maxItems": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 10,
+                                  "description": "for a list: how many are named before `moreKey` says how many more (default 3)"
+                                },
+                                "maxLength": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 200,
+                                  "description": "for text: where it is cut with an ellipsis (default 80)"
+                                },
+                                "moreKey": {
+                                  "type": "string",
+                                  "description": "the catalog key of the message that names a list's rest, with `{head}` (also `{shown}`) and `{count}`; default `app.common.action-confirmation.list-more`"
+                                },
+                                "emptyKey": {
+                                  "type": "string",
+                                  "description": "the catalog key of the word for an optional field left empty; default `app.common.action-confirmation.no-value` (\"none\")"
+                                }
+                              }
+                            }
+                          },
                           "typeToConfirm": {
                             "type": "object",
                             "additionalProperties": false,
@@ -1227,6 +1288,44 @@
                           "okLabelKey": {
                             "type": "string",
                             "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
+                          },
+                          "note": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "a line of text below the alert (below the message when there is no alert), e.g. what holds for what the alert does not list. Absent or empty: no line. It may carry `${field}` placeholders like the other words of the confirmation"
+                          },
+                          "noteParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `noteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown."
+                          },
+                          "noteKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
+                          },
+                          "okDisabledReason": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "why the OK button cannot be used now. With text here the OK button stays locked, and says this text as its tooltip and to a screen reader; the same sentence is also drawn in the dialog, unless it already stands there (as the message, the alert's text or the note). Absent or empty: OK is usable. A locked OK without a reason cannot exist"
+                          },
+                          "okDisabledReasonParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `okDisabledReasonKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okDisabledReasonKey`; if the message needs a value that is not here, `okDisabledReason` is shown."
+                          },
+                          "okDisabledReasonKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okDisabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okDisabledReason` is shown, so keep writing it."
                           }
                         }
                       },
@@ -1313,17 +1412,314 @@
                       },
                       "ops": {
                         "type": "array",
-                        "description": "ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref \u2014 point it at the first op's)",
+                        "description": "ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's)",
                         "items": {
                           "type": "object",
                           "additionalProperties": false,
-                          "required": [
-                            "resourceRefId"
-                          ],
                           "properties": {
                             "resourceRefId": {
                               "type": "string",
-                              "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base"
+                              "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base. Exactly one of `resourceRefId` and `await` is given"
+                            },
+                            "await": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "path"
+                              ],
+                              "description": "an entry that writes nothing and WAITS: the set goes on to the next entry only when what this entry reads satisfies `until`. Give it instead of `resourceRefId` (exactly one of the two). It reads with the signed-in person's own token through `/call?`, like `readFirst`: once when it starts, again whenever the platform's live-refresh stream says what it reads has changed, and once after that stream reconnects. It NEVER reads on a timer and has no time limit: it ends when `until` holds, when the person stops it, or when a read fails. While it waits the window says `message`, lists `entries` and offers only the stop button: closing the window, Esc and a click outside do nothing. A stop ends the whole set: nothing after this entry is sent, and what was sent before it is not undone. A read that does not answer 2xx, or an answer that is not JSON, ends the wait with a sentence and sends nothing after it. `.json` is the submitted values, or the action's own `payload` for an action with no form. A wait over a LIST gives `expected`, `seen` and `listed` instead of (or with) `until`: it is over only when every expected id was seen in the list as it was when the person confirmed and is missing from a later complete read. An id that was never seen is never gone (the window says it cannot follow and stays open), and an error, a refused or an unreadable list never counts as gone: it ends the wait as a failed read.",
+                              "properties": {
+                                "expected": {
+                                  "type": "string",
+                                  "description": "for a wait over a list: a `${…}` jq expression over `.json` and `.before` that gives an array of ids (strings), the entries the set means to see go. `.before` is what the set read right before its first write, the list as it was when the person confirmed."
+                                },
+                                "listed": {
+                                  "type": "string",
+                                  "description": "for a wait over a list: a `${…}` jq expression over `.json` and `.read` (one complete read) that gives an array of ids (strings), the entries that list holds now. Give anything but an array when the read is not complete (more pages left, a stage that failed): that is an unreadable list and ends the wait as a failed read. Give a uid where the read has one, else `namespace/name`: an entry that disappears and comes back with a new uid is a new one."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "the path of the GET: text, or a `${…}` jq expression over `.json` that gives it. It must begin with `/call?`, the one way the portal reads. Anything else is refused as a wrong set-up and nothing is sent."
+                                },
+                                "seen": {
+                                  "type": "string",
+                                  "description": "for a wait over a list: a `${…}` jq expression over `.json` and `.before` that gives an array of ids (strings), the entries that list held when the person confirmed. Only an expected id that is in it can count as gone."
+                                },
+                                "until": {
+                                  "type": "string",
+                                  "description": "a `${…}` jq expression over `.json`, `.read` (this entry's answer) and, for a wait over a list, `.gone` and `.left` (the expected ids that are gone, and those that are not yet). The wait ends only when it gives exactly `true`; anything else, including an expression that does not evaluate, keeps waiting."
+                                },
+                                "message": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the sentence at the top of the waiting window, e.g. how many of the things being waited for are done. Like `successMessage` it may be a `${…}` jq expression. `messageKey` names the catalog message for it."
+                                },
+                                "newMessage": {
+                                  "type": "string",
+                                  "x-krateo-translatable": true,
+                                  "description": "the sentence of the window when a complete read of a wait over a list holds an entry that was not in the list the person confirmed (a new one, or one that came back under a new id): nothing more is sent. Like `message` it may be a `${…}` jq expression; `newMessageKey` names its catalog message. Without it the platform says so in its own words."
+                                },
+                                "newMessageKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `newMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `newMessage` is shown, so keep writing it."
+                                },
+                                "newMessageParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `newMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `newMessageKey`; if the message needs a value that is not here, `newMessage` is shown."
+                                },
+                                "messageKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                                },
+                                "messageParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                                },
+                                "title": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the title of the waiting window while it waits. Like `successMessage` it may be a `${…}` jq expression. `titleKey` names the catalog message for it."
+                                },
+                                "titleKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                                },
+                                "titleParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                                },
+                                "stoppedTitle": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the title of the window after a stop. `stoppedTitleKey` names the catalog message for it."
+                                },
+                                "stoppedTitleKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `stoppedTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stoppedTitle` is shown, so keep writing it."
+                                },
+                                "stoppedTitleParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `stoppedTitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stoppedTitleKey`; if the message needs a value that is not here, `stoppedTitle` is shown."
+                                },
+                                "refusedTitle": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the title of the window when a write AFTER this entry is refused: the window then says that write's own `errorMessage` and lists `entries` as they were last read. `refusedTitleKey` names the catalog message for it."
+                                },
+                                "refusedTitleKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `refusedTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `refusedTitle` is shown, so keep writing it."
+                                },
+                                "refusedTitleParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `refusedTitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `refusedTitleKey`; if the message needs a value that is not here, `refusedTitle` is shown."
+                                },
+                                "otherLabel": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the words beside an entry whose `state` is `other` (listed, but not one of the things being waited for). `otherLabelKey` names the catalog message for it."
+                                },
+                                "otherLabelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `otherLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `otherLabel` is shown, so keep writing it."
+                                },
+                                "otherLabelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `otherLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `otherLabelKey`; if the message needs a value that is not here, `otherLabel` is shown."
+                                },
+                                "progress": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the text of the progress bar the window shows when `entries` lists at least one: how far the wait is, e.g. \"2 of 3 deleted\". The bar counts the entries whose `state` is `done` against all of them; this text is its label (and the label a screen reader reads). Like `successMessage` it may be a `${…}` jq expression over `.json` and `.read`, worked out at each read. `progressKey` names the catalog message for it."
+                                },
+                                "progressKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `progress`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `progress` is shown, so keep writing it."
+                                },
+                                "progressParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `progressKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `progressKey`; if the message needs a value that is not here, `progress` is shown."
+                                },
+                                "note": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "a line of text under the list while the window waits, e.g. what happens once the wait is over. Like `successMessage` it may be a `${…}` jq expression over `.json` and `.read`, worked out at each read. `noteKey` names the catalog message for it."
+                                },
+                                "noteKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
+                                },
+                                "noteParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `noteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown."
+                                },
+                                "stoppedNote": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "a line of text under the list after a stop, e.g. what is still going on; with a count in its parameters a catalog message can be an ICU plural. Like `successMessage` it may be a `${…}` jq expression over `.json` and `.read` (the last answer). `stoppedNoteKey` names the catalog message for it."
+                                },
+                                "stoppedNoteKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `stoppedNote`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stoppedNote` is shown, so keep writing it."
+                                },
+                                "stoppedNoteParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `stoppedNoteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stoppedNoteKey`; if the message needs a value that is not here, `stoppedNote` is shown."
+                                },
+                                "entries": {
+                                  "type": "string",
+                                  "description": "a `${…}` jq expression over `.json`, `.read` and, for a wait over a list, `.gone`, `.left` and `.fresh` (the ids of a complete read that were not in the confirmed list) giving the list the window shows, in order: `[{name, namespace, state, since}]`, `namespace` (optional) shown after the name so two entries with the same name stay apart, `state` being `done`, `waiting` or `other`, `since` an ISO time (optional) that `waitingLabel` shows. A list that cannot be worked out is not shown."
+                                },
+                                "doneLabel": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the words beside an entry whose `state` is `done`. `doneLabelKey` names the catalog message for it."
+                                },
+                                "doneLabelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `doneLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `doneLabel` is shown, so keep writing it."
+                                },
+                                "doneLabelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `doneLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `doneLabelKey`; if the message needs a value that is not here, `doneLabel` is shown."
+                                },
+                                "waitingLabel": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the words beside an entry whose `state` is `waiting`; `{since}` in the catalog message is that entry's `since`, written by the browser in the viewer's zone. `waitingLabelKey` names the catalog message for it."
+                                },
+                                "waitingLabelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `waitingLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `waitingLabel` is shown, so keep writing it."
+                                },
+                                "waitingLabelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `waitingLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `waitingLabelKey`; if the message needs a value that is not here, `waitingLabel` is shown."
+                                },
+                                "keepOpenMessage": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "what the person is told about leaving the page while it waits: nothing goes on by itself once the page is closed or reloaded. `keepOpenMessageKey` names the catalog message for it."
+                                },
+                                "keepOpenMessageKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `keepOpenMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `keepOpenMessage` is shown, so keep writing it."
+                                },
+                                "keepOpenMessageParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `keepOpenMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `keepOpenMessageKey`; if the message needs a value that is not here, `keepOpenMessage` is shown."
+                                },
+                                "stopLabel": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the label of the stop button, which has the focus while the window waits. `stopLabelKey` names the catalog message for it."
+                                },
+                                "stopLabelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `stopLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stopLabel` is shown, so keep writing it."
+                                },
+                                "stopLabelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `stopLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stopLabelKey`; if the message needs a value that is not here, `stopLabel` is shown."
+                                },
+                                "stoppedMessage": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "the sentence the window says after a stop: what is still going on and that what was done is not undone. May be a `${…}` jq expression over `.json` and `.read` (the last answer). `stoppedMessageKey` names the catalog message for it."
+                                },
+                                "stoppedMessageKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `stoppedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stoppedMessage` is shown, so keep writing it."
+                                },
+                                "stoppedMessageParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `stoppedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stoppedMessageKey`; if the message needs a value that is not here, `stoppedMessage` is shown."
+                                }
+                              }
                             },
                             "fanOutPath": {
                               "type": "string",
@@ -1481,77 +1877,30 @@
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
                       },
-                      "readFirst": {
+                      "onConflict": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": [
-                          "reads"
+                          "reread",
+                          "shown",
+                          "unchanged"
                         ],
-                        "description": "reads what the action depends on right before it writes, and writes only if it still holds. Each entry of `reads` is a GET the portal makes with the person's own sign-in; its answer is `.read.<name>` (a list, in the order of the picked values, when the entry has `each`) next to `.json` in every `${…}` of the action: `payloadToOverride` (`.index` too, the place of the element, in a fan-out write), `ops` entries and their `when`, `mustHold`, and the `successMessage` of a single write. The order is: read, check `mustHold`, build what will be sent, the confirmation (it shows what will really be sent), the second factor if one is needed, then the reads run AGAIN right before the first write and what will be sent is built again; if `mustHold` no longer holds or anything to be sent is different, nothing is sent and the person is told. A READ NEVER WRITES: a read is a GET, and a RESTAction it names must have no step with a writing verb (the chart lint refuses one). ALL OR NOTHING: a read that does not answer 2xx, an answer that is not JSON, or a `mustHold` check that is not exactly `true` sends nothing, and the action never falls back to the values the page was loaded with. Works with a single write, with `ops` and with `fanOutPath`; not with `onEventNavigateTo`.",
+                        "description": "what to do when the server refuses the write with 409 (the object changed since the page read it): read the object again, compare what the page showed with what is there now, and when nothing the page showed changed, send the same write once more. Without it a 409 shows the error and stops. It fires only when the payload carries `metadata.resourceVersion` (without one a 409 can mean something else, such as `already exists`, and shows the error as before). The write is repeated ONCE: a second 409, an object that cannot be read, a `shown` that is empty or an `unchanged` that is not exactly `true` all stop with the error, and nothing is sent on a guess. The repeat sends the same payload with only `metadata.resourceVersion` replaced by the one just read, needs no second confirmation, and is its own entry in the audit log next to the refused one. When it stops because something changed, the person reads one sentence (`errorMessage`, `errorMessageKey` or `errorMessageCases` of the action win over it), the page's widgets read again, and what was typed in a form stays; `onErrorSetExtras` expressions can read `.shown` and `.current` besides `.response` and `.json`, so a chart can say in words WHAT changed. Applies to a single write: ignored with `ops` or `fanOutPath`.",
                         "properties": {
-                          "reads": {
-                            "type": "array",
-                            "minItems": 1,
-                            "description": "the GETs, made in this order; a `path` may read the answers of the entries before it as `.read.<name>`",
-                            "items": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "required": [
-                                "name",
-                                "path"
-                              ],
-                              "properties": {
-                                "name": {
-                                  "type": "string",
-                                  "pattern": "^[a-z][A-Za-z0-9]*$",
-                                  "description": "the name the answer is read by: `.read.<name>`. Unique in the list."
-                                },
-                                "path": {
-                                  "type": "string",
-                                  "description": "the path of the GET: text, or a `${…}` jq expression over `.json` (the submitted values) and `.read` (the entries before this one) that gives it. It must begin with `/call?`: the one way the portal reads, with the signed-in person's token. Anything else is refused as a wrong set-up and nothing is sent."
-                                },
-                                "each": {
-                                  "type": "string",
-                                  "description": "name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. Every one must answer 2xx, or nothing is sent."
-                                }
-                              }
-                            }
+                          "reread": {
+                            "type": "string",
+                            "description": "`id` of a `resourcesRefs` item with verb GET for the same object; its answer is the current object (`.current`)."
                           },
-                          "mustHold": {
-                            "type": "array",
-                            "description": "checks, made in this order after the reads (and again after the second reads). The first that does not hold stops the action with nothing sent, and says its own `message`. All of them must hold for the action to go on.",
-                            "items": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "required": [
-                                "that"
-                              ],
-                              "properties": {
-                                "that": {
-                                  "type": "string",
-                                  "description": "a `${…}` jq expression over `.json` (the submitted values), `.read` (the answers) and, for a fan-out, nothing else. It holds only when it gives exactly `true`; `false`, any other value, an expression that does not evaluate, or text that is not an expression stops the action with nothing sent."
-                                },
-                                "message": {
-                                  "x-krateo-translatable": true,
-                                  "type": "string",
-                                  "description": "what the person is told when THIS check does not hold. Unset: a generic sentence saying that what the action depends on is no longer as it was when the page was opened. Like `successMessage` it may be a `${…}` jq expression. `messageKey` names the catalog message for it, as for every text; unlike every other `messageParams`, a string value there that is a `${…}` jq expression over `.json` and `.read` is worked out when the check fails, so the sentence can name what was read (the one that was replaced)."
-                                },
-                                "messageKey": {
-                                  "type": "string",
-                                  "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
-                                },
-                                "messageParams": {
-                                  "type": "object",
-                                  "additionalProperties": {
-                                    "type": [
-                                      "integer",
-                                      "string"
-                                    ]
-                                  },
-                                  "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
-                                }
-                              }
-                            }
+                          "shown": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "what the page showed of the object: a map of texts, filled like any other field of the widget (a `widgetDataTemplate` entry reading the object the page read). A value that is not text is written as JSON text (`tojson`) and read back with `fromjson` in `unchanged`. It is the baseline `unchanged` compares with."
+                          },
+                          "unchanged": {
+                            "type": "string",
+                            "description": "a `${…}` jq expression over `.shown`, `.current` (the object read again) and `.json` (the request body). Only exactly `true` means nothing the page showed has changed, so the write is repeated; `false`, any other value or an expression that fails to evaluate means changed, and the action stops. Compare only what the page showed, for example `${ (.shown.data | fromjson) == (.current.data | with_entries(select(.key | startswith(\"rollout-\")))) }`; a key added meanwhile is caught by comparing the whole map (`shown.data` holds that map as JSON text). Write a comparison, never an expression that returns text."
                           }
                         }
                       },
@@ -1689,7 +2038,7 @@
                           },
                           "reloadRoutes": {
                             "type": "boolean",
-                            "description": "Re-fetch the route table before navigating. Set it when the action creates its own destination \u2014 publishing a new page, for example \u2014 so the route exists by the time the navigation happens."
+                            "description": "Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens."
                           },
                           "loadingMessage": {
                             "x-krateo-translatable": true,
@@ -1767,6 +2116,80 @@
                         ],
                         "additionalProperties": false,
                         "description": "Whether this action shows an in-flight indicator while it runs."
+                      },
+                      "readFirst": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "reads"
+                        ],
+                        "description": "reads what the action depends on right before it writes, and writes only if it still holds. Each entry of `reads` is a GET the portal makes with the person's own sign-in; its answer is `.read.<name>` (a list, in the order of the picked values, when the entry has `each`) next to `.json` in every `${…}` of the action: `payloadToOverride` (`.index` too, the place of the element, in a fan-out write), `ops` entries and their `when`, `mustHold`, and the `successMessage` of a single write. The order is: read, check `mustHold`, build what will be sent, the confirmation (it shows what will really be sent), the second factor if one is needed, then the reads run AGAIN right before the first write and what will be sent is built again; if `mustHold` no longer holds or anything to be sent is different, nothing is sent and the person is told. The same check runs again right before the repeat that `onConflict` sends after a 409 (after the object is read again and compared): if it no longer holds, or anything to be sent is different, the repeat is not sent and the person is told. A READ NEVER WRITES: a read is a GET, and a RESTAction it names must have no step with a writing verb (the chart lint refuses one). ALL OR NOTHING: a read that does not answer 2xx, an answer that is not JSON, or a `mustHold` check that is not exactly `true` sends nothing, and the action never falls back to the values the page was loaded with. Works with a single write, with `ops` and with `fanOutPath`; not with `onEventNavigateTo`.",
+                        "properties": {
+                          "reads": {
+                            "type": "array",
+                            "minItems": 1,
+                            "description": "the GETs, made in this order; a `path` may read the answers of the entries before it as `.read.<name>`",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "name",
+                                "path"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][A-Za-z0-9]*$",
+                                  "description": "the name the answer is read by: `.read.<name>`. Unique in the list."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "the path of the GET: text, or a `${…}` jq expression over `.json` (the submitted values) and `.read` (the entries before this one) that gives it. It must begin with `/call?`: the one way the portal reads, with the signed-in person's token. Anything else is refused as a wrong set-up and nothing is sent."
+                                },
+                                "each": {
+                                  "type": "string",
+                                  "description": "name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. Every one must answer 2xx, or nothing is sent."
+                                }
+                              }
+                            }
+                          },
+                          "mustHold": {
+                            "type": "array",
+                            "description": "checks, made in this order after the reads (and again after the second reads). The first that does not hold stops the action with nothing sent, and says its own `message`. All of them must hold for the action to go on.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "that"
+                              ],
+                              "properties": {
+                                "that": {
+                                  "type": "string",
+                                  "description": "a `${…}` jq expression over `.json` (the submitted values), `.read` (the answers) and, for a fan-out, nothing else. It holds only when it gives exactly `true`; `false`, any other value, an expression that does not evaluate, or text that is not an expression stops the action with nothing sent."
+                                },
+                                "message": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "what the person is told when THIS check does not hold. Unset: a generic sentence saying that what the action depends on is no longer as it was when the page was opened. Like `successMessage` it may be a `${…}` jq expression. `messageKey` names the catalog message for it, as for every text; unlike every other `messageParams`, a string value there that is a `${…}` jq expression over `.json` and `.read` is worked out when the check fails, so the sentence can name what was read (the one that was replaced)."
+                                },
+                                "messageKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                                },
+                                "messageParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                                }
+                              }
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -1978,6 +2401,16 @@
                                     "tagKey": {
                                       "type": "string",
                                       "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "success",
+                                        "warning",
+                                        "error",
+                                        "default"
+                                      ],
+                                      "description": "the colour of this item's tag, beside the tag's own word: `success`, `warning`, `error` or `default` (no colour). Any other value reads as `default`. It only colours the tag, so give the tag a word too"
                                     }
                                   }
                                 }
@@ -2029,6 +2462,56 @@
                               }
                             }
                           },
+                          "fields": {
+                            "type": "array",
+                            "description": "at most eight answers of the submitting Form that this confirmation says in its own words, so a title or message can name what the person has just chosen (\"Share with maria.verdi?\"). Each entry fills one placeholder of the message that `titleKey` or `messageKey` names: the Form reads the answer as the person submits and hands it over as that placeholder's value; the sentence itself stays the catalog's. A name also written by hand in `titleParams` or `messageParams` is refused. A secret field is never read: the mask stands in its place. If an entry cannot be filled (the field is not in the Form, or it is a group, an object or a list of objects) nothing is filled and the dialog shows the literal `title` and `message`, which the chart always writes beside the keys. Read by the Form only.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "param",
+                                "field"
+                              ],
+                              "properties": {
+                                "param": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                  "description": "the placeholder name in the message, e.g. `who` for `{who}`"
+                                },
+                                "field": {
+                                  "type": "string",
+                                  "description": "the Form field whose answer fills it: the field's whole name as one key, else its path (`group.name`); a leaf, never a group"
+                                },
+                                "as": {
+                                  "type": "string",
+                                  "enum": [
+                                    "value"
+                                  ],
+                                  "description": "for a choice: `value` asks for the stored value (the const); absent, the option's title in the viewer's language"
+                                },
+                                "maxItems": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 10,
+                                  "description": "for a list: how many are named before `moreKey` says how many more (default 3)"
+                                },
+                                "maxLength": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 200,
+                                  "description": "for text: where it is cut with an ellipsis (default 80)"
+                                },
+                                "moreKey": {
+                                  "type": "string",
+                                  "description": "the catalog key of the message that names a list's rest, with `{head}` (also `{shown}`) and `{count}`; default `app.common.action-confirmation.list-more`"
+                                },
+                                "emptyKey": {
+                                  "type": "string",
+                                  "description": "the catalog key of the word for an optional field left empty; default `app.common.action-confirmation.no-value` (\"none\")"
+                                }
+                              }
+                            }
+                          },
                           "typeToConfirm": {
                             "type": "object",
                             "additionalProperties": false,
@@ -2061,6 +2544,44 @@
                           "okLabelKey": {
                             "type": "string",
                             "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
+                          },
+                          "note": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "a line of text below the alert (below the message when there is no alert), e.g. what holds for what the alert does not list. Absent or empty: no line. It may carry `${field}` placeholders like the other words of the confirmation"
+                          },
+                          "noteParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `noteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown."
+                          },
+                          "noteKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
+                          },
+                          "okDisabledReason": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "why the OK button cannot be used now. With text here the OK button stays locked, and says this text as its tooltip and to a screen reader; the same sentence is also drawn in the dialog, unless it already stands there (as the message, the alert's text or the note). Absent or empty: OK is usable. A locked OK without a reason cannot exist"
+                          },
+                          "okDisabledReasonParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `okDisabledReasonKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okDisabledReasonKey`; if the message needs a value that is not here, `okDisabledReason` is shown."
+                          },
+                          "okDisabledReasonKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okDisabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okDisabledReason` is shown, so keep writing it."
                           }
                         }
                       },

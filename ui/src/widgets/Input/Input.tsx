@@ -2,8 +2,9 @@ import { Form, Input as AntdInput } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { t } from '../../i18n'
+import { useAddressParams } from '../../hooks/useAddressParams'
 import type { WidgetProps } from '../../types/Widget'
+import { patternSentence } from '../Form/patternSentence'
 import { compilePattern } from '../Form/schemaRules'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
 import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
@@ -97,7 +98,8 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
   const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, pattern, patternMessage, placeholder, queryParam, required, size, type } = widgetData
   useRegisterFieldLabel(widgetData.name, widgetData.label)
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
   // out of drafts, the review, /jq and the audit (see Form/secretFieldsRegistry.ts), and never
   // prefilled — neither from `defaultValue` nor from the Form's initialValues.
@@ -119,7 +121,7 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
   if (queryParam) {
     const committed = searchParams.get(queryParam) ?? ''
     const commit = (next: string, replace = false) => {
-      setSearchParams((prev) => {
+      writeParams((prev) => {
         const params = new URLSearchParams(prev)
         const trimmed = next.trim()
         if (trimmed) {
@@ -158,13 +160,13 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
   }
 
   // `pattern`: what is typed must match it; an empty field passes (`required` is the rule for that). The message is
-  // the one the page names, in the person's language, else a sentence that names the expression.
+  // the one the page names, in the person's language, else a sentence that says what to type, never the expression.
   const compiled = compilePattern(pattern)
   const patternRule = compiled
     ? [{
       validator: (_rule: unknown, value: unknown) => (typeof value !== 'string' || value === '' || compiled.test(value)
         ? Promise.resolve()
-        : Promise.reject(new Error(patternMessage || t('app.widgets.form.rule.pattern', { label: label ?? name ?? '', pattern: pattern ?? '' })))),
+        : Promise.reject(new Error(patternMessage || patternSentence(compiled)))),
     }]
     : []
   const rules = [

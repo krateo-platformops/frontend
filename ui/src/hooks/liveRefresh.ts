@@ -43,39 +43,39 @@ export const involvedObjectMatchesWatch = (involved: InvolvedObject, watch: read
     && (matcher.namespace === undefined || matcher.namespace === involved.namespace)
     && (matcher.name === undefined || matcher.name === involved.name))
 
-/** Default per-widget refresh window: at most ~1 refetch per this interval under a storm. */
-export const LIVE_REFRESH_WINDOW_MS = 5000
+/** What a widget hands over: react-query's `refetch`. The registry asks it NOT to cancel a read that is already running. */
+type Invalidate = (options?: { cancelRefetch?: boolean }) => unknown
 
 interface Registration {
   watch: readonly WatchMatcher[]
-  invalidate: () => unknown
-  timer: ReturnType<typeof setTimeout> | undefined
-  pending: boolean
+  invalidate: Invalidate
+  /** Is a read of this widget's query running right now, whoever started it. Read when a read of ours is about to start. */
+  isFetching: (() => boolean) | undefined
+  /** A read of OURS is running. */
+  running: boolean
+  /** An event came while a read ran: ONE more read is owed, however many events came. */
+  again: boolean
 }
 
 /**
- * Routes k8s events to the widgets whose declared `watch` matches, invalidating
- * each matching widget — but throttled PER WIDGET: a leading refresh fires
- * immediately, then further events for that widget within the window coalesce to
- * a single trailing refresh. So an event storm for a watched resource caps that
- * widget at ~1 refetch/window (your "continuous refreshing" concern), and widgets
- * that don't watch the resource never wake at all.
+ * Routes k8s events to the widgets whose declared `watch` matches, and refreshes each matching widget AT ONCE.
+ *
+ * There is no wait. An event that finds no read of the widget running starts one now; an event that comes while a read of
+ * the widget runs (this one, or one another trigger started: the first load, a page change, a refresh by hand) leads to
+ * exactly ONE more read when it ends, however many events came, never two, never none. A read never cancels a running one
+ * (`cancelRefetch: false`): under constant events a long read would otherwise never finish. Widgets that don't watch the
+ * resource never wake at all.
  */
 export class LiveRefreshRegistry {
   private readonly registrations = new Set<Registration>()
 
-  constructor(private readonly windowMs: number = LIVE_REFRESH_WINDOW_MS) {}
-
-  /** Register a widget's watch + its invalidate callback; returns an unregister fn. */
-  register(watch: readonly WatchMatcher[], invalidate: () => unknown): () => void {
-    const registration: Registration = { invalidate, pending: false, timer: undefined, watch }
+  /** Register a widget's watch + its refetch callback (and, if it can say so, whether a read of its query runs); returns an unregister fn. */
+  register(watch: readonly WatchMatcher[], invalidate: Invalidate, isFetching?: () => boolean): () => void {
+    const registration: Registration = { again: false, invalidate, isFetching, running: false, watch }
     this.registrations.add(registration)
 
     return () => {
-      if (registration.timer) {
-        clearTimeout(registration.timer)
-        registration.timer = undefined
-      }
+      registration.again = false
       this.registrations.delete(registration)
     }
   }
@@ -90,22 +90,24 @@ export class LiveRefreshRegistry {
   }
 
   private schedule(registration: Registration): void {
-    if (registration.timer) {
-      // already refreshed this window — coalesce into a single trailing refresh
-      registration.pending = true
+    if (registration.running) {
+      registration.again = true
 
       return
     }
-
-    // leading edge: refresh immediately, then suppress for the window
-    registration.invalidate()
-    registration.timer = setTimeout(() => {
-      registration.timer = undefined
-      if (registration.pending) {
-        registration.pending = false
-        registration.invalidate()
-      }
-    }, this.windowMs)
+    registration.running = true
+    // A read of ANOTHER trigger is already running: it may have started before the change this event is about. We join it
+    // (it is not cancelled) and owe ONE more read when it ends.
+    if (registration.isFetching?.() === true) { registration.again = true }
+    void Promise.resolve(registration.invalidate({ cancelRefetch: false }))
+      .catch(() => undefined)
+      .finally(() => {
+        registration.running = false
+        if (registration.again && this.registrations.has(registration)) {
+          registration.again = false
+          this.schedule(registration)
+        }
+      })
   }
 }
 

@@ -126,6 +126,10 @@ export interface Paragraph {
        */
       italic?: boolean
       /**
+       * true: with no text (and no details) the paragraph is not drawn at all, with no empty line and no gap; a widget around it with `hideWhenEmpty` counts it as empty. Unset or false: drawn as before
+       */
+      hideWhenEmpty?: boolean
+      /**
        * antd Typography underline
        */
       underline?: boolean

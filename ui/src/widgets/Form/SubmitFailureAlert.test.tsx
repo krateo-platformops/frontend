@@ -18,6 +18,17 @@ afterEach(() => { cleanup() })
 const show = (failure: ActionFailure) => render(<SubmitFailureAlert failure={failure} />)
 
 describe('the inline alert of a failed submit', () => {
+  it('an accepted write not confirmed in time is a calm note in the form: the title, the limit, no values-kept line, no try again, no details', () => {
+    show({ kind: 'unconfirmed', message: 'the awaited event did not come in time', seconds: 30 })
+    const note = screen.getByRole('status')
+    expect(note.textContent).toContain('Sent, but not confirmed yet')
+    expect(note.textContent).toContain('no confirmation arrived within 30 seconds')
+    expect(note.textContent).not.toContain('Your values are kept.')
+    expect(note.textContent).not.toContain('Try again.')
+    expect(screen.queryByText(/Details|Server response/)).toBeNull()
+    expect(note.closest('[data-form-failure]')?.getAttribute('data-form-failure') ?? note.getAttribute('data-form-failure')).toBe('unconfirmed')
+  })
+
   it('is an alert with a title, what to do, that the values are kept, and the raw answer one click away', () => {
     show({ kind: 'http', message: 'etcdserver: request timed out', reason: 'InternalError', status: 500 })
     const alert = screen.getByRole('alert')

@@ -16,10 +16,12 @@ vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ denie
 vi.stubGlobal('__APP_BUILD__', 'abc1234')
 
 const copied = vi.hoisted(() => vi.fn())
-vi.mock('react-copy-to-clipboard-ts', () => ({
-  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement<{ onClick?: () => void }>; onCopy: () => void; text: string }) => (
-    <span onClick={() => { copied(text); onCopy() }}>{children}</span>
-  ),
+vi.mock('../../utils/writeClipboard', () => ({
+  writeClipboard: (text: string) => {
+    copied(text)
+
+    return Promise.resolve(true)
+  },
 }))
 
 const { default: ForbiddenPage } = await import('./ForbiddenPage')
@@ -59,13 +61,13 @@ describe('ForbiddenPage', () => {
     expect(document.body.textContent).toContain('is not allowed to read this page')
   })
 
-  it('shows the details line an administrator needs, and copies exactly it', () => {
+  it('shows the details line an administrator needs, and copies exactly it', async () => {
     renderAt('/audit', routes)
     const line = screen.getByTestId('support-details')
     expect(line.textContent).toMatch(/^\/audit · alex · groups: devs · .* UTC · portal build abc1234$/)
     fireEvent.click(screen.getByRole('button', { name: /Copy details for your administrator/ }))
     expect(copied).toHaveBeenCalledWith(line.textContent)
-    expect(screen.getByRole('button', { name: /Copied/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Copied/ })).toBeTruthy()
   })
 
   it('goes to the first page inside the app', () => {

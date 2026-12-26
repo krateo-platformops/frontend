@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 
 import { PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY } from './fieldKeys'
 import { humanizeKey } from './humanize'
+import { patternSentence } from './patternSentence'
 
 /** The name a person reads for a property: its `title`, falling back to the schema key said as words (humanize.ts). */
 export const fieldLabel = (key: string, node: JSONSchema4): string =>
@@ -136,7 +137,7 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
     const pattern = compilePattern(node.pattern)
     if (pattern) {
       const custom: unknown = node[PATTERN_MESSAGE_KEY]
-      const message = typeof custom === 'string' && custom ? custom : t('app.widgets.form.rule.pattern', { label, pattern: node.pattern as string })
+      const message = typeof custom === 'string' && custom ? custom : patternSentence(pattern, node)
       out.push(ok(message, (value) => typeof value !== 'string' || pattern.test(value)))
     }
     if (typeof node.minLength === 'number') {

@@ -154,8 +154,11 @@ export interface ItemTemplate {
    * then gets the words in the viewer's language where the item holds the English text, as a Table's translated cell does. Unset: the item as it is.
    */
   fieldKeys?: Record<string, { keyField: string; paramsField?: string }>
-  /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
-  subSecondaryPlacement?: 'left' | 'right'
+  /**
+   * Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same), `left` (under `subPrimaryText`) or `detail`
+   * (under `subPrimaryText` as a detail line: smaller, after an arrow, in the message's own ink; the row's end text moves to the title's line).
+   */
+  subSecondaryPlacement?: 'left' | 'right' | 'detail'
   /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
   reserveActionSlot?: boolean
   /** Icon name (font awesome), or a `{path}`. */

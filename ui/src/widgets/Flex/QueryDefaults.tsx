@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
+
+import { useAddressParams } from '../../hooks/useAddressParams'
 
 /** What this session has already settled, by parameter name: one JSON array in sessionStorage. */
 const SETTLED_KEY = 'krateo.queryDefaults.settled.v1'
@@ -33,14 +34,14 @@ const settle = (names: string[]): void => {
  * Draws nothing.
  */
 export const QueryDefaults = ({ defaults }: { defaults: ReadonlyArray<{ name: string; value: string }> }): null => {
-  const [, setSearchParams] = useSearchParams()
+  const writeParams = useAddressParams()
 
   useEffect(() => {
     const settled = new Set(settledNames())
     const fresh = defaults.filter(({ name }) => !settled.has(name))
     if (!fresh.length) { return }
     settle(fresh.map(({ name }) => name))
-    setSearchParams((previous) => {
+    writeParams((previous) => {
       const next = new URLSearchParams(previous)
       let changed = false
       for (const { name, value } of fresh) {

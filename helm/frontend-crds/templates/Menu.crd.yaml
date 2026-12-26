@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -136,10 +136,10 @@ spec:
                     type: object
                   type: array
                 widgetData:
-                  description: The properties Menu renders. Where Menu wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
+                  description: The properties Menu renders.
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role.
                       items:
                         type: string
                         enum:
@@ -148,26 +148,26 @@ spec:
                           - pages
                       type: array
                     items:
-                      description: navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry.
+                      description: navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention.
                       items:
                         properties:
                           badge:
-                            description: 'a count drawn as a badge beside the entry''s label (a page''s krateo.io/nav-badge, passed through by the navigation RESTAction): how many things wait for the viewer on that page. Absent, 0 or negative draws no badge; above 99 it reads 99+. The badge is part of the entry''s accessible name'
+                            description: 'a count drawn as a badge beside the entry''s label (a page''s krateo.io/nav-badge, passed through by the navigation RESTAction): how many things wait…'
                             minimum: 0
                             type: integer
                           group:
-                            description: sidebar section the entry belongs to (a page's krateo.io/nav-group). Consecutive entries with the same group render under one heading with this name; an entry without one has no heading
+                            description: sidebar section the entry belongs to (a page's krateo.io/nav-group).
                             type: string
                           groupKey:
-                            description: the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+                            description: the i18n message key for `group`, as `<area>.<widget>.<field>`.
                             type: string
                           groupParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown.'
+                            description: 'the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           home:
-                            description: 'the page `/` opens, when it is allowed to the viewer (a page''s krateo.io/nav-home). THE LANDING RULE, over this one resolved Menu: take the items that register a route (a `path`, and not `linkOnly`) in `order` (a stable sort, as the routes are registered), and call one ALLOWED when it has no resourceRefId, or its resourceRefId names a ref that is present in the resolved resourcesRefs (a ref snowplow answered `allowed: false` is dropped before the Menu sees it), or snowplow reported the ref failed (`failedRefs`: not checked, so not denied); and when no ref was checked or denied at all, every item is allowed. `/` opens the first allowed item with `home: true`; if there is none, the first allowed route item; if no route item is allowed, the first route item. Label-less (route-only) items count like any other route item. Several items with `home: true` are not an error: the first in order wins'
+                            description: the page `/` opens, when it is allowed to the viewer (a page's krateo.io/nav-home).
                             type: boolean
                           icon:
                             description: FontAwesome icon name shown beside the label (e.g. 'fa-inbox')
@@ -176,18 +176,18 @@ spec:
                             description: menu entry label; omit for a route-only (hidden) item
                             type: string
                           labelKey:
-                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                             type: string
                           labelParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           linkOnly:
-                            description: 'the entry is a link to a path another entry''s route serves (a page''s krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId'
+                            description: 'the entry is a link to a path another entry''s route serves (a page''s krateo.io/nav-link-only): it shows in the sidebar and registers no route.'
                             type: boolean
                           namespace:
-                            description: the namespace the page lives in, used when its address comes from the flexes/page-<slug> convention; omit for the portal's own namespace. A resourceRefId that resolved wins over it
+                            description: the namespace the page lives in, used when its address comes from the flexes/page-<slug> convention; omit for the portal's own namespace.
                             type: string
                           order:
                             default: 100
@@ -197,13 +197,13 @@ spec:
                             description: convention page-slug override → content is flexes/page-<slug>; set this for templated paths to avoid list-vs-detail collisions.
                             type: string
                           path:
-                            description: route path; '{param}' segments become :param and reach the content widget via ?extras. A label-less item registers a route with NO sidebar entry (hidden — e.g. detail/create/search).
+                            description: route path; '{param}' segments become :param and reach the content widget via ?extras.
                             type: string
                           resourceRefId:
                             description: id of the content widget (resolved via resourcesRefs, RBAC-aware). Optional — omit to use the path → flexes/page-<slug> convention.
                             type: string
                           supersededBy:
-                            description: 'the address (a `path` of another item) of the page that replaces this one (a page''s krateo.io/nav-superseded-by). The entry is left out of the sidebar only when the viewer''s own sidebar, after every right has been applied, draws that address: so nobody is left without a way to the page. If that address is not in the viewer''s sidebar, or is this item''s own, or the replacements lead round a circle back to this item, the entry stays. A chain (A names B, B names C) leaves out every entry that has a replacement further on. The page itself stays reachable by its address'
+                            description: the address (a `path` of another item) of the page that replaces this one (a page's krateo.io/nav-superseded-by).
                             type: string
                           type:
                             description: set to 'divider' to render a visual separator at this order position; no path or label needed
@@ -220,10 +220,10 @@ spec:
                         - inline
                       type: string
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -250,7 +250,7 @@ spec:
                         - dark
                       type: string
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -283,12 +283,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

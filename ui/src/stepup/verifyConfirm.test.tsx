@@ -269,21 +269,6 @@ describe('the action dialog, verifying in place', () => {
     expect(hoisted.open).toHaveBeenCalledTimes(3)
   })
 
-  it('a blocked window in the second round goes by redirect with the trip marked as that round', async () => {
-    const one = fakeSession()
-    hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(null)
-    const { click, host } = makeHost()
-    const result = run(host)
-    await settled()
-    click('ok')
-    one.finish({ kind: 'failed', reason: 'second-factor' })
-    await settled()
-    click('ok')
-    await settled()
-    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests', secondRound: true })
-    expect(await result).toBe(false)
-  })
-
   it('the sign-in was ended: on a signed-in page the transport is told once and the dialog ends, with no Verify again', async () => {
     const { finish, session } = fakeSession()
     hoisted.open.mockReturnValue(session)
@@ -365,17 +350,6 @@ describe('the action dialog, verifying in place', () => {
     expect(await result).toBe(false)
     expect(state.closed).toBe(true)
     expect(getStepUpNotice()?.kind).toBe('cannot-reach')
-  })
-
-  it('a BLOCKED window falls back to today’s redirect: the trip is started with the action to reopen, the dialog closes', async () => {
-    hoisted.open.mockReturnValue(null)
-    const { click, host, state } = makeHost()
-    const result = run(host)
-    await settled()
-    click('ok')
-    expect(await result).toBe(false)
-    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests' })
-    expect(state.closed).toBe(true)
   })
 
   describe('silence', () => {

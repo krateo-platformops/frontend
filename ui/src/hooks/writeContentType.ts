@@ -24,3 +24,7 @@ export const contentTypeOf = (verb: BodyVerb): string =>
 /** True iff `headers` already declares a Content-Type (header names are case-insensitive). */
 export const declaresContentType = (headers: Record<string, string>): boolean =>
   Object.keys(headers).some((name) => name.toLowerCase() === 'content-type')
+
+/** `headers` without any Content-Type (header names are case-insensitive). */
+export const withoutContentType = (headers: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'content-type'))

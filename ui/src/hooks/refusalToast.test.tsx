@@ -13,9 +13,9 @@ const identity = (text: string) => text
 
 describe('refusalToast', () => {
   it('a 401 or 403 is "no permission", anything else "did not go through"', () => {
-    expect(refusalSentence(403)).toBe('You do not have permission to do this. Ask an admin for access.')
+    expect(refusalSentence(403)).toBe('You do not have permission to do this. Ask an administrator for access.')
     expect(refusalSentence(401)).toBe(refusalSentence(403))
-    expect(refusalSentence(500)).toBe('That did not go through. Try again, and ask an admin if it keeps happening.')
+    expect(refusalSentence(500)).toBe('That did not go through. Try again, and ask an administrator if it keeps happening.')
   })
 
   it('the sentence is the main text and the status and server message sit behind Details', () => {
@@ -23,7 +23,7 @@ describe('refusalToast', () => {
     expect(toast.message).toBe('Not done')
     render(<>{toast.description}</>)
     const shown = screen.getByTestId('plain-refusal')
-    expect(shown.querySelector('p')!.textContent).toBe('You do not have permission to do this. Ask an admin for access.')
+    expect(shown.querySelector('p')!.textContent).toBe('You do not have permission to do this. Ask an administrator for access.')
     expect(shown.querySelector('p')!.textContent).not.toContain('forbidden:')
     expect(shown.textContent).toContain('Details')
     expect(shown.textContent).not.toContain('403 - Forbidden')
@@ -48,11 +48,11 @@ describe('refusalToast', () => {
 
   it('a permission refusal names the resource and namespace when the write\'s target is known', () => {
     expect(refusalSentence(403, { namespace: 'krateo-system', resource: 'deployments', verb: 'PATCH' }))
-      .toBe('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+      .toBe('You do not have permission to change deployments in krateo-system. Ask an administrator for access.')
     expect(refusalSentence(403, { namespace: 'krateo-system', resource: 'deployments', verb: 'DELETE' }))
-      .toBe('You do not have permission to delete deployments in krateo-system. Ask an admin for access.')
+      .toBe('You do not have permission to delete deployments in krateo-system. Ask an administrator for access.')
     expect(refusalSentence(401, { namespace: '', resource: 'namespaces', verb: 'POST' }))
-      .toBe('You do not have permission to create namespaces. Ask an admin for access.')
+      .toBe('You do not have permission to create namespaces. Ask an administrator for access.')
   })
 
   it('without a resource, or for a refusal that is not about permission, the sentence is the generic one', () => {
@@ -64,14 +64,14 @@ describe('refusalToast', () => {
   it('the toast carries the named sentence', () => {
     const toast = refusalToast(403, body, identity, undefined, refusal, { namespace: 'krateo-system', resource: 'deployments', verb: 'PUT' })
     render(<>{toast.description}</>)
-    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toBe('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+    expect(screen.getByTestId('plain-refusal').querySelector('p')!.textContent).toBe('You do not have permission to change deployments in krateo-system. Ask an administrator for access.')
   })
 
   it('the action\'s errorDetails is the first thing behind Details, ahead of the status and the server\'s text', () => {
     const toast = refusalToast(403, body, identity, undefined, refusal, undefined, 'Ask an owner of the namespace to add you to the admins group.')
     render(<>{toast.description}</>)
     const shown = screen.getByTestId('plain-refusal')
-    expect(shown.querySelector('p')!.textContent).toBe('You do not have permission to do this. Ask an admin for access.')
+    expect(shown.querySelector('p')!.textContent).toBe('You do not have permission to do this. Ask an administrator for access.')
     expect(shown.textContent).not.toContain('add you to the admins group')
     fireEvent.click(screen.getByRole('button', { name: /Details/ }))
     const text = shown.textContent ?? ''

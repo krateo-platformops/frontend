@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
+import { useOwnState } from '../../components/ChildReport'
 import FitFigure, { figureText } from '../../components/FitFigure/FitFigure'
 import { IconTile } from '../../components/IconTile'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
@@ -28,7 +29,7 @@ import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
-import { clipped, clippedText, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
+import { clipped, clippedText, isDetailRow, joinedTitle, rowDescription, slotLine, slotNode, subPrimaryNode, termFor, textNode, titleWithEnd } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
 import { StatusGlyph } from './StatusGlyph'
 
@@ -177,6 +178,8 @@ export const ListView = ({
   actions, bordered, deniedRefIds, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout = 'horizontal', itemTemplate, items, loading, pagination, renderChild, resourcesRefs, rowKey, size, split, widget,
 }: ListViewProps) => {
   useTranslation()
+  // `hideWhenEmpty` draws nothing; a container that asks (hideWhenEmpty on a Card, Flex or Row) is told, so it can go too.
+  useOwnState(hideWhenEmpty && !loading && !items.length ? 'empty' : undefined)
   const locale = useLocale()
   const serviceUnavailable = useServiceUnavailable()
   const navigate = useNavigate()
@@ -565,8 +568,12 @@ export const ListView = ({
         // `subPrimaryPlacement: inline` puts `subPrimaryText` on the title's line ("Name · Met").
         const inlineSub = itemTemplate.subPrimaryPlacement === 'inline' && row.subPrimaryText !== ''
         const below = inlineSub ? undefined : subPrimaryNode(row, itemTemplate)
-        const leftSubSecondary = itemTemplate.subSecondaryPlacement === 'left' && row.subSecondaryText
-        const endSubSecondary = itemTemplate.subSecondaryPlacement === 'left' ? '' : row.subSecondaryText
+        // `detail`: the line is a detail of the row, drawn under `subPrimaryText` smaller, after an arrow, and the end text sits on the
+        // title's line, so the sentence runs to the row's edge from its second line on.
+        const detailRow = isDetailRow(row, itemTemplate)
+        const underSub = itemTemplate.subSecondaryPlacement === 'left' || itemTemplate.subSecondaryPlacement === 'detail'
+        const leftSubSecondary = underSub && row.subSecondaryText
+        const endSubSecondary = underSub ? '' : row.subSecondaryText
         let secondaryNode: ReactNode = null
         if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
           secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.secondaryTextColor ?? row.color)}>{clipped(row, 'secondaryText')}</Tag>
@@ -621,37 +628,40 @@ export const ListView = ({
           )
           : null
 
+        const extraNode = (
+          (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
+            ? (
+              <div className={styles.extra}>
+                {(endSubSecondary || row.trailingText) && (
+                  // The end text and the trailing note share one line (a namespace, then its version).
+                  <span className={styles.endLine}>
+                    {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
+                    {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
+                  </span>
+                )}
+                {(row.secondaryText || row.extraTag) && (
+                  // Two pills sit side by side; one keeps the node it always had.
+                  row.extraTag
+                    ? (
+                      <div className={styles.tagRow}>
+                        {row.secondaryText && secondaryNode}
+                        <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
+                      </div>
+                    )
+                    : secondaryNode
+                )}
+                {row.link && <RowSideLink go={go} link={row.link} />}
+              </div>
+            )
+            : undefined
+        )
+        const titleNode = joinedTitle(linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis)), inlineSub ? subPrimaryNode(row, itemTemplate) : undefined)
+
         return (
           <AntdList.Item
             actions={rowActionControl ?? reservedSlot ? [rowActionControl ?? reservedSlot] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
-            extra={
-              (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
-                ? (
-                  <div className={styles.extra}>
-                    {(endSubSecondary || row.trailingText) && (
-                      // The end text and the trailing note share one line (a namespace, then its version).
-                      <span className={styles.endLine}>
-                        {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
-                        {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
-                      </span>
-                    )}
-                    {(row.secondaryText || row.extraTag) && (
-                      // Two pills sit side by side; one keeps the node it always had.
-                      row.extraTag
-                        ? (
-                          <div className={styles.tagRow}>
-                            {row.secondaryText && secondaryNode}
-                            <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
-                          </div>
-                        )
-                        : secondaryNode
-                    )}
-                    {row.link && <RowSideLink go={go} link={row.link} />}
-                  </div>
-                )
-                : undefined
-            }
+            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow, detailRow ? styles.detailRow : ''].filter(Boolean).join(' ') || undefined}
+            extra={detailRow ? undefined : extraNode}
             key={`${rowKey}-${index}`}
           >
             {coverLink}
@@ -660,11 +670,9 @@ export const ListView = ({
             {(avatar || row.primaryText || row.subPrimaryText || leftSubSecondary) && (
               <RowMeta
                 avatar={avatar}
-                description={leftSubSecondary
-                  ? <>{below}<div>{slotLine(row, 'subSecondaryText', itemTemplate.ellipsis, 'secondary')}</div></>
-                  : below}
+                description={rowDescription(row, itemTemplate, below)}
                 regular={itemTemplate.primaryTextStrong === false}
-                title={joinedTitle(linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis)), inlineSub ? subPrimaryNode(row, itemTemplate) : undefined)}
+                title={detailRow ? titleWithEnd(titleNode, extraNode) : titleNode}
               />
             )}
             {barEl}

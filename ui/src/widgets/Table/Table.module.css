@@ -469,6 +469,29 @@
   overflow-wrap: anywhere;
 }
 
+/* A string cell with `secondaryLines`: the cell as it was, then a few short muted lines, one per entry, in the mono label size. On a wide table
+   each is ONE line, cut with an ellipsis (its full text is its title); nothing is drawn for a cell without entries. */
+.withLines {
+  display: grid;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.linesBlock {
+  display: grid;
+  min-width: 0;
+}
+
+.lineOne {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .stackedPart > * {
   min-inline-size: 0;
 }
@@ -487,4 +510,25 @@
 .cellLink:hover,
 .cellLink:focus-visible {
   text-decoration: underline;
+}
+
+/* On a narrow table the lines are the least important thing in the cell: they come after the stacked parts ("Status: ..."), whatever the cell's own
+   order, and they WRAP where nobody can hover to read the rest. `.withLines` dissolves so its two children take part in the host's own flex column. */
+.stackedCell > .withLines {
+  display: contents;
+}
+
+.stackedCell > .stackedParts {
+  order: 1;
+}
+
+.stackedCell .linesBlock {
+  /* Wrapping inside the width a reader can see, as the stacked parts do (tableStacked.tsx), also where another column keeps the table wider. */
+  max-inline-size: var(--stacked-width, none);
+  order: 2;
+}
+
+.stackedCell .lineOne {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

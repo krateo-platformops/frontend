@@ -23,7 +23,7 @@ const diff = (mode: ThemeMode, seeds: ThemeSeeds) => changes(getAntdTheme(mode),
 
 const ONLY: Record<string, { seeds: ThemeSeeds; paths: (mode: ThemeMode) => string[] }> = {
   colorBgContainer: {
-    paths: () => ['components.Checkbox.colorBorder', 'components.Layout.headerBg', 'components.Layout.siderBg', 'components.Radio.colorBorder', 'components.Table.headerColor', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'token.colorBgContainer', 'token.colorBgElevated'],
+    paths: (mode) => ['components.Checkbox.colorBorder', 'components.Layout.headerBg', 'components.Layout.siderBg', 'components.Radio.colorBorder', 'components.Table.headerColor', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'token.colorBgContainer', 'token.colorBgElevated', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
     seeds: { colorBgContainer: '#16202a' },
   },
   colorBgLayout: { paths: () => ['components.Layout.bodyBg', 'token.colorBgLayout'], seeds: { colorBgLayout: '#0f161d' } },
@@ -32,7 +32,7 @@ const ONLY: Record<string, { seeds: ThemeSeeds; paths: (mode: ThemeMode) => stri
     seeds: { colorBorder: '#34444f' },
   },
   colorText: {
-    paths: () => ['components.Checkbox.colorBorder', 'components.Radio.colorBorder', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'components.Table.headerColor', 'token.colorText', 'token.colorTextBase', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary'],
+    paths: (mode) => ['components.Checkbox.colorBorder', 'components.Radio.colorBorder', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'components.Table.headerColor', 'token.colorText', 'token.colorTextBase', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
     seeds: { colorText: '#e8eef2' },
   },
   fontFamily: { paths: () => ['token.fontFamily'], seeds: { fontFamily: '"Helvetica Neue", Arial, sans-serif' } },

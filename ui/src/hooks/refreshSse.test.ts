@@ -177,49 +177,42 @@ describe('RefreshManager', () => {
     mgr.reset()
   })
 
-  it('throttles to ~1 refetch per 5s per widget', async () => {
+  it('starts a read at once on every report that finds no read running (no per-widget window)', async () => {
     vi.useFakeTimers()
     const mgr = new RefreshManager()
     const refetch = vi.fn()
     mgr.arm('w1', coords('a'), 'key-a', refetch)
 
-    // Leading edge fires immediately.
     mgr.dispatchRefresh('key-a')
     await vi.advanceTimersByTimeAsync(0)
     expect(refetch).toHaveBeenCalledTimes(1)
-    // Still inside the 5s window → not refetched again yet.
-    await vi.advanceTimersByTimeAsync(4999)
-    expect(refetch).toHaveBeenCalledTimes(1)
+    // the read ended: the next report is read at once, not after a window
+    mgr.dispatchRefresh('key-a')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(refetch).toHaveBeenCalledTimes(2)
     mgr.reset()
     vi.useRealTimers()
   })
 
-  // #256 / loss mode L5. The old implementation compared a timestamp and RETURNED on a frame
-  // inside the window, so the change that frame announced was lost — permanently, since snowplow
-  // keeps no replay. Suppressing the refetch is right; suppressing the fact is not.
-  it('DEFERS a frame that arrives inside the throttle window instead of discarding it', async () => {
+  // #256 / loss mode L5: a report during a running read is REMEMBERED, never dropped (the other cases of this rule are in refreshSse.noWait.test.ts).
+  it('REMEMBERS a report that arrives while a read runs and reads once more when it ends', async () => {
     vi.useFakeTimers()
     const mgr = new RefreshManager()
-    const refetch = vi.fn()
+    let finish: () => void = () => undefined
+    const refetch = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
     mgr.arm('w1', coords('a'), 'key-a', refetch)
 
-    // leading edge
     mgr.dispatchRefresh('key-a')
     await vi.advanceTimersByTimeAsync(0)
     expect(refetch).toHaveBeenCalledTimes(1)
-
-    await vi.advanceTimersByTimeAsync(1000)
-    // inside the window — must be REMEMBERED
     mgr.dispatchRefresh('key-a')
-    // and coalesced with any others
     mgr.dispatchRefresh('key-a')
     expect(refetch).toHaveBeenCalledTimes(1)
 
-    // window closes → one trailing catch-up
-    await vi.advanceTimersByTimeAsync(4100)
+    finish()
+    await vi.advanceTimersByTimeAsync(0)
     expect(refetch).toHaveBeenCalledTimes(2)
-
-    // ...and exactly one: the two frames inside the window coalesce, they do not queue up.
+    finish()
     await vi.advanceTimersByTimeAsync(20000)
     expect(refetch).toHaveBeenCalledTimes(2)
     mgr.reset()

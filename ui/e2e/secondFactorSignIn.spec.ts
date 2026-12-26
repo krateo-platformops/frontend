@@ -24,9 +24,9 @@ const LOCALE = process.env.E2E_LOCALE ?? 'en-US'
 const SHOTS = process.env.E2E_SHOTS ?? ''
 const WIDTH = Number(process.env.E2E_WIDTH ?? 1240)
 
-const WORDS: Record<string, { again: RegExp; continue: string; step: string; title: RegExp }> = {
-  'en-US': { again: /Start the sign-in again/, continue: 'Continue', step: 'One more step', title: /Sign-in not completed/ },
-  'it-IT': { again: /Avvia di nuovo l’accesso/, continue: 'Continua', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
+const WORDS: Record<string, { afterSetUp: string; again: RegExp; continue: string; step: string; title: RegExp }> = {
+  'en-US': { afterSetUp: 'If you’ve just set up your code app, sign in with the next code it shows.', again: /Start the sign-in again/, continue: 'Continue', step: 'One more step', title: /Sign-in not completed/ },
+  'it-IT': { afterSetUp: 'Se hai appena configurato l’app dei codici, accedi con il prossimo codice che mostra.', again: /Avvia di nuovo l’accesso/, continue: 'Continua', step: 'Un ultimo passaggio', title: /Accesso non completato/ },
 }
 const SAY = WORDS[LOCALE] ?? WORDS['en-US']
 /** The session dialog is inside the shell, so it speaks the person’s saved language (Italian in this mock), not the browser’s. */
@@ -271,29 +271,45 @@ test.describe('a sign-in that asks for a second factor', () => {
     await shot(page, 'signed-in')
   })
 
-  test('2. without a code app yet: the second 403 after the set-up says to start again; starting again needs no password and ends in', async ({ page }) => {
-    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'ok'])
+  test('2. without a code app yet: the refusal after the set-up is one more step, once, with the next-code sentence; Continue goes to the same address and ends in', async ({ page }) => {
+    const world = newWorld(['second-factor', 'second-factor', 'ok'])
     await mock(page, world)
     await startWithProvider(page)
     await page.getByRole('button', { name: SAY.continue }).click()
-    await expect(page.getByText(SAY.title)).toBeVisible()
-    await shot(page, 'second-403-start-again')
+    await expect(page.getByText(SAY.afterSetUp)).toBeVisible()
+    await expect(page.getByText(SAY.step)).toBeVisible()
+    await shot(page, 'second-403-one-more-step')
     // Not a circle: the page waits for the person.
     await page.waitForTimeout(1500)
     expect(world.idp).toHaveLength(2)
     expect(world.logins).toHaveLength(2)
     expect(await leftovers(page)).toEqual([])
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await signedInAsBob(page)
+    checkRounds(world, 3)
+    expect(await leftovers(page)).toEqual([])
+  })
+
+  test('2b. refused again after that one repeat: the page says sign-in not completed, waits, and starting again needs no password', async ({ page }) => {
+    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'second-factor', 'ok'])
+    await mock(page, world)
+    await startWithProvider(page)
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await expect(page.getByText(SAY.afterSetUp)).toBeVisible()
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await expect(page.getByText(SAY.title)).toBeVisible()
+    await shot(page, 'third-403-start-again')
+    await page.waitForTimeout(1500)
+    expect(world.idp).toHaveLength(3)
+    expect(world.logins).toHaveLength(3)
+    expect(await leftovers(page)).toEqual([])
     await startAgain(page).click()
     await expect(page).toHaveURL(`${PORTAL}/login`)
-    // The picture only once the page is drawn.
-    await expect(page.getByRole('button', { name: 'Stub IdP' })).toBeVisible()
-    await shot(page, 'sign-in-page-again')
-    // No password: the provider still has its session, so the same button goes straight through.
     await page.getByRole('button', { name: 'Stub IdP' }).click()
     await expect(page.getByText(SAY.step)).toBeVisible()
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
-    checkRounds(world, 4)
+    checkRounds(world, 5)
     expect(await leftovers(page)).toEqual([])
   })
 
@@ -350,8 +366,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     await startWithProvider(page)
     await page.getByRole('button', { name: SAY.continue }).click()
     await signedInAsBob(page)
-    await expect(page.getByRole('button', { name: /^Cerca risorse/ })).toBeVisible()
-    await expect(page.getByText('Search resources, pages, actions…')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Cerca o vai a/ })).toBeVisible()
+    await expect(page.getByText('Search or jump to…')).toHaveCount(0)
     await shot(page, 'shell-language-saved-italian')
   })
 
@@ -473,8 +489,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     checkRounds(world, 3)
   })
 
-  test('6b. the page somebody wanted to open survives a second 403 and starting again', async ({ page }) => {
-    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'second-factor', 'ok'])
+  test('6b. the page somebody wanted to open survives a second 403, the one repeat and starting again', async ({ page }) => {
+    const world = newWorld(['second-factor', 'second-factor', 'second-factor', 'second-factor', 'second-factor', 'ok'])
     await mock(page, world)
     await page.addInitScript(() => {
       if (window.localStorage.getItem('K_user') !== null || window.sessionStorage.getItem('seeded') !== null) { return }
@@ -487,6 +503,8 @@ test.describe('a sign-in that asks for a second factor', () => {
     await dialog.getByRole('button', { name: 'Stub IdP' }).click()
     await opened
     await dialog.getByRole('button', { name: ON_THIS_PAGE }).click()
+    await page.getByRole('button', { name: SAY.continue }).click()
+    await expect(page.getByText(SAY.afterSetUp)).toBeVisible()
     await page.getByRole('button', { name: SAY.continue }).click()
     await expect(page.getByText(SAY.title)).toBeVisible()
     await startAgain(page).click()

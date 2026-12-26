@@ -4,7 +4,7 @@ export interface RangePicker {
    */
   version: string
   /**
-   * RangePicker wraps Ant Design DatePicker.RangePicker as a standalone URL-bound filter (NOT a Form control). The selected [start, end] window is written to the `from`/`to` query params (epoch seconds) plus `range=custom`, so a data source can time-window server-side via request extras. Clearing removes those params.
+   * RangePicker wraps Ant Design DatePicker.RangePicker as a standalone URL-bound filter (NOT a Form control). The selected [start, end] window is written to the `from`/`to` query params (epoch seconds) plus `range=custom`, so a data source can time-window server-side via request extras. Clearing removes those params. The picker shows those dates only while `range` is `custom` or absent: when another control on the page writes a preset into `range` (`24h`, `7d`), the picker is empty, whatever `from` and `to` still hold.
    */
   kind: string
   /**

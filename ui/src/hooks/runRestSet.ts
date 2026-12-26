@@ -34,6 +34,7 @@ import type { RestApiResponse } from '../utils/types'
 import { countNoun } from '../utils/utils'
 
 import { handExtrasToPage } from './actionExtras'
+import { closeAwaitSession, refuseAwaitSession, runAwaitStep, type AwaitSession, type AwaitStepResult } from './awaitStep'
 import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
 import { refusalNotice } from './refusalTitle'
@@ -108,6 +109,8 @@ export interface SetDispatchOptions {
    */
   stepUpAcr?: string
   reopen?: PendingAction | null
+  /** The set fires from a Form (hooks/actionStepUp.ts fromFormOf): what the verification dialog and the way back say when nothing reopens. */
+  fromForm?: boolean
 }
 
 /**
@@ -138,7 +141,7 @@ export interface WriteOpResult {
 export type RunRestSetContext = Pick<
   ActionContext,
   'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'stepUp' | 'supportsCallProvenance'
-> & Partial<Pick<ActionContext, 'resolveJq' | 'setActionExtras'>>
+> & Partial<Pick<ActionContext, 'resolveJq' | 'setActionExtras' | 'waitWindow'>>
 
 /** Human identity of one op for the failure toast (e.g. "DELETE fireworksapps/my-app"). */
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
@@ -256,7 +259,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
   // Step-up: which ops are gated, decided before the confirm so it can show the Verified line.
   const gated = await decideSet(ctx, ops, options?.stepUpAcr)
-  const verify = setVerifyRequest(gated, options?.reopen ?? null)
+  const verify = setVerifyRequest(gated, options?.reopen ?? null, options?.fromForm)
   const verified = verify ? undefined : setVerifiedLine(gated, getLocale())
   // Lazily: a sandbox-confined set passes no confirm at all.
   const confirmSet = (): Promise<boolean> => {
@@ -269,7 +272,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     return null
   }
   // Past the confirm and before ANYTHING is sent: a gated op with no valid credential asks for one, and nothing goes.
-  const decisions = await setBeforeSend(ctx, gated, options?.reopen ?? null)
+  const decisions = await setBeforeSend(ctx, gated, options?.reopen ?? null, options?.fromForm)
   if (decisions === null) {
     ctx.setLoading(false)
 
@@ -297,6 +300,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   let lastBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
   let stoppedForPerson = false
+  // The wait (an `ops` entry with `await`) the set has carried out last: its window belongs to the whole set.
+  let session: AwaitSession | undefined
+  let waitEnded: Exclude<AwaitStepResult, { kind: 'done' }> | undefined
   try {
     for (const [index, op] of ops.entries()) {
       if (signedInPerson() !== startedAs) {
@@ -315,6 +321,22 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
         failedBody = sent.body
         break
       }
+      // The waits that come right after this write: the set goes on to its next write only once each is over.
+      for (const step of op.waitAfter ?? []) {
+        const { resolveJq } = ctx
+        // eslint-disable-next-line no-await-in-loop -- the wait is the point: the next write does not fire until it is over
+        const waited = resolveJq ? await runAwaitStep(step, { ...ctx, resolveJq }, session) : undefined
+        if (waited?.kind === 'done') {
+          session = waited.session
+          continue
+        }
+        session = waited?.session ?? session
+        waitEnded = waited ?? { kind: 'failed', sentence: t('app.common.actions.await.bad-setup'), session: session as AwaitSession }
+        // Reported as the write that was not sent, with what was applied before it (the clamp: a wait at the very end has no write after it).
+        results.push({ index: Math.min(index + 1, ops.length - 1), message: waitEnded.sentence, ok: false, status: 0 })
+        break
+      }
+      if (waitEnded) { break }
     }
   } finally {
     ctx.setLoading(false)
@@ -340,9 +362,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const askedToVerify = failed !== undefined && refusal?.kind === 'require'
   const { describe, details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { describe: undefined, details: undefined, extras: undefined, own: undefined }
   if (extras) { await extras() }
+  // A stop or a refusal after a wait is reported in the wait's own window; a wait that could not be carried out (a read that failed) is a toast.
+  const reportedInWindow = session?.window !== undefined && failed !== undefined && waitEnded?.kind !== 'failed'
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
-    if (!failed) {
+    if (reportedInWindow) {
+      // nothing more to say here
+    } else if (!failed) {
       const sentence = t('app.common.actions.set.all-applied', { count: ops.length })
       const own = options?.successMessage
       let description = sentence
@@ -361,7 +387,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
         description,
         message: t('app.common.actions.set.applied'),
       })
-    } else if (stoppedForPerson) {
+    } else if (stoppedForPerson || waitEnded !== undefined) {
       // Another person signed in: the sentence is the whole story (what was not sent, what was already made), in one place.
       ctx.notification.error({
         description: failed.message,
@@ -387,6 +413,15 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     }
   }
 
+  // The window of the waits: gone with a set that went through, the report of a refusal that came after the wait.
+  if (session) {
+    if (!failed) {
+      closeAwaitSession(session)
+    } else if (waitEnded === undefined && ctx.resolveJq) {
+      await refuseAwaitSession(session, { ...ctx, resolveJq: ctx.resolveJq }, own ?? failed.message)
+    }
+  }
+
   // Converge the UI after any applied write — same immediate + staggered background
   // re-invalidation runRest uses (snowplow's informer read can lag the write).
   if (!options?.skipRevalidate && results.some((result) => result.ok)) {
@@ -401,7 +436,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The prompt tells the truth about it (earlier ops were written and are not rolled back), and then the set is not reopened.
   if (failed && refusal) {
     ctx.message.destroy()
-    await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null)
+    await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null, options?.fromForm)
   }
 
   return results

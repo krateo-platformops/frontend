@@ -4,16 +4,19 @@ import { type RefObject, useEffect, useMemo, useRef } from 'react'
 
 import { omitSecretPaths, type SecretPath } from '../../utils/secretFields'
 
+import { seedValues } from './seedValues'
 import { getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
 
 /**
  * The values a form starts from, and how an Agentiko draft lands in it. Moved out of Form.tsx unchanged (a pure move: Form.tsx is at its line limit).
- * Returns the effective initial values (schema defaults < explicit initialValues < the resumed local draft < the Agentiko draft, secrets removed)
+ * Returns the effective initial values (schema defaults < explicit initialValues (the defaults kept inside an object on a create, seedValues.ts) < the resumed local draft < the Agentiko draft, secrets removed)
  * and the keys Agentiko has written, which the Review marks.
  */
-export const useEffectiveInitialValues = ({ agentDraft, draftFilled, draftNonce, form, initialValues, jsonSchema, propertiesToHide, savedDraft, secretPaths }: {
+export const useEffectiveInitialValues = ({ agentDraft, deepDefaults, draftFilled, draftNonce, form, initialValues, jsonSchema, propertiesToHide, savedDraft, secretPaths }: {
   agentDraft: Record<string, unknown> | null | undefined
+  /** a create: the schema's defaults are kept inside an object the initial values carry (seedValues.ts); an edit: they are not */
+  deepDefaults: boolean
   draftFilled: RefObject<boolean>
   draftNonce: number
   form: FormInstance
@@ -42,10 +45,10 @@ export const useEffectiveInitialValues = ({ agentDraft, draftFilled, draftNonce,
       if (!narrowed) { return narrowed }
       // …and a field `displayingDependencies` would keep hidden once the draft lands: the person
       // could not see what the agent wrote there, so it is not written.
-      const landed = { ...(jsonSchema ? getDefaultsFromSchema(jsonSchema) : {}), ...initialValues, ...savedDraft, ...narrowed }
+      const landed = { ...seedValues(jsonSchema ? getDefaultsFromSchema(jsonSchema) : {}, initialValues ?? {}, deepDefaults), ...savedDraft, ...narrowed }
       return omitSecretPaths(omitPaths(narrowed, hiddenPaths(jsonSchema, landed)), secretPaths)
     },
-    [agentDraft, jsonSchema, propertiesToHide, secretPaths, initialValues, savedDraft],
+    [agentDraft, deepDefaults, jsonSchema, propertiesToHide, secretPaths, initialValues, savedDraft],
   )
 
   // Effective initial values = schema defaults < explicit initialValues < the resumed localStorage
@@ -54,11 +57,11 @@ export const useEffectiveInitialValues = ({ agentDraft, draftFilled, draftNonce,
   const effectiveInitialValues = useMemo<Record<string, unknown>>(
     () => {
       const base = jsonSchema
-        ? { ...getDefaultsFromSchema(jsonSchema), ...initialValues, ...savedDraft }
+        ? { ...seedValues(getDefaultsFromSchema(jsonSchema), initialValues ?? {}, deepDefaults), ...savedDraft }
         : { ...(initialValues ?? {}), ...savedDraft }
       return omitSecretPaths(safeAgentDraft ? { ...base, ...safeAgentDraft } : base, secretPaths)
     },
-    [jsonSchema, initialValues, savedDraft, safeAgentDraft, secretPaths],
+    [deepDefaults, jsonSchema, initialValues, savedDraft, safeAgentDraft, secretPaths],
   )
 
   // Apply an Agentiko draft IMPERATIVELY. Seeding it through `initialValues` (above) does NOT work

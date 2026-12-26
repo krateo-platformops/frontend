@@ -48,10 +48,10 @@ export const setVerifiedLine = (decisions: SetDecisions | undefined, locale?: st
  * The set's one confirm, when some op is gated and has no credential: Verify in place of the set's own button (the
  * dialog verifies; stepup/verifyConfirm.ts). The first such op names the level; one verification at a time.
  */
-export const setVerifyRequest = (decisions: SetDecisions | undefined, reopen: PendingAction | null): VerifyRequest | undefined => {
+export const setVerifyRequest = (decisions: SetDecisions | undefined, reopen: PendingAction | null, fromForm?: boolean): VerifyRequest | undefined => {
   const needed = decisions?.find((decision) => decision.kind === 'needed')
 
-  return needed?.kind === 'needed' ? { acr: needed.acr, expiredAt: needed.expiredAt, label: needed.label, reopen } : undefined
+  return needed?.kind === 'needed' ? { acr: needed.acr, expiredAt: needed.expiredAt, ...(fromForm ? { fromForm } : {}), label: needed.label, reopen } : undefined
 }
 
 /**
@@ -59,12 +59,12 @@ export const setVerifyRequest = (decisions: SetDecisions | undefined, reopen: Pe
  * when some op still needs a verification, in which case the person has been asked and NOTHING is to be sent.
  * `reopen` is what to reopen on return (null where the origin cannot be reopened).
  */
-export const setBeforeSend = async (ctx: SetStepUpContext, decisions: SetDecisions | undefined, reopen: PendingAction | null): Promise<SetDecisions | undefined | null> => {
+export const setBeforeSend = async (ctx: SetStepUpContext, decisions: SetDecisions | undefined, reopen: PendingAction | null, fromForm?: boolean): Promise<SetDecisions | undefined | null> => {
   if (!ctx.stepUp || !decisions) { return decisions }
   const now = decisions.map((decision) => ctx.stepUp?.recheck(decision) ?? decision)
   const needed = now.find((decision) => decision.kind === 'needed')
   if (needed?.kind === 'needed') {
-    await ctx.stepUp.require({ acr: needed.acr, action: reopen, expiredAt: needed.expiredAt, label: needed.label })
+    await ctx.stepUp.require({ acr: needed.acr, action: reopen, expiredAt: needed.expiredAt, ...(fromForm ? { fromForm } : {}), label: needed.label })
 
     return null
   }
@@ -92,6 +92,7 @@ export const takeSetRefusal = async (
   refusal: NonNullable<ReturnType<typeof stepUpRefusalOf>>,
   applied: number,
   reopen: PendingAction | null,
+  fromForm?: boolean,
 ): Promise<void> => {
   if (!ctx.stepUp) { return }
   if (refusal.kind === 'dead-end') {
@@ -99,5 +100,5 @@ export const takeSetRefusal = async (
 
     return
   }
-  await ctx.stepUp.require({ ...refusal, ...(applied > 0 ? { applied } : {}), action: applied > 0 ? null : reopen })
+  await ctx.stepUp.require({ ...refusal, ...(applied > 0 ? { applied } : {}), action: applied > 0 ? null : reopen, ...(fromForm ? { fromForm } : {}) })
 }

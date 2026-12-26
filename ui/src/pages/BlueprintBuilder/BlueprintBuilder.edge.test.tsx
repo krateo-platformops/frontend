@@ -230,7 +230,7 @@ describe('BlueprintBuilder — drawing an edge (screen 6)', () => {
   it('10. a CRD 403, and a CRD that declares no status, each say so', async () => {
     await start(edgeChart(), { [REPOSITORY_CRD]: { status: 403 } })
     await addDependency('localresource', 'repository')
-    expect(within(screen.getByTestId('edge-inspector')).getByText(`You may not read the CustomResourceDefinition ${REPOSITORY_CRD}, so its status fields cannot be listed. Ask a platform admin for read access, or turn off Wait for readiness.`)).toBeTruthy()
+    expect(within(screen.getByTestId('edge-inspector')).getByText(`You may not read the CustomResourceDefinition ${REPOSITORY_CRD}, so its status fields cannot be listed. Ask a platform administrator for read access, or turn off Wait for readiness.`)).toBeTruthy()
     // Nothing can be picked, so "pick what ready means" is not raised as an error beside that sentence.
     expect(within(screen.getByTestId('edge-inspector')).queryByRole('alert')).toBeNull()
     expect(screen.getByTestId('edge-waiting')).toBeTruthy()

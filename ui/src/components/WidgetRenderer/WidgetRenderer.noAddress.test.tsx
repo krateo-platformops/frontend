@@ -80,3 +80,19 @@ describe('WidgetRenderer: a ref without an address', () => {
     expect(reads).toHaveBeenCalled()
   })
 })
+
+describe('WidgetRenderer: what a ref without an address tells the container that asked (hideWhenEmpty)', () => {
+  it('a part that must be drawn says it is shown: it draws the line that says it cannot be shown, so the container stays', () => {
+    const told = vi.fn()
+    draw({ onState: told })
+    expect(told).toHaveBeenLastCalledWith('shown')
+  })
+
+  it.each([['optional'], ['invisible']])('a %s slot without an address draws nothing and says it is empty, so the container may hide', (flag) => {
+    const told = vi.fn()
+    const { container, queryByTestId } = draw({ [flag]: true, onState: told })
+    expect(queryByTestId('part-without-address')).toBeNull()
+    expect(container.textContent).toBe('')
+    expect(told).toHaveBeenLastCalledWith('empty')
+  })
+})

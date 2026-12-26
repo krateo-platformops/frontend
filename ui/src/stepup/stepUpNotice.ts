@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-import type { PendingAction } from './stepUpPending'
+import type { AfterReturn, PendingAction } from './stepUpPending'
 
 export type StepUpNoticeKind =
   /** Step-up is not set up for this sign-in or cluster. Close. */
@@ -28,7 +28,7 @@ export type StepUpNoticeKind =
 export interface StepUpNotice {
   kind: StepUpNoticeKind
   /** For `stale`, `second-factor` and `second-factor-refused`: what a repeat needs. */
-  retry?: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean; secondRound?: boolean }
+  retry?: { acr: string; action: PendingAction | null; after?: AfterReturn; returnTo: string; redone?: boolean; secondRound?: boolean }
   /** For `failed`: the classified title and text. */
   title?: string
   text?: string

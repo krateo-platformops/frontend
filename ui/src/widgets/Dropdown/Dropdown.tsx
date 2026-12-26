@@ -1,7 +1,8 @@
 import { EllipsisOutlined } from '@ant-design/icons'
 import { Button, Dropdown as AntdDropdown } from 'antd'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { focusFirstEntry, moveOverEntries, useMenuKeyboard } from '../../components/MenuKeyboard/useMenuKeyboard'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
@@ -25,7 +26,11 @@ export type DropdownWidgetData = WidgetType['spec']['widgetData']
 const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidgetData>) => {
   const { ariaLabel, items, keepMounted, label, placement } = widgetData
   const [open, setOpen] = useState(false)
-  const trigger = useRef<HTMLButtonElement | HTMLAnchorElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const { giveBack, onTriggerKeyDown, trigger } = useMenuKeyboard(open, setOpen)
+
+  // Open, the focus goes to the first entry.
+  useEffect(() => (open ? focusFirstEntry(() => panel.current) : undefined), [open])
 
   const children = items
     .map(({ resourceRefId }, index) => {
@@ -53,10 +58,11 @@ const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidget
           onClickCapture={(event) => {
             const entry = event.target instanceof Element ? event.target.closest('button, a, [role="button"]') : null
             if (!entry || entry.matches('[disabled], [aria-disabled="true"]')) { return }
-            trigger.current?.focus()
+            giveBack()
             setOpen(false)
           }}
-          onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false) } }}
+          onKeyDown={(event) => { if (panel.current) { moveOverEntries(panel.current, event) } }}
+          ref={panel}
           role='menu'
           tabIndex={-1}
         >
@@ -65,7 +71,7 @@ const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidget
       )}
       trigger={['click']}
     >
-      <Button aria-label={ariaLabel} icon={<EllipsisOutlined />} ref={trigger} title={ariaLabel}>
+      <Button aria-label={ariaLabel} icon={<EllipsisOutlined />} onKeyDown={onTriggerKeyDown} ref={trigger} title={ariaLabel}>
         {label}
       </Button>
     </AntdDropdown>

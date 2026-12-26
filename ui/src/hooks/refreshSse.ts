@@ -44,8 +44,8 @@
  * ── Delivery hardening (#256, snowplow 1.12.6 item 7) ────────────────────────
  * Snowplow now publishes a paced `refresh` frame on DELETE-semantics eviction, so
  * the browser half has to hold up its end. Four things follow, and they are all in
- * this file: a frame arriving inside the throttle window is DEFERRED rather than
- * dropped (the last change used to be lost); every refetch — event-driven or
+ * this file: a frame arriving while a read of that part runs is REMEMBERED (one more
+ * read when it ends) rather than dropped (the last change used to be lost); every refetch — event-driven or
  * re-validation — passes through ONE bounded queue, so no trigger can burst the
  * tab; a 401 re-authenticates instead of retrying to the 30 s ceiling forever; and
  * a reconnect re-validates the armed set, because frames published while we were
@@ -113,8 +113,6 @@ export interface SubscribedCoords extends RefreshCoords {
 /** ≤512 widgets per connection, ≤16 KB decoded `sub` (snowplow returns 400 above either). */
 const MAX_WIDGETS = 512
 const MAX_SUB_BYTES = 16 * 1024
-/** Per-widget refetch throttle: a `refresh` means "data changed, refetch when convenient". */
-const REFRESH_THROTTLE_MS = 5000
 /** Coalesce the burst of arm/disarm calls a page navigation produces into one reconnect. */
 const RECONNECT_DEBOUNCE_MS = 200
 /** Capped exponential backoff between fetch-SSE reconnect attempts. */
@@ -323,7 +321,8 @@ type Refetch = (options?: { cancelRefetch?: boolean }) => unknown
 /**
  * Holds the set of armed widgets, opens ONE fetch-SSE `/refreshes` stream for the
  * whole tab (rebuilt, debounced, when the armed set changes), and on each
- * `refresh` event refetches the matching widget(s) — throttled per widget.
+ * `refresh` event refetches the matching widget(s) at once: a report that comes while a
+ * read of that part runs leads to exactly one more read when it ends (see `again`).
  *
  * Exported (not just the singleton) so tests can drive a fresh instance with an
  * injected clock and feed refresh keys directly via `dispatchRefresh`.
@@ -348,12 +347,6 @@ export class RefreshManager {
   private readonly refetchById = new Map<string, Refetch>()
   /** Per widget: is a read of its query running right now, whoever started it. Read when a read of ours is about to start. */
   private readonly isFetchingById = new Map<string, () => boolean>()
-  /**
-   * Per-widget throttle window. `timer` runs for REFRESH_THROTTLE_MS after a leading-edge
-   * refetch; `pending` records that at least one frame arrived inside it. Replaces the old
-   * `lastRefetch` timestamp, which could only DROP a frame in the window — see scheduleRefetch.
-   */
-  private readonly throttle = new Map<string, { pending: boolean; timer: ReturnType<typeof setTimeout> | undefined }>()
   /** FIFO of widgetIds waiting for a refetch slot, and the number currently in flight. */
   private readonly queue: string[] = []
   private inFlight = 0
@@ -414,9 +407,6 @@ export class RefreshManager {
     // reads its new data by itself; the old report must not start a read for it.
     if (this.armed.get(widgetId)?.key !== refreshKey) {
       this.again.delete(widgetId)
-      // the window itself stays (a read just started), but a report caught inside it was for the old key too
-      const windowState = this.throttle.get(widgetId)
-      if (windowState) { windowState.pending = false }
     }
     this.removeFromKeyIndex(widgetId)
     this.armed.set(widgetId, { bodyOnly, coords, key: refreshKey })
@@ -437,7 +427,6 @@ export class RefreshManager {
     this.armed.delete(widgetId)
     this.refetchById.delete(widgetId)
     this.isFetchingById.delete(widgetId)
-    this.clearThrottle(widgetId)
     this.eventTriggered.delete(widgetId)
     this.again.delete(widgetId)
     // A queued refetch for an unmounted widget must not run: pump() re-checks refetchById, but
@@ -448,12 +437,6 @@ export class RefreshManager {
     // Nothing armed, nothing to authorize: the session is not kept past the widgets that brought it.
     if (this.armed.size === 0) { this.credential = undefined }
     this.scheduleReconnect()
-  }
-
-  private clearThrottle(widgetId: string): void {
-    const state = this.throttle.get(widgetId)
-    if (state?.timer) { clearTimeout(state.timer) }
-    this.throttle.delete(widgetId)
   }
 
   /**
@@ -477,37 +460,7 @@ export class RefreshManager {
   dispatchRefresh(l1Key: string): void {
     const widgets = this.keyToWidgets.get(l1Key)
     if (!widgets) { return }
-    widgets.forEach((widgetId) => { this.scheduleRefetch(widgetId, true) })
-  }
-
-  /**
-   * Leading-edge refetch, then one TRAILING catch-up if more frames arrive inside the window.
-   *
-   * The previous shape compared a timestamp and RETURNED on a frame inside the window — the
-   * change that frame announced was simply lost, and since snowplow offers no replay it was lost
-   * permanently. That is the wrong trade for a signal that means "the data you are showing is
-   * out of date": suppressing the REFETCH is right, suppressing the FACT is not. Same coalescing
-   * shape as liveRefresh.ts:92-109 one file over, which had it right all along.
-   *
-   * `fromFrame` distinguishes an event-driven refetch from a reconnect re-validation; only the
-   * former makes a 404 a confirmed delete (see wasRefetchEventTriggered).
-   */
-  private scheduleRefetch(widgetId: string, fromFrame: boolean): void {
-    const state = this.throttle.get(widgetId)
-    if (state?.timer) {
-      state.pending = true
-      return
-    }
-    this.enqueueRefetch(widgetId, fromFrame)
-    const entry: { pending: boolean; timer: ReturnType<typeof setTimeout> | undefined } = { pending: false, timer: undefined }
-    entry.timer = setTimeout(() => {
-      entry.timer = undefined
-      this.throttle.delete(widgetId)
-      // Re-enter rather than refetching inline: the trailing catch-up opens its own window, so a
-      // continuously-changing object settles at one refetch per window instead of two per window.
-      if (entry.pending) { this.scheduleRefetch(widgetId, fromFrame) }
-    }, REFRESH_THROTTLE_MS)
-    this.throttle.set(widgetId, entry)
+    widgets.forEach((widgetId) => { this.enqueueRefetch(widgetId, true) })
   }
 
   /**
@@ -839,7 +792,7 @@ export class RefreshManager {
     // granularity. Each widget takes an independent offset in [0, spread).
     ids.forEach((widgetId) => {
       this.revalidateTimers.push(setTimeout(() => {
-        this.scheduleRefetch(widgetId, false)
+        this.enqueueRefetch(widgetId, false)
       }, Math.round(Math.random() * spread)))
     })
   }
@@ -896,10 +849,6 @@ export class RefreshManager {
     this.clearReconnectTimer()
     this.clearRetryTimer()
     this.clearRevalidateTimers()
-    this.throttle.forEach((state) => {
-      if (state.timer) { clearTimeout(state.timer) }
-    })
-    this.throttle.clear()
     this.armed.clear()
     this.keyToWidgets.clear()
     this.refetchById.clear()

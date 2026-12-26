@@ -77,3 +77,32 @@ export const clippedText = (text: string) => <span className={styles.clipped} ti
  * the title is the title, exactly as it was.
  */
 export const joinedTitle = (title: ReactNode, joined: ReactNode): ReactNode => (joined ? <>{title}<span className={styles.joiner}> · {joined}</span></> : title)
+
+/** `subSecondaryPlacement: detail`: every row of the list draws its end text on the title's line, with or without a detail line, so the rows read alike. */
+export const isDetailRow = (_row: ResolvedRow, template: ItemTemplate): boolean => template.subSecondaryPlacement === 'detail'
+
+/**
+ * A default row's description block: `below` (`subPrimaryText`), then `subSecondaryText` where the template puts it under: `left` as a plain
+ * line, `detail` as the detail line (smaller, after an arrow that is not read, in the message's own ink).
+ */
+export const rowDescription = (row: ResolvedRow, template: ItemTemplate, below: ReactNode): ReactNode => {
+  const line = slotLine(row, 'subSecondaryText', template.ellipsis, 'secondary')
+  if (isDetailRow(row, template)) {
+    if (!row.subSecondaryText) { return below }
+    return (
+      <>
+        {below}
+        <div className={styles.detailLine}>
+          <span aria-hidden='true' className={styles.detailArrow}>↳</span>
+          <span className={styles.detailText}>{line}</span>
+        </div>
+      </>
+    )
+  }
+  return template.subSecondaryPlacement === 'left' && row.subSecondaryText ? <>{below}<div>{line}</div></> : below
+}
+
+/** A detail row's title with its end text (a date, a tag, a link) on the same line; the row's text then runs to its edge below. */
+export const titleWithEnd = (title: ReactNode, end: ReactNode): ReactNode => (
+  end ? <div className={styles.titleLine}><span className={styles.titleText}>{title}</span>{end}</div> : title
+)

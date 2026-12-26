@@ -58,15 +58,18 @@ const open = async (page: Page, width: number): Promise<void> => {
 
 /** A locked entry: its reason is text under its label, inside the window, and the entry is described by it. */
 const expectLocked = async (panel: Locator, label: string, reason: string, width: number): Promise<void> => {
-  const entry = panel.getByRole('button', { name: label })
-  await expect(entry).toBeDisabled()
+  // The entry is the wrapper (it takes the focus); the button inside is its drawing, disabled.
+  const entry = panel.locator('[data-menu-locked]').filter({ hasText: label })
+  const drawing = entry.locator('button')
+  await expect(entry).toHaveAttribute('aria-disabled', 'true')
+  await expect(drawing).toBeDisabled()
   // The reason is written in the menu without hovering anything: on a phone there is no hover.
-  const text = panel.getByText(reason, { exact: true })
+  const text = entry.getByText(reason, { exact: true })
   await expect(text, `${label}: the reason is text in the menu`).toBeVisible()
-  const entryBox = await entry.boundingBox()
+  const drawingBox = await drawing.boundingBox()
   const textBox = await text.boundingBox()
   const panelBox = await panel.boundingBox()
-  expect(textBox!.y, `${label}: the reason is under the entry`).toBeGreaterThanOrEqual(entryBox!.y + entryBox!.height - 1)
+  expect(textBox!.y, `${label}: the reason is under the entry`).toBeGreaterThanOrEqual(drawingBox!.y + drawingBox!.height - 1)
   expect(panelBox!.x, 'the menu is inside the window (left)').toBeGreaterThanOrEqual(0)
   expect(panelBox!.x + panelBox!.width, 'the menu is inside the window (right)').toBeLessThanOrEqual(width)
   // Tied to the entry: a screen reader reads it with the entry's name.

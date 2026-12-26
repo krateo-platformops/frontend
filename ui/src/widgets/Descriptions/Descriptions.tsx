@@ -139,6 +139,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
 
     return (
       <div className={styles.formView} key={uid} ref={measured}>
+        {title ? <div className={styles.formTitle}>{title}</div> : null}
         {ordered.map((section) => (
           <section
             className={[styles.section, grid ? styles.sectionGrid : '', inline ? styles.sectionInline : ''].filter(Boolean).join(' ')}

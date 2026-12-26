@@ -89,3 +89,28 @@ describe('the menu on a sidebar the Theme painted', () => {
     expect(Object.keys(readableNav(['#ffffff'], ['item']))).toEqual(['--krateo-nav-item', '--menuitem-color'])
   })
 })
+
+describe('the tooltip under a saved dark theme', () => {
+  const tooltip = (mode: ThemeMode, seeds: ThemeSeeds) => {
+    const entries = deriveNeutrals(mode, seeds)?.components.filter(([component]) => component === 'Tooltip') ?? []
+    return { ground: entries.find(([, name]) => name === 'colorBgSpotlight')?.[2], ink: entries.find(([, name]) => name === 'colorTextLightSolid')?.[2] }
+  }
+  it.each([[EXAMPLE], [{ colorBgContainer: '#1b1b1f', colorText: '#dddddd' }], [{ colorBgContainer: '#0b3a44', colorText: '#f4f1ea' }], [{ colorText: '#e8eef2' }]] as Array<[ThemeSeeds]>)(
+    'follows the saved card and text, and its words read at 4.5:1 (%#)', (seeds) => {
+      const { ground, ink } = tooltip('dark', seeds)
+      expect(ground).toBeDefined()
+      expect(ink).toBeDefined()
+      expect(ground).not.toBe(colorDark.panelbg)
+      expect(contrastRatio(ink!, ground!)).toBeGreaterThanOrEqual(4.5)
+    })
+
+  it('is a step off the saved card, so it stands off the page it floats over', () => {
+    const { ground } = tooltip('dark', EXAMPLE)
+    expect(ground).not.toBe(EXAMPLE.colorBgContainer)
+  })
+
+  it('a light theme and a theme with only a primary saved leave the tooltip as it was', () => {
+    expect(tooltip('light', LIGHT_SET)).toEqual({ ground: undefined, ink: undefined })
+    expect(deriveNeutrals('dark', { colorPrimary: '#3db8a8' })).toBeUndefined()
+  })
+})

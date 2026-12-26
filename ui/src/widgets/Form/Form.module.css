@@ -376,12 +376,14 @@
   white-space: nowrap;
 }
 
+/* The second line wraps, breaking inside a long name if it must: on a phone there is no hover, and the end of a long namespace can be what tells two entries apart.
+   It keeps its normal weight when its row is the chosen one (antd makes the chosen row's text bold). */
 .optionDesc {
   color: var(--gray-color);
   font-size: var(--krateo-text-caption);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* Connector rail. A FIELD's rail is invisible at rest and lights amber while the field is focused,

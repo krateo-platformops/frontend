@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -136,7 +136,7 @@ spec:
                     type: object
                   type: array
                 widgetData:
-                  description: The properties Upload renders. Where Upload wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
+                  description: The properties Upload renders.
                   properties:
                     accept:
                       description: 'the accepted file types (the input `accept` attribute, eg: `.json,.yaml`)'
@@ -148,7 +148,7 @@ spec:
                       description: message displayed in a toast when an upload fails
                       type: string
                     errorMessageCases:
-                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.'
+                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its…'
                       items:
                         properties:
                           fallback:
@@ -160,36 +160,36 @@ spec:
                           params:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                            description: the values for the placeholders of the message `key` names.
                             type: object
                           status:
                             description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
                             type: string
                           when:
-                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case…
                             type: string
                         required:
                           - key
                         type: object
                       type: array
                     errorMessageKey:
-                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`.
                       type: string
                     errorMessageParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                      description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     label:
                       description: the label shown on the upload control
                       type: string
                     labelKey:
-                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                       type: string
                     labelParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     listType:
                       description: how the uploaded file list is rendered
@@ -209,10 +209,10 @@ spec:
                       description: antd Upload `name` — the multipart form field name for the file (defaults to `file`); legacy `fieldName` still accepted
                       type: string
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -239,15 +239,15 @@ spec:
                       description: message displayed in a toast after a successful upload
                       type: string
                     successMessageKey:
-                      description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                      description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`.
                       type: string
                     successMessageParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                      description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -279,12 +279,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

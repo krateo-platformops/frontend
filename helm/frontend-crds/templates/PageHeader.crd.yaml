@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -139,7 +139,7 @@ spec:
                   description: the data that will be passed to the widget on the frontend
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role.
                       items:
                         type: string
                         enum:
@@ -148,22 +148,22 @@ spec:
                           - flexes
                       type: array
                     counter:
-                      description: an optional count rendered in brackets beside the title, on the title's own type step (e.g. '(397)'). Use for 'how many of these are there', never for a status
+                      description: an optional count rendered in brackets beside the title, on the title's own type step (e.g. '(397)').
                       format: int32
                       type: integer
                     counterLabel:
-                      description: the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes — a bare '(23)' beside a filtered catalog does not say 23 of what
+                      description: the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints').
                       type: string
                     counterLabelKey:
-                      description: the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
+                      description: the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`.
                       type: string
                     counterLabelParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `counterLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `counterLabelKey`; if the message needs a value that is not here, `counterLabel` is shown.'
+                      description: 'the values for the placeholders of the message `counterLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     items:
-                      description: 'the page''s actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is no subtitle); never stacked (design rule P26). At most one should be `type: primary`'
+                      description: the page's actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is…
                       items:
                         properties:
                           resourceRefId:
@@ -174,58 +174,58 @@ spec:
                         type: object
                       type: array
                     note:
-                      description: 'a quiet line of muted text after the pills on the title line, e.g. "about the previous version · updating": what the pills say is true but about to change. Absent or empty text, nothing is drawn'
+                      description: 'a quiet line of muted text after the pills on the title line, e.g. "about the previous version · updating": what the pills say is true but about to…'
                       properties:
                         text:
                           description: the note, in plain words; an empty string draws nothing
                           type: string
                         textKey:
-                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`.
                           type: string
                         textParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                          description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                         tooltip:
                           description: the longer explanation shown on hover and focus
                           type: string
                         tooltipKey:
-                          description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+                          description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`.
                           type: string
                         tooltipParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.'
+                          description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                       required:
                         - text
                       type: object
                     progress:
-                      description: 'something on this page is in progress (an analysis, a check): one line under the title saying since when, with the time waited ticking in the browser while `live` is true ("Re-analysis since 21 Nov, 12:54 · 12 minutes"). No ETA. The page itself updates when the state changes; this line only keeps the wait visible. null means no progress line: a RESTAction that has nothing in progress sends null, because a widgetDataTemplate cannot leave the path unset (snowplow writes "" for no output) and the CRD must admit what it then writes.'
+                      description: 'something on this page is in progress (an analysis, a check): one line under the title saying since when, with the time waited ticking in the…'
                       nullable: true
                       properties:
                         hint:
                           description: one muted line under it while live, e.g. "Usually 2–3 min; longer when the model is rate-limited."
                           type: string
                         hintKey:
-                          description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+                          description: the i18n message key for `hint`, as `<area>.<widget>.<field>`.
                           type: string
                         hintParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `hintKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `hintKey`; if the message needs a value that is not here, `hint` is shown.'
+                          description: 'the values for the placeholders of the message `hintKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                         label:
                           description: what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
                           type: string
                         labelKey:
-                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                           type: string
                         labelParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                         live:
                           description: 'still running: show the time waited (an age, "12 minutes"), ticking, and a live mark. False or absent: a settled time only, nothing ticks'
@@ -238,10 +238,10 @@ spec:
                         - since
                       type: object
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -262,28 +262,28 @@ spec:
                         - path
                       type: object
                     subtitle:
-                      description: 'one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen.'
+                      description: one line of supporting context below the title. Must NOT restate the title — say it once per page.
                       type: string
                     subtitleKey:
-                      description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                      description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`.
                       type: string
                     subtitleLinks:
-                      description: 'links drawn inside the subtitle text, where it names them. Each entry''s `token` is a placeholder written in the subtitle as `{<token>}` (e.g. "Composition · {namespace} · created 3 weeks ago"); the page writes the link there, in the subtitle''s own line. With `subtitleKey`, pass the placeholder through as a param so the catalog message can place it: `subtitleParams: {"namespace": "{namespace}"}`. A placeholder with no entry is left as written; an entry whose placeholder is not in the text is not drawn.'
+                      description: links drawn inside the subtitle text, where it names them.
                       items:
                         properties:
                           href:
-                            description: 'where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new tab.'
+                            description: 'where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new…'
                             type: string
                           label:
                             description: the link's text
                             type: string
                           labelKey:
-                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                             type: string
                           labelParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           token:
                             description: the placeholder name used in the subtitle as `{<token>}`; letters, digits, `-` and `_`.
@@ -297,7 +297,7 @@ spec:
                     subtitleParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.'
+                      description: 'the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     tags:
                       description: status pills on the title line, vertically centred with it
@@ -328,18 +328,18 @@ spec:
                               - darkBlue
                             type: string
                           label:
-                            description: 'the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"); it works in a message''s parameter too (`{"when": "{date:2026-12-12}"}`). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow''s cache.'
+                            description: 'the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss.'
                             type: string
                           labelKey:
-                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                             type: string
                           labelParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           placement:
-                            description: 'where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header''s `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order.'
+                            description: 'where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row…'
                             enum:
                               - title
                               - belowTitle
@@ -350,7 +350,7 @@ spec:
                         type: object
                       type: array
                     tagsPlacement:
-                      description: 'where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line.'
+                      description: 'where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when…'
                       enum:
                         - title
                         - below
@@ -359,15 +359,15 @@ spec:
                       description: the page title (H1). The one required field — a page header without a title is not a page header
                       type: string
                     titleKey:
-                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
                       type: string
                     titleParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                      description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -399,12 +399,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - resourcesRefs

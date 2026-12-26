@@ -89,13 +89,34 @@ describe('nested values', () => {
     ])
   })
 
+  it('puts a group\u2019s own values first, then its nested groups, and writes no heading twice', () => {
+    const group = (title: string, properties: Record<string, JSONSchema4>): JSONSchema4 => ({ properties, title, type: 'object' })
+    const schema: JSONSchema4 = {
+      properties: {
+        storage: group('Storage', {
+          resources: group('Resources', { requests: group('requests', { cpu: { title: 'CPU', type: 'string' } }), shared: { title: 'Shared', type: 'string' } }),
+          size: { title: 'Size', type: 'string' },
+        }),
+      },
+      type: 'object',
+    }
+    const values = { storage: { resources: { requests: { cpu: '1' }, shared: 'yes' }, size: '20Gi' } }
+    expect(rowsOf(buildReview({ schema, values }), 'storage').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.indent ? '  ' : ''}${row.label}=${row.value}`))).toEqual([
+      'Size=20Gi',
+      '# Resources',
+      '  Shared=yes',
+      '# Resources \u00b7 requests',
+      '  CPU=1',
+    ])
+  })
+
   it('never produces a YAML block', () => {
     expect(JSON.stringify(rows)).not.toMatch(/:\s*\n|- /)
   })
 
   it('shows a list of objects as one sub-heading per item, and a list of scalars on one row', () => {
     const model = buildReview({ values: { hosts: [{ host: 'a.io', port: 80 }, { host: 'b.io' }], tags: ['x', 'y'] } })
-    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['# Hosts · 1', 'Host=a.io', 'Port=80', '# Hosts · 2', 'Host=b.io', '# Values', 'Tags=x, y'])
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['Tags=x, y', '# Hosts · 1', 'Host=a.io', 'Port=80', '# Hosts · 2', 'Host=b.io'])
   })
 
   it('leaves out an object nothing was entered in, at every depth', () => {

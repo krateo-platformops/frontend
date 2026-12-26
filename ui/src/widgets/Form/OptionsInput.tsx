@@ -6,6 +6,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { t, useTranslation } from '../../i18n'
 
+import { describedOptions, filterDescribed } from './describedOptions'
 import { type FieldPath, isSecretNode, nodeAt, resolveFieldPath, templateKey } from './fieldDependencies'
 import type { FieldOption, FieldOptionsSpec } from './fieldOptions'
 import styles from './Form.module.css'
@@ -17,23 +18,7 @@ import { type FieldOptionsState, FormRefsContext, useFieldOptions } from './useF
 /** How long typing must pause before a search is sent — the palette typeahead's delay. */
 export const SEARCH_DEBOUNCE_MS = 300
 
-/** Text matched when the person filters the list: the label, the value and the description. */
-const searchText = (option: FieldOption): string =>
-  [option.label, String(option.value), option.description ?? ''].join(' ').toLowerCase()
-
-const toAntdOptions = (options: FieldOption[]): DefaultOptionType[] => options.map((option) => ({
-  label: (
-    <span className={styles.optionLabel}>
-      <span className={styles.optionMain}>{option.label}</span>
-      {option.description ? <span className={styles.optionDesc}>{option.description}</span> : null}
-    </span>
-  ),
-  title: searchText(option),
-  value: option.value as string | number,
-}))
-
-const filterOption = (input: string, option?: DefaultOptionType): boolean =>
-  typeof option?.title === 'string' && option.title.includes(input.trim().toLowerCase())
+const toAntdOptions = (options: FieldOption[]): DefaultOptionType[] => describedOptions(options, { rowForBare: true, searchValue: true })
 
 /** What the field says under the control when its options cannot be shown. */
 const noteFor = (state: FieldOptionsState | 'empty', ref: string): string | undefined => {
@@ -200,7 +185,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
     disabled: disabled || unavailable || dependentLoading,
     // A search is filtered by the RESTAction: filtering its answer again here would hide what it
     // matched on a field the label does not show.
-    filterOption: spec.search ? false : filterOption,
+    filterOption: spec.search ? false : filterDescribed,
     id,
     notFoundContent,
     options: antdOptions,

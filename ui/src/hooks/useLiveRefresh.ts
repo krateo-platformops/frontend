@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { useConfigContext } from '../context/ConfigContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
@@ -73,15 +73,17 @@ export const LiveRefreshFirehose = (): null => {
 
 /**
  * A widget declares the involvedObject(s) it is tied to (`widgetData.watch`) and
- * refetches when a matching k8s event arrives (throttled per widget by the
- * registry). Re-registers only when the watch content or refetch fn changes.
+ * refetches when a matching k8s event arrives (at once; one more read when
+ * the event came during a running read). Re-registers only when the watch content or refetch fn changes.
  */
-export const useLiveWatch = (watch: WatchMatcher[] | undefined, refetch: () => unknown): void => {
+export const useLiveWatch = (watch: WatchMatcher[] | undefined, refetch: (options?: { cancelRefetch?: boolean }) => unknown, isFetching?: () => boolean): void => {
+  const fetchingRef = useRef(isFetching)
+  fetchingRef.current = isFetching
   const key = watch && watch.length > 0 ? JSON.stringify(watch) : ''
 
   useEffect(() => {
     if (!key) { return undefined }
 
-    return liveRefreshRegistry.register(JSON.parse(key) as WatchMatcher[], refetch)
+    return liveRefreshRegistry.register(JSON.parse(key) as WatchMatcher[], refetch, () => fetchingRef.current?.() === true)
   }, [key, refetch])
 }

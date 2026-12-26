@@ -15,7 +15,7 @@ export interface RefusedField {
   path: FieldPath
   /** the apiserver's path, as sent: what the Alert prints so it can be searched or reported */
   field: string
-  /** "Port (Ports, item 1)" */
+  /** "Port (Ports, row 1)" */
   label: string
   message: string
 }
@@ -112,7 +112,7 @@ export const resolve = (schema: JSONSchema4, segments: FieldPath): Resolved | nu
       list = { index: -1, label }
       continue
     }
-    return { label: list ? `${label} (${list.label}, item ${list.index + 1})` : label, path }
+    return { label: list ? t('app.widgets.form.list-field-label', { label, list: list.label, row: list.index + 1 }) : label, path }
   }
   return null
 }

@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -136,10 +136,10 @@ spec:
                     type: object
                   type: array
                 widgetData:
-                  description: The properties Steps renders. Where Steps wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
+                  description: The properties Steps renders.
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role.
                       items:
                         type: string
                         enum:
@@ -209,50 +209,50 @@ spec:
                       description: the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now
                       type: integer
                     hideWhenFormNotOffered:
-                      description: 'hide the steps while a Form on the same page is not offered: a checkbox''s `withoutLinkResult` stands in the form''s place, so nothing was started and there is no step to show. Not an antd prop: a wizard''s header and its Form are separate widgets, and this is how the header follows the form. Unset, the steps stay.'
+                      description: 'hide the steps while a Form on the same page is not offered: a checkbox''s `withoutLinkResult` stands in the form''s place, so nothing was started and…'
                       type: boolean
                     items:
                       description: the steps to display
                       items:
                         properties:
                           description:
-                            description: 'the description of the step. A time in it is a token the browser writes, in the viewer''s language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.'
+                            description: the description of the step.
                             type: string
                           descriptionKey:
-                            description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                            description: the i18n message key for `description`, as `<area>.<widget>.<field>`.
                             type: string
                           descriptionParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
+                            description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           eyebrow:
                             description: a text that replaces `Step N` above the title (a time, say), followed by `who` and the state as usual
                             type: string
                           eyebrowKey:
-                            description: the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it.
+                            description: the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`.
                             type: string
                           eyebrowParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `eyebrowKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `eyebrowKey`; if the message needs a value that is not here, `eyebrow` is shown.'
+                            description: 'the values for the placeholders of the message `eyebrowKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           icon:
                             description: a font awesome icon name for the step. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                             type: string
                           link:
-                            description: 'a link drawn under this step''s description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable.'
+                            description: 'a link drawn under this step''s description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1…'
                             properties:
                               label:
                                 description: the link's text
                                 type: string
                               labelKey:
-                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                 type: string
                               labelParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               navigateTo:
                                 description: the portal path the link opens, e.g. /compositions/new
@@ -265,7 +265,7 @@ spec:
                             description: optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
                             type: string
                           status:
-                            description: 'the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started). Wins over what `current` says; `wait` on every item gives a list with no step now.'
+                            description: 'the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started).'
                             enum:
                               - wait
                               - process
@@ -276,15 +276,15 @@ spec:
                             description: the subtitle of the step
                             type: string
                           subTitleKey:
-                            description: the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it.
+                            description: the i18n message key for `subTitle`, as `<area>.<widget>.<field>`.
                             type: string
                           subTitleParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `subTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subTitleKey`; if the message needs a value that is not here, `subTitle` is shown.'
+                            description: 'the values for the placeholders of the message `subTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           time:
-                            description: 'a time written after the step''s description, in the viewer''s time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone.'
+                            description: 'a time written after the step''s description, in the viewer''s time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`.'
                             properties:
                               format:
                                 description: 'how it reads: `ago` ("3 weeks ago", the default), `age` ("3 weeks"), `moment` ("4 Nov, 11:10") or `date` ("4 Nov").'
@@ -301,53 +301,53 @@ spec:
                               - value
                             type: object
                           title:
-                            description: 'the title of the step. A time in it is a token the browser writes, in the viewer''s language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.'
+                            description: the title of the step.
                             type: string
                           titleKey:
-                            description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                            description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
                             type: string
                           titleParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                            description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           who:
-                            description: 'who acts in this step ("You", "The platform"), written between the step''s number and its state: `Step 2 · You · Now`. Left out when the page does not say. The widget writes the number, "Now", the tick and "Failed" itself, in the viewer''s language.'
+                            description: 'who acts in this step ("You", "The platform"), written between the step''s number and its state: `Step 2 · You · Now`.'
                             type: string
                           whoKey:
-                            description: the i18n message key for `who`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `who` is shown, so keep writing it.
+                            description: the i18n message key for `who`, as `<area>.<widget>.<field>`.
                             type: string
                           whoParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `whoKey`; if the message needs a value that is not here, `who` is shown.'
+                            description: 'the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                         required:
                           - title
                         type: object
                       type: array
                     narrow:
-                      description: 'what a container too narrow for the steps across does (the widget''s own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. (Steps that are only titles, with no `who` or `eyebrow` either, are drawn as the thin form at any width where the titles fit: one row of 4px bars, each title under its own.) `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.'
+                      description: what a container too narrow for the steps across does (the widget's own container is measured, not the screen).
                       enum:
                         - down
                         - current
                       type: string
                     orientation:
-                      description: 'the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left). Unset, the widget decides from the room its own container has: across when every step fits, down when it does not or when a step carries details of more than a line (a message, a script, a log). `vertical` is always down; `horizontal` is across while there is room, and a container too narrow for it does what `narrow` says.'
+                      description: 'the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left).'
                       enum:
                         - horizontal
                         - vertical
                       type: string
                     percent:
-                      description: 'how far the step in progress is, 0 to 100 (antd''s `percent`: the progress of the current step). In the thin form (steps that are only titles) its bar fills by that share, and a screen reader hears it as `40% done`; without it the bar of the step in progress is full, in the current colour. The other looks do not draw it.'
+                      description: 'how far the step in progress is, 0 to 100 (antd''s `percent`: the progress of the current step).'
                       maximum: 100
                       minimum: 0
                       type: number
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -368,10 +368,10 @@ spec:
                         - path
                       type: object
                     resultCurrent:
-                      description: 'the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard''s header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes.'
+                      description: the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit:…
                       type: integer
                     reviewCurrent:
-                      description: 'the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard''s header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.'
+                      description: the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`).
                       type: integer
                     size:
                       description: the size of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
@@ -406,7 +406,7 @@ spec:
                         - bars
                       type: string
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -438,12 +438,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

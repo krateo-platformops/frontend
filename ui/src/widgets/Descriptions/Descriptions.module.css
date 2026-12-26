@@ -7,6 +7,12 @@
   gap: var(--spacing-md);
 }
 
+.formTitle {
+  color: var(--krateo-color-text-default);
+  font-size: var(--krateo-text-body);
+  font-weight: var(--font-weight-bold);
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -54,7 +60,7 @@
 
 /* = Form `.fieldName`. */
 .fieldLabel {
-  color: var(--text-color);
+  color: var(--krateo-color-text-default);
   font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;

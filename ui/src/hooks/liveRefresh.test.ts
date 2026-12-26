@@ -78,24 +78,102 @@ describe('LiveRefreshRegistry', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
-  it('throttles a storm to one leading + one trailing refresh per window', () => {
+  const flush = async () => {
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+  }
+
+  /** A read the test settles by hand. */
+  const makeReads = () => {
+    const settle: Array<() => void> = []
+    const refetch = vi.fn(() => new Promise<void>((resolve) => { settle.push(resolve) }))
+    const finish = async () => {
+      settle.shift()?.()
+      await flush()
+    }
+
+    return { finish, refetch }
+  }
+
+  it('reads at once for an event with no read running, and asks the read not to cancel a running one', () => {
+    const { refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false })
+  })
+
+  it('an event during a running read leads to exactly ONE more read when it ends, no timer', async () => {
     vi.useFakeTimers()
-    const registry = new LiveRefreshRegistry(5000)
-    const invalidate = vi.fn()
-    registry.register([demoClaim], invalidate)
+    const { finish, refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    registry.handleEvent(cdnEdge)
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+    await finish()
+    expect(refetch).toHaveBeenCalledTimes(2)
+    await finish()
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
 
-    // a storm of 50 events for the watched resource
-    Array.from({ length: 50 }).forEach(() => registry.handleEvent(cdnEdge))
-    // leading edge only, so far
-    expect(invalidate).toHaveBeenCalledTimes(1)
+  it('a burst of ten events during one read gives one more read, not ten', async () => {
+    const { finish, refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    Array.from({ length: 10 }).forEach(() => registry.handleEvent(cdnEdge))
+    await finish()
+    await finish()
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
 
-    vi.advanceTimersByTime(5000)
-    // one coalesced trailing refresh
-    expect(invalidate).toHaveBeenCalledTimes(2)
+  it('an event just after the read ended reads at once (no window left over)', async () => {
+    const { finish, refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    await finish()
+    registry.handleEvent(cdnEdge)
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
 
-    vi.advanceTimersByTime(5000)
-    // quiet afterwards — no further work
-    expect(invalidate).toHaveBeenCalledTimes(2)
+  it('an event while a read of ANOTHER trigger runs leads to one more read after it', async () => {
+    const { finish, refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch, () => true)
+    registry.handleEvent(cdnEdge)
+    expect(refetch).toHaveBeenCalledTimes(1)
+    await finish()
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('a widget that ended (hidden tab, left page, ended sign-in) gets no read owed', async () => {
+    const { finish, refetch } = makeReads()
+    const registry = new LiveRefreshRegistry()
+    const unregister = registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    registry.handleEvent(cdnEdge)
+    unregister()
+    await finish()
+    expect(refetch).toHaveBeenCalledTimes(1)
+    registry.handleEvent(cdnEdge)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed read still lets the owed read run', async () => {
+    const calls: Array<() => void> = []
+    const refetch = vi.fn(() => new Promise<void>((_resolve, reject) => { calls.push(() => reject(new Error('x'))) }))
+    const registry = new LiveRefreshRegistry()
+    registry.register([demoClaim], refetch)
+    registry.handleEvent(cdnEdge)
+    registry.handleEvent(cdnEdge)
+    calls.shift()?.()
+    await flush()
+    expect(refetch).toHaveBeenCalledTimes(2)
   })
 
   it('routes one event to every matching widget', () => {

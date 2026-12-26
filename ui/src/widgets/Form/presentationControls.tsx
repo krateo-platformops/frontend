@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 
 import { t } from '../../i18n'
 
+import { CHOSEN_LABEL_PROP, describedOption, filterDescribed } from './describedOptions'
 import { inputOf, textInputProps, typingProps } from './fieldInputs'
 import { TEXTAREA_KEY } from './fieldKeys'
 import styles from './Form.module.css'
@@ -88,8 +89,8 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
     const warned = labelled.some((option) => option.warning)
     // An option that cannot be chosen says why, under its name in the list (`disabledReason`).
     const reasons = labelled.some((option) => option.disabled && option.reason) ? { optionRender: reasonOption } : {}
-    const listed = groupedOptions(labelled) as SelectProps['options']
-    const props = { allowClear: true, optionFilterProp: 'label', options: listed, placeholder: selectPlaceholderFor(node), showSearch: true, style: { width: '100%' }, ...reasons }
+    const listed = groupedOptions(labelled).map((entry) => ('options' in entry ? { ...entry, options: entry.options.map((each) => describedOption(each)) } : describedOption(entry))) as SelectProps['options']
+    const props = { allowClear: true, filterOption: filterDescribed, optionLabelProp: CHOSEN_LABEL_PROP, options: listed, placeholder: selectPlaceholderFor(node), showSearch: true, style: { width: '100%' }, ...reasons }
     return warned ? <WarningSelect labelled={labelled} {...props} /> : <Select {...props} />
   }
   const textarea = textareaOf(node)

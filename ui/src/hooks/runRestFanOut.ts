@@ -21,7 +21,7 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 
-import { reopenableOf } from './actionStepUp'
+import { fromFormFlag, reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
 import { recheckBeforeSend, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
@@ -50,14 +50,24 @@ export const runRestFanOut = async (
     ctx.setLoading(false)
   }
 
+  // The author's mistake, or a list the person left empty: the person reads a plain sentence; the technical one, with the field's name, goes to the console.
+  const failNotSetUp = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.not-set-up'))
+  }
+  const failNothingChosen = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.fan-out.nothing-chosen'))
+  }
+
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail(t('app.common.actions.fan-out.no-event-navigate'))
+    failNotSetUp(t('app.common.actions.fan-out.no-event-navigate'))
 
     return
   }
   if (!isMutatingVerb(verb)) {
-    fail(t('app.common.actions.fan-out.not-mutating', { verb }))
+    failNotSetUp(t('app.common.actions.fan-out.not-mutating', { verb }))
 
     return
   }
@@ -65,7 +75,7 @@ export const runRestFanOut = async (
     ? (customPayload[fanOutPath] as readonly unknown[])
     : undefined
   if (!elements || elements.length === 0) {
-    fail(t('app.common.actions.fan-out.empty-field', { field: fanOutPath }))
+    failNothingChosen(t('app.common.actions.fan-out.empty-field', { field: fanOutPath }))
 
     return
   }
@@ -96,7 +106,7 @@ export const runRestFanOut = async (
   const comparable = (list: readonly WriteOp[]): unknown => list.map(({ path, payload, verb: opVerb }) => ({ path, payload, verb: opVerb }))
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildOps(again, stampedAt)), comparable(ops)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
+  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildOps(again, stampedAt)), comparable(ops)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

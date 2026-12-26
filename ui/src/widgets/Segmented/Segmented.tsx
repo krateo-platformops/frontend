@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
+import { useAddressParams } from '../../hooks/useAddressParams'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Segmented.module.css'
@@ -44,7 +45,8 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   const disabled = widgetData.disabled || offOnTab
   // The schema requires the list, which a CR can still leave out: no options draws no segments.
   const options: SegmentedOption[] = given ?? []
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
 
   const fallback = defaultValue ?? options[0]?.value
   const value = searchParams.get(queryParam) ?? fallback
@@ -74,7 +76,7 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   }, [bringChosenIntoView, value, options.length])
 
   const onChange = (next: string) => {
-    setSearchParams((prev) => {
+    writeParams((prev) => {
       const params = new URLSearchParams(prev)
       if (next === fallback) {
         params.delete(queryParam)

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n, setLocale } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
+import { tableRowValues } from '../widgets/Table/tableRowValues'
 
 import { runOpenDrawer } from './actionNavigate'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -49,5 +50,13 @@ describe('a drawer title from the row\'s own catalog words', () => {
 
   it('a fired-from-no-row action keeps the written title', () => {
     expect(titleOf({ title: 'Plain', titleKeyField: 'titleKey' }, undefined)).toBe('Plain')
+  })
+
+  it('a Table row hands the key and values of its keyed cell, so the drawer reads the cell\'s own words', async () => {
+    const tableRow = tableRowValues([{ kind: 'jsonSchemaType', stringValue: 'Group deleted team', stringValueKey: 'test.audit.drawer', stringValueParams: { code: 'team', target: 'Gruppo' }, type: 'string', valueKey: 'action' }] as unknown as Parameters<typeof tableRowValues>[0])
+    const fields = { title: 'Written title', titleKeyField: 'actionKey', titleParamsField: 'actionParams' }
+    expect(titleOf(fields, tableRow)).toBe('Gruppo deleted: team')
+    await setLocale('it')
+    expect(titleOf(fields, tableRow)).toBe('Gruppo eliminato: team')
   })
 })
