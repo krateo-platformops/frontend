@@ -43,3 +43,12 @@
 .longPart {
   overflow-wrap: anywhere;
 }
+
+/* The line to copy by hand, when the browser would not copy it: a short box beside the button. */
+.copyFailed {
+  max-width: min(420px, 80vw);
+}
+
+.copyFailed p {
+  margin: 0 0 var(--krateo-space-2);
+}

@@ -217,9 +217,9 @@ describe('mapping: metadata, array items, the cap', () => {
     expect(within(alertEl() as HTMLElement).getByText('2 fields need attention')).toBeTruthy()
   })
 
-  it('an array index is the item: spec.ports[0].port is Port in item 1 of Ports', async () => {
+  it('an array index is the row: spec.ports[0].port is Port in row 1 of Ports', async () => {
     await refuse([cause('spec.ports[0].port', 'Invalid value: 70000: must be between 1 and 65535', 'FieldValueInvalid')])
-    expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Port (Ports, item 1)' })).toBeTruthy()
+    expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Port (Ports, row 1)' })).toBeTruthy()
     const ports = [...document.querySelectorAll<HTMLElement>('.ant-form-item')].filter((el) => el.querySelector('input[id$="__ports_0_port"], input[id$="__ports_1_port"]'))
     await waitFor(() => { expect(errorsOf(ports[0])).toEqual(['Must be between 1 and 65535']) })
     expect(errorsOf(ports[1])).toEqual([])
@@ -229,7 +229,7 @@ describe('mapping: metadata, array items, the cap', () => {
   it('an array item inside a section puts the dot on that section', async () => {
     await refuse([cause('spec.networking.routes[1].path', 'Invalid value: "x": must start with /', 'FieldValueInvalid')])
     await waitFor(() => { expect(dots()).toEqual(['Networking']) })
-    expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Path (Routes, item 2)' })).toBeTruthy()
+    expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Path (Routes, row 2)' })).toBeTruthy()
   })
 
   it('lists at most 5 links, then "and N more"', async () => {

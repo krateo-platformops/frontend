@@ -129,6 +129,14 @@ export interface LineChart {
          */
         labelKey?: string
         /**
+         * optional: the name of a field of each point's row that holds a catalog message KEY for this row's value, so a sentence the data builds (an interval, a count of calls) reads in the viewer's language. A point whose field is empty, or whose key the catalog does not know, shows the plain value of `field`, so keep sending it.
+         */
+        valueKeyField?: string
+        /**
+         * optional, with `valueKeyField`: the name of a field of each point's row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3412}`.
+         */
+        valueParamsField?: string
+        /**
          * a template in which `{value}` is the field's value, e.g. `{value} calls`. Absent, the value as it is.
          */
         format?: string

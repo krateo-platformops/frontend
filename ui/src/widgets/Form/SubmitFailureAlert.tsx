@@ -37,7 +37,7 @@ const FailureCauses = ({ causes }: { causes: readonly FailureCause[] }): React.R
  */
 export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): React.ReactNode => {
   useTranslation()
-  const { advice, detailsLabel, help, raw, retry, title } = failureText(failure)
+  const { advice, detailsLabel, help, raw, retry, says, title, tone } = failureText(failure)
   const anchor = useRef<HTMLDivElement>(null)
   const causes = failure.kind === 'http' ? (failure.causes ?? []) : []
   const wait = failure.kind === 'http' && failure.saysWhenToRetry ? failure.retryAfter : undefined
@@ -55,7 +55,7 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
             {advice ? <p className={styles.failureAdvice}>{advice}</p> : null}
             {wait === undefined ? null : <p className={styles.failureAdvice}>{t('app.common.actions.service.retry-after', { seconds: wait })}</p>}
             {causes.length === 0 ? null : <FailureCauses causes={causes} />}
-            <p className={styles.failureAdvice}>{t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
+            {says === 'kept' ? null : <p className={styles.failureAdvice}>{t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>}
             {raw || help
               ? (
                 <Collapse
@@ -77,10 +77,10 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
               : null}
           </>
         )}
-        role='alert'
+        role={tone === 'info' ? 'status' : 'alert'}
         showIcon
         title={title}
-        type='error'
+        type={tone ?? 'error'}
       />
     </div>
   )

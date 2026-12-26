@@ -155,7 +155,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const role: ReturnType<typeof roleProps> & { className?: string } = roleProps()
   const button = (
     <AntdButton
-      aria-describedby={menuNote ? reasonId : undefined}
+      aria-hidden={menuNote ? true : undefined}
       aria-label={computedAriaLabel}
       block={block}
       {...role}
@@ -168,6 +168,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       onClick={(event) => handleClick(event)}
       shape={shape || 'default'}
       size={size || 'middle'}
+      tabIndex={menuNote ? -1 : undefined}
     >
       {drafts ? previewSentence({ catalogKey: drafts.catalogKey, locale, sentence: drafts.label, values: { count: draftCount } }) ?? label : label}
     </AntdButton>
@@ -176,8 +177,10 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const shown = isAgentiko ? <AgentikoBrandScope>{button}</AgentikoBrandScope> : button
 
   if (menuNote) {
+    // The entry itself is the wrapper: it takes the focus (the arrows of the menu reach it), says aria-disabled and is described by its reason;
+    // the button inside is only the drawing, out of the tab order and of the reading (Enter, Space and a click do nothing on it).
     return (
-      <span className={styles.menuEntry}>
+      <span aria-describedby={reasonId} aria-disabled='true' aria-label={label} className={styles.menuEntry} data-menu-locked='' role='button' tabIndex={-1}>
         {shown}
         <span className={`${reasonStyles.menuReason} ${styles.menuEntryReason}`} id={reasonId}>{menuNote}</span>
       </span>

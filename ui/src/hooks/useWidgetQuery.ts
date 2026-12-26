@@ -475,15 +475,15 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const watch = liveStatus && typeof liveStatus === 'object'
     ? (liveStatus.widgetData as { watch?: WatchMatcher[] } | undefined)?.watch
     : undefined
-  useLiveWatch(watch, queryResult.refetch)
+  // Whether a read of THIS query is running, whoever started it: a refresh joins it and reads once more when it ends.
+  const isQueryFetching = (): boolean => queryClient.isFetching({ exact: true, queryKey: widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined) }) > 0
+  useLiveWatch(watch, queryResult.refetch, isQueryFetching)
 
   // Live-refresh (per-widget SSE): arm this widget on snowplow's `/refreshes` stream
   // using the coords + key captured from its `/call` response headers. Read during
   // render AFTER the resolving fetch wrote them (the resolved query re-renders us);
   // the entry is undefined until the first cache-keyed response. ON by default.
   const refreshEntry = refreshEnabled ? getRefreshEntry(widgetId) : undefined
-  // Whether a read of THIS query is running, whoever started it: the live refresh joins it and reads once more when it ends.
-  const isQueryFetching = (): boolean => queryClient.isFetching({ exact: true, queryKey: widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined) }) > 0
   useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session, isQueryFetching)
 
   // Classify the query error as a TIMEOUT (deadline exceeded / canceled / 503/504) vs a

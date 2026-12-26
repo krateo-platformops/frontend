@@ -85,7 +85,7 @@ describe('RefChild with a failed part', () => {
   it('a permanent failure: snowplow\'s message and who can fix it, and no retry', () => {
     render(<RefChild failedRefs={{ sider: TYPE_NOT_INSTALLED }} resourceRefId='sider' resourcesRefs={NONE} />)
     expect(screen.getByText(TYPE_NOT_INSTALLED.message!)).toBeTruthy()
-    expect(screen.getByText(/ask a platform admin to install it/)).toBeTruthy()
+    expect(screen.getByText(/ask a platform administrator to install it/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /try again/i })).toBeNull()
   })
 
@@ -103,7 +103,7 @@ describe('RefChild with a failed part', () => {
 
   it('a 403: who can fix it, and no retry', () => {
     render(<RefChild failedRefs={{ nav: REFUSED_403 }} resourceRefId='nav' resourcesRefs={NONE} />)
-    expect(screen.getByText(/403 · you don’t have access to look this up: ask a platform admin/)).toBeTruthy()
+    expect(screen.getByText(/403 · you don’t have access to look this up: ask a platform administrator/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 

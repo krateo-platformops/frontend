@@ -146,6 +146,16 @@ describe('after a write was accepted and the form starts again', () => {
     await waitFor(() => { expect(dialog()).not.toBeNull() })
   })
 
+  it('a write that was refused and then the page reads again (a stop on a conflict): what was typed stays', async () => {
+    const { container } = mountAgain()
+    type(container, 'size', 'large')
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement)
+    await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
+    fireEvent.click(screen.getByText('Read again'))
+    await act(async () => { await Promise.resolve() })
+    expect(input(container, 'size').value).toBe('large')
+  })
+
   it('in a drawer: closing is not asked about either', async () => {
     insideDrawer = true
     const { container } = mountAgain()

@@ -20,6 +20,7 @@ import { useDrawerContext } from '../Drawer/DrawerContext'
 import { AttentionStatus } from './AttentionStatus'
 import { ChangeReview } from './ChangeReview'
 import { withoutListedChanges, withResolvedChanges } from './confirmationChanges'
+import { withResolvedFields } from './confirmationFields'
 import { DraftStatus, RestoredDraft } from './DraftStatus'
 import { DrawerFooter } from './DrawerFooter'
 import { EditRequestContext, type EditRequest } from './editRequest'
@@ -51,11 +52,13 @@ import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
 import { reviewSubjectOf } from './reviewSubject'
 import { ReviewSummary } from './ReviewSummary'
+import { missingHidden, withRootHidden } from './rootHidden'
 import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
 import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { formSections } from './sections'
+import { seedsAnUpdate } from './seedValues'
 import { useSourcePicks, useUntickOnTextChange } from './sourcePicks'
 import { SourceUnavailable } from './SourceUnavailable'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
@@ -63,6 +66,8 @@ import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
 import { UnsavedBar } from './UnsavedBar'
 import { useBarSticks } from './useBarSticks'
+import { useChangedWrite } from './useChangedWrite'
+import { useCheckOpenValues } from './useCheckOpenValues'
 import { useDrawerEdit } from './useDrawerEdit'
 import { useEffectiveInitialValues } from './useEffectiveInitialValues'
 import { useFieldAttention } from './useFieldAttention'
@@ -222,7 +227,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // widget refetch (which recomputes `safeAgentDraft`'s identity) can't re-apply a stale draft.
   const { draft: pendingDraft, nonce: draftNonce } = useAgentDraft()
   // What a save sends, and what counts as edited, belong to the answer the form was opened with (useOpenedWrite.ts, #1438).
-  const { accepted, draftFilled, edited, opened, spent } = useOpenedWrite({ actions, resourcesRefs, widget }, form, draftNonce)
+  const { accepted, draftFilled, edited, opened, spent } = useOpenedWrite({ actions, initialValues, resourcesRefs, widget }, form, draftNonce)
   const agentDraft = spent === draftNonce ? undefined : pendingDraft
 
   // Client-side draft persistence (NO backend): a half-finished form is saved to localStorage
@@ -271,7 +276,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     }
   }
 
-  const { agentAuthoredRef, effectiveInitialValues } = useEffectiveInitialValues({ agentDraft, draftFilled, draftNonce, form, initialValues, jsonSchema, propertiesToHide, savedDraft, secretPaths })
+  // A save of a form that edits an object sends only what the person changed (hooks/changedWrite.ts).
+  const changedWrite = useChangedWrite({ edited, hide: propertiesToHide, initialValues, labels: fieldLabels, schema: jsonSchema, secretPaths, store: () => form.getFieldsValue(true) as Record<string, unknown> })
+  const opensWithValues = Object.keys(initialValues ?? {}).some((key) => !key.startsWith('__'))
+  const { agentAuthoredRef, effectiveInitialValues } = useEffectiveInitialValues({ agentDraft, deepDefaults: !seedsAnUpdate({ actions, resourcesRefs, submitActionId, submitActionSelector, submitPost }), draftFilled, draftNonce, form, initialValues, jsonSchema, propertiesToHide, savedDraft, secretPaths })
 
   // Refetch-vs-dirty-form reconciliation (issue #33). A live-refresh/event-driven refetch
   // replaces `widgetData` (schema + initialValues get NEW identities) WITHOUT remounting the
@@ -291,6 +299,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     if (edited()) { return }
     form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value }))); drafts.rebase()
   }, [drafts, effectiveInitialValues, form, edited])
+
+  useCheckOpenValues(form, { edited, sync: attention.sync, values: effectiveInitialValues })
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
   const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
@@ -320,9 +330,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // Falls back to the selector's `default`, then the static `submitActionId`, then `action`.
   // A copy action names no resource ref; every other action does.
   const refIdOf = (candidate?: { id: string }) => (candidate && 'resourceRefId' in candidate ? candidate.resourceRefId : undefined)
+  // The page's hidden fields go with every submit (rootHidden.ts); the Review and the change counts never show them.
+  const refuseMissing = () => { notification.error({ description: t('app.common.actions.service.unbuildable'), message: t('app.common.actions.jq-failed.title') }) }
+  const rootHidden = () => ({ hide: propertiesToHide, schema: jsonSchema, secretPaths, server: opened().initialValues })
   const resolveSubmitAction = (formValues: Record<string, unknown>) => {
     if (submitActionSelector?.field) {
-      const rawValue = formValues?.[submitActionSelector.field]
+      const rawValue = withRootHidden(formValues, rootHidden())[submitActionSelector.field]
       // The selector field is an enum Select — its value is a string. Non-string values have no
       // mapping and fall through to `default` / `submitActionId`.
       const key = typeof rawValue === 'string' ? rawValue : ''
@@ -352,7 +365,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
     if (submitPost) {
-      await postSubmit(submitPost, convertDayjsToISOString(formValues))
+      await postSubmit(submitPost, withRootHidden(convertDayjsToISOString(formValues), rootHidden()))
       return
     }
     // The write is the one the form was opened with (useOpenedWrite.ts), not the newest answer's.
@@ -383,7 +396,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       setAwaitingEvent(true)
     }
 
-    const values = convertDayjsToISOString(formValues)
+    const values = withRootHidden(convertDayjsToISOString(formValues), rootHidden())
+    const missing = missingHidden(effectiveAction, values, rootHidden())
+    if (missing.length > 0) {
+      refuseMissing()
+      return
+    }
 
     // X5: this submit is a `krateo.form.submit` interaction. The SPAN IS NOT STARTED HERE: the
     // dispatcher starts it past the blast-radius confirm, which the contract's boundary excludes.
@@ -392,9 +410,13 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     // A form that creates and stays open starts again once its write was accepted (restartAfterCreate.ts).
-    const afterAccepted = accepted(() => { startFormAgain(effectiveAction, opened().resourcesRefs) })
-    const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(afterAccepted))
+    const afterAccepted = accepted(() => {
+      changedWrite.accepted(values)
+      startFormAgain(effectiveAction, opened().resourcesRefs)
+    })
+    // `confirmation.fields` says the form's answers in the same dialog's words (confirmationFields.ts); a secret answer is never read.
+    const confirmed = withResolvedFields(insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values), values, { optionLabels: optionRegistry, schema: jsonSchema, secretPaths })
+    await handleAction(confirmed, opened().resourcesRefs, values, opened().widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(afterAccepted), opensWithValues ? changedWrite.runtime(values) : undefined)
     setTyped('')
   }
 
@@ -471,7 +493,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   }
 
   const busy = isActionLoading || posting
-  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, formId, handleAction, jsonSchema, refused, resourcesRefs: opened().resourcesRefs, secretPaths, setFailedFields, submitFailure, widget: opened().widget })
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, formId, handleAction, hidden: rootHidden, jsonSchema, refuse: refuseMissing, refused, resourcesRefs: opened().resourcesRefs, secretPaths, setFailedFields, submitFailure, widget: opened().widget })
   // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
   const drawerFooter = insideDrawer && footerSlot && liveChanges
     ? createPortal(

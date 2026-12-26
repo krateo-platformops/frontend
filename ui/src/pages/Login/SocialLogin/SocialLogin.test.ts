@@ -13,7 +13,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { codeChallengeOf, newCodeVerifier, newSocialLoginState, SOCIAL_LOGIN_STATE_KEY, SOCIAL_LOGIN_VERIFIER_KEY, socialLoginURL, takeSocialLoginState, takeSocialLoginVerifier } from './SocialLogin'
+import { codeChallengeOf, newCodeVerifier, newSocialLoginState, SOCIAL_LOGIN_SECOND_ROUND_KEY, SOCIAL_LOGIN_STATE_KEY, SOCIAL_LOGIN_VERIFIER_KEY, socialLoginURL, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from './SocialLogin'
 
 const IDP = 'https://idp.example.com/authorize'
 
@@ -221,5 +221,30 @@ describe('PKCE', () => {
     // callback — including an OAuth one that never carried a challenge.
     expect(takeSocialLoginVerifier()).toBeNull()
     expect(localStorage.getItem(SOCIAL_LOGIN_VERIFIER_KEY)).toBeNull()
+  })
+})
+
+describe('takeSocialLoginAttempt — the second round and its repeat', () => {
+  beforeEach(() => { localStorage.clear() })
+
+  it('tells an ordinary start, a second round and the repeat of a second round apart, and spends the mark each time', () => {
+    localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, 's1')
+    expect(takeSocialLoginAttempt()).toMatchObject({ secondRound: false, secondRoundAgain: false, state: 's1' })
+
+    localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, 's2')
+    localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, 's2')
+    expect(takeSocialLoginAttempt()).toMatchObject({ secondRound: true, secondRoundAgain: false, state: 's2' })
+    expect(localStorage.getItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)).toBeNull()
+
+    localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, 's3')
+    localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, 's3.again')
+    expect(takeSocialLoginAttempt()).toMatchObject({ secondRound: true, secondRoundAgain: true, state: 's3' })
+    expect(localStorage.getItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)).toBeNull()
+  })
+
+  it('a mark that names another state is not this attempt’s', () => {
+    localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, 's4')
+    localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, 'other.again')
+    expect(takeSocialLoginAttempt()).toMatchObject({ secondRound: false, secondRoundAgain: false })
   })
 })

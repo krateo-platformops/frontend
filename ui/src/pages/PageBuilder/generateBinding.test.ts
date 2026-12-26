@@ -12,6 +12,7 @@
  * write, so an unchecked string fails as a syntax error in generated code — the worst error to
  * debug, because the thing that is wrong is not the thing you are looking at.
  */
+import { first } from 'jq-wasm'
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
@@ -19,7 +20,7 @@ import { dataPathFor, generateBinding, validateBinding } from './generateBinding
 
 const input = (over: Partial<Parameters<typeof generateBinding>[0]> = {}) => ({
   apiPath: '/apis/composition.krateo.io/v1alpha1/namespaces/krateo-system/fireworksapps',
-  columns: { Name: '.metadata.name', Status: '.status.conditions[0].type' },
+  columns: { Name: '.metadata.name', Status: '(.status.conditions // [] | map(select(.type == "Ready")) | .[0].status)' },
   itemsAt: '.items',
   name: 'fleet-failing',
   namespace: 'krateo-system',
@@ -197,6 +198,7 @@ describe('validateBinding — the author may write an expression; it may not esc
   it.each([
     ['.metadata.name'],
     ['.status.conditions[0].type'],
+    ['(.status.conditions // [] | map(select(.type == "Ready")) | .[0].status)'],
     ['.metadata.labels["krateo.io/composition-id"]'],
     ['.spec.a.b.c'],
   ])('accepts the real shape %s', (path) => {
@@ -346,5 +348,29 @@ describe('binding a kind that is not a Table', () => {
       namespace: 'krateo-system',
     })
     expect(result).toMatchObject({ ok: true, resource: 'tables' })
+  })
+})
+
+describe('the Status column suggested in the binding dialog', () => {
+  // The suggestion of BindDataModal: the state of the condition of type Ready, wherever it sits in the list.
+  const READY = '(.status.conditions // [] | map(select(.type == "Ready")) | .[0].status)'
+  const item = (name: string, conditions?: { status: string; type: string }[]) => ({ metadata: { name }, status: conditions ? { conditions } : {} })
+
+  it('shows the state of the Ready condition, not its type, wherever it is in the list, and nothing where there is none', async () => {
+    const { restAction } = generated({ columns: { Name: '.metadata.name', Status: READY } })
+    const { spec: { filter } } = load(restAction.content) as { spec: { filter: string } }
+    const answer = await first({ src: { items: [
+      item('ready-first', [{ status: 'True', type: 'Ready' }, { status: 'True', type: 'Synced' }]),
+      item('ready-second-false', [{ status: 'True', type: 'Synced' }, { status: 'False', type: 'Ready' }]),
+      item('no-ready', [{ status: 'True', type: 'Synced' }]),
+      item('no-conditions'),
+    ] } }, filter)
+
+    expect(answer).toEqual({ rows: [
+      { c1: 'ready-first', c2: 'True' },
+      { c1: 'ready-second-false', c2: 'False' },
+      { c1: 'no-ready', c2: '' },
+      { c1: 'no-conditions', c2: '' },
+    ] })
   })
 })

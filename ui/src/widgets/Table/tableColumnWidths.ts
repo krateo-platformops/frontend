@@ -294,8 +294,9 @@ export const columnLayout = (
 }
 
 /**
- * Advance width of one Button-label glyph, in em of the button's font size. Labels render in Inter
- * (about 0.55em on average); 0.6 errs wide, because a cut verb is worse than a roomy cell.
+ * Advance width of one Button-label glyph, in em of the button's font size, for where the label cannot be measured (a test, a browser
+ * without OffscreenCanvas). Labels render in Inter (about 0.5em on average, 0.45em to 0.6em by the letters); 0.6 errs wide, because a cut
+ * verb is worse than a roomy cell. Where the label can be measured, `labelWidth` replaces the guess.
  */
 export const BUTTON_GLYPH_EM = 0.6
 
@@ -313,6 +314,8 @@ export type RowActionsTokens = {
   spaceGap: number
   /** The kebab: a small icon-only antd Button is square, `controlHeightSM` wide. */
   kebabWidth: number
+  /** The width (px) of a button's label as the browser draws it, in the button's font (buttonLabelWidth.ts). Unset: the glyph estimate. */
+  labelWidth?: (label: string) => number
 }
 
 /**
@@ -328,7 +331,7 @@ export const rowActionsColumnWidth = (
   tokens: RowActionsTokens,
 ): number => {
   const widthOf = (actions: readonly { icon?: string; label: string }[]) => actions.reduce((sum, rowAction) => (
-    sum + Math.ceil(rowAction.label.length * tokens.buttonFontSize * BUTTON_GLYPH_EM) + tokens.buttonChrome + (rowAction.icon ? tokens.iconWidth : 0)
+    sum + Math.ceil(tokens.labelWidth ? tokens.labelWidth(rowAction.label) : rowAction.label.length * tokens.buttonFontSize * BUTTON_GLYPH_EM) + tokens.buttonChrome + (rowAction.icon ? tokens.iconWidth : 0)
   ), 0)
   if (display !== 'buttons') {
     // The `inline` links beside the kebab (the menu display only); the kebab is there while an action stays in it.

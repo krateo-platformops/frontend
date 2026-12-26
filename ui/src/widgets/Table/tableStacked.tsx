@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
@@ -60,7 +60,8 @@ export const stackedParts = (
     })
     if (parts.length === 0) { return render(value, row) }
     return (
-      <div className={styles.stackedCell}>
+      // The visible width also bounds the cell's `secondaryLines` (Table.module.css), which wrap inside it.
+      <div className={styles.stackedCell} style={visibleWidth === undefined ? undefined : { '--stacked-width': `${visibleWidth}px` } as CSSProperties}>
         {render(value, row)}
         <div className={styles.stackedParts} style={visibleWidth === undefined ? undefined : { maxInlineSize: visibleWidth }}>
           {parts.map(({ body, long, title, valueKey }) => (

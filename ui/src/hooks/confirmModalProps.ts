@@ -11,6 +11,7 @@ import { createElement, Fragment, type ReactElement } from 'react'
 
 import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
+import { OK_REASON_ID, okReasonLine, okReasonOf } from '../components/BlastRadius/okReason'
 import TypedNameConfirm from '../components/BlastRadius/TypedNameConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
 import { t } from '../i18n'
@@ -129,6 +130,13 @@ export const buildConfirmModalProps = (
     okButtonProps = { ...okButtonProps, disabled: !typedNameMatches(typed) }
     // A rejected promise keeps the dialog open; a plain return would close it without an answer.
     onConfirm = () => (typedNameMatches(typed) ? onOk() : Promise.reject(new Error('typed name does not match')))
+  }
+
+  // `okDisabledReason`: OK stays locked and says why (its tooltip; and, when the reason is drawn in the window, the button points at that line for a screen reader).
+  const lockedBecause = okReasonOf(confirmation)
+  if (lockedBecause) {
+    okButtonProps = { ...okButtonProps, disabled: true, title: lockedBecause, ...(okReasonLine(confirmation) ? { 'aria-describedby': OK_REASON_ID } : {}) }
+    onConfirm = () => Promise.reject(new Error('the confirmation is locked'))
   }
 
   return {

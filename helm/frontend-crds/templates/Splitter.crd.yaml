@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -139,7 +139,7 @@ spec:
                   description: the data that will be passed to the widget on the frontend
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role.
                       items:
                         type: string
                         enum:
@@ -206,7 +206,7 @@ spec:
                           - yamlviewers
                       type: array
                     height:
-                      description: the splitter's height in pixels. A vertical splitter needs one, since its panels share it; absent, a horizontal splitter is as tall as its tallest panel.
+                      description: the splitter's height in pixels.
                       minimum: 1
                       type: integer
                     items:
@@ -214,14 +214,14 @@ spec:
                       items:
                         properties:
                           collapsible:
-                            description: 'which edge of the panel shows a button that folds it shut: `start` (its left or top edge), `end` (its right or bottom edge), or `both`. Absent, the panel cannot be folded.'
+                            description: 'which edge of the panel shows a button that folds it shut: `start` (its left or top edge), `end` (its right or bottom edge), or `both`.'
                             enum:
                               - start
                               - end
                               - both
                             type: string
                           defaultSize:
-                            description: 'antd Splitter.Panel `defaultSize`: the panel''s starting size, in percent ("25%") or pixels ("240px"). Absent, the panels without one share the space left equally.'
+                            description: 'antd Splitter.Panel `defaultSize`: the panel''s starting size, in percent ("25%") or pixels ("240px").'
                             pattern: ^[0-9]+(\.[0-9]+)?(%|px)$
                             type: string
                           max:
@@ -244,7 +244,7 @@ spec:
                       minItems: 2
                       type: array
                     lazy:
-                      description: 'antd Splitter `lazy`: the panels take their new sizes when the bar is released, not while it is dragged. For panels whose content is costly to lay out (a large table, a chart).'
+                      description: 'antd Splitter `lazy`: the panels take their new sizes when the bar is released, not while it is dragged.'
                       type: boolean
                     orientation:
                       default: horizontal
@@ -254,10 +254,10 @@ spec:
                         - vertical
                       type: string
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -278,7 +278,7 @@ spec:
                         - path
                       type: object
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -311,12 +311,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

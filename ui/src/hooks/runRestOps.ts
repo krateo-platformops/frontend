@@ -16,6 +16,9 @@
  * IGNORED here — the entries carry everything (the dispatcher still requires the
  * top-level id to resolve; charts point it at the first op's ref).
  *
+ * `.json` of an entry is the SUBMITTED values; for an action with none (a Button has no form) it is the action's own `payload`, so an entry's `fanOutPath` names an array there.
+ * An empty array adds no write; a missing or non-array one is a config error and dispatches nothing.
+ *
  * Sibling of runRestFanOut (useHandleActions.ts hosts the scalar run* handlers; the
  * set fabric modules live apart only for the max-lines budget — call-time-only
  * references, so the import cycle is inert under ESM).
@@ -27,7 +30,8 @@ import type { WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 import { getResourceRef } from '../utils/utils'
 
-import { reopenableOf } from './actionStepUp'
+import { fromFormFlag, reopenableOf } from './actionStepUp'
+import type { AwaitStep } from './awaitStep'
 import { writeTargetName } from './callPath'
 import { recheckBeforeSend, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
@@ -57,21 +61,39 @@ export const runRestOps = async (
     ctx.setLoading(false)
   }
 
+  // `when-failed` keeps its own sentence: a `when` is evaluated by a request that can fail for other reasons.
+  // The author's mistake, not the person's: they read that the button is not set up and that nothing changed; the technical sentence goes to the console.
+  const failNotSetUp = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.not-set-up'))
+  }
+  // A list the person left empty is theirs, not the author's: a plain sentence, and the technical one with the field's name in the console.
+  const failNothingChosen = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.fan-out.nothing-chosen'))
+  }
+
   // `ops` composes N distinct payload templates; `fanOutPath` expands ONE template over
   // an array — combining them has no defined per-op values shape. Config error.
   if (fanOutPath) {
-    fail(t('app.common.actions.ops.exclusive-fan-out'))
+    failNotSetUp(t('app.common.actions.ops.exclusive-fan-out'))
 
     return
   }
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail(t('app.common.actions.ops.no-event-navigate'))
+    failNotSetUp(t('app.common.actions.ops.no-event-navigate'))
 
     return
   }
   if (ops.length === 0) {
-    fail(t('app.common.actions.ops.empty'))
+    failNotSetUp(t('app.common.actions.ops.empty'))
+
+    return
+  }
+  // Each entry is a write (resourceRefId) or a wait (await), exactly one of the two: said before anything is read, asked or sent.
+  if (ops.some((op) => Number(Boolean(op.resourceRefId)) + Number(Boolean(op.await)) !== 1)) {
+    fail(t('app.common.actions.ops.entry-wrong'))
 
     return
   }
@@ -99,16 +121,20 @@ export const runRestOps = async (
 
   // Resolve + validate EVERY entry's ref BEFORE building anything: a config error anywhere
   // in the list dispatches NOTHING (and spends no jq round-trips on a doomed set).
-  const targets: { path: string; payloadBase: object; verb: WriteOp['verb'] }[] = []
+  const targets: ({ path: string; payloadBase: object; verb: WriteOp['verb'] } | null)[] = []
   for (const op of liveOps) {
-    const ref = getResourceRef(op.resourceRefId, runtime.resourcesRefs)
+    if (op.await) {
+      targets.push(null)
+      continue
+    }
+    const ref = op.resourceRefId ? getResourceRef(op.resourceRefId, runtime.resourcesRefs) : undefined
     if (!ref) {
-      fail(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
+      failNotSetUp(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
 
       return
     }
     if (!isMutatingVerb(ref.verb)) {
-      fail(t('app.common.actions.ops.not-mutating', { id: op.resourceRefId, verb: ref.verb }))
+      failNotSetUp(t('app.common.actions.ops.not-mutating', { id: op.resourceRefId, verb: ref.verb }))
 
       return
     }
@@ -122,17 +148,26 @@ export const runRestOps = async (
   const buildWriteOps = async (again: ReadAnswers | undefined, at: Date): Promise<WriteOp[] | null> => {
     const writeOps: WriteOp[] = []
     for (const [index, op] of liveOps.entries()) {
-      const { path: refPath, payloadBase, verb } = targets[index]
+      const target = targets[index]
+      if (target === null) {
+        // A wait goes right after the last write made before it. With none before it (an empty fan-out) nothing was sent that could be waited for: it is passed over.
+        const lastWrite = writeOps.at(-1)
+        if (lastWrite) { writeOps[writeOps.length - 1] = { ...lastWrite, waitAfter: [...(lastWrite.waitAfter ?? []), { before: again, json: customPayload ?? action.payload ?? {}, spec: op.await as AwaitStep['spec'] }] } }
+        continue
+      }
+      const { path: refPath, payloadBase, verb } = target
       const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
       const field = op.fanOutPath
-      const held: unknown = field ? customPayload?.[field] : undefined
+      // The values an element is read from: what was submitted, or, for an action with no form (a Button), the action's own `payload`.
+      const source = customPayload ?? action.payload
+      const held: unknown = field ? source?.[field] : undefined
       if (field && !Array.isArray(held)) {
-        fail(t('app.common.actions.fan-out.empty-field', { field }))
+        failNothingChosen(t('app.common.actions.fan-out.empty-field', { field }))
 
         return null
       }
       // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
-      const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...customPayload, [field]: element })) : [customPayload]
+      const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...source, [field]: element })) : [source]
       // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
       const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
       for (const [position, values] of valueSets.entries()) {
@@ -155,13 +190,13 @@ export const runRestOps = async (
   if (writeOps === null) { return }
 
   if (writeOps.length === 0) {
-    fail(t('app.common.actions.ops.empty'))
+    failNotSetUp(t('app.common.actions.ops.empty'))
 
     return
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildWriteOps(again, stampedAt)), comparable(writeOps)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildWriteOps(again, stampedAt)), comparable(writeOps)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

@@ -42,20 +42,42 @@ export const setLocale = async (locale: Locale): Promise<void> => {
   await i18n.changeLanguage(locale)
 }
 
-// antd's Italian pack says "(opzionale)" for an optional field; our word, in the 26 places the catalogue
-// uses it, is "facoltativo". Only that word is overridden here; the other antd words that contradict the
-// word rules are listed in locale.antdWords.test.ts, not changed.
+// antd's Italian pack, in our words. Its "(opzionale)" is our "facoltativo" (26 places in the catalogue say so),
+// and the words below contradict our rules (the imperative with "tu", one word for one thing, no "si prega di").
+// Only these are overridden; every other word of the pack stays antd's. locale.antdWords.test.ts pins both
+// lists. Some can never be seen on our pages (a Table's own filter menu, a Transfer, an expandable Typography),
+// and are overridden anyway so they cannot come back through a new page.
 //
 // antd's locale files are CommonJS (`module.exports = require('../lib/locale/it_IT')`). Under the test runner the default import is the pack;
-// in the built program it can be the module object that holds the pack as its `default`, and spreading THAT puts our word beside a
-// `default` that antd's ConfigProvider unwraps (its own guard for the same shape), so the override was lost and the browser said
-// "(opzionale)" while the unit test said "(facoltativo)". `packOf` takes the pack out first, whichever shape the import has.
+// in the built program it can be the module object that holds the pack as its `default`, and spreading THAT puts our words beside a
+// `default` that antd's ConfigProvider unwraps, so every override was lost. `packOf` takes the pack out first, whichever shape the import has.
 export const packOf = <Pack extends object>(imported: Pack): Pack => {
   const inner = (imported as { default?: unknown }).default
   return typeof inner === 'object' && inner !== null ? inner as Pack : imported
 }
 const itITPack = packOf(itIT)
-const itITOurWords = { ...itITPack, Form: { ...itITPack.Form, optional: '(facoltativo)' } } as typeof itITPack
+const itITOurWords = {
+  ...itITPack,
+  Form: {
+    ...itITPack.Form,
+    defaultValidateMessages: {
+      ...itITPack.Form?.defaultValidateMessages,
+      // eslint-disable-next-line no-template-curly-in-string -- antd's own placeholder for the field's label
+      required: 'Inserisci ${label}',
+    },
+    optional: '(facoltativo)',
+  },
+  Table: {
+    ...itITPack.Table,
+    emptyText: 'Nessun dato',
+    filterEmptyText: 'Nessun filtro',
+    filterReset: 'Reimposta',
+    filterTitle: 'Menu dei filtri',
+  },
+  Text: { ...itITPack.Text, collapse: 'Comprimi' },
+  Transfer: { ...itITPack.Transfer, remove: 'Rimuovi' },
+  global: { ...itITPack.global, placeholder: 'Seleziona…' },
+} as typeof itITPack
 
 const ANTD_LOCALES = { en: packOf(enUS), it: itITOurWords } as const satisfies Record<Locale, unknown>
 

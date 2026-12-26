@@ -67,7 +67,7 @@ const openShell = async (page: Page, width: number, mode: 'dark' | 'light' = 'da
   await page.evaluate(() => document.fonts.ready)
   // The Menu selects its first page once it has navigated there, and antd eases the selected
   // background and the collapsed rail's padding in: measure the settled state, not a frame of it.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
 }
 
 const sider = (page: Page) => page.locator('.ant-layout-sider')

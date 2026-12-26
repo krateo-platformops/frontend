@@ -2,6 +2,7 @@ import { DatePicker } from 'antd'
 import dayjs from 'dayjs'
 import { useSearchParams } from 'react-router'
 
+import { useAddressParams } from '../../hooks/useAddressParams'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './RangePicker.module.css'
@@ -24,7 +25,8 @@ export type RangePickerWidgetData = WidgetType['spec']['widgetData']
  */
 const RangePicker = ({ uid, widgetData }: WidgetProps<RangePickerWidgetData>) => {
   const { allowClear, disabled, format, placeholder, queryParamFrom, queryParamTo, size } = widgetData
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   // Both names, or neither: one alone cannot hold a window, so the picker keeps its own params.
   const named = queryParamFrom && queryParamTo ? { from: queryParamFrom, to: queryParamTo } : undefined
 
@@ -36,11 +38,14 @@ const RangePicker = ({ uid, widgetData }: WidgetProps<RangePickerWidgetData>) =>
   } else {
     const from = searchParams.get('from')
     const to = searchParams.get('to')
-    value = from && to ? [dayjs.unix(Number(from)), dayjs.unix(Number(to))] : null
+    // `from` and `to` are the picker's own dates only while `range` is `custom` (or absent). Another control on the page
+    // (a Select, a Segmented) that writes a preset puts its own `range` beside them, and they are then the old dates.
+    const range = searchParams.get('range')
+    value = from && to && (range === null || range === 'custom') ? [dayjs.unix(Number(from)), dayjs.unix(Number(to))] : null
   }
 
   const onChange = (dates: [dayjs.Dayjs | null, dayjs.Dayjs | null] | null) => {
-    setSearchParams(
+    writeParams(
       (prev) => {
         const next = new URLSearchParams(prev)
         if (named) {

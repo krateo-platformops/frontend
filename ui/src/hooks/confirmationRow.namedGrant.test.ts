@@ -35,10 +35,10 @@ describe('the named access-review confirmations', () => {
   afterEach(async () => { await setLocale('en') })
 
   it.each([
-    ['en', 'approve', ROW, 'Keep Ada’s access?', 'Approving records that Ada still needs the role view in the namespace shop (granted by readers-binding).'],
-    ['en', 'approve', WHOLE, 'Keep Ada’s access?', 'Approving records that Ada still needs the role view on the whole platform (granted by platform-readers).'],
-    ['it', 'approve', ROW, 'Confermare l’accesso di Ada?', 'Con l’approvazione si registra che Ada ha ancora bisogno del ruolo view nel namespace shop (assegnato da readers-binding).'],
-    ['it', 'approve', WHOLE, 'Confermare l’accesso di Ada?', 'Con l’approvazione si registra che Ada ha ancora bisogno del ruolo view su tutta la piattaforma (assegnato da platform-readers).'],
+    ['en', 'approve', ROW, 'Approve Ada’s access?', 'Approving records that Ada still needs the role view in the namespace shop (granted by readers-binding).'],
+    ['en', 'approve', WHOLE, 'Approve Ada’s access?', 'Approving records that Ada still needs the role view on the whole platform (granted by platform-readers).'],
+    ['it', 'approve', ROW, 'Approvare l’accesso di Ada?', 'Con l’approvazione si registra che Ada ha ancora bisogno del ruolo view nel namespace shop (assegnato da readers-binding).'],
+    ['it', 'approve', WHOLE, 'Approvare l’accesso di Ada?', 'Con l’approvazione si registra che Ada ha ancora bisogno del ruolo view su tutta la piattaforma (assegnato da platform-readers).'],
     ['en', 'revoke', ROW, 'Revoke Ada’s access?', 'Ada loses the role view in the namespace shop. Krateo removes them from the role binding readers-binding'],
     ['en', 'revoke', WHOLE, 'Revoke Ada’s access?', 'Ada loses the role view on the whole platform. Krateo removes them from the role binding platform-readers'],
     ['it', 'revoke', ROW, 'Revocare l’accesso di Ada?', 'Ada perde il ruolo view nel namespace shop. Krateo rimuove questo soggetto dal role binding readers-binding'],

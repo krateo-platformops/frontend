@@ -26,6 +26,13 @@
     display: none;
   }
 
+  /* The same for a column whose widget is a container with `hideWhenEmpty` that has decided it has nothing to show (components/ChildReport):
+     it renders an element, not display, so `:empty` does not see it. The live-refresh wrapper is one level in. */
+  :global(.ant-row > .ant-col:has(> [data-hide-when-empty='hidden'])),
+  :global(.ant-row > .ant-col:has(> [class*='freshnessWrap'] > [data-hide-when-empty='hidden'])) {
+    display: none;
+  }
+
   /* Sets same height to Row children */
   :global(.ant-row > div > *) {
     height: 100%;

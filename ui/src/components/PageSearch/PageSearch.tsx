@@ -1,6 +1,8 @@
 import { Input as AntdInput } from 'antd'
 import { useSearchParams } from 'react-router'
 
+import { useAddressParams } from '../../hooks/useAddressParams'
+
 import styles from './PageSearch.module.css'
 
 /**
@@ -16,11 +18,12 @@ import styles from './PageSearch.module.css'
  * are already deployed.
  */
 export const PageSearch = ({ placeholder }: { placeholder?: string }) => {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   const committed = searchParams.get('q') ?? ''
 
   const commit = (next: string) => {
-    setSearchParams((prev) => {
+    writeParams((prev) => {
       const params = new URLSearchParams(prev)
       const trimmed = next.trim()
       if (trimmed) {

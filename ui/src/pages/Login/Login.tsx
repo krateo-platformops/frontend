@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Alert, Result, Skeleton } from 'antd'
+import { Alert, Button, Result, Skeleton } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
@@ -144,6 +144,7 @@ const Login = () => {
   const {
     data: methods,
     error: isMethodsError,
+    isFetching: isMethodsFetching,
     isLoading: isMethodLoading,
     refetch: refetchMethods,
   } = useQuery({
@@ -297,11 +298,17 @@ const Login = () => {
 
     if (methods) {
       if (methods.length === 0) {
+        /*
+         * authn answers an empty list while the identity provider is down (it leaves out the provider whose discovery
+         * fails), so this is not always the last word: the page that sat here for good after a restart of the provider
+         * or of authn had no way to read again. Retry reads the methods again, like the failure above; nothing waits on a timer.
+         */
         return (
           <Result
+            extra={<Button loading={isMethodsFetching} onClick={() => { void refetchMethods() }}>{t('app.common.action.retry')}</Button>}
             status='warning'
-            subTitle={t('app.auth.login.no-methods.subtitle')}
-            title={t('app.auth.login.no-methods.title')}
+            subTitle={t('app.auth.login.no-way-in.text')}
+            title={t('app.auth.login.no-way-in.title')}
           />
         )
       }
@@ -315,7 +322,7 @@ const Login = () => {
         />
       )
     }
-  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, refetchMethods, methods, alert, isLoginLoading, onFormSubmit, t])
+  }, [isMethodLoading, isMethodsFetching, pageFailure, location.pathname, location.search, resetLogin, refetchMethods, methods, alert, isLoginLoading, onFormSubmit, t])
 
   /*
    * One card, form first (2026-11 redesign). The brand gradient is a 64px band at the top of the

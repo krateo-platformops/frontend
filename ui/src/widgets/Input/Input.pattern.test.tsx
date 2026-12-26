@@ -63,11 +63,12 @@ describe('Input pattern', () => {
     expect(screen.queryByText(SENTENCE)).toBeNull()
   })
 
-  it('without patternMessage the refusal names the expression, not nothing', async () => {
+  it('without patternMessage the refusal says to check the format, and never shows the expression', async () => {
     render(inForm({ pattern: HTTPS }))
     type('ftp://x')
     send()
-    expect((await screen.findByText((content) => content.includes(HTTPS))).textContent).toContain('Logo address')
+    expect(await screen.findByText('Check the format of this value.')).toBeTruthy()
+    expect(screen.queryByText((content) => content.includes(HTTPS))).toBeNull()
   })
 
   it('the Unicode flag is on: a letter outside ASCII is one character for a property escape', async () => {

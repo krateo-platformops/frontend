@@ -112,6 +112,13 @@ const SocialAuthCallback = () => {
   // authn's MissingAuthorizationCode for a fault that is not the install's.
   const hasCode = code !== null && code !== ''
   /*
+   * Nothing at all from the provider — no code, no error, no state — is nobody's failed sign-in: the address was opened, not returned to
+   * (the button after setting a password through the link in an account e-mail, a bookmark). An error, or a state with no code (a real
+   * trip that came back empty), is a callback and keeps the page below.
+   */
+  const bare = !hasCode && (idpError === null || idpError === '') && (state === null || state === '')
+  const nextParam = searchParams.get('next')
+  /*
    * Set once this callback's fate is decided — exchanged, or refused below. The main effect below
    * re-runs whenever its dependencies change — a /strategies refetch that returns a changed list is
    * enough — and the state and verifier it reads are SPENT on the first run: a second run would find
@@ -122,6 +129,8 @@ const SocialAuthCallback = () => {
   const exchangedMethod = useRef<AuthModeType | null>(null)
   // This return answers the SECOND round of a sign-in that asked for a second factor: refused again, it is not "one more step" twice.
   const secondRoundReturn = useRef(false)
+  // The return is from the REPEAT of the second round: a second factor asked for yet again is then the end of the road, not one more step.
+  const secondRoundRepeated = useRef(false)
 
   /*
    * The code leaves the address BEFORE anything else happens: it stays neither in the history nor in a
@@ -134,6 +143,13 @@ const SocialAuthCallback = () => {
     const query = rest.toString()
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query === '' ? '' : `?${query}`}${window.location.hash}`)
   }, [hasCode])
+
+  // The bare address goes to the sign-in page, replacing this one so Back does not come back here, with a `next` that the sanitizer accepts. Nothing stored is spent: no attempt of this browser ended here.
+  useEffect(() => {
+    if (!bare) { return }
+    const resume = resolveNextPath(nextParam)
+    void navigate(resume === '/' ? '/login' : `/login?next=${encodeURIComponent(resume)}`, { replace: true })
+  }, [bare, navigate, nextParam])
 
   /*
    * A callback with no `?code=` — the IdP sent back `?error=` (a cancelled consent, a refused
@@ -153,12 +169,13 @@ const SocialAuthCallback = () => {
    */
   useEffect(() => {
     if (hasCode) { return }
+    if (bare) { return }
     // The trip this answer ends: the second round of a sign-in is told from the sign-in itself by what was recorded when it started.
     const { secondRound } = takeSocialLoginAttempt()
     takeSocialLoginVerifier()
     setFailure(callbackFailureOf(idpError, { description: idpDescription, trip: secondRound ? 'second-round' : 'sign-in' }))
     setShowError(true)
-  }, [hasCode, idpDescription, idpError])
+  }, [bare, hasCode, idpDescription, idpError])
 
   const { config } = useConfigContext()
 
@@ -214,12 +231,17 @@ const SocialAuthCallback = () => {
        */
       const classified = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
       /*
-       * A second factor asked for AGAIN, right after the second round, is not one more step a second time: the sign-in service did not report
-       * a second factor, so the person is told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
+       * A second factor asked for AGAIN, right after the FIRST second round, is one more step, once: the person may just have set up a code app,
+       * which that round cannot count as a proof, and the page cannot know it, so it says only what to do with the next code. The Continue goes
+       * to the same address, marked as the repeat. Asked for yet again after THAT, the sign-in service did not report a second factor: the person is
+       * told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
        */
-      const cause: LoginFailureCause = classified.reason === 'SecondFactorRequired' && secondRoundReturn.current
-        ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused-code-once') }
-        : classified
+      let cause: LoginFailureCause = classified
+      if (classified.reason === 'SecondFactorRequired' && secondRoundReturn.current) {
+        cause = secondRoundRepeated.current
+          ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused-code-once') }
+          : { action: 'second-factor', reason: classified.reason, text: t('app.auth.second-factor.after-set-up') }
+      }
       setFailure(cause)
       /*
        * The notification says what the <Result> says: its title, then the classified text with
@@ -334,8 +356,9 @@ const SocialAuthCallback = () => {
       } else if (hold === 'session') {
         setSessionKept(true)
       } else {
-        const { automatic: startedByThisPage, secondRound, state: sentState } = takeSocialLoginAttempt()
+        const { automatic: startedByThisPage, secondRound, secondRoundAgain, state: sentState } = takeSocialLoginAttempt()
         secondRoundReturn.current = secondRound
+        secondRoundRepeated.current = secondRoundAgain
         /*
          * Taken HERE, beside the state, and on every path — including the mismatch path below that
          * never reaches the exchange. One login, one verifier: a verifier left behind stays valid and
@@ -467,7 +490,7 @@ const SocialAuthCallback = () => {
           actions={(
             <Button
               onClick={() => {
-                void startSocialSignIn({ address: second, authnBase: config!.api.AUTHN_API_BASE_URL, kind: method.kind, secondRound: true })
+                void startSocialSignIn({ address: second, authnBase: config!.api.AUTHN_API_BASE_URL, kind: method.kind, ...(secondRoundReturn.current ? { repeat: true } : {}), secondRound: true })
                   .then((started) => { if (!started) { setFailure(CALLBACK_STATE_MISMATCH) } })
               }}
               type='primary'

@@ -128,6 +128,12 @@ export const deriveNeutrals = (mode: ThemeMode, saved: ThemeSeeds): Neutrals | u
     css['--krateo-color-border-control'] = edge
     components.push(['Checkbox', 'colorBorder', edge], ['Radio', 'colorBorder', edge])
   }
+  if (mode === 'dark' && (saved.colorText || saved.colorBgContainer)) {
+    // A tooltip floats over the page: its ground is a step off the saved card towards the text (as far as its words still read at AA), not the
+    // stock violet, which a saved card of another hue would leave as an odd box.
+    const share = [0.16, 0.12, 0.08, 0.04, 0].find((step) => contrastRatio(text, tintOf(text, step, card)) >= AA) ?? 0
+    components.push(['Tooltip', 'colorBgSpotlight', tintOf(text, share, card)], ['Tooltip', 'colorTextLightSolid', text])
+  }
   return { components, css, token }
 }
 

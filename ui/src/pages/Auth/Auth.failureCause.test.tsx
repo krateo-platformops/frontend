@@ -349,9 +349,9 @@ describe('Auth callback failures', () => {
     expect(screen.getByText(/start the sign-in again in a moment/i)).toBeTruthy()
   })
 
-  it('/auth opened with no code and no error stops spinning and says there is nothing to finish', async () => {
+  it('/auth opened with a state and no code (a trip that came back empty) stops spinning and says there is nothing to finish', async () => {
     installFetchMock(200, '{}')
-    renderCallback('/auth')
+    renderCallback('/auth?state=the-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText(/no sign-in to finish here/i)).toBeTruthy())
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()

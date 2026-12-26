@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
+import { useAddressParams } from '../../hooks/useAddressParams'
 import { randomId } from '../../utils/utils'
 
 import { createExplicitApprovalGovernor, type ApprovalGovernor, type ApprovalPause } from './approval'
@@ -37,7 +38,8 @@ export interface ApprovalLinkWiring {
 }
 
 export const useApprovalLink = ({ access, agent, approvalRef, endpoint, newThread, setMessages, setOpen, setPendingApproval }: ApprovalLinkWiring): void => {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   const { key } = useLocation()
   const handledKeyRef = useRef<string | null>(null)
 
@@ -70,8 +72,10 @@ export const useApprovalLink = ({ access, agent, approvalRef, endpoint, newThrea
         setOpen(true)
       }
     }
-    const next = new URLSearchParams(searchParams)
-    next.delete(APPROVAL_LINK_PARAM)
-    setSearchParams(next, { replace: true })
-  }, [access, key, open, searchParams, setOpen, setSearchParams])
+    writeParams((current) => {
+      current.delete(APPROVAL_LINK_PARAM)
+
+      return current
+    }, { replace: true })
+  }, [access, key, open, searchParams, setOpen, writeParams])
 }

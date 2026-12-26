@@ -45,6 +45,8 @@ for (const file of sourcesOf(SRC)) {
 
 const catalog = new Set(Object.keys(en))
 /** The help text of a CRD field: `app.marketplace.install.crd.<Kind>.<path of the field as the CRD spells it>`. */
+/** The name of a break-glass phase or an access-review phase, decision, expiry or outcome, as the controller writes it (capital first letter, `InReview`): `app.breakglass.phase.<Phase>`. */
+const BREAKGLASS_PHASE_KEY = /^app\.(breakglass\.phase|access-reviews\.(phase|decision|on-expiry|outcomes-table\.outcome))\.[A-Z][A-Za-z]+$/
 const CRD_HELP_KEY = /^app\.marketplace\.install\.crd\.(?:CompositionDefinition|ControllerProfile|KubernetesTarget)(?:\.[A-Za-z][A-Za-z0-9]*)+$/
 
 /**
@@ -75,6 +77,13 @@ const RETIRED_KEYS = new Set([
   'app.auth.login.need-access',
   'app.auth.login.request-account',
   'app.auth.second-factor.refused',
+  // An answer with no sign-in method offers Retry under app.auth.login.no-way-in.*; the first wording of that page stays.
+  'app.auth.login.no-methods.title',
+  'app.auth.login.no-methods.subtitle',
+  // A write whose confirmation does not come is said in the form or in a notice, and a value that does not match its pattern is
+  // told what to type: neither of these two texts is read any more.
+  'app.common.actions.event-timeout',
+  'app.widgets.form.rule.pattern',
 ])
 
 /**
@@ -107,6 +116,8 @@ const CHART_KEY_PREFIXES = [
   // The saas charts krateo-tag-governance and krateo-access-reviews (their pages, tables and forms).
   'app.tag-governance.',
   'app.access-reviews.',
+  // The break-glass access page and its forms.
+  'app.breakglass.',
   // The portal chart settings-page.
   'app.settings.',
   // Sentences for a form when what it depends on changed
@@ -171,7 +182,7 @@ describe('the app message catalog', () => {
   })
 
   it('names every key app.<area>.<component>.<purpose>, lowercase, dot-separated, kebab inside a segment', () => {
-    expect([...catalog].filter((key) => !CRD_HELP_KEY.test(key) && !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
+    expect([...catalog].filter((key) => !CRD_HELP_KEY.test(key) && !BREAKGLASS_PHASE_KEY.test(key) && !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
   })
 
   it('names a CRD help text app.marketplace.install.crd.<Kind>.<field path>, the field names as the CRD spells them', () => {

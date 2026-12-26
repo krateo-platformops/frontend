@@ -18,6 +18,17 @@ describe('forbiddenTarget', () => {
 })
 
 describe('failureText', () => {
+  it('an accepted write whose confirmation did not come: its own title, the real time limit, no try again, nothing to quote', () => {
+    const text = failureText({ kind: 'unconfirmed', message: 'the awaited event did not come in time', seconds: 30 })
+    expect(text.title).toBe('Sent, but not confirmed yet')
+    expect(text.advice).toBe('It was accepted, but no confirmation arrived within 30 seconds. It may still be getting ready: check its page before sending it again.')
+    expect(text).toMatchObject({ raw: '', retry: false, says: 'kept', tone: 'info' })
+  })
+  it('the action\u2019s own words replace the sentence, the title stays', () => {
+    const text = failureText({ kind: 'unconfirmed', message: 'm', note: 'Still preparing.', seconds: 30 })
+    expect(text.advice).toBe('Still preparing.')
+    expect(text.title).toBe('Sent, but not confirmed yet')
+  })
   it('403 without a target: "You can’t do this here"', () => {
     expect(failureText(http(403, 'Forbidden', 'forbidden')).title).toBe('You can’t do this here')
   })

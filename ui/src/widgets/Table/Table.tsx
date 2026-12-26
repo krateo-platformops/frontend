@@ -38,11 +38,12 @@ import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
-import { withSecondary } from './tableSecondary'
+import { secondaryLinesNode, withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
 import { splitStacked, stackedParts } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
+import { useButtonLabelWidth } from './useButtonLabelWidth'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
 import { withCellLink } from './withCellLink'
@@ -167,6 +168,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
   const navigate = useNavigate()
   const { token } = theme.useToken()
+  const buttonLabelWidth = useButtonLabelWidth(token.fontSize)
   const tableElement = useRef<HTMLDivElement | null>(null)
   const tableRef = useCallback((table: TableRef | null) => {
     tableElement.current = table?.nativeElement ?? null
@@ -311,8 +313,11 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     buttonChrome: 2 * 8,
     buttonFontSize: token.fontSize,
     cellPadding,
-    iconWidth: token.fontSize + token.marginXS,
+    // The icon is a fixed-width Font Awesome one, 1.25em wide, and the button's gap before the label.
+    iconWidth: token.fontSize * 1.25 + token.marginXS,
     kebabWidth: token.controlHeightSM,
+    // The label as the browser draws it; the glyph estimate only where it cannot (buttonLabelWidth.ts).
+    labelWidth: buttonLabelWidth,
     spaceGap: token.paddingXS,
   }
   // The column is as wide as the row whose buttons take the most room, not the sum of every action:
@@ -473,7 +478,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       return <span>{EMPTY_CELL}</span>
     }
 
-    const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
+    const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryLines, secondaryLinesMax, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
 
     // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
     // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
@@ -619,12 +624,16 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
               main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wrap && !virtual && !timeForm && !hasTimeTokens(text) ? breakable(text, stacked) : withTimeTokens(text)}</span>
             }
-            if (!secondaryText) { return main }
+            const withLines = (body: ReactNode): ReactNode => {
+              const linesNode = secondaryLinesNode(secondaryLines, secondaryLinesMax, (hidden) => t('app.widgets.table.more-lines', { n: hidden }))
+              return linesNode ? <div className={styles.withLines}>{body}{linesNode}</div> : body
+            }
+            if (!secondaryText) { return withLines(main) }
             // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
             // wraps or ellipsizes as the cell's text does; in a truncating table rc-table cannot title two lines, so
             // each carries its own full text on hover, unless the cell has its own `tooltip`, which stays its only one.
             const titled = truncating && !explicitTooltip(cell)
-            return withSecondary({
+            return withLines(withSecondary({
               chipTitle: titled,
               lineTitle: !explicitTooltip(cell),
               main,
@@ -633,7 +642,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               secondaryText,
               secondaryVariant,
               sentence: wrapsAsSentence(secondaryText),
-            })
+            }))
           }
           case 'number':
           case 'integer':

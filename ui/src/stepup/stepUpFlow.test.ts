@@ -120,6 +120,19 @@ describe('the step-up trip, out', () => {
     expect(localStorage.getItem('KrateoSL')).toBeNull()
   })
 
+  it('a trip with nothing to reopen carries what the way back says; one with an action carries nothing of it', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    const assign = vi.fn()
+    await startStepUp(offer, { acr: 'gold', action: null, after: 'form', returnTo: '/p' }, assign)
+    expect((JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as Record<string, unknown>).after).toBe('form')
+    await startStepUp(offer, { acr: 'gold', action: { actionId: 'a', widget: 'Button:ns/b' }, after: 'form', returnTo: '/p' }, assign)
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('after')
+    await startStepUp(offer, { acr: 'gold', action: null, returnTo: '/p' }, assign)
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('after')
+  })
+
   it('a step-up state is told from a login one by its prefix', () => {
     expect(isStepUpState('stepup.x')).toBe(true)
     expect(isStepUpState('abc')).toBe(false)
@@ -139,6 +152,25 @@ describe('the step-up trip, back', () => {
 
   const back = (over: Partial<{ code: string | null; state: string | null; error: string | null }> = {}) =>
     handleStepUpReturn({ code: 'code-1', error: null, state: `${STEP_UP_STATE_PREFIX}abc`, ...over }, AUTHN)
+
+  it('success with nothing to reopen: the return says what the page is to say (form, or press again), and requests no reopen', async () => {
+    const answer = () => json(200, { accessToken: stepUpToken('admin@example.com'), groups: ['krateo:loa:2'], user: { username: 'admin@example.com' } })
+    serve(answer)
+    savePending({ ...pending(), action: null, after: 'form' })
+    expect(await back()).toEqual({ back: 'form', returnTo: '/access-requests?tab=waiting' })
+    expect(pendingResume()).toBeNull()
+    reset()
+    serve(answer)
+    savePending({ ...pending(), action: null, after: 'again' })
+    expect(await back()).toEqual({ back: 'again', returnTo: '/access-requests?tab=waiting' })
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('success with nothing to reopen and nothing to say (a set partly written): the return says nothing', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com'), groups: ['krateo:loa:2'], user: { username: 'admin@example.com' } }))
+    savePending({ ...pending(), action: null })
+    expect(await back()).toEqual({ returnTo: '/access-requests?tab=waiting' })
+  })
 
   it('success: posts the code with the verifier, holds the credential IN MEMORY, spends the trip, and reopens the action', async () => {
     const token = stepUpToken('admin@example.com')

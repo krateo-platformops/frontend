@@ -189,7 +189,7 @@ lreq() {  # expected path, curl arguments (the URL last): a request carrying all
   curl -s -o /dev/null --max-time 30 --path-as-is -H "X-Forwarded-For: $MARK_XFF" -H "Referer: https://$MARK_REF.invalid/r" -A "$MARK_UA" -u "$MARK_USER:pw" "$@" || true
 }
 raw() {  # expected path, the bytes of a request as sent (no HTTP client in the way)
-  WANT+=("$1"); exec 3<>"/dev/tcp/${LH%:*}/${LH#*:}"; printf "$2" >&3; timeout 10 cat <&3 >/dev/null || true; exec 3<&-
+  WANT+=("$1"); exec 3<>"/dev/tcp/${LH%:*}/${LH#*:}"; printf "%b" "$2" >&3; timeout 10 cat <&3 >/dev/null || true; exec 3<&-
 }
 while read -r want p; do lreq "$want" "$LB$p?token=$MARK_Q&a=b"; done <<LIST
 / /
@@ -219,9 +219,12 @@ lreq "/assets" "$LB/assets/%2e%2e/compositions/$MARK_NS/$MARK_NAME"
 lreq "/config" "$LB/config/./../compositions/$MARK_NS/$MARK_NAME"
 lreq "/assets" "$LB/assets/a%2Fb/$MARK_NAME"
 lreq "/agentiko/" "$LB/agentiko/sessions/$MARK_USERNAME/tasks"
+lreq "/assets/missing-file-xq3.js" "$LB/assets/missing-file-xq3.js"      # a file that is not there keeps its name: no page leads there, and it is how a missing one is found
 head -c 2000000 /dev/zero > "$W/big"; lreq /login --data-binary "@$W/big" "$LB/login?$MARK_Q"   # a body above the limit
 lreq "" "$LB/assets/$(head -c 20000 /dev/zero | tr '\0' a)?$MARK_Q"                # a request line far too long
 raw "" "GET ?x=$MARK_Q HTTP/1.1\r\nHost: a\r\nReferer: https://$MARK_REF.invalid/\r\nX-Forwarded-For: $MARK_XFF\r\nConnection: close\r\n\r\n"
+raw "" "GET /settings\001\002%01/$MARK_USERNAME HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n"   # control characters: nginx refuses the line, and it still reads as one JSON line with no path
+raw "" "GET /settings/$MARK_USERNAME\001 HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n"
 raw "" "NOT-HTTP $MARK_Q\r\nReferer: https://$MARK_REF.invalid/\r\n\r\n"           # a request line that is not HTTP
 # The agents' upstream gone: a name that no longer resolves, then one that resolves and refuses the connection.
 docker stop "$A" >/dev/null

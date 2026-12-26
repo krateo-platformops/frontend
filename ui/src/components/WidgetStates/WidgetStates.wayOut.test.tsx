@@ -12,10 +12,12 @@ import { RoutesContext } from '../../context/RoutesContext'
 import { WidgetForbidden, widgetIdentityOf, WidgetNotFound } from './WidgetStates'
 
 const copied = vi.hoisted(() => ({ text: '' }))
-vi.mock('react-copy-to-clipboard-ts', () => ({
-  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement<{ onClick?: () => void }>; onCopy: () => void; text: string }) => (
-    <span onClickCapture={() => { copied.text = text; onCopy() }}>{children}</span>
-  ),
+vi.mock('../../utils/writeClipboard', () => ({
+  writeClipboard: (text: string) => {
+    copied.text = text
+
+    return Promise.resolve(true)
+  },
 }))
 
 afterEach(() => {
@@ -68,14 +70,14 @@ describe.each([
     expect(screen.getByText('home page')).toBeTruthy()
   })
 
-  it('Copy details copies the address and what identifies the widget', () => {
+  it('Copy details copies the address and what identifies the widget', async () => {
     renderAt(<State identity={identity} />, 'Dashboard')
     fireEvent.click(screen.getByRole('button', { name: /Copy details/ }))
     expect(copied.text).toContain('/compositions/demo')
     expect(copied.text).toContain('tables/pods')
     expect(copied.text).toContain('namespace: krateo-system')
     expect(copied.text).toContain('HTTP 403')
-    expect(screen.getAllByText('Copied').length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Copied')).length).toBeGreaterThan(0)
   })
 
   it('offers no Request access and no Retry', () => {

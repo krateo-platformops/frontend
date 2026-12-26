@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
+import { useAddressParams } from '../../hooks/useAddressParams'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { joinList, splitList } from '../../utils/queryList'
@@ -11,6 +12,7 @@ import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import styles from './Select.module.css'
 import type { Select as WidgetType } from './Select.type'
+import { fieldWidthOf } from './selectFieldWidth'
 
 export type SelectWidgetData = WidgetType['spec']['widgetData']
 
@@ -89,7 +91,8 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const counted = options?.some(hasCount) ?? false
   // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.
   const countedOptionRender = counted ? renderCountedOption : undefined
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   // The multi-mode switcher popup owns its own open-state. Previously the panel relied on a bare
   // click on "Apply"/"Clear" NATIVELY blurring the Select to close the popup — but rc-select's
   // BaseSelect (antd 6 / rc-select 1.10.1) calls `triggerOpen(true)` on ANY mousedown INSIDE the
@@ -163,7 +166,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     const single = showsSingle && singleValue !== ALL_SCOPE && singleValue !== '' ? singleValue : undefined
     const value = isMulti ? multiValue : single
     const commit = (selected: string[]) => {
-      setSearchParams((prev) => {
+      writeParams((prev) => {
         const params = new URLSearchParams(prev)
         // Empty OR every-option-selected both collapse to "all" → clear the param (master lit).
         const all = selected.length === 0 || (optionValues.length > 0 && selected.length >= optionValues.length)
@@ -185,7 +188,7 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         // Cleared, and the Select has a default: "all" must be said, or the page would stand for the default
         // again. The explicit `*` is what a data source reads as "no filter" (a clear without a default
         // still deletes the param, as it always did).
-        setSearchParams((prev) => {
+        writeParams((prev) => {
           const params = new URLSearchParams(prev)
           params.set(queryParam, ALL_SCOPE)
           return params
@@ -251,6 +254,8 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       return (
         <AntdSelect
           allowClear={allowClear}
+          // The combobox's accessible name, as the multiple one has: a single Select standing alone has no Form.Item to give it one.
+          aria-label={label ?? placeholder ?? name}
           disabled={disabled}
           key={uid}
           onChange={onChange}
@@ -276,6 +281,10 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       // A count adds its digits and the gap before it (none without counts, so the width is unchanged).
       ...(options ?? []).map((option) => String(option.label ?? option.value ?? '').length + (hasCount(option) ? String(option.count).length + 2 : 0) + (option.hint ? option.hint.length + 2 : 0)),
     )
+    // The words a chosen value is drawn with: its option's label, else the value itself.
+    const chosenLabel = (chosen: string) => String((options ?? []).find((option) => option.value === chosen)?.label ?? chosen)
+    // The field's own width: 170px or wider so that what it says (its placeholder, or what is chosen) is written in full.
+    const fieldWidth = fieldWidthOf({ idleText: allLabel, labels: staged.map((entry) => chosenLabel(entry)), prefix: typeof prefix === 'string' ? prefix : undefined, summary: Boolean(summary) })
     const popupWidth = Math.min(460, Math.max(220, Math.ceil(longestLabelChars * 7.4) + 90))
 
     // each option → a checkbox row (left amber-fill box + mono name); antd's default right tick
@@ -443,7 +452,8 @@ const SelectControl = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         // search trigger's responsive behaviour so the whole left cluster yields together. A width,
         // not a flex-basis: a basis is the parent's main size, so in a column parent it became the
         // trigger's height.
-        style={{ flex: '0 1 auto', minWidth: 0, width: 170 }}
+        // Wider when a value is chosen, so its pill is written in full (selectFieldWidth.ts); still 170px with nothing chosen.
+        style={{ flex: '0 1 auto', maxWidth: '100%', minWidth: 0, width: fieldWidth }}
         tagRender={(props) => (props.value === ALL_SCOPE || summary ? (
           // The "all" value, and a summary: plain text in the control, no pill and nothing to remove.
           <span className={styles.allScope} title={props.value === ALL_SCOPE ? allLabel : undefined}>{props.value === ALL_SCOPE ? allLabel : props.label}</span>

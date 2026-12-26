@@ -14,6 +14,10 @@ export interface FailureText {
   /** whether trying again is the thing to do (not for a refusal of permission) */
   retry: boolean
   title: string
+  /** `info` for a save that had nothing to send; absent = an error */
+  tone?: 'info'
+  /** false when the advice already says the values are kept */
+  says?: 'kept'
 }
 
 const VERBS = new Set(['create', 'update', 'patch', 'delete'])
@@ -45,6 +49,22 @@ export const failureText = (failure: ActionFailure): FailureText => {
       retry: true,
       title: t(failure.timeout ? 'app.widgets.form.failure.timeout.title' : 'app.widgets.form.failure.network.title'),
     }
+  }
+  if (failure.kind === 'nothing') {
+    return { advice: t('app.widgets.form.failure.nothing.what'), detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.nothing.title'), tone: 'info' }
+  }
+  if (failure.kind === 'unconfirmed') {
+    // The write went through; only its confirmation did not come. Sending it again could make it twice, so there is no "try again" and nothing to quote.
+    return { advice: failure.note ?? t('app.widgets.form.failure.event.what', { seconds: failure.seconds }), detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.event.title'), tone: 'info' }
+  }
+  if (failure.kind === 'changed-elsewhere') {
+    // The sentence names the field a person changed and, for one short value, what it is now. It never names a gendered or counted word of its own.
+    const [first] = failure.fields
+    const list = failure.fields.map((each) => each.field).join(', ')
+    const advice = failure.fields.length === 1 && failure.more === 0
+      ? t(first.value === undefined ? 'app.widgets.form.failure.changed.one' : 'app.widgets.form.failure.changed.one-value', { field: first.field, value: first.value })
+      : t('app.widgets.form.failure.changed.many', { fields: failure.more > 0 ? `${list} ${t('app.widgets.form.failure.changed.more', { count: failure.more })}` : list })
+    return { advice, detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.changed.title') }
   }
   if (failure.kind === 'unsent') {
     // Said in the form, where a refused write is shown, and kept there until the next attempt. Nothing was sent, and trying again

@@ -197,6 +197,10 @@
               "type": "boolean",
               "description": "antd Typography italic"
             },
+            "hideWhenEmpty": {
+              "type": "boolean",
+              "description": "true: with no text (and no details) the paragraph is not drawn at all, with no empty line and no gap; a widget around it with `hideWhenEmpty` counts it as empty. Unset or false: drawn as before"
+            },
             "underline": {
               "type": "boolean",
               "description": "antd Typography underline"

@@ -63,7 +63,7 @@ describe('rulesFor', () => {
 
   it('checks pattern, minLength and maxLength on strings', async () => {
     const node: JSONSchema4 = { maxLength: 5, minLength: 2, pattern: '^[a-z]+$', title: 'Repo', type: 'string' }
-    expect(await firstError(node, 'Abc')).toBe('Repo must match ^[a-z]+$')
+    expect(await firstError(node, 'Abc')).toBe('Check the format of this value.')
     expect(await firstError(node, 'a')).toBe('Repo must be at least 2 characters')
     expect(await firstError(node, 'abcdef')).toBe('Repo must be at most 5 characters')
     expect(await firstError(node, 'abc')).toBeNull()
@@ -126,7 +126,7 @@ describe('SchemaFields — schema constraints in the form', () => {
     const { container } = renderInForm(onFinish)
     fireEvent.change(container.querySelector('input#name') as HTMLInputElement, { target: { value: 'Not Valid' } })
     fireEvent.click(screen.getByText('submit'))
-    expect(await screen.findByText('Name must match ^[a-z0-9-]+$')).toBeTruthy()
+    expect(await screen.findByText('Use lowercase letters, digits and dashes, like my-app.')).toBeTruthy()
     expect(onFinish).not.toHaveBeenCalled()
   })
 

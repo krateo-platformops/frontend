@@ -1092,3 +1092,62 @@
   font-size: var(--krateo-text-label-sm);
   margin-top: var(--spacing-xs);
 }
+
+/* `subSecondaryPlacement: detail`: the end text (a date) sits on the title's line, and the row's text runs to its edge from the
+   second line on, so a long message is not squeezed into the width the date leaves. */
+.detailRow.detailRow {
+  display: block;
+}
+
+.detailRow > .meta {
+  max-width: 100%;
+  width: 100%;
+}
+
+.titleLine {
+  align-items: baseline;
+  display: flex;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.titleText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.titleLine > .extra {
+  flex: none;
+  font-weight: normal;
+  margin: 0;
+  width: auto;
+}
+
+/* The detail line: smaller than the message, after an arrow, and the message's own ink (never paler). */
+.detailLine {
+  align-items: flex-start;
+  display: flex;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-xs);
+  line-height: 1.5;
+  margin-top: var(--spacing-xs);
+}
+
+.detailArrow {
+  flex: none;
+  font-weight: 700;
+}
+
+.detailText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A message with a word that does not break (an address, a digest) wraps inside the row instead of running past its edge. */
+.detailRow .metaContent {
+  min-width: 0;
+}
+
+.detailRow .metaDescription {
+  overflow-wrap: anywhere;
+}

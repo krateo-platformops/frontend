@@ -75,3 +75,6 @@ export const containmentFor = (kind: string, vocabulary: readonly string[]): str
   }
   return [...list].sort()
 }
+
+/** What gen-crds writes on `allowedResources`, in place of the schema file's text. */
+export const ALLOWED_RESOURCES_DESCRIPTION = 'the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.'

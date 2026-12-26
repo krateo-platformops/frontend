@@ -2,6 +2,7 @@ import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { useAddressParams } from '../../hooks/useAddressParams'
 import type { AppMessageKey } from '../../i18n'
 import type { ServerPagination } from '../../types/Widget'
 
@@ -26,7 +27,8 @@ export const useTableServerSort = ({ columns, serverPagination, t }: {
   serverPagination: ServerPagination | undefined
   t: (key: AppMessageKey, params?: Record<string, string | number>) => string
 }) => {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   const [pageSort, setPageSort] = useState<PageSort>(null)
   const urlSort = readServerSort(searchParams)
   // An order the URL names for a key no column here has (a link from elsewhere) is not this Table's.
@@ -34,7 +36,7 @@ export const useTableServerSort = ({ columns, serverPagination, t }: {
   const hasServerSort = columns.some((column) => column.sortKey)
 
   const clearServerSort = () => {
-    setSearchParams((prev) => withServerSort(prev, null))
+    writeParams((prev) => withServerSort(prev, null))
     serverPagination?.setPage(1)
   }
   const onSortChange: NonNullable<TableProps<Row>['onChange']> = (_pagination, _filters, sorter, extra) => {
@@ -51,7 +53,7 @@ export const useTableServerSort = ({ columns, serverPagination, t }: {
     if (!column) { return }
     if (column.sortKey) {
       setPageSort(null)
-      setSearchParams((prev) => withServerSort(prev, { order: next, sortKey: column.sortKey! }))
+      writeParams((prev) => withServerSort(prev, { order: next, sortKey: column.sortKey! }))
       serverPagination?.setPage(1)
     } else {
       setPageSort({ order: next, valueKey: column.valueKey })

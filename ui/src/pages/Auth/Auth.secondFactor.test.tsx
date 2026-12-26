@@ -110,8 +110,33 @@ describe('a second factor is asked for', () => {
     })
   })
 
-  it('refused again after the second round, it is the message about the next code, with no Continue', async () => {
+  it('refused after the FIRST second round (a code app was perhaps just set up): one more step, once, with the sentence about the next code and a Continue to the same address', async () => {
     localStorage.setItem('KrateoSL2', 'the-state')
+    installFetchMock('SecondFactorRequired', [KEYCLOAK])
+    renderCallback('oidc', 'keycloak')
+
+    await waitFor(() => expect(screen.getByText('One more step')).toBeTruthy())
+    expect(screen.getByText('If you’ve just set up your code app, sign in with the next code it shows.')).toBeTruthy()
+    // The page cannot know that an app was set up, so it does not say it was.
+    expect(document.body.textContent).not.toMatch(/that worked|each code works only once/i)
+    expect(screen.queryByText('Sign-in not completed')).toBeNull()
+    expect(start).not.toHaveBeenCalled()
+    expect(catchError).not.toHaveBeenCalled()
+    // The mark is spent with the state.
+    expect(localStorage.getItem('KrateoSL2')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    // The same address, marked as the repeat: a refusal that comes back from it ends in the page below.
+    expect(start).toHaveBeenCalledWith({
+      address: KEYCLOAK.extensions.secondFactorAuthCodeURL,
+      authnBase: 'http://authn.test',
+      kind: 'oidc',
+      repeat: true,
+      secondRound: true,
+    })
+  })
+
+  it('refused again after that repeat, it is the message about the next code, with no Continue and no loop', async () => {
+    localStorage.setItem('KrateoSL2', 'the-state.again')
     installFetchMock('SecondFactorRequired', [KEYCLOAK])
     renderCallback('oidc', 'keycloak')
 
@@ -119,6 +144,7 @@ describe('a second factor is asked for', () => {
     expect(screen.getByText('Sign-in not completed')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
+    expect(start).not.toHaveBeenCalled()
     // The mark is spent with the state.
     expect(localStorage.getItem('KrateoSL2')).toBeNull()
   })

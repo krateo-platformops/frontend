@@ -11,6 +11,8 @@ import { omitSecretPaths, redactSecretValues, stripSecretMaterial, templateSafeR
 import { planOverride, referencedSecretFields, runOverridePlan, secretFieldLabel, SecretExpressionError } from '../utils/secretJq'
 import type { Payload, RestApiResponse } from '../utils/types'
 
+import { assertTargetGiven } from './missingValue'
+
 /**
  * `unknown`, not `string`: /jq returns whatever the expression evaluated to. A whole-object result
  * is a feature — a `payloadToOverride` with `name: spec` sets a map, which three charts rely on.
@@ -107,7 +109,8 @@ export const buildPayloadDetailed = async (
     const resolvedOverrides = await Promise.all(overridePromises)
 
     // 4. the interpolated values replace the original values
-    for (const { name, resolvedValue } of resolvedOverrides) {
+    for (const [index, { name, resolvedValue }] of resolvedOverrides.entries()) {
+      if (plans[index]) { assertTargetGiven(name, resolvedValue) }
       set(finalPayload, name, resolvedValue)
     }
   }

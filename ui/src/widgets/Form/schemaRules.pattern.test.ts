@@ -100,11 +100,12 @@ describe('a pattern the schema author states in words', () => {
     expect(failed?.message).toBe(SENTENCE)
     expect(scalarChecks('Name', node).every((each) => each.ok('Ünï'))).toBe(true)
   })
-  it('CONTROL: without a sentence the message is the generic one, which names the expression', () => {
+  it('CONTROL: without a sentence the message is the generic one, which never shows the expression', () => {
     const out = applyFieldConfig(schema(), { validationMessages: [{ name: 'name', requiredMessage: 'Enter a name.' }] })!
     const node = (out.properties as Record<string, never>).name
     const failed = scalarChecks('Name', node).find((each) => !each.ok('-x'))
-    expect(failed?.message).toContain('p{L}')
+    expect(failed?.message).toBe('Check the format of this value.')
+    expect(failed?.message).not.toContain('p{L}')
     expect(failed?.message).not.toBe(SENTENCE)
   })
   it('an empty sentence is no sentence', () => {

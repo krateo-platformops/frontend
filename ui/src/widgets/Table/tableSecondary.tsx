@@ -68,3 +68,26 @@ export const withSecondary = ({ chipTitle, lineTitle, main, mainTitle, secondary
     </div>
   )
 }
+
+/** At most this many `secondaryLines` entries are read, whatever the cell sends. */
+export const MAX_SECONDARY_LINES = 5
+
+export interface SecondaryLine { text?: string }
+
+/**
+ * The muted lines under a string cell (`secondaryLines`, `secondaryLinesMax`): each entry one line, in order; entries beyond the max become one "+n" line
+ * (`more`, the catalog's "+{n}") whose title lists the hidden texts one per line. An entry with no text is dropped; no entries, nothing is drawn. Each line
+ * carries its full text as its title; it is cut with an ellipsis on a wide table and wraps on a phone (Table.module.css `.stackedCell .lineOne`).
+ */
+export const secondaryLinesNode = (entries: readonly SecondaryLine[] | undefined, max: number | undefined, more: (hidden: number) => string): ReactNode => {
+  const texts = (entries ?? []).slice(0, MAX_SECONDARY_LINES).map((entry) => entry.text?.trim() ?? '').filter((text) => text !== '')
+  if (texts.length === 0) { return null }
+  const shown = max === undefined ? texts.length : Math.max(0, Math.min(Math.trunc(max), MAX_SECONDARY_LINES))
+  const hidden = texts.slice(shown)
+  return (
+    <div className={styles.linesBlock}>
+      {texts.slice(0, shown).map((text, index) => <span className={styles.lineOne} key={`${index}-${text}`} title={text}>{text}</span>)}
+      {hidden.length > 0 && <span className={styles.lineOne} title={hidden.join('\n')}>{more(hidden.length)}</span>}
+    </div>
+  )
+}

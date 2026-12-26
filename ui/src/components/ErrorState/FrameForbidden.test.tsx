@@ -13,10 +13,12 @@ import { getLocale } from '../../i18n/locale'
 
 vi.stubGlobal('__APP_BUILD__', 'abc1234')
 const copied = vi.hoisted(() => vi.fn())
-vi.mock('react-copy-to-clipboard-ts', () => ({
-  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement<{ onClick?: () => void }>; onCopy: () => void; text: string }) => (
-    <span onClick={() => { copied(text); onCopy() }}>{children}</span>
-  ),
+vi.mock('../../utils/writeClipboard', () => ({
+  writeClipboard: (text: string) => {
+    copied(text)
+
+    return Promise.resolve(true)
+  },
 }))
 const boot = vi.hoisted(() => ({ state: { identity: 'robin', read: null as object | null, status: 'ready' } }))
 vi.mock('../../i18n/LocaleBoot', () => ({ useLocaleBootState: () => boot.state }))

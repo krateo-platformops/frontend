@@ -43,6 +43,28 @@
     width: 100%;
   }
 
+  /* A label is shown whole where it is visible (the expanded rail and the drawer): a long one wraps onto a second line (and breaks inside a
+     word that is wider than the rail) instead of being cut to an ellipsis, with the row growing to fit it and keeping antd's 36px as its least
+     height. The collapsed icon rail is left exactly as it was: its names are not drawn, and a wrap there would stack them letter by letter into
+     tall rows. visual/menuLongLabels.spec.ts measures both in Chromium. */
+  &:not(:global(.ant-menu-inline-collapsed)) {
+    :global(.ant-menu-item),
+    :global(.ant-menu-submenu-title) {
+      height: auto !important;
+      line-height: 1.4;
+      min-height: 36px;
+      padding-block: var(--spacing-xsm);
+    }
+
+    :global(.ant-menu-item .ant-menu-title-content),
+    :global(.ant-menu-submenu-title .ant-menu-title-content) {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      text-overflow: clip;
+      white-space: normal;
+    }
+  }
+
   /* The page's icon, 16px, in the item's own colour (62% white, 7.84:1 on the dark rail). */
   :global(.ant-menu-item .ant-menu-item-icon) {
     height: var(--spacing-md);

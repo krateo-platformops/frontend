@@ -30,7 +30,7 @@ import { WIDGET_KINDS } from './widgetKinds.generated'
 
 const PLACEHOLDER = `{
   "Name":   ".metadata.name",
-  "Status": ".status.conditions[0].type"
+  "Status": "(.status.conditions // [] | map(select(.type == \\"Ready\\")) | .[0].status)"
 }`
 
 export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {

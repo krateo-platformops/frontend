@@ -9,7 +9,7 @@ import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { usePageParams } from '../context/PageParamsContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
-import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { formSubmitInteraction, startFormSubmit, type InteractionHeld } from '../otel/interactions'
 import { showTimeoutNotice } from '../stepup/timeoutNotice'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
@@ -18,20 +18,22 @@ import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, Widget
 import { displayText, useResolveJqExpression } from '../utils/jq-expression'
 import { navigateOrExternal } from '../utils/navigation'
 import { omitSecretPaths, redactSecretValues, secretValuesOf, type SecretPath } from '../utils/secretFields'
-import { SecretExpressionError } from '../utils/secretJq'
 import type { RestApiResponse } from '../utils/types'
 import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
+import { asJsonPatch, type ChangedRuntime, refusedAsChanged, shownAsChanged, startChangedWrite } from './actionChangedWrite'
+import { conflictStep, outcomeOf } from './actionConflict'
 import type { EventData } from './actionEvents'
 import { handExtrasToPage } from './actionExtras'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, unsentFailure } from './actionFailure'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, unconfirmedFailure, unsentFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
+import type { ActionRuntime } from './actionRuntime'
 import { decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
-import { thrownNotice } from './actionThrown'
+import { isUnsentRefusal, thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -69,60 +71,8 @@ export { buildPayload, buildPayloadDetailed, templateBodyOf, templateJqInput } f
 // The three pure URL helpers moved to ./actionUrls, for the same reason; same re-export.
 export { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 
-/** Per-invocation data for an action (the widget instance it fires from). */
-export interface ActionRuntime {
-  resourcesRefs: ResourcesRefs
-  /**
-   * X2 — ids the RBAC filter removed from `resourcesRefs.items`, exactly as
-   * `WidgetProps.deniedRefIds` carries them for rendering. Without it this path cannot tell a
-   * DENIED ref from a TYPO'D one: the filter has already made them byte-identical, both simply
-   * absent. WidgetRenderer got the distinction; the action path did not, so every denial was
-   * reported as a broken widget definition — blaming the author for the viewer's permissions.
-   */
-  deniedRefIds?: string[]
-  customPayload?: Record<string, unknown>
-  // The firing control is `danger` (Button, rowAction): its confirmation dialog's OK goes danger too.
-  triggerDanger?: boolean
-  /**
-   * The submitting form's SECRET fields (`format: password` / `writeOnly`), as paths into
-   * `customPayload`. They are never sent to `/jq` — see buildPayload and utils/secretJq.ts.
-   */
-  secretPaths?: readonly SecretPath[]
-  widget?: Widget
-  /** W0-3 origin tag: who initiated the write. Absent = a hand-clicked control ({actor:'human'});
-   * the Agentiko bridge sets actor:'agent' + the session/prompt context it holds. */
-  origin?: WriteOrigin
-  /**
-   * X5 — the SLO interaction this dispatch IS, and the templated route it happened on. Set only by
-   * the Form widget (`krateo.form.submit`); absent everywhere else, and absent when no templated
-   * route resolved, in which case nothing is measured rather than measured under a wrong route.
-   *
-   * THE SPAN IS STARTED HERE AND NOT BY THE CALLER, because the contract's boundary is "after
-   * validation AND after confirm": the caller cannot see the end of the HITL gate, and a gate the
-   * user can leave open for five minutes would dominate every p95 it entered.
-   */
-  interaction?: FormSubmitInteraction
-  /**
-   * Set only by the Form widget: handed the causes of a write refused with a 422 Invalid that carries
-   * `details.causes`, it answers whether it took the refusal over (showing it on its fields). When it
-   * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
-   * refusal is anything else, the single error notification is today's, unchanged.
-   */
-  onRefused?: (causes: RefusalCause[], message?: string) => boolean
-  /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
-  onFailed?: (failure: ActionFailure) => boolean
-  /**
-   * Set only by the Form, for a submit: called once the write is accepted, before the host closes or
-   * the page moves on, so the Form can stop treating what it holds as unsaved (leaving is then not asked about).
-   */
-  onSucceeded?: () => void
-  /**
-   * Set only when a widget REOPENS an action after a step-up the cluster itself asked for (a 403 the portal's
-   * list did not foresee): the level whose credential this one request must carry even though the list does
-   * not name the write. Absent everywhere else.
-   */
-  stepUpAcr?: string
-}
+// ActionRuntime moved to ./actionRuntime (max-lines); re-exported for its importers.
+export type { ActionRuntime } from './actionRuntime'
 
 /**
  * Everything the dispatcher needs from the outside, injected by the hook. Pulling
@@ -264,6 +214,9 @@ const runRest = async (
   const payload = stampAgentCreated(builtPayload, verb, runtime.origin) as typeof builtPayload
   // What the success / error / redirect templates read as `.json` (buildPayload.ts templateBodyOf).
   const templateBody = templateBodyOf(payload, customPayload, runtime.secretPaths)
+  // A Form that edits an object sends only what the person changed, as a JSON patch that tests each field first (actionChangedWrite.ts).
+  const { sent: sentPlan, stop } = startChangedWrite(action, verb, runtime, secretPaths, ctx)
+  if (stop) { return }
 
   // W0-2 HITL gate. Every MUTATING verb (POST/PUT/PATCH/DELETE) is ALWAYS gated — the human
   // must confirm the structured BlastRadius (verb+gvr+cluster/ns+object-count+diff) — regardless
@@ -285,7 +238,7 @@ const runRest = async (
   const writeTarget = (path: string) => (action.target ? path : resolveWriteTarget(path, verb, payload, !!customPayload))
   const updatedUrl = writeTarget(url)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
-  const gated = await gateWrite(ctx, action, runtime, gate, { headers, path: writeTarget(resourceRef.path), payload, personalChoice, secretTargets, verb })
+  const gated = await gateWrite(ctx, action, runtime, gate, { headers, path: writeTarget(resourceRef.path), payload, personalChoice, secretTargets, shown: shownAsChanged(sentPlan, payload), verb })
   if (gated === null) { return }
 
   // STEP-UP, after the confirm and before anything is sent: a gated write with no valid credential is not sent.
@@ -362,7 +315,9 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    const timeoutText = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    // What is said when the event does not come: the action's own `errorMessage` when it has one, else the words
+    // for "accepted, not confirmed", with the real time limit in them.
+    const timeoutText = t('app.widgets.form.failure.event.what', { seconds: eventTimeoutSeconds })
     let description = timeoutText
     if (errorMessage) {
       description = errorMessage.startsWith('${')
@@ -374,7 +329,13 @@ const runRest = async (
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: t('app.common.actions.error-title') })
+        // The write went through; only its confirmation did not come. In the form, still open where it was sent from, it
+        // is said there, beside the values. Anywhere else (the form was left, or the action is not a form's) it is a
+        // notice that stays until it is closed, because the person has gone on and nothing else will tell them.
+        const stillThere = !detached && (typeof window === 'undefined' || window.location.pathname === startPath)
+        if (!(stillThere && runtime.onFailed?.(unconfirmedFailure(eventTimeoutSeconds, description === timeoutText ? undefined : description)))) {
+          ctx.notification.warning({ description, duration: 0, message: t('app.widgets.form.failure.event.title') })
+        }
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.
@@ -485,8 +446,9 @@ const runRest = async (
     // default it the way the set fabric does. One the chart declares (json-patch, strategic-merge…)
     // wins unchanged — matched case-insensitively, so it is never sent twice.
     ...(shouldSendPayload && !declaresContentType(headersObject) ? { 'Content-Type': contentTypeOf(verb) } : {}),
-    // A widget's own headers never assert provenance: that header is the portal's, sent once.
-    ...withoutProvenanceHeader(headersObject),
+    // A widget's own headers never assert provenance: that header is the portal's, sent once. A patch of only what changed is a JSON patch
+    // whatever type the action declared; a target that refuses it answers 415, which is shown.
+    ...withoutProvenanceHeader(sentPlan ? asJsonPatch(headersObject) : headersObject),
     Accept: 'application/json',
     // The step-up credential rides ONLY on a request that matched a gated entry; every other request keeps the session's.
     Authorization: `Bearer ${sendWith.credential?.token ?? ctx.getAccessToken()}`,
@@ -496,8 +458,8 @@ const runRest = async (
 
   // W0-3 provenance (record path): settled only AFTER the write resolves — success, HTTP failure,
   // or network throw. On the header path settling is a no-op: snowplow recorded the write.
-  const res = await fetchWithTimeout(updatedUrl, {
-    body: shouldSendPayload ? JSON.stringify(payload) : undefined,
+  let res = await fetchWithTimeout(updatedUrl, {
+    body: shouldSendPayload ? JSON.stringify(sentPlan ? sentPlan.ops : payload) : undefined,
     headers: requestHeaders,
     method: verb,
   }).catch((error: unknown) => {
@@ -517,9 +479,25 @@ const runRest = async (
   // W0-3: ONE audit record per resolved gated write — success AND failure both land here,
   // carrying the radius the human confirmed. Fire-and-forget inside recordProvenance (void,
   // never awaited): it can never block, delay, or fail the primary write.
-  provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
+  provenance?.settle(outcomeOf({ jsonResponse, res }, secrets, scrub))
 
-  const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets))
+  // A patch refused as invalid is somebody else's change when a field the person changed is no longer what the form opened with.
+  if (sentPlan && res.status === 422 && await refusedAsChanged(sentPlan, runtime, ctx, { token: sendWith.credential?.token ?? ctx.getAccessToken(), url: updatedUrl })) {
+    return held.span?.failed('a field the person changed was changed by somebody else')
+  }
+
+  const evaluateWith = (expression: string, extra: Record<string, unknown>) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, ...extra }, secrets))
+
+  // A 409 on a write that carries a resourceVersion and asked for `onConflict`: read again, compare, send once more (actionConflict.ts).
+  // The repeat is a write too: what the action reads first is read again and checked right before it, by the same check as before the first send.
+  const beforeRepeat = action.readFirst && read !== undefined ? () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, rebuilt, requestOf(builtPayload)) : undefined
+  const again = await conflictStep({ action, beforeRepeat, ctx, evaluate: evaluateWith, payload, radius: gated.radius, requestedAt, runtime, scrub, secrets, status: res.status }, { headers: requestHeaders, method: verb, token: sendWith.credential?.token ?? ctx.getAccessToken(), url: updatedUrl }, !personalChoice)
+  // The check said why and nothing was sent a second time: the first refusal is not shown as if the write had been tried again.
+  if (again?.kind === 'withheld') { return held.span?.failed('the repeat was not sent: what the action reads first no longer holds') }
+  // eslint-disable-next-line require-atomic-updates -- the first answer is replaced by the repeat's, on purpose
+  if (again?.kind === 'sent') { ({ jsonResponse, res } = again.sent) }
+  // When the repeat was not made because something the page showed had changed, `.shown` and `.current` reach the extras.
+  const evaluate = (expression: string) => evaluateWith(expression, again?.kind === 'stopped' ? { current: again.current, shown: again.shown } : {})
 
   if (!res.ok) {
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
@@ -532,7 +510,7 @@ const runRest = async (
 
       return
     }
-    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
+    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage || (again?.kind === 'stopped' ? t('app.common.actions.conflict-changed') : undefined), evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
@@ -572,12 +550,8 @@ const runRest = async (
     const resourceName = jsonResponse.metadata?.name ?? payload?.metadata?.name
     const resourceNamespace = jsonResponse.metadata?.namespace ?? payload?.metadata?.namespace
     const defaultDescription = t('app.common.actions.written.description', { name: String(resourceName), namespace: String(resourceNamespace), verb: actionName })
-    let description = defaultDescription
-    if (successMessage) {
-      description = successMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), defaultDescription)
-        : successMessage
-    }
+    const written = successMessage?.startsWith('${') ? await displayText(() => evaluate(successMessage), defaultDescription) : successMessage
+    const description = written || defaultDescription
 
     // The notification title (antd `message`) MUST be present — a successful k8s write returns the
     // OBJECT (no `.message` field), so `jsonResponse.message` is usually undefined, and antd renders
@@ -709,8 +683,8 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
     if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
-    // A write refused before anything was sent (a secret field it would have needed on the server): a Form says so in the form, and it stays there.
-    if (error instanceof SecretExpressionError && runtime.onFailed?.(unsentFailure(error))) { return }
+    // A write refused before anything was sent (a secret field it would have needed on the server, or no name for its object): a Form says so in the form, and it stays there.
+    if (isUnsentRefusal(error) && runtime.onFailed?.(unsentFailure(error))) { return }
     ctx.notification.error({ ...thrownNotice(error) })
   } finally {
     ctx.setLoading(false)
@@ -862,13 +836,15 @@ export const useHandleAction = () => {
     // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).
     stepUpAcr?: string,
     // The Form's: the write was accepted (ActionRuntime.onSucceeded).
-    onSucceeded?: () => void
+    onSucceeded?: () => void,
+    // The Form's, when it edits an object: what it was opened with (ActionRuntime.changed).
+    changed?: ChangedRuntime
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
+    await dispatchAction(action, { changed, customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
   }
 
   /**

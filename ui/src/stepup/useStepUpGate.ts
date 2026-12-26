@@ -17,7 +17,7 @@ import { credentialStatus } from './stepUpCredential'
 import { noticeForNoOffer, resolveStepUpOffer, startStepUp } from './stepUpFlow'
 import { decideGate, type GateConfig, type GateDecision, recheckGate } from './stepUpGate'
 import { showStepUpNotice } from './stepUpNotice'
-import { type PendingAction, requestResume } from './stepUpPending'
+import { afterOf, type PendingAction, requestResume } from './stepUpPending'
 import { buildStepUpPromptProps } from './stepUpPrompt'
 import { showTimeoutNotice } from './timeoutNotice'
 
@@ -36,6 +36,8 @@ export interface StepUpRequirement {
   applied?: number
   /** What to reopen on return; null when the origin cannot be reopened. */
   action: PendingAction | null
+  /** The action fires from a Form: when nothing reopens, the way back says that what was entered was not kept. */
+  fromForm?: boolean
 }
 
 /** What `runRest` needs of the gate. Absent on a context built without one: nothing is gated. */
@@ -83,6 +85,8 @@ const ask = async (
   const started = await startStepUp(offer, {
     acr,
     action: requirement.action,
+    // Nothing reopens: the way back says what happened (afterOf).
+    after: afterOf(requirement),
     returnTo: `${window.location.pathname}${window.location.search}`,
   })
   if (!started) {

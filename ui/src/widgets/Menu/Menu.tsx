@@ -20,6 +20,7 @@ import { navItemProps, navRootProps } from './navAnchor'
 import { FailedNavIcon, FailedNavLabel, NavUncheckedNotice } from './NavFailure'
 import { buildNavModel, type InlineNavItem, type NavEntry } from './navModel'
 import { reportPathClaims } from './reportPathClaims'
+import { titleWhenCut } from './titleWhenCut'
 
 export type MenuWidgetData = WidgetType['spec']['widgetData']
 
@@ -70,6 +71,11 @@ const toMenuItems = (
       label,
       // The folded rail's tooltip names the entry; with a count it says the count too.
       ...(badge && entry.label ? { title: `${entry.label}, ${badgeName(badge)}` } : {}),
+      // A label the rail cuts is given in full as the row's title when the row is met; one that fits carries none.
+      ...(badge ? {} : {
+        onFocus: (event: FocusEvent) => { titleWhenCut(event.currentTarget, entry.label) },
+        onMouseEnter: ({ domEvent }: { domEvent: MouseEvent }) => { titleWhenCut(domEvent.currentTarget, entry.label) },
+      }),
       // An entry snowplow could not check: marked, and explained on hover or focus of its row.
       ...(failure && {
         icon: <FailedNavIcon failure={failure} iconName={entry.iconName} />,

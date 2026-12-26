@@ -20,6 +20,8 @@ import { isAuthFailureHeldByResume } from '../../utils/authFailureHeldByResume'
 import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
+import { OwnState, StateReport } from '../ChildReport'
+import type { ChildState } from '../ChildReport'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
 import FrameForbidden from '../ErrorState/FrameForbidden'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
@@ -38,6 +40,8 @@ import styles from './WidgetRenderer.module.css'
 const NOT_STOPPED = { retry: () => undefined, stopped: false }
 
 type WidgetRendererProps = {
+  /** A container with `hideWhenEmpty` listens: what this widget drew, once known (ChildReport). */
+  onState?: (state: ChildState) => void
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
@@ -312,12 +316,12 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // backoff gaps, so a not-yet-ready backend shows a skeleton — not the error
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
   if (isPending || (heldForResume && (!widget || bodyUnauthorized))) {
-    return skeleton ? <WidgetLoading /> : null
+    return <OwnState state='loading'>{skeleton ? <WidgetLoading /> : null}</OwnState>
   }
 
   // An optional widget that does not exist is not a failure: nothing to apply, nothing to say.
   if (error && optional && (error as { status?: number } | null)?.status === 404) {
-    return null
+    return <OwnState state='empty' />
   }
 
   if (error && !heldForResume) {
@@ -379,14 +383,14 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   if (!widget) {
     // P17: "widget" is our word, not the reader's. They are looking at a page that is missing
     // a piece; say that.
-    return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
+    return invisible ? <OwnState state='empty' /> : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
 
-  if (hiddenBySource(rawData, publicSource)) { return null }
+  if (hiddenBySource(rawData, publicSource)) { return <OwnState state='empty' /> }
   // `hidden: true` (a Card's own say that it is not needed, computed by the chart from the data the card itself reads): nothing is drawn, no frame and no gap,
   // and its children are not mounted, so they are not requested (hooks/prefetchChildren does not start their reads either). It is decided HERE, after the card's own
   // answer, so a page can list a card that has nothing to show for a reader without a wrapper widget whose only job was to say so (a round of the page each).
-  if (isHiddenByData(rawData)) { return null }
+  if (isHiddenByData(rawData)) { return <OwnState state='empty' /> }
 
   const { code, kind, message, status } = widget
 
@@ -443,7 +447,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   }
 
   if (prefix && isWidgetFilteredByProps(status.widgetData, prefix)) {
-    return null
+    return <OwnState state='empty' />
   }
 
   // Wrapped in a boundary so a render-time throw from THIS widget shows this widget's error card
@@ -538,6 +542,11 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
 }
 
 /**
+ * What the widget drew, told to the container that asked (`hideWhenEmpty`, components/ChildReport): `shown` unless the paths above said
+ * `loading` (its own answer is not there) or `empty` (hidden, filtered out, not there), or the widget itself said it has nothing to draw.
+ * The address guard reports too: a slot that is `invisible` or `optional` and has no address is `empty`; a part without an address that is drawn
+ * as such is `shown` (it says what it cannot show).
+ *
  * A window whose content has no address says so instead of failing. A ref that snowplow left without a path (the
  * thing it named is no longer readable to this person, for instance after their access to it ended) reaches here as
  * `undefined`; every read below takes the address apart, so one ref without it took the whole page down. It is
@@ -546,16 +555,24 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
  */
 let toldNoAddress = false
 
-const WidgetRenderer = (props: WidgetRendererProps) => {
+const WidgetRenderer = ({ onState, ...props }: WidgetRendererProps) => {
   if (typeof props.widgetEndpoint === 'string' && props.widgetEndpoint !== '') {
-    return <WidgetRendererRead {...props} />
+    return (
+      <StateReport onState={onState} state='shown'>
+        <WidgetRendererRead {...props} />
+      </StateReport>
+    )
   }
-  if (props.invisible || props.optional) { return null }
+  if (props.invisible || props.optional) { return <StateReport onState={onState} state='empty'>{null}</StateReport> }
   if (!toldNoAddress) {
     toldNoAddress = true
     console.warn('A part of the page has no address: snowplow left its reference without a path.')
   }
-  return <PartWithoutAddress alone={props.alone} />
+  return (
+    <StateReport onState={onState} state='shown'>
+      <PartWithoutAddress alone={props.alone} />
+    </StateReport>
+  )
 }
 
 export default WidgetRenderer

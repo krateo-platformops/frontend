@@ -27,7 +27,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('a permanent failure shows the message and who can fix it, with no retry', async ({ page }) => {
       const part = page.getByTestId('permanent').locator('[data-failed-part="permanent"]')
       await expect(part).toContainText('is not installed on this cluster')
-      await expect(part).toContainText('ask a platform admin to install it')
+      await expect(part).toContainText('ask a platform administrator to install it')
       await expect(part.getByRole('button')).toHaveCount(0)
     })
 

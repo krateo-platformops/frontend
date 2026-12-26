@@ -22,6 +22,7 @@ import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
 import { holdCredential, STEP_UP_GROUP, stepUpClaimsOf } from './stepUpCredential'
 import { showStepUpNotice, type StepUpNotice } from './stepUpNotice'
 import {
+  type AfterReturn,
   type PendingAction,
   type PendingStepUp,
   requestResume,
@@ -30,6 +31,7 @@ import {
   STEP_UP_STATE_PREFIX,
   takePending,
 } from './stepUpPending'
+import { writeVerifiedNote } from './verifiedNote'
 
 /** How the person signed in, from the login response kept as `K_user`. Null for a session that predates it. */
 export const sessionStrategy = (): { kind: string; name?: string } | null => {
@@ -88,14 +90,14 @@ export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Om
  */
 export const startStepUp = async (
   offer: Extract<StepUpOffer, { ok: true }>,
-  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean; secondRound?: boolean },
+  trip: { acr: string; action: PendingAction | null; after?: AfterReturn; returnTo: string; redone?: boolean; secondRound?: boolean },
   assign: (url: string) => void = (url) => { window.location.assign(url) },
 ): Promise<boolean> => {
   const verifier = newCodeVerifier()
   const challenge = await codeChallengeOf(verifier)
   if (challenge === null) { return false }
   const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
-  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), ...(trip.secondRound ? { secondRound: true } : {}), returnTo: trip.returnTo, state, verifier })
+  savePending({ acr: trip.acr, action: trip.action, ...(trip.after && !trip.action ? { after: trip.after } : {}), at: Date.now(), ...(trip.redone ? { redone: true } : {}), ...(trip.secondRound ? { secondRound: true } : {}), returnTo: trip.returnTo, state, verifier })
   assign(socialLoginURL(offer.authCodeURL, state, challenge))
   return true
 }
@@ -210,6 +212,8 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
 export interface StepUpReturn {
   returnTo: string
   notice?: Omit<StepUpNotice, 'id'>
+  /** Verified, and nothing reopens: what the page says above its content (stepup/verifiedNote.ts). */
+  back?: AfterReturn
 }
 
 const NOT_USED: Omit<StepUpNotice, 'id'> = { kind: 'not-used' }
@@ -240,14 +244,15 @@ export const handleStepUpReturn = async (
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
   const exchanged = await exchangeStepUpCode({
-    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, secondRound: pending.secondRound, sessionUsername, verifier: pending.verifier,
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, after: pending.after, returnTo }, secondRound: pending.secondRound, sessionUsername, verifier: pending.verifier,
   })
   if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
-  return { returnTo }
+  return { returnTo, ...(!pending.action && pending.after ? { back: pending.after } : {}) }
 }
 
 /** Apply a return: show its notice, if any. The caller navigates to `returnTo`. */
 export const announceStepUpReturn = (result: StepUpReturn): void => {
   if (result.notice) { showStepUpNotice(result.notice) }
+  if (result.back) { writeVerifiedNote(result.back) }
 }

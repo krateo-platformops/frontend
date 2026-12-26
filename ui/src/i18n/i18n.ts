@@ -47,8 +47,25 @@ export const takeFormatError = (): Error | undefined => {
   return error
 }
 
+/**
+ * The named number styles the catalog uses beside ICU's skeletons. Italian writes 3412 for a plain `{n, number}` (its minimum grouping is two
+ * digits) and 4.100 through the portal's own count formatter, so "3412 of 4.100" could stand on one tile. A text that is a COUNT therefore
+ * names the style that always groups, `{n, number, grouped}`: 3.412 in Italian, 3,412 in English (English groups from four digits anyway, so its
+ * output is the same character for character). `integer` is ICU's own style for a whole number and takes the same rule. A plain `{n, number}`
+ * cannot be given a default here (the formatter has no option for it), so `groupedNumbers.test.ts` refuses one in the catalog.
+ * Skeletons (`::.00`, `::scale/0.1`) are a different route and keep the locale's own grouping.
+ * Every place that builds an ICU formatter from catalog text passes these (the i18n instance, the Form preview sentence).
+ */
+export const ICU_FORMATS = {
+  number: {
+    grouped: { useGrouping: 'always' },
+    integer: { maximumFractionDigits: 0, useGrouping: 'always' },
+  },
+} as unknown as Record<string, Record<string, Intl.NumberFormatOptions>>
+
 void i18n
   .use(new ICU({
+    formats: ICU_FORMATS,
     parseErrorHandler: (error: Error, _key: string, template: string) => {
       lastFormatError = error
       return template

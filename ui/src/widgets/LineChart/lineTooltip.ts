@@ -6,6 +6,7 @@
  * With several series (`colorField`) the tooltip lists one entry per series at that x. Each extra row is named after
  * its series ("Open a composition · Interval"), so the rows of two series are never mixed up.
  */
+import { resolveMessage, type MessageParams } from '../../i18n'
 import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import type { ChartRow } from '../../utils/chartSlots'
 import { formatNumber } from '../../utils/numberSeparators'
@@ -14,6 +15,10 @@ export interface TooltipField {
   field: string
   format?: string
   label?: string
+  /** The field of the point's row that holds a catalog message KEY for this row's value; the value of `field` stays the fallback. */
+  valueKeyField?: string
+  /** With `valueKeyField`: the field of the point's row that holds the message's ICU values (an object, or the JSON text of one). */
+  valueParamsField?: string
 }
 
 export interface TooltipOptions {
@@ -51,12 +56,39 @@ const rowName = (series: string, label?: string): string => {
 
 const present = (value: unknown): boolean => value !== null && value !== undefined && value !== ''
 
+/** The scalar entries of a message's values, from an object or from the JSON text of one; anything else is no values. */
+const paramsOf = (raw: unknown): MessageParams | undefined => {
+  let value = raw
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) { return undefined }
+  const out: MessageParams = {}
+  for (const [name, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean' || entry === null) { out[name] = entry }
+  }
+  return out
+}
+
+/** The row's value as the point's own message, in the viewer's language; undefined where the point names no key (the plain value is then shown). */
+const keyedValue = (one: TooltipField, row: ChartRow, plain: string): string | undefined => {
+  const key = one.valueKeyField === undefined ? undefined : row[one.valueKeyField]
+  if (typeof key !== 'string' || key.trim() === '') { return undefined }
+  return resolveMessage(key.trim(), { literal: plain, params: paramsOf(one.valueParamsField === undefined ? undefined : row[one.valueParamsField]) })
+}
+
 /** The extra rows of a point, one item function per field: null (no row) where the row has no such value. */
 export const extraItems = ({ colorField, fields = [], words }: TooltipOptions): ((row: ChartRow) => Item)[] => fields.map((one) => (row) => {
   const value = row[one.field]
   if (!present(value)) { return null }
   const series = colorField ? seriesWord(words, row[colorField]) : ''
-  return { name: rowName(series, one.label), value: fromTemplate(value, one.format) }
+  const plain = fromTemplate(value, one.format)
+  // A point that names a message key says it in the catalog's words; no key, or a key the catalog lacks, is today's plain value.
+  return { name: rowName(series, one.label), value: keyedValue(one, row, asText(plain)) ?? plain }
 })
 
 /** The tooltip's items for a chart without slots, when the CR asks for a format or for extra rows; else undefined. */

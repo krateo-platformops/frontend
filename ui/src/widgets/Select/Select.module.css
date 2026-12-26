@@ -213,6 +213,9 @@
   gap: var(--spacing-xs);
   margin-inline-end: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xsm);
+
+  /* A chosen value is written on one line: the field is made as wide as the pill (selectFieldWidth.ts), never the pill as narrow as the field. */
+  white-space: nowrap;
 }
 
 .ptagClose {

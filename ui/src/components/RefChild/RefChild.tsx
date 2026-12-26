@@ -1,9 +1,12 @@
 import { WarningOutlined } from '@ant-design/icons'
 import { Tooltip, Typography } from 'antd'
+import { useLayoutEffect } from 'react'
 
 import { useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
+import { useChildReporter } from '../ChildReport'
+import type { ChildRegistry } from '../ChildReport'
 import WidgetRenderer from '../WidgetRenderer'
 import { PartWithoutAddress } from '../WidgetStates'
 
@@ -42,6 +45,8 @@ export type RefChildProps = {
   failedRefs?: Record<string, RefFailure>
   /** What the author called this slot, e.g. 'tab' or 'column'. Names the thing that failed. */
   label?: string
+  /** The registry of a container with `hideWhenEmpty`: this child tells it whether it drew something (ChildReport). */
+  registry?: ChildRegistry
   resourceRefId: string
   resourcesRefs: ResourcesRefs
   /** `false`: nothing is drawn for the child while its own answer is awaited (the item's `skeleton: false`); a failed read still shows. */
@@ -83,13 +88,19 @@ export const refChildState = (
 /** The references already named in the console: once each, however often the page draws. */
 const told = new Set<string>()
 
-const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resourceRefId, resourcesRefs, skeleton }: RefChildProps) => {
+const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, registry, resourceRefId, resourcesRefs, skeleton }: RefChildProps) => {
   const { t } = useTranslation()
   const noun = label ?? t('app.common.ref-child.default-label')
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+  const report = useChildReporter(registry)
+  const denied = !endpoint && !failedRefs?.[resourceRefId] && !!deniedRefIds?.includes(resourceRefId)
+  // The widget reports its own reading through WidgetRenderer; the three cases below never reach it.
+  useLayoutEffect(() => {
+    if (!endpoint) { report?.(denied ? 'empty' : 'shown') }
+  }, [denied, endpoint, report])
 
   if (endpoint) {
-    return <WidgetRenderer skeleton={skeleton} widgetEndpoint={endpoint} />
+    return <WidgetRenderer onState={report} skeleton={skeleton} widgetEndpoint={endpoint} />
   }
 
   // snowplow could not load it (a failure, not a denial): say so in the slot.
@@ -99,7 +110,7 @@ const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resource
   }
 
   // X2: a denial reads as absence. Deliberately indistinguishable from the ref never existing.
-  if (deniedRefIds?.includes(resourceRefId)) {
+  if (denied) {
     return null
   }
 
