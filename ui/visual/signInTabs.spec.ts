@@ -84,7 +84,10 @@ test('a sign-in with no account name counts as another person in the other tab',
   const second = await context.newPage()
   await adaInTwoTabs(first, second)
 
+  // the second tab reloads by itself here too: wait for that load before reading it
+  const reloaded = second.waitForEvent('load')
   await first.getByRole('button', { name: 'Sign in with no name' }).click()
+  await reloaded
 
   await expect(second.getByTestId('conversation')).toBeEmpty()
   expect(await storedText(second)).not.toContain('only ada asked')

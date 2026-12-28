@@ -6,8 +6,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createAllowlistedPost, PublicPostRefused } from '../../transport/allowlistedPost'
+import { parseRetryAfter } from '../../utils/retryAfter'
 
-import { firstMatch, formatRetryAfter, interpolate, parseRetryAfter, pickBodyExtras, type PostAnswer, readAnswer, sendPost } from './postOutcome'
+import { firstMatch, formatRetryAfter, interpolate, pickBodyExtras, type PostAnswer, readAnswer, sendPost } from './postOutcome'
 
 const answer = (status: number, body?: unknown, retryAfter?: number): PostAnswer => ({ body, kind: 'answer', retryAfter, status })
 

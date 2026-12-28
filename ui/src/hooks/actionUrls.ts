@@ -27,6 +27,7 @@
  * @returns The interpolated route string or null if a placeholder could not be resolved
  */
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { encodeCallValue } from '../utils/utils'
 
 import { writeTargetName } from './callPath'
 
@@ -87,18 +88,15 @@ export const updateNameNamespace = (path: string, name?: string, namespace?: str
   // param being ABSENT (#156) — so it is omitted rather than interpolated. Interpolating
   // an absent one sent `namespace=undefined`, which the apiserver read as a namespace of
   // that name: POST /apis/kyverno.io/v1/namespaces/undefined/clusterpolicies -> 404.
-  const ns = namespace ? `&namespace=${namespace}` : ''
+  const ns = namespace ? `&namespace=${encodeCallValue(namespace)}` : ''
 
-  return `${base}?${qsParameters ? `${qsParameters}&` : ''}name=${name}${ns}`
+  return `${base}?${qsParameters ? `${qsParameters}&` : ''}name=${encodeCallValue(String(name))}${ns}`
 }
 
 const nonEmpty = (value: unknown): string | undefined => (typeof value === 'string' && value.length > 0 ? value : undefined)
 
-/** A query parameter's raw value on a path, as written (no decoding: `updateNameNamespace` writes raw too). */
-const rawParam = (path: string, key: string): string | undefined => {
-  const hit = (path.split('?')[1] ?? '').split('&').find((pair) => pair.startsWith(`${key}=`))
-  return hit ? hit.slice(key.length + 1) || undefined : undefined
-}
+/** A query parameter's value on a path, decoded: `updateNameNamespace` encodes what it writes, so nothing is encoded twice. */
+const pathParam = (path: string, key: string): string | undefined => new URLSearchParams(path.split('?')[1] ?? '').get(key) || undefined
 
 /**
  * THE TARGET OF A WRITE, one rule for every verb and every way of building the body.
@@ -121,9 +119,9 @@ export const resolveWriteTarget = (path: string, verb: string | undefined, paylo
   const bodyName = nonEmpty(payload?.metadata?.name)
   const bodyNamespace = nonEmpty(payload?.metadata?.namespace)
   if (fromForm) { return updateNameNamespace(path, writeTargetName(verb, bodyName), bodyNamespace) }
-  const name = bodyName ?? rawParam(path, 'name')
-  const namespace = bodyNamespace ?? rawParam(path, 'namespace')
-  if (name === rawParam(path, 'name') && namespace === rawParam(path, 'namespace')) { return path }
+  const name = bodyName ?? pathParam(path, 'name')
+  const namespace = bodyNamespace ?? pathParam(path, 'namespace')
+  if (name === pathParam(path, 'name') && namespace === pathParam(path, 'namespace')) { return path }
   return updateNameNamespace(path, name ?? writeTargetName(verb, undefined), namespace)
 }
 

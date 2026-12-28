@@ -13,8 +13,12 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { load } from 'js-yaml'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { preloadBuilders } from '../../test/preloadBuilders'
+
 import { capture, emit, installAntdShims, mountWithConfig, widgetCr } from './builderTestHarness'
 import { dragOnto, stubLayout } from './dndTestDriver'
+
+beforeAll(preloadBuilders)
 
 afterEach(cleanup)
 

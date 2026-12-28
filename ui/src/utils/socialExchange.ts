@@ -1,7 +1,8 @@
 import type { AuthRequestType } from '../pages/Login/Login.types'
-import { parseRetryAfter } from '../widgets/Form/postOutcome'
 
+import { parseRetryAfter } from './retryAfter'
 import { withLimit } from './signInLimit'
+import { storedSignInOf } from './storedSignIn'
 
 /**
  * The exchange of an authorization code for a portal session, for every caller that holds a code (the /auth callback page, and the
@@ -30,5 +31,6 @@ export const exchangeAuthorizationCode = (authnBase: string, request: AuthReques
     signal,
   })
   const parsed: unknown = await response.json().catch(() => null)
-  return { ok: response.ok, parsed, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
+  // A session is cut to what the portal keeps here, so that nothing else is held or handed on.
+  return { ok: response.ok, parsed: response.ok ? storedSignInOf(parsed) : parsed, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
 })

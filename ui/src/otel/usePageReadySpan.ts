@@ -16,18 +16,32 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
-import { hardLoadAttributes } from './loadTimings'
+import { hardLoadAttributes, hasSignedIn } from './loadTimings'
 import { PAGE_READY_CAP_MS, startPageReady, type PageReadySpan, type WidgetCounts } from './pageReady'
 
 /** Every widget read the portal makes is cached under this key's prefix (`useWidgetQuery`). */
 const WIDGET_READS = ['widgets'] as const
 
 /** The address the document was loaded at, and whether its hard load has been reported: one hard load per document. */
-const landing = typeof window === 'undefined' ? '' : window.location.pathname
+let landing = typeof window === 'undefined' ? '' : window.location.pathname
 let hardReported = false
 
-/** Test seam: a fresh document. */
-export const resetPageReadyForTests = (): void => { hardReported = false }
+/** Test seam: a fresh document, optionally one loaded at another address. */
+export const resetPageReadyForTests = (landingPath?: string): void => {
+  hardReported = false
+  if (landingPath !== undefined) { landing = landingPath }
+}
+
+/**
+ * Whether the page that just resolved is the document's own load. Two ways:
+ * - it is at the address the document was loaded at (a load, a reload);
+ * - the document was loaded at `/`, the address that sends a person to their first page: the first page it resolves IS the load, dated from
+ *   the real start and named by the page the person lands on. Not when the document took a sign-in first: the person then typed a password,
+ *   and that time is not loading (the page is an in-app navigation, as every page after a sign-in always was).
+ * A page restored from the browser's back-forward cache is the same document and the same JS: `hardReported` is already set, so it is not a load again.
+ */
+const isHardLoad = (pathname: string): boolean =>
+  !hardReported && (pathname === landing || (landing === '/' && !hasSignedIn()))
 
 export const usePageReadySpan = (route: string | null, pathname: string): void => {
   const queryClient = useQueryClient()
@@ -48,7 +62,7 @@ export const usePageReadySpan = (route: string | null, pathname: string): void =
     if (route === null) {
       return undefined
     }
-    const hard = !hardReported && pathname === landing
+    const hard = isHardLoad(pathname)
     if (hard) { hardReported = true }
     const startedAt = hard ? performance.timeOrigin : Date.now()
     const current = startPageReady({ loadAttributes: hard ? hardLoadAttributes : undefined, navigation: hard ? 'hard' : 'in-app', route, startedAt })

@@ -65,4 +65,6 @@ export interface ActionRuntime {
    * not name the write. Absent everywhere else.
    */
   stepUpAcr?: string
+  /** This run is the one repeat after the platform asked for a step-up that nothing could reopen (actionStepUp.ts). */
+  askedAgain?: boolean
 }

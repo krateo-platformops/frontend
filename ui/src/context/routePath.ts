@@ -1,4 +1,13 @@
-import { matchPath } from 'react-router'
+import { matchPath, matchRoutes, type RouteObject } from 'react-router'
+
+/** The id of the route object whose children are the pages (RoutesProvider). */
+export const SHELL_ROUTE_ID = 'shell'
+
+/**
+ * The route of the table's pages that serves an address, and the params it gives the page: the router's own ranking and
+ * decoding. PageParamsProvider and the page read started from the NAV answer both ask here, so they cannot disagree.
+ */
+export const pageMatchAt = (pages: RouteObject[], pathname: string) => matchRoutes(pages, pathname)?.at(-1)
 
 /** A nav path as react-router spells it. */
 export const normalizeRouteParameters = (route: string) => {

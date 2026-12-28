@@ -5,6 +5,7 @@ import { theme as antdAlgorithms, type ThemeConfig } from 'antd'
 
 import { agentikoBrand, agentikoSemantic } from './agentikoBrand'
 import { contrastRatio, tintOf } from './contrast'
+import { primaryLinks } from './primaryLinks'
 import { withSelectedEntry } from './selectedEntry'
 import { sidebarNav } from './sidebarNav'
 
@@ -736,27 +737,24 @@ export const antdTheme = lightTheme
  * selected row, a Steps or a focus ring can never disagree about what the primary is.
  * Returns undefined for a value that is not a colour (the theme then stays the default brand).
  */
-export const derivePrimary = (seed: string, mode: ThemeMode): { antd: NonNullable<ThemeConfig['token']>; ink: string; vars: Record<string, string> } | undefined => {
+export const derivePrimary = (seed: string, mode: ThemeMode): { antd: NonNullable<ThemeConfig['token']>; ink: string; repaint?: Record<string, string>; text: string; vars: Record<string, string> } | undefined => {
   try {
     // Throws on anything but a hex / rgb() colour, which antd would derive greys from.
     contrastRatio(seed, '#FFFFFF')
     const base = mode === 'dark' ? antdAlgorithms.darkAlgorithm : antdAlgorithms.defaultAlgorithm
     const dt = antdAlgorithms.getDesignToken({ algorithm: [base, antdAlgorithms.compactAlgorithm], token: { colorPrimary: seed } })
-    const palette = mode === 'dark' ? colorDark : color
-    const ink = contrastRatio('#FFFFFF', dt.colorPrimary) >= contrastRatio(palette.panelbg, dt.colorPrimary) ? '#FFFFFF' : palette.panelbg
+    const links = primaryLinks(seed, dt, base, mode === 'dark' ? colorDark : color)
     return {
-      antd: { colorLink: dt.colorPrimaryText, colorLinkActive: dt.colorPrimaryTextActive, colorLinkHover: dt.colorPrimaryTextHover, colorPrimary: seed },
-      ink,
+      ...links.result,
       vars: {
         '--accentSoft-color': `color-mix(in srgb, ${seed} 18%, transparent)`,
-        '--krateo-color-action-on-primary': ink,
+        '--krateo-color-action-on-primary': links.result.ink,
         '--krateo-color-action-primary': seed,
         '--krateo-color-action-primary-active': dt.colorPrimaryActive,
         '--krateo-color-action-primary-hover': dt.colorPrimaryHover,
         '--krateo-color-background-selected': dt.colorPrimaryBg,
         '--krateo-color-border-focus': seed,
-        '--krateo-color-text-link': dt.colorPrimaryText,
-        '--krateo-color-text-link-hover': dt.colorPrimaryTextHover,
+        ...links.vars,
         '--krateo-nav-item-selected-bar': seed,
         '--menuitembg-color': `color-mix(in srgb, ${seed} 16%, transparent)`,
         '--primary-color': seed,

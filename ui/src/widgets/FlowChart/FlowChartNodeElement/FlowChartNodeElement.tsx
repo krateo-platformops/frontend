@@ -1,9 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar, Flex, Space, Tooltip } from 'antd'
 
 import TimeText from '../../../components/TimeText'
 import { t, useTranslation } from '../../../i18n'
+import { FontAwesomeIcon } from '../../../icons/FontAwesomeIcon'
 import { getColorCode } from '../../../theme/palette'
 import { toInstant } from '../../../utils/dateFormat'
 import type { FlowChartNodeData } from '../FlowChart'

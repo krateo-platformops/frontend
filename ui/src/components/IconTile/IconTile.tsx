@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { getColorCode } from '../../theme/palette'
 
 import styles from './IconTile.module.css'

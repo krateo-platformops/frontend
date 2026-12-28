@@ -6,6 +6,7 @@ import { buildersStatus, isBuilderPath, subscribeBuilders } from '../../builders
 import BuildersUnavailable from '../../builders/host/BuildersUnavailable'
 import { PageRootProvider } from '../../context/PageRootContext'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { useIconsWhenIdle } from '../../icons/useIconsWhenIdle'
 import { templatedRouteOf } from '../../otel/route'
 import { useCompositionOpenSpan } from '../../otel/useCompositionOpenSpan'
 import { usePageReadySpan } from '../../otel/usePageReadySpan'
@@ -63,6 +64,8 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
   useCompositionOpenSpan(route)
   // `krateo.page.ready`: every routed page, once per navigation (otel/pageReady.ts).
   usePageReadySpan(route, location.pathname)
+  // The file with every icon, once this page is read and the browser is idle (icons/useIconsWhenIdle.ts).
+  useIconsWhenIdle()
   // Content resolves ONLY from the route (routes-as-data → snowplow). The legacy
   // `?widgetEndpoint=` query-param override is intentionally not supported.
   const widgetEndpoint = currentRoute?.resourceRef?.path || defaultWidgetEndpoint || ''

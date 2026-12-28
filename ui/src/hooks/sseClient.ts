@@ -3,7 +3,7 @@ import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import { refusalCauseOf } from './refusalCause'
-import { reconnectDelayMs } from './sseBackoff'
+import { delayHonouring, reconnectDelayMs, streamRetryAfter } from './sseBackoff'
 import { drainSseEvents, parseSseBlock } from './sseFrames'
 
 /**
@@ -226,7 +226,7 @@ export const createSseClient = (credential: SseCredential): SseClient => {
    * tail must not queue a retry for the stream that replaced it. One timer at a time, for the
    * same reason.
    */
-  const scheduleRetry = (url: string, connection: SseConnection, controller: AbortController) => {
+  const scheduleRetry = (url: string, connection: SseConnection, controller: AbortController, retryAfter?: number) => {
     if (connections.get(url) !== connection || connection.controller !== controller) { return }
     announceError(connection)
     // Nobody is listening any more: a retry would hold an endpoint open for no subscriber.
@@ -235,7 +235,7 @@ export const createSseClient = (credential: SseCredential): SseClient => {
       return
     }
     if (connection.retryTimer !== undefined) { return }
-    const delay = reconnectDelayMs(connection.attempt)
+    const delay = delayHonouring(reconnectDelayMs(connection.attempt), retryAfter)
     connection.attempt += 1
     connection.retryTimer = setTimeout(() => {
       connection.retryTimer = undefined
@@ -366,7 +366,7 @@ export const createSseClient = (credential: SseCredential): SseClient => {
         )
         return
       }
-      scheduleRetry(url, connection, controller)
+      scheduleRetry(url, connection, controller, response.status === 503 ? streamRetryAfter(response.headers?.get('Retry-After')) : undefined)
       return
     }
 

@@ -1,11 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, type MenuProps, Space, Typography } from 'antd'
 import { useId, useState, type ReactNode } from 'react'
 
 import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'

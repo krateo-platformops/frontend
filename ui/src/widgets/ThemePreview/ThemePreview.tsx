@@ -4,11 +4,11 @@ import type { FormInstance } from 'antd'
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
 import { getLocale, resolveMessage, t, useLocale } from '../../i18n'
 import { contrastRatio, opaqueOver } from '../../theme/contrast'
-import { themeSeedTokens } from '../../theme/themeSeeds'
+import { themeSeedTokens, usableInMode } from '../../theme/themeSeeds'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
-import { resolveTheme } from './themeDefaults'
+import { resolveTheme, THEME_FIELDS } from './themeDefaults'
 import styles from './ThemePreview.module.css'
 import type { ThemePreview as WidgetType } from './ThemePreview.type'
 
@@ -33,24 +33,51 @@ const ratioOf = (text: string, ground: string): number | undefined => {
   }
 }
 
+/** The four saved colours that are made for one side, with the name the form gives each. */
+const SIDED = [
+  { field: 'colorBgContainer', label: 'app.widgets.theme-preview.unused-card' },
+  { field: 'colorBgLayout', label: 'app.widgets.theme-preview.unused-page' },
+  { field: 'colorBorder', label: 'app.widgets.theme-preview.unused-border' },
+  { field: 'colorText', label: 'app.widgets.theme-preview.unused-text' },
+] as const
+
+const isHeld = (values: Record<string, unknown> | undefined, field: keyof typeof THEME_FIELDS): boolean => {
+  const held = values?.[THEME_FIELDS[field]]
+  return typeof held === 'string' && held.trim() !== ''
+}
+
 /**
  * `contrastCheck`: what the text colour reads like on the card and on the page, from the values the
  * Form holds (defaults where it holds none), said under the sample before the theme is saved. A pair
  * under AA is a warning, not a block: the person may mean it.
  */
 const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) => {
-  const { theme } = resolveTheme(values, useThemeModeOrLight())
+  const { mode, theme } = resolveTheme(values, useThemeModeOrLight(), true)
   // The ratio as the viewer writes numbers ("1,2" in Italian), to one decimal.
   const oneDecimal = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const pairs = [
-    { ground: theme.colorBgContainer, pair: t('app.widgets.theme-preview.contrast-card') },
-    { ground: theme.colorBgLayout, pair: t('app.widgets.theme-preview.contrast-page') },
-  ].flatMap(({ ground, pair }) => {
-    const ratio = ratioOf(theme.colorText, ground)
+    { ground: theme.colorBgContainer, ink: theme.colorText, key: 'colorBgContainer' as const, pair: t('app.widgets.theme-preview.contrast-card') },
+    { ground: theme.colorBgLayout, ink: theme.colorText, key: 'colorBgLayout' as const, pair: t('app.widgets.theme-preview.contrast-page') },
+    // The selected menu row is said where the person saved its background: with their own text, or with the one chosen for them.
+    ...(isHeld(values, 'itemSelectedBg') ? [{ ground: theme.itemSelectedBg, ink: theme.itemSelectedColor, key: undefined, pair: t('app.widgets.theme-preview.contrast-menu') }] : []),
+  ].flatMap(({ ground, ink, key, pair }) => {
+    // A ground of the other mode's side is not drawn in this mode: nothing is said about a pair nobody will see.
+    if (key && !usableInMode(mode, key, ground)) { return [] }
+    const ratio = ratioOf(ink, ground)
     return ratio === undefined ? [] : [{ pair, ratio }]
+  })
+  // A saved page, card, border or text colour of the other side is not used in the mode shown: said under the sample, one line each.
+  const unused = SIDED.filter(({ field }) => {
+    const held = values?.[THEME_FIELDS[field]]
+    return typeof held === 'string' && !usableInMode(mode, field, held.trim())
   })
   return (
     <Flex data-testid='theme-contrast' gap={spacing.sm} style={{ marginTop: spacing.sm }} vertical>
+      {unused.map(({ field, label }) => (
+        <Typography.Paragraph key={field} role='status' type='secondary'>
+          <Typography.Text strong>{t(label)}</Typography.Text> {mode === 'dark' ? t('app.widgets.theme-preview.colour-not-in-dark') : t('app.widgets.theme-preview.colour-not-in-light')}
+        </Typography.Paragraph>
+      ))}
       {pairs.map(({ pair, ratio }) => (ratio >= AA_RATIO
         ? <Typography.Paragraph key={pair} role='status' type='secondary'>{t('app.widgets.theme-preview.contrast-pass', { pair, ratio: oneDecimal.format(ratio) })}</Typography.Paragraph>
         : <Alert key={pair} role='status' showIcon title={t('app.widgets.theme-preview.contrast-fail', { pair, ratio: oneDecimal.format(ratio) })} type='warning' />))}
@@ -75,7 +102,7 @@ const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) =
  */
 const Sample = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => {
   const { body, brand, buttonLabel, heading, menuItemKeys, menuItems, selectedIndex, tag } = widgetData
-  const { mode, theme } = resolveTheme(values, useThemeModeOrLight())
+  const { brandInk, mode, theme } = resolveTheme(values, useThemeModeOrLight())
   // The labels in the viewer's language: the catalog's text for the key at the same position, else the label as written.
   const locale = useLocale()
   const items = (menuItems ?? []).map((label, index) => {
@@ -108,7 +135,7 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
       <Layout data-testid='theme-preview' style={{ background: theme.colorBgLayout, color: theme.colorText }}>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
         <Sider className={styles.sider} role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width='max-content'>
-          {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
+          {brand ? <Typography.Text strong style={{ color: brandInk, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>
         <div style={{ color: theme.colorText, flex: 'auto', minWidth: 0, padding: spacing.smd }}>
@@ -116,7 +143,8 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
           <Card size='small'>
             {body ? <Typography.Paragraph>{body}</Typography.Paragraph> : null}
             {tag ? <Tag color={theme.colorPrimary}>{tag}</Tag> : null}
-            {buttonLabel ? <div><Button type='primary'>{buttonLabel}</Button></div> : null}
+            {/* The label wraps in a narrow column: a button of one line ran out of the card. The minimum keeps a one-line button at its height. */}
+            {buttonLabel ? <div><Button style={{ height: 'auto', maxWidth: '100%', minHeight: 32, paddingBlock: spacing.xxs, whiteSpace: 'normal' }} type='primary'>{buttonLabel}</Button></div> : null}
           </Card>
         </div>
       </Layout>

@@ -10,7 +10,7 @@
  *     back: the prompt says so when that is the case, and the set is not reopened (it would write them twice).
  */
 import type { StepUpCredential } from '../stepup/stepUpCredential'
-import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
+import { type GateDecision, rememberRefusal, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
 import { showStepUpNotice } from '../stepup/stepUpNotice'
 import type { PendingAction } from '../stepup/stepUpPending'
 import type { VerifyRequest } from '../stepup/verifyConfirm'
@@ -80,8 +80,12 @@ export const credentialForOp = (decisions: SetDecisions | undefined, index: numb
 }
 
 /** A refused op's step-up demand, from its status and parsed body; null for any other refusal. */
-export const refusalOfOp = (ctx: SetStepUpContext, status: number, body: unknown, sent: StepUpCredential | undefined): ReturnType<typeof stepUpRefusalOf> =>
-  (ctx.stepUp ? stepUpRefusalOf(status, body, sent ? { acr: sent.acr } : undefined) : null)
+export const refusalOfOp = (ctx: SetStepUpContext, status: number, body: unknown, sent: StepUpCredential | undefined, op: Pick<WriteOp, 'path' | 'verb'>): ReturnType<typeof stepUpRefusalOf> => {
+  const refusal = ctx.stepUp ? stepUpRefusalOf(status, body, sent ? { acr: sent.acr } : undefined) : null
+  rememberRefusal(op.verb, op.path, refusal)
+
+  return refusal
+}
 
 /**
  * Take a refusal that is the platform asking for a step-up: ask, or explain the dead end. `applied` is how many ops
@@ -93,12 +97,15 @@ export const takeSetRefusal = async (
   applied: number,
   reopen: PendingAction | null,
   fromForm?: boolean,
-): Promise<void> => {
+  askedAgain?: boolean,
+): Promise<'again' | undefined> => {
   if (!ctx.stepUp) { return }
   if (refusal.kind === 'dead-end') {
     showStepUpNotice({ kind: 'not-configured' })
 
     return
   }
+  // Nothing was applied and nothing can reopen it: the set is run once more, and its confirm asks for the verification in place.
+  if (applied === 0 && reopen === null && refusal.acr !== undefined && !askedAgain) { return 'again' }
   await ctx.stepUp.require({ ...refusal, ...(applied > 0 ? { applied } : {}), action: applied > 0 ? null : reopen, ...(fromForm ? { fromForm } : {}) })
 }

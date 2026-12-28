@@ -15,8 +15,8 @@ import { IconTile } from '../IconTile'
 import styles from './WidgetStates.module.css'
 
 /** Shared loading state for a widget (skeleton). */
-export const WidgetLoading = () => (
-  <div className={styles.loading} data-widget-renderer>
+export const WidgetLoading = ({ atTop = false }: { atTop?: boolean }) => (
+  <div className={atTop ? styles.loadingAtTop : styles.loading} data-widget-renderer>
     <Skeleton active />
   </div>
 )

@@ -23,7 +23,9 @@ vi.mock('../../context/RoutesContext', () => ({
   useRoutesContext: () => ({ menuRoutes: menuRoutesRef.current }),
 }))
 
-const { i18n } = await import('../../i18n/i18n')
+const { i18n, loadCatalog } = await import('../../i18n/i18n')
+// The Italian catalog is a file of its own, fetched when the language is wanted; a test that switches by hand asks for it first.
+await loadCatalog('it')
 const { default: Breadcrumb, splitLeaf } = await import('./Breadcrumb')
 const { default: styles } = await import('./Breadcrumb.module.css')
 

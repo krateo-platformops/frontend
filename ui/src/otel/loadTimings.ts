@@ -46,6 +46,9 @@ export const noteRoutesReady = (): void => { routesReady ??= sinceOrigin() }
 /** This document took a sign-in. The first call counts. */
 export const noteSignedIn = (): void => { signedIn ??= sinceOrigin() }
 
+/** This document took a sign-in (so the time since its start holds a person typing, not loading). */
+export const hasSignedIn = (): boolean => signedIn !== undefined
+
 /** Test seam: a fresh document. */
 export const resetLoadTimingsForTests = (): void => {
   appStart = sinceOrigin()

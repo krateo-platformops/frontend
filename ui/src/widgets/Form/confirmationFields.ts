@@ -4,9 +4,10 @@ import { get } from 'lodash'
 import { getLocale, resolveMessage, resolveRowMessageKeys, t } from '../../i18n'
 import { RESERVED_PARAM_NAMES } from '../../i18n/reservedParams'
 import type { RestActionConfirmation, WidgetAction } from '../../types/Widget'
-import { isSecretArrayNode, isSecretSchemaNode, SECRET_MASK, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
+import { isSecretArrayNode, isSecretBlockNode, isSecretSchemaNode, SECRET_MASK, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 
 import type { OptionRegistry } from './fieldOptions'
+import { goneText, isGone, schemaChoices } from './goneChoice'
 import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
 
 /**
@@ -73,7 +74,7 @@ const isEmpty = (value: unknown): boolean => value === undefined || value === nu
  * item or value). Never decided from the text of the answer.
  */
 export const isSecretAnswer = (node: JSONSchema4 | undefined, path: readonly string[], secretPaths: readonly SecretPath[]): boolean => {
-  if (isSecretSchemaNode(node) || isSecretArrayNode(node)) { return true }
+  if (isSecretSchemaNode(node) || isSecretArrayNode(node) || isSecretBlockNode(node)) { return true }
   return secretPaths.some((secret) => secret.length <= path.length && secret.every((segment, at) => segment === '*' || segment === '{*}' || segment === path[at]))
 }
 
@@ -102,6 +103,8 @@ const clip = (text: string, limit: number): string => {
 /** An item of a choice or a list as words: its option title, else what the options a RESTAction listed said, else the value itself. */
 const itemWords = (node: JSONSchema4 | undefined, ctx: Context, entry: unknown): string => {
   const title = optionLabelFor(node, entry) ?? ctx.optionLabels?.labelFor(ctx.path, entry)
+  if (title === undefined && (isGone(schemaChoices(node), entry) || ctx.optionLabels?.allows(ctx.path, entry) === false)) { return goneText() }
+  if (title === undefined && ctx.optionLabels?.unchecked(ctx.path, entry)) { return t('app.widgets.options.unchecked') }
   return title ?? (typeof entry === 'string' ? entry.trim() : String(entry))
 }
 
@@ -142,7 +145,7 @@ const wordsFor = (field: Field, node: JSONSchema4, value: unknown, ctx: Context)
       : new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
   }
   if (field.as === 'value') { return clip(String(value), field.maxLength ?? DEFAULT_MAX_LENGTH) }
-  const isChoice = !!labelledOptionsOf(node) || Array.isArray(node.enum) || ctx.optionLabels?.labelFor(ctx.path, value) !== undefined
+  const isChoice = !!labelledOptionsOf(node) || Array.isArray(node.enum) || ctx.optionLabels?.labelFor(ctx.path, value) !== undefined || !!ctx.optionLabels?.unchecked(ctx.path, value)
   return clip(isChoice ? itemWords(node, ctx, value) : String(value), count(field.maxLength, 1, 200, DEFAULT_MAX_LENGTH))
 }
 

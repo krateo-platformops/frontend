@@ -140,7 +140,7 @@ describe('Form — an options source that is down', () => {
     fireEvent.change(document.querySelector('input[id$="__region"]') as HTMLInputElement, { target: { value: 'eu-custom' } })
     answers = { regions: [{ label: 'Europe', value: 'eu' }] }
     fireEvent.click(within(fieldItem('Region')).getByText('Retry'))
-    expect(await screen.findByText('Region: eu-custom is not among the available options')).toBeTruthy()
+    expect(await screen.findByText('Region: the chosen value is no longer available. Remove it or choose another.')).toBeTruthy()
   })
 
   it('without the fallback a closed field stays closed', async () => {

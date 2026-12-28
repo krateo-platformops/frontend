@@ -1,9 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { FontAwesomeIcon } from '../../../icons/FontAwesomeIcon'
 import { carryNextThroughProvider } from '../../../utils/carriedNext'
 import { clearSignedOut } from '../../../utils/signedOutMark'
 import { strategyLabel } from '../../../utils/strategyLabel'

@@ -1,9 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Space, Spin, Typography } from 'antd'
 import { useEffect } from 'react'
 
 import { useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { forceLogout } from '../../utils/logout'
 
 // Standalone recovery route, registered outside the app shell (like /login and /auth) so it

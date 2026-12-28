@@ -1,5 +1,4 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button as AntdButton, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import { useContext, useEffect, useId, useRef } from 'react'
@@ -13,6 +12,7 @@ import { useServiceUnavailable } from '../../components/RowActions/serviceAvaila
 import { useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t, useLocale } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'

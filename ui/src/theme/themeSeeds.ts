@@ -19,6 +19,16 @@ export interface ThemeSeeds {
   fontSize?: number
 }
 
+type Derivative = (seed: never, map: object) => object
+
+/** One algorithm per set of repainted colours: antd keys its token cache on the function, so it must be the same one each time. */
+const repaints = new Map<string, Derivative>()
+const repaintAlgorithm = (colours: Record<string, string>): Derivative => {
+  const key = JSON.stringify(colours)
+  if (!repaints.has(key)) { repaints.set(key, (_seed, map) => ({ ...map, ...colours })) }
+  return repaints.get(key)!
+}
+
 const SEED_COLOURS = ['colorBgContainer', 'colorBgLayout', 'colorBorder', 'colorPrimary', 'colorText'] as const
 
 const isColour = (value: unknown): value is string => {
@@ -64,16 +74,44 @@ export const themeSeedTokens = (seeds: ThemeSeeds): NonNullable<ThemeConfig['tok
   ...(seeds.fontSize ? { fontSize: seeds.fontSize } : {}),
 })
 
+/** Whether a colour is a dark one: white reads on it better than black does. */
+const isDark = (colour: string): boolean => contrastRatio(colour, '#FFFFFF') > contrastRatio(colour, '#000000')
+
+/**
+ * Whether a saved colour can be used in `mode`. The page, the card, the border and the text are each made for one side: a ground or a border
+ * is used in the mode of its own lightness, a text in the mode whose grounds are the opposite (a dark text is a light theme's). Applied in the
+ * other mode, a light page stood under the dark mode's white heading. A half transparent colour is judged as it lies on the mode's own card.
+ * The main colour is not judged: its tones are derived for each mode (derivePrimary).
+ */
+export const fitsMode = (mode: ThemeMode, key: (typeof SEED_COLOURS)[number], colour: string): boolean => {
+  if (key === 'colorPrimary') { return true }
+  const dark = isDark(opaqueOver(colour, (mode === 'dark' ? colorDark : color).panelbg))
+  return (mode === 'dark') === (key === 'colorText' ? !dark : dark)
+}
+
+/** `fitsMode` for a value as a field holds it: one that is not a colour the check can read is left to the caller. */
+export const usableInMode = (mode: ThemeMode, key: (typeof SEED_COLOURS)[number], value: string): boolean => !isColour(value) || fitsMode(mode, key, value.trim())
+
+/** The saved values that can be used in `mode` (fitsMode); the family and the size always can. Undefined when nothing is left. */
+export const seedsForMode = (mode: ThemeMode, seeds: ThemeSeeds | undefined): ThemeSeeds | undefined => {
+  if (!seeds) { return undefined }
+  const other = new Set<string>(SEED_COLOURS.filter((key) => seeds[key] && !fitsMode(mode, key, seeds[key])))
+  const kept = Object.fromEntries(Object.entries(seeds).filter(([key]) => !other.has(key))) as ThemeSeeds
+  return Object.keys(kept).length > 0 ? kept : undefined
+}
+
 /**
  * What a saved Theme says beyond the portal's own values in `mode`: a value that IS the stock one (the same colour, the stock family, 15 px)
- * is left out, so saving exactly the defaults changes nothing on the page. Undefined when nothing is left.
+ * is left out, so saving exactly the defaults changes nothing on the page, and a colour of the other mode's side is left out (seedsForMode).
+ * Undefined when nothing is left.
  */
 export const savedBeyondStock = (mode: ThemeMode, seeds: ThemeSeeds | undefined): ThemeSeeds | undefined => {
-  if (!seeds) { return undefined }
+  const usable = seedsForMode(mode, seeds)
+  if (!usable) { return undefined }
   const palette = mode === 'dark' ? colorDark : color
   const stock: Record<string, string | number> = { colorBgContainer: palette.panelbg, colorBgLayout: palette.background, colorBorder: palette.border, colorPrimary: palette.primary, colorText: palette.text, fontFamily: typography.family, fontSize: STOCK_BODY }
   const normal = (value: string | number) => (typeof value === 'string' && value.startsWith('#') ? opaqueOver(value, '#FFFFFF').toLowerCase() : value)
-  const kept = (Object.entries(seeds) as Array<[string, string | number]>).filter(([key, value]) => normal(value) !== normal(stock[key]))
+  const kept = (Object.entries(usable) as Array<[string, string | number]>).filter(([key, value]) => normal(value) !== normal(stock[key]))
   return kept.length > 0 ? (Object.fromEntries(kept)) : undefined
 }
 
@@ -135,7 +173,17 @@ export const getAntdTheme = (mode: ThemeMode, saved?: ThemeSeeds | string): Them
     const { colorPrimaryActive: _a, colorPrimaryHover: _h, ...rest } = token
     const onFill = { colorTextLightSolid: derived.ink }
     token = { ...rest, ...derived.antd }
-    components = { ...components, Button: { ...components.Button, ...onFill }, Steps: { ...components.Steps, ...onFill } }
+    // Where antd writes text in the main colour (a tab, a default button under the pointer, the chosen page number), it takes the
+    // readable link colour; filled surfaces keep the saved one.
+    const ink = derived.text
+    components = {
+      ...components,
+      Button: { ...components.Button, ...onFill, defaultActiveColor: ink, defaultHoverColor: ink },
+      Menu: { ...components.Menu, itemSelectedColor: ink },
+      Pagination: { ...components.Pagination, itemActiveColor: ink, itemActiveColorHover: ink },
+      Steps: { ...components.Steps, ...onFill },
+      Tabs: { ...components.Tabs, itemActiveColor: ink, itemHoverColor: ink, itemSelectedColor: ink },
+    }
   }
   if (hasOthers) {
     const followed = followSavedSeeds(token, components, others, mode)
@@ -144,6 +192,7 @@ export const getAntdTheme = (mode: ThemeMode, saved?: ThemeSeeds | string): Them
     components = others.fontSize ? scaledComponents(followed.components, others.fontSize) : followed.components
   }
   const stockAlgorithms = Array.isArray(stock.algorithm) ? stock.algorithm : [stock.algorithm].filter((one) => one !== undefined)
-  const algorithm = others.fontSize ? [...stockAlgorithms, scaleAlgorithm(others.fontSize) as never] : stock.algorithm
+  const added = [...(others.fontSize ? [scaleAlgorithm(others.fontSize) as never] : []), ...(derived?.repaint ? [repaintAlgorithm(derived.repaint) as never] : [])]
+  const algorithm = added.length > 0 ? [...stockAlgorithms, ...added] : stock.algorithm
   return { ...stock, algorithm, components, token }
 }

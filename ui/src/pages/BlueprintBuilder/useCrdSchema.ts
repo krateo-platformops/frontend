@@ -56,6 +56,9 @@ export const readCrd = async (base: string | undefined, name: string): Promise<C
   if (!base) {
     return { error: t('app.blueprint.crd.no-url'), reason: 'other' }
   }
+  if (!name) {
+    return { error: t('app.blueprint.crd.no-object'), reason: 'other' }
+  }
   const abort = new AbortController()
   // A `TimeoutError` reason, not a bare abort: a timeout is an outcome, and browser telemetry
   // drops an aborted request but exports a timed-out one (see fetchWithTimeout).

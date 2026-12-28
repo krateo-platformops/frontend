@@ -1,6 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
-import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
+import { t } from '../../i18n'
+import { isSecretArrayNode, isSecretBlockNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { type DependsOn, PARAM_NAME, parseDependsOn, RESERVED_PARAMS } from './fieldDependencies'
 import { OPTIONS_KEY } from './fieldKeys'
@@ -68,7 +69,7 @@ const parseSearch = (raw: unknown): { search?: { param: string; minChars: number
 export const getFieldOptionsSpec = (node: JSONSchema4): FieldOptionsSpec | undefined => {
   const raw = node[OPTIONS_KEY] as unknown
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { return undefined }
-  if (isSecretSchemaNode(node) || isSecretArrayNode(node)) { return undefined }
+  if (isSecretSchemaNode(node) || isSecretArrayNode(node) || isSecretBlockNode(node)) { return undefined }
   const { closed, dependsOn: rawDependsOn, fallback, ref, search: rawSearch } = raw as { closed?: unknown; dependsOn?: unknown; fallback?: unknown; ref?: unknown; search?: unknown }
   if (typeof ref !== 'string' || !ref.trim()) { return undefined }
   const { dependsOn, problem: dependsOnProblem } = parseDependsOn(rawDependsOn)
@@ -148,8 +149,14 @@ export interface OptionRegistry {
   /** the complete list of a closed field, or undefined when it is not known (loading, search) */
   setClosed: (path: readonly (string | number)[], options: FieldOption[] | undefined) => void
   labelFor: (path: readonly (string | number)[], value: unknown) => string | undefined
+  /** false when every option the field showed was named by its own value (a plain list) */
+  named: (path: readonly (string | number)[]) => boolean | undefined
   /** true / false against a known closed list; undefined when there is none to check against */
   allows: (path: readonly (string | number)[], value: unknown) => boolean | undefined
+  /** the field picks from a list a RESTAction returns, and only from it */
+  setPicks: (path: readonly (string | number)[], picks: boolean) => void
+  /** such a value with no label while its list is not known (unreadable, not asked): it could not be checked, and is not said as its value */
+  unchecked: (path: readonly (string | number)[], value: unknown) => boolean
 }
 
 /**
@@ -161,15 +168,18 @@ export const closedOptionRule = (label: string, path: readonly (string | number)
   validator: (_rule: unknown, value: unknown) => {
     const entries = (Array.isArray(value) ? value : [value]).filter((entry) => entry !== undefined && entry !== null && entry !== '')
     const outside = entries.filter((entry) => registry?.allows(path, entry) === false)
-    return outside.length
-      ? Promise.reject(new Error(`${label}: ${outside.map(String).join(', ')} ${outside.length === 1 ? 'is' : 'are'} not among the available options`))
-      : Promise.resolve()
+    if (!outside.length) { return Promise.resolve() }
+    // Named by the labels the field showed, never by the values.
+    const plain = registry?.named(path) === false
+    const names = outside.map((entry) => registry?.labelFor(path, entry) ?? (plain ? String(entry) : undefined)).filter(Boolean).join(', ')
+    return Promise.reject(new Error(names ? t('app.widgets.options.not-offered', { count: outside.length, label, names }) : t('app.widgets.options.not-offered-unnamed', { label })))
   },
 })
 
 export const createOptionRegistry = (): OptionRegistry => {
   const labels = new Map<string, Map<string, string>>()
   const closed = new Map<string, Set<string>>()
+  const picked = new Set<string>()
   const keyOf = (path: readonly (string | number)[]) => JSON.stringify(path)
   return {
     allows: (path, value) => {
@@ -177,6 +187,10 @@ export const createOptionRegistry = (): OptionRegistry => {
       return list ? list.has(valueKey(value)) : undefined
     },
     labelFor: (path, value) => labels.get(keyOf(path))?.get(valueKey(value)),
+    named: (path) => {
+      const known = labels.get(keyOf(path))
+      return known?.size ? [...known].some(([value, label]) => !value.endsWith(`:${label}`)) : undefined
+    },
     record: (path, options) => {
       const key = keyOf(path)
       const known = labels.get(key) ?? new Map<string, string>()
@@ -189,6 +203,20 @@ export const createOptionRegistry = (): OptionRegistry => {
       } else {
         closed.delete(keyOf(path))
       }
+    },
+    setPicks: (path, picks) => {
+      if (picks) {
+        picked.add(keyOf(path))
+      } else {
+        picked.delete(keyOf(path))
+      }
+    },
+    unchecked: (path, value) => {
+      const key = keyOf(path)
+      const known = labels.get(key)
+      if (!picked.has(key) || closed.has(key) || known?.has(valueKey(value))) { return false }
+      // A plain list's value is its name: it stays.
+      return !known?.size || [...known].some(([each, label]) => !each.endsWith(`:${label}`))
     },
   }
 }

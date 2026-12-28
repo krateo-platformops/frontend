@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Timeline as AntdTimeline } from 'antd'
 import type { CSSProperties } from 'react'
 
 import RefChild from '../../components/RefChild'
 import { useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 

@@ -9,29 +9,24 @@ import { useTranslation } from '../../i18n'
 import { LanguageSwitchHere } from '../../i18n/browserLocale'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
 import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
+import { credentialRequestOf } from '../../utils/credentialRequest'
+import type { CredentialRequest, CredentialRequestResult } from '../../utils/credentialRequest'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
-import {
-  CREDENTIALS_REQUIRED,
-  credentialUrlFailureOf,
-  failureTitleOf,
-  LOGIN_NO_ANSWER,
-  loginFailureCauseOf,
-  strategiesFailureOf,
-} from '../../utils/loginFailureCause'
+import { CREDENTIALS_REQUIRED, credentialUrlFailureOf, failureTitleOf, LOGIN_NO_ANSWER, loginFailureCauseOf, REQUEST_NOT_BUILT, strategiesFailureOf, USERNAME_WITH_COLON } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { parseRetryAfter } from '../../utils/retryAfter'
 import { clearSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, peekSignedOutHere, takeSignedOutHere } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
-import { strategyLabel } from '../../utils/strategyLabel'
-import { parseRetryAfter } from '../../widgets/Form/postOutcome'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
 import type { AuthModeType, AuthResponseType, LoginFormAlert, LoginFormType } from './Login.types'
+import { loginFormAlertOf } from './loginFormAlert'
 import StartSignInAgain from './StartSignInAgain'
 
 // The login screen renders BEFORE any backend identity, so its branding is config-driven
@@ -39,14 +34,6 @@ import StartSignInAgain from './StartSignInAgain'
 // widget would be bespoke behavior, which the antd-only widget registry deliberately excludes.
 // The band and the installation line are shared with the Card widget's `brand` frame
 // (components/BrandFrame), so a branded page draws the same ones.
-
-/*
- * authn refused the username and password. The page used to say "Authentication error" over "Those
- * credentials were not accepted. Check them and try again." in a toast. authn sends one fixed cause
- * for an unknown user and a wrong password on purpose (no username enumeration), so the copy names
- * both and asks for both to be checked.
- */
-const WRONG_CREDENTIALS = { text: 'app.auth.login.wrong-credentials.text', title: 'app.auth.login.wrong-credentials.title' } as const
 
 /**
  * The optional marketing copy, as one short paragraph, or null when an install sets none. Nothing
@@ -87,21 +74,6 @@ const Login = () => {
   // After a sign-out authn could not confirm: this device is signed out, the others may not be. Said once, on the page the sign-out sent this tab to.
   const [signedOutHere] = useState(peekSignedOutHere)
   useEffect(() => { takeSignedOutHere() }, [])
-  const showAlert = useCallback((method: AuthModeType, cause: LoginFailureCause, retype = false) => {
-    attempts.current += 1
-    setAlert({
-      attempt: attempts.current,
-      method,
-      retype,
-      text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
-      title: retype ? t(WRONG_CREDENTIALS.title) : failureTitleOf(cause),
-      warning: !retype && cause.reason === 'SessionEnded',
-    })
-  }, [t])
-
-  // A fresh visit to the login page is NOT a mid-session resume: drop any route the
-  // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
-  // lands on home rather than inheriting a stale pre-expiry route through the /auth callback.
   useEffect(() => {
     try {
       localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
@@ -153,26 +125,27 @@ const Login = () => {
     queryKey: ['methods', authUrl],
   })
 
+  const showAlert = useCallback((method: AuthModeType, cause: LoginFailureCause, retype = false) => {
+    attempts.current += 1
+    setAlert(loginFormAlertOf({ attempt: attempts.current, cause, method, methods: methods ?? [], retype }))
+  }, [methods])
+
   const {
     error: isLoginError,
     isPending: isLoginLoading,
     mutateAsync: login,
     reset: resetLogin,
   } = useMutation({
-    mutationFn: async (credentials: { username: string; password: string; url: string; method: AuthModeType }) => {
+    // The variables hold the password: nothing keeps them once the form is gone.
+    gcTime: 0,
+    mutationFn: async (credentials: { request: CredentialRequest; method: AuthModeType }) => {
       /*
        * Limited, and NEVER retried here: an aborted call may have reached authn. Without an answer in time
        * it fails as the no-answer case below, and the person chooses whether to sign in again. The body is
        * read inside the limit, since an answer that stalls mid-body is no answer.
        */
       const { body: answer, ok, retryAfter, status } = await withLimit(async (signal) => {
-        const response = await fetch(credentials.url, {
-          headers: {
-            Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
-          },
-          method: 'GET',
-          signal,
-        })
+        const response = await fetch(credentials.request.url, { ...credentials.request.init, signal })
         const text: unknown = await response.json().catch(() => null)
         return { body: text, ok: response.ok, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
       })
@@ -207,15 +180,7 @@ const Login = () => {
          * starts from "it didn't work". A refused password gets the retype copy and an emptied,
          * focused password field; every other cause keeps its classified copy.
          */
-        /*
-         * A sign-in method that cannot confirm a second factor (authn#255) names the providers that can, from /strategies: the
-         * people who read it are the ones who typed a password here, and the buttons for those providers are on this same page.
-         */
-        const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyLabel(el.graphics))
-        const shown = cause.action === 'method-not-allowed' && offered.length > 0
-          ? { ...cause, text: t('app.auth.method-not-allowed.with', { names: offered.join(` ${t('app.auth.method-not-allowed.or')} `) }) }
-          : cause
-        showAlert(credentials.method, shown, cause.action === 'retype')
+        showAlert(credentials.method, cause, cause.action === 'retype')
       }
     },
   })
@@ -246,13 +211,25 @@ const Login = () => {
     }
 
     if (username && password) {
+      // A request that cannot be made is said, with the form still there to try again; nothing was sent.
+      let built: CredentialRequestResult
+      try {
+        built = credentialRequestOf(method, target.url, { password, username })
+      } catch {
+        showAlert(method, REQUEST_NOT_BUILT)
+        return
+      }
+      if (!built.ok) {
+        showAlert(method, USERNAME_WITH_COLON)
+        return
+      }
       /*
        * mutateAsync REJECTS when the call gets no answer (see LOGIN_NO_ANSWER), and this handler is
        * invoked as `void onFormSubmit(...)`, so the rejection used to escape as an unhandled promise
        * rejection. react-query has already recorded it and `isLoginError` drives the <Result>, as
        * Auth.tsx does for its own exchange; there is nothing more to do with it here.
        */
-      await login({ method, password, url: target.url, username }).catch(() => undefined)
+      await login({ method, request: built.request }).catch(() => undefined)
     } else {
       showAlert(method, CREDENTIALS_REQUIRED)
     }

@@ -1,5 +1,4 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button } from 'antd'
 import type { ReactNode } from 'react'
 
@@ -7,6 +6,7 @@ import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import buttonStyles from '../../widgets/Button/Button.module.css'
 
 import ReasonNote from './ReasonNote'

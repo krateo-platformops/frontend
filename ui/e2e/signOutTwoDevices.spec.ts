@@ -11,7 +11,7 @@
  *     "Sign-in ended" (never "Session expired": the clock is fine) asks for the sign-in, and what was typed is still on the page behind it.
  *   - in that dialog the username cannot be changed; the way to be somebody else is "Not you? Sign out", which leaves nothing of the first
  *     person on this browser, so the next person to sign in finds none of it.
- *   - an older authn (404): this device is signed out and nothing is promised for the others; the other device keeps working (the test pins that).
+ *   - an older authn (404): this device is signed out and says the others may not be; the other device keeps working (the test pins that).
  *   - authn that does not confirm (503 twice, or no answer): this device is signed out, says the others may not be, and the other device is
  *     still signed in exactly as that sentence says. Nobody is told "signed out" about a session that is not.
  *   - a sign-out whose answer got lost but which authn did carry out: this device says it could not confirm, and the other finds itself ended.
@@ -263,12 +263,12 @@ test.describe('a second device of the same person', () => {
     await there.context.close()
   })
 
-  test('an older authn (404 on POST /logout): this device is signed out and says nothing; the other device keeps working', async ({ browser }) => {
+  test('an older authn (404 on POST /logout): this device is signed out and says the others may not be; the other device keeps working', async ({ browser }) => {
     const authn = newAuthn([{ status: 404 }])
     const here = await device(browser, authn)
     const there = await device(browser, authn)
     await signOut(here.page, authn, here.token)
-    await expect(here.page.getByText(SIGNED_OUT_HERE)).toHaveCount(0)
+    await expect(here.page.getByText(SIGNED_OUT_HERE)).toBeVisible()
     expect(await here.page.evaluate(() => localStorage.getItem('K_user'))).toBeNull()
     // Nothing was promised for the other device, and authn did end nothing: B writes as before.
     await send(there.page)

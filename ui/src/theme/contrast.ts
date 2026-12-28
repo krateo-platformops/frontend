@@ -49,3 +49,20 @@ export const contrastRatio = (first: string, second: string): number => {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((x, y) => y - x)
   return (lighter + 0.05) / (darker + 0.05)
 }
+
+/** `ink` as it is where it reads at AA on every ground; else mixed towards `text`, as little as it takes. A colour it cannot read is returned as it is. */
+export const readableInk = (ink: string, text: string, grounds: string[]): string => {
+  const worst = (one: string) => Math.min(...grounds.map((ground) => contrastRatio(one, ground)))
+  if (!/^#[0-9a-f]{6}$/i.test(ink) || worst(ink) >= 4.5) { return ink }
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 16; step += 1) {
+    const middle = (low + high) / 2
+    if (worst(tintOf(text, middle, ink)) >= 4.5) {
+      high = middle
+    } else {
+      low = middle
+    }
+  }
+  return tintOf(text, high, ink)
+}

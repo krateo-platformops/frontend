@@ -1,6 +1,6 @@
 import type { JSONSchema4 } from 'json-schema'
 
-import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
+import { isSecretArrayNode, isSecretBlockNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { OPTIONS_KEY } from './fieldKeys'
 
@@ -73,7 +73,7 @@ export const nodeAt = (root: JSONSchema4 | undefined, path: Array<string | numbe
 }
 
 export const isSecretNode = (node: JSONSchema4 | undefined): boolean =>
-  !!node && (isSecretSchemaNode(node) || isSecretArrayNode(node))
+  !!node && (isSecretSchemaNode(node) || isSecretArrayNode(node) || isSecretBlockNode(node))
 
 const templateOf = (path: Array<string | number>): TemplatePath => path.map((key) => (typeof key === 'number' ? ROW : key))
 export const templateKey = (path: Array<string | number>): string => JSON.stringify(templateOf(path))

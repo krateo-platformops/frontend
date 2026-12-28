@@ -17,7 +17,9 @@
 // (`showSessionExpired`) offering Re-authenticate (preserving the current route via `?next=`)
 // or Log out — so an expired token mid-session doesn't silently discard unsaved context.
 
-import { endSessionEverywhere, storedToken } from './endSession'
+import { authnBaseNow } from '../context/configRead'
+
+import { END_BUDGET_MS, endSessionEverywhere, storedToken } from './endSession'
 import { idpLogoutUrl, readIdpLogout } from './idpLogout'
 import { startProviderSignOut } from './providerSignOut'
 import { beginSessionEnding } from './sessionEnding'
@@ -78,7 +80,15 @@ export const signOut = async (redirectTo = '/login', beforeLeave?: () => Promise
   beginSessionEnding()
   // The session ends on every device, with the person's own token and BEFORE the wipe, which takes the token. Whatever authn answers, this
   // device is signed out below; only an end it could not confirm is said on the sign-in page.
-  const outcome = options.authnBase ? await endSessionEverywhere(options.authnBase).catch(() => 'unconfirmed' as const) : 'local'
+  // The authn address is found HERE, so that no caller can leave the call out. Without a token there is nothing to end.
+  let outcome: Awaited<ReturnType<typeof endSessionEverywhere>> = 'local'
+  if (token !== null) {
+    // ONE limit for the two waits, the config and authn: the person never waits longer than it.
+    const startedAt = Date.now()
+    const authnBase = options.authnBase || await authnBaseNow(END_BUDGET_MS)
+    const left = Math.max(0, END_BUDGET_MS - (Date.now() - startedAt))
+    outcome = await endSessionEverywhere(authnBase, undefined, left).catch(() => 'unconfirmed' as const)
+  }
   let leaveFor = target
   try {
     await clearClientSession()

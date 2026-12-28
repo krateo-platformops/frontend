@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { RowActionButton, type RowAction } from '../../components/RowActions'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 
 import { interpolate, keyedFields } from './itemTemplate'
 import styles from './ListView.module.css'

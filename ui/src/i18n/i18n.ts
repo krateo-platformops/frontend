@@ -2,8 +2,9 @@ import i18next from 'i18next'
 import ICU from 'i18next-icu'
 import { initReactI18next } from 'react-i18next'
 
+import { CATALOG_FILES } from './catalogFiles'
 import en from './en.json'
-import it from './it.json'
+import { DEFAULT_LOCALE, type Locale, type NonDefaultLocale, SUPPORTED_LOCALES } from './locales'
 
 /**
  * THE i18n INSTANCE (issue #317, step 1).
@@ -24,11 +25,7 @@ import it from './it.json'
  * the library does not have (the CR's literal sits between the EN catalog and the visible key), so
  * `./resolve` walks it explicitly rather than leaving two of its steps to the library.
  */
-export const SUPPORTED_LOCALES = ['en', 'it'] as const
-export type Locale = (typeof SUPPORTED_LOCALES)[number]
-
-/** The language whose catalog is the complete one, and the second step of the fallback order. */
-export const DEFAULT_LOCALE: Locale = 'en'
+export { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from './locales'
 
 export const i18n = i18next.createInstance()
 
@@ -80,9 +77,28 @@ void i18n
     keySeparator: false,
     lng: DEFAULT_LOCALE,
     nsSeparator: false,
-    resources: {
-      en: { translation: en },
-      it: { translation: it },
-    },
+    // ONLY the default language's catalog is in the program (it is the fallback and the language of the first paint). Every other
+    // catalog is a file of its own, fetched when its language is first wanted (`loadCatalog`, called by `setLocale` and, ahead of time,
+    // for the language the browser asks for, by startup.ts).
+    resources: { en: { translation: en } },
     supportedLngs: [...SUPPORTED_LOCALES],
   })
+
+const loading = new Map<Locale, Promise<void>>()
+const loaded = new Set<Locale>([DEFAULT_LOCALE])
+
+/** Whether a language's whole catalog has been registered (not just some keys of it: a test or a tool may add a few). */
+export const catalogLoaded = (locale: Locale): boolean => loaded.has(locale)
+
+/** Makes sure a locale's catalog is registered. Resolves at once for the default language and for one already loaded. A failed fetch is not remembered, so the next ask tries again. */
+export const loadCatalog = (locale: Locale): Promise<void> => {
+  if (loaded.has(locale)) { return Promise.resolve() }
+  const pending = loading.get(locale) ?? CATALOG_FILES[locale as NonDefaultLocale]()
+    // Merged, never overwriting what is already there: nothing but this file adds a language's keys in the program (a test that puts its own strings
+    // in first keeps them).
+    .then((catalog) => { i18n.addResourceBundle(locale, 'translation', catalog.default, true, false); loaded.add(locale) })
+    .finally(() => { loading.delete(locale) })
+  loading.set(locale, pending)
+
+  return pending
+}

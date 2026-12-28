@@ -366,9 +366,8 @@ const ESCALATE_REASONS = new Set([
  *                                   arrives WITHOUT a code never reaches authn at all. So this needs
  *                                   something between the browser and authn dropping the header —
  *                                   an install fault, and the next attempt meets the same proxy.
- *   400  InvalidRequestBody         (0.35.0) the ldap body is not JSON. The form sends NO body —
- *                                   the credentials go in the Basic header, and authn accepts an
- *                                   empty body — so this too needs something in between.
+ *   400  InvalidRequestBody         (0.35.0) the ldap body is not JSON. The page writes it with JSON.stringify
+ *                                   (utils/credentialRequest), so this needs something in between.
  *
  *   the named config does not exist. authn: "Tell an administrator". The method list both pages
  *   offer comes from authn's own /strategies, so offering a method that is not there is our bug or
@@ -490,6 +489,7 @@ const SESSION_ENDED: AppMessageKey = 'app.auth.login-failure.session-ended'
 const SESSION_ENDED_TITLE: AppMessageKey = 'app.auth.session-ended.title'
 const SESSION_ENDED_AGAIN: AppMessageKey = 'app.auth.session-ended.sign-in-again'
 const RETRY_AFTER: AppMessageKey = 'app.common.actions.service.retry-after'
+const SIGN_IN_FAILED: AppMessageKey = 'app.shell.session-resume.sign-in-failed.plain'
 const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
 const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
 const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
@@ -608,9 +608,16 @@ export const loginFailureCauseOf = (
   if (status >= 500) {
     return { action: 'escalate', reason, text: t(PLATFORM) }
   }
-  return flow === 'redirect'
-    ? { action: 'escalate', reason, text: t(PLATFORM_FAULT) }
-    : { action: 'retype', reason, text: t(REFUSED) }
+  if (flow === 'redirect') {
+    return { action: 'escalate', reason, text: t(PLATFORM_FAULT) }
+  }
+  // A password form reads 401 and 403 as the password. A 429, or a 400 authn does not send, says nothing about what was typed:
+  // the sentence is that the sign-in did not work, or, when a 429 names a wait, only that wait.
+  if (status !== 401 && status !== 403) {
+    const wait = status === 429 ? signIn?.retryAfter : undefined
+    return { action: 'escalate', reason, text: wait === undefined ? t(SIGN_IN_FAILED) : t(RETRY_AFTER, { seconds: wait }) }
+  }
+  return { action: 'retype', reason, text: t(REFUSED) }
 }
 
 /*
@@ -846,6 +853,20 @@ export const CREDENTIALS_REQUIRED: LoginFailureCause = {
   action: 'retype',
   reason: null,
   get text() { return t('app.auth.login-failure.credentials-required') },
+}
+
+/* The page could not make the request from what was typed: nothing was sent. */
+export const REQUEST_NOT_BUILT: LoginFailureCause = {
+  action: 'retype',
+  reason: null,
+  get text() { return t('app.auth.login-failure.request-not-built') },
+}
+
+/* Basic sign-in ends the username at its first colon, so such a username would reach authn as another one. */
+export const USERNAME_WITH_COLON: LoginFailureCause = {
+  action: 'retype',
+  reason: null,
+  get text() { return t('app.auth.login-failure.username-colon') },
 }
 
 /*

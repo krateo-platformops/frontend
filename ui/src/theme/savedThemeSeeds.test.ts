@@ -21,21 +21,24 @@ const changes = (before: unknown, after: unknown, path = ''): string[] => {
 }
 const diff = (mode: ThemeMode, seeds: ThemeSeeds) => changes(getAntdTheme(mode), getAntdTheme(mode, seeds)).sort()
 
-const ONLY: Record<string, { seeds: ThemeSeeds; paths: (mode: ThemeMode) => string[] }> = {
+/** A saved colour is used only in the mode of its side (seedsForMode): each mode is given one of its own. */
+const sided = (mode: ThemeMode, light: string, dark: string) => (mode === 'dark' ? dark : light)
+
+const ONLY: Record<string, { seeds: (mode: ThemeMode) => ThemeSeeds; paths: (mode: ThemeMode) => string[] }> = {
   colorBgContainer: {
     paths: (mode) => ['components.Checkbox.colorBorder', 'components.Layout.headerBg', 'components.Layout.siderBg', 'components.Radio.colorBorder', 'components.Table.headerColor', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'token.colorBgContainer', 'token.colorBgElevated', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
-    seeds: { colorBgContainer: '#16202a' },
+    seeds: (mode) => ({ colorBgContainer: sided(mode, '#fffdf7', '#16202a') }),
   },
-  colorBgLayout: { paths: () => ['components.Layout.bodyBg', 'token.colorBgLayout'], seeds: { colorBgLayout: '#0f161d' } },
+  colorBgLayout: { paths: () => ['components.Layout.bodyBg', 'token.colorBgLayout'], seeds: (mode) => ({ colorBgLayout: sided(mode, '#fff6e5', '#0f161d') }) },
   colorBorder: {
     paths: (mode) => ['components.Splitter.colorFill', 'components.Table.borderColor', 'components.Timeline.tailColor', ...(mode === 'dark' ? ['components.Segmented.itemSelectedBg'] : []), 'token.colorBorder', 'token.colorBorderSecondary'],
-    seeds: { colorBorder: '#34444f' },
+    seeds: (mode) => ({ colorBorder: sided(mode, '#e6d8b8', '#34444f') }),
   },
   colorText: {
     paths: (mode) => ['components.Checkbox.colorBorder', 'components.Radio.colorBorder', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'components.Table.headerColor', 'token.colorText', 'token.colorTextBase', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
-    seeds: { colorText: '#e8eef2' },
+    seeds: (mode) => ({ colorText: sided(mode, '#2b2410', '#e8eef2') }),
   },
-  fontFamily: { paths: () => ['token.fontFamily'], seeds: { fontFamily: '"Helvetica Neue", Arial, sans-serif' } },
+  fontFamily: { paths: () => ['token.fontFamily'], seeds: () => ({ fontFamily: '"Helvetica Neue", Arial, sans-serif' }) },
 }
 
 describe.each(MODES)('a saved Theme value, alone (%s)', (mode) => {
@@ -46,7 +49,7 @@ describe.each(MODES)('a saved Theme value, alone (%s)', (mode) => {
   })
 
   it.each(Object.keys(ONLY))('%s changes only what depends on it', (name) => {
-    expect(diff(mode, ONLY[name].seeds)).toEqual(ONLY[name].paths(mode).sort())
+    expect(diff(mode, ONLY[name].seeds(mode))).toEqual(ONLY[name].paths(mode).sort())
   })
 
   it('the primary alone is the primary alone: nothing about the page, the card, the border, the text or the font moves', () => {
@@ -65,17 +68,17 @@ describe.each(MODES)('a saved Theme value, alone (%s)', (mode) => {
 
   it('a saved value keeps the text tiers of a value that was not saved (a page background alone leaves every text token as it was)', () => {
     const stock = getAntdTheme(mode).token!
-    const themed = getAntdTheme(mode, { colorBgLayout: '#0f161d' }).token!
+    const themed = getAntdTheme(mode, { colorBgLayout: sided(mode, '#fff6e5', '#0f161d') }).token!
     for (const key of ['colorTextBase', 'colorTextSecondary', 'colorTextTertiary', 'colorTextQuaternary', 'colorTextPlaceholder', 'colorTextDescription', 'colorBorderSecondary', 'colorBgElevated'] as const) {
       expect(themed[key], key).toBe(stock[key])
     }
   })
 
   it('all seven together replace the union of what each replaces', () => {
-    const all: ThemeSeeds = { colorBgContainer: '#16202a', colorBgLayout: '#0f161d', colorBorder: '#34444f', colorPrimary: '#3db8a8', colorText: '#e8eef2', fontFamily: 'Georgia, serif', fontSize: 18 }
+    const all: ThemeSeeds = { colorBgContainer: sided(mode, '#fffdf7', '#16202a'), colorBgLayout: sided(mode, '#fff6e5', '#0f161d'), colorBorder: sided(mode, '#e6d8b8', '#34444f'), colorPrimary: '#3db8a8', colorText: sided(mode, '#2b2410', '#e8eef2'), fontFamily: 'Georgia, serif', fontSize: 18 }
     const token = getAntdTheme(mode, all).token!
     expect([token.colorBgContainer, token.colorBgLayout, token.colorBorder, token.colorPrimary, token.colorText, token.fontFamily])
-      .toEqual(['#16202a', '#0f161d', '#34444f', '#3db8a8', '#e8eef2', 'Georgia, serif'])
+      .toEqual([all.colorBgContainer, all.colorBgLayout, all.colorBorder, '#3db8a8', all.colorText, 'Georgia, serif'])
   })
 
   it.each([
@@ -90,8 +93,8 @@ describe.each(MODES)('a saved Theme value, alone (%s)', (mode) => {
   })
 
   it('an unusable value beside a usable one is left out, the usable one applies', () => {
-    const token = getAntdTheme(mode, { colorBgLayout: '#0f161d', colorText: 'not a colour', fontSize: -1 }).token!
-    expect(token.colorBgLayout).toBe('#0f161d')
+    const token = getAntdTheme(mode, { colorBgLayout: sided(mode, '#fff6e5', '#0f161d'), colorText: 'not a colour', fontSize: -1 }).token!
+    expect(token.colorBgLayout).toBe(sided(mode, '#fff6e5', '#0f161d'))
     expect(token.colorText).toBe(getAntdTheme(mode).token!.colorText)
     expect(getAntdTheme(mode, { fontSize: -1 })).toBe(getAntdTheme(mode))
   })

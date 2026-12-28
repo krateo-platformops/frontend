@@ -210,7 +210,7 @@
 
 .classComposition {
   border-color: var(--primary-color);
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 /* THE MACHINE'S STATES, keyed on the G6 element states the card is rendered with. The card says
@@ -362,7 +362,7 @@
    fits 156px, and cut with an ellipsis rather than spilling when a readiness is long. */
 .legalPill {
   border-color: var(--primary-color);
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   letter-spacing: 0;
   max-width: 100%;
   min-width: 0;

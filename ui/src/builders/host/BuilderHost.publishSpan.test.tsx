@@ -91,10 +91,13 @@ import { ThemeModeProvider } from '../../context/ThemeModeContext'
 import { runRestSet, type RunRestSetContext } from '../../hooks/runRestSet'
 import { ContractSpanProcessor, SPAN_NAMES } from '../../otel/spanContract'
 import { installAntdShims, installScrollShim } from '../../pages/BlueprintBuilder/blueprintTestHarness'
+import { preloadBuilders } from '../../test/preloadBuilders'
 import { swapBuildersForTest } from '../builderRegistry'
 import { parseBuilder, type Builder } from '../builderSpec'
 
 import { builderRoutes } from './builderRoutes'
+
+beforeAll(preloadBuilders)
 
 const STUB_ROUTE = '/stub-builder/compose'
 /** How long a person keeps EACH gate open: far beyond the 2 s SLO, so a leak cannot hide in it. */

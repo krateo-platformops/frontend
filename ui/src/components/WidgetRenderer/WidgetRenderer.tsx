@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
 
 import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
@@ -456,11 +456,14 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // --dry-run=server never validates) blanked the page rather than failing in place.
   // `resetKey={dataUpdatedAt}` un-latches the boundary when a refetch brings new data, so a
   // transiently-bad payload does not leave the widget permanently stuck on its first bad render.
+  const parsed = parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)
   const renderedWidget = (
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
       {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
       <ParentRefetchContext.Provider value={retryParent}>
-        {parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
+        {/* A form belongs to what it was read for (`widgetId` is that read's key: address, route, query, drawer's object). For another one it
+            starts afresh, so nothing typed for the first is shown or sent; React would otherwise keep it when the other answer is cached. */}
+        {kind === 'Form' ? <Fragment key={widgetId}>{parsed}</Fragment> : parsed}
       </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
   )

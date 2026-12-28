@@ -1,0 +1,3203 @@
+{
+	"cases": [
+		{
+			"name": "metadata.name",
+			"overrides": [
+				0
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				0
+			],
+			"sent": null,
+			"values": 1
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				1,
+				2
+			],
+			"sent": null,
+			"values": 2
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				1,
+				2
+			],
+			"sent": null,
+			"values": 3
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				1,
+				2
+			],
+			"sent": null,
+			"values": 4
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				1,
+				2
+			],
+			"sent": null,
+			"values": 5
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				3,
+				4
+			],
+			"sent": null,
+			"values": 6
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				3,
+				4
+			],
+			"sent": null,
+			"values": 7
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				3,
+				4
+			],
+			"sent": null,
+			"values": 8
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				3,
+				4
+			],
+			"sent": null,
+			"values": 9
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				5
+			],
+			"sent": null,
+			"values": 10
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				5
+			],
+			"sent": null,
+			"values": 11
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				5
+			],
+			"sent": null,
+			"values": 12
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				5
+			],
+			"sent": null,
+			"values": 13
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				6
+			],
+			"sent": null,
+			"values": 14
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				6
+			],
+			"sent": null,
+			"values": 15
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				7
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				7
+			],
+			"sent": null,
+			"values": 16
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 17
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 18
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 19
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 20
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 21
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 22
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 23
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 24
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 25
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 26
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 21
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 22
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 23
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 24
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 25
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 26
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 27
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 28
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 29
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 30
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 31
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 32
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 27
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 28
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 29
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": "demo",
+			"values": 30
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 31
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				10,
+				11
+			],
+			"sent": null,
+			"values": 32
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 33
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 34
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 35
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 36
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 37
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 38
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 39
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				8,
+				9
+			],
+			"sent": null,
+			"values": 40
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				12
+			],
+			"sent": null,
+			"values": 41
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				12
+			],
+			"sent": null,
+			"values": 42
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				12
+			],
+			"sent": null,
+			"values": 43
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				12
+			],
+			"sent": null,
+			"values": 44
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				13,
+				9
+			],
+			"sent": null,
+			"values": 33
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				13,
+				9
+			],
+			"sent": null,
+			"values": 45
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				13,
+				9
+			],
+			"sent": null,
+			"values": 46
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				13,
+				9
+			],
+			"sent": null,
+			"values": 47
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				14,
+				9
+			],
+			"sent": null,
+			"values": 33
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				14,
+				9
+			],
+			"sent": null,
+			"values": 48
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				14,
+				9
+			],
+			"sent": null,
+			"values": 49
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				14,
+				9
+			],
+			"sent": null,
+			"values": 50
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8
+			],
+			"sent": null,
+			"values": 51
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				15,
+				16
+			],
+			"sent": null,
+			"values": 52
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				15,
+				16
+			],
+			"sent": null,
+			"values": 53
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				15,
+				16
+			],
+			"sent": null,
+			"values": 54
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				15,
+				16
+			],
+			"sent": null,
+			"values": 55
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				17,
+				18
+			],
+			"sent": null,
+			"values": 56
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				17,
+				18
+			],
+			"sent": null,
+			"values": 57
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				17,
+				18
+			],
+			"sent": null,
+			"values": 58
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				17,
+				18
+			],
+			"sent": null,
+			"values": 59
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8
+			],
+			"sent": null,
+			"values": 60
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				8
+			],
+			"sent": null,
+			"values": 61
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				14,
+				19
+			],
+			"sent": null,
+			"values": 62
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				14,
+				19
+			],
+			"sent": null,
+			"values": 63
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				14,
+				19
+			],
+			"sent": null,
+			"values": 64
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				14,
+				19
+			],
+			"sent": null,
+			"values": 65
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": "krateo-access--demo",
+			"values": 66
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 67
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 68
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 67
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 68
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": "krateo-access--demo",
+			"values": 69
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 70
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 71
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 70
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				20,
+				9
+			],
+			"sent": null,
+			"values": 71
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 72
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 73
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 74
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 75
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 76
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 77
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 78
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 72
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 73
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 74
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 75
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 76
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 77
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 78
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 79
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 80
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 81
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 82
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "krateo-share-things-orders-bob",
+			"values": 83
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 84
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 85
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 79
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 80
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 81
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 82
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": "demo",
+			"values": 83
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 84
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				21,
+				22
+			],
+			"sent": null,
+			"values": 85
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 86
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 87
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 88
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 89
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 90
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 91
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 92
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 86
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 87
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 88
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 89
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 90
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 91
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 92
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 93
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 94
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 95
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 96
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "krateo-share-kind-things-bob",
+			"values": 97
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 98
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 99
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 93
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 94
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 95
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 96
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": "demo",
+			"values": 97
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 98
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				23,
+				24
+			],
+			"sent": null,
+			"values": 99
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				25
+			],
+			"sent": null,
+			"values": 100
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				25
+			],
+			"sent": null,
+			"values": 101
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 102
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 103
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 104
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 105
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				27
+			],
+			"sent": null,
+			"values": 106
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				27
+			],
+			"sent": null,
+			"values": 107
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				28
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				28
+			],
+			"sent": null,
+			"values": 108
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				29
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				29
+			],
+			"sent": null,
+			"values": 109
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				30,
+				31
+			],
+			"sent": null,
+			"values": 110
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				30,
+				31
+			],
+			"sent": null,
+			"values": 110
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				32,
+				33
+			],
+			"sent": null,
+			"values": 111
+		},
+		{
+			"name": "metadata.namespace",
+			"overrides": [
+				32,
+				33
+			],
+			"sent": null,
+			"values": 111
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				34
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				34
+			],
+			"sent": null,
+			"values": 112
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 113
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				26
+			],
+			"sent": null,
+			"values": 114
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				35
+			],
+			"sent": null,
+			"values": 0
+		},
+		{
+			"name": "metadata.name",
+			"overrides": [
+				35
+			],
+			"sent": null,
+			"values": 115
+		}
+	],
+	"overrides": [
+		{
+			"name": "metadata.name",
+			"value": "${ .json.requestName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.__alert_name__ }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.__alert_namespace__ }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.__composition_name__ }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.__composition_namespace__ }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.name + \"-\" + .json.clusters }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.__secret_name__ }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.recordName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.name }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.namespace }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (\"composition.krateo.io|v1|things|demo|orders|uid-1\" | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-\" + $p[2] + \"-\" + $p[4] + \"-\" + $s.slug) as $n | $n }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (\"composition.krateo.io|v1|things|demo|orders|uid-1\" | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-\" + $p[2] + \"-\" + $p[4] + \"-\" + $s.slug) as $n | $p[3] }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.targetNamespace }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.bindingName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.roleName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.__agent_name__ }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.__agent_namespace__ }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.__policy_name__ }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.__policy_namespace__ }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.roleNamespace }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); \"krateo-access-\" + (.json.subjectName | slug) + \"-\" + .json.namespace }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (.json.compositions | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-\" + $p[2] + \"-\" + $p[4] + \"-\" + $s.slug) as $n | $n }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (.json.compositions | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-\" + $p[2] + \"-\" + $p[4] + \"-\" + $s.slug) as $n | $p[3] }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (.json.kind | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-kind-\" + $p[2] + \"-\" + $s.slug) as $n | $n }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ def slug: ascii_downcase | gsub(\"[^a-z0-9-]\"; \"-\"); (.json.kind | split(\"|\")) as $p | ((.json.group // \"\") | split(\"~\")) as $g | (if .json.subjectKind == \"Group\" and ($g | length) >= 3 then {kind: \"Group\", display: $g[0], names: ($g[1] | split(\",\")), slug: (\"group-\" + ($g[0] | slug))} elif .json.subjectKind == \"Group\" then {kind: \"Group\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: (\"group-\" + ((.json.subjectName // \"\") | slug))} else {kind: \"User\", display: (.json.subjectName // \"\"), names: [(.json.subjectName // \"\")], slug: ((.json.subjectName // \"\") | slug)} end) as $s | (\"krateo-share-kind-\" + $p[2] + \"-\" + $s.slug) as $n | $p[3] }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.username + \"-password\" }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.username }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.secretName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.registryName }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.user }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.deleteRoles | split(\"/\")[1] }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.deleteRoles | split(\"/\")[0] }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.deleteBindings | split(\"/\")[1] }"
+		},
+		{
+			"name": "metadata.namespace",
+			"value": "${ .json.deleteBindings | split(\"/\")[0] }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.secret }"
+		},
+		{
+			"name": "metadata.name",
+			"value": "${ .json.replaces }"
+		}
+	],
+	"values": [
+		{
+			"json": {},
+			"read": {}
+		},
+		{
+			"json": {
+				"requestName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__alert_namespace__": "s-alert-namespace",
+				"__metric_name__": "s-metric-name",
+				"__watch__": "s-watch"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__alert_name__": "",
+				"__alert_namespace__": "s-alert-namespace",
+				"__metric_name__": "s-metric-name",
+				"__watch__": "s-watch"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__alert_name__": "s-alert-name",
+				"__metric_name__": "s-metric-name",
+				"__watch__": "s-watch"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__alert_name__": "s-alert-name",
+				"__alert_namespace__": "",
+				"__metric_name__": "s-metric-name",
+				"__watch__": "s-watch"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__composition_namespace__": "s-composition-namespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__composition_name__": "",
+				"__composition_namespace__": "s-composition-namespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__composition_name__": "s-composition-name"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__composition_name__": "s-composition-name",
+				"__composition_namespace__": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"chart": "s-chart",
+				"clusters": "s-clusters"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"chart": "s-chart",
+				"clusters": "s-clusters",
+				"name": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"chart": "s-chart",
+				"name": "orders"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"chart": "s-chart",
+				"clusters": "",
+				"name": "orders"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__secret_key__": "s-secret-key",
+				"__secret_value__": "s-secret-value"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__secret_key__": "s-secret-key",
+				"__secret_name__": "",
+				"__secret_value__": "s-secret-value"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"recordName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"namespace": "demo",
+				"secretKey": "s-secretkey",
+				"secretName": "s-secretname",
+				"secretNamespace": "s-secretnamespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "",
+				"namespace": "demo",
+				"secretKey": "s-secretkey",
+				"secretName": "s-secretname",
+				"secretNamespace": "s-secretnamespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "orders",
+				"secretKey": "s-secretkey",
+				"secretName": "s-secretname",
+				"secretNamespace": "s-secretnamespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "orders",
+				"namespace": "",
+				"secretKey": "s-secretkey",
+				"secretName": "s-secretname",
+				"secretNamespace": "s-secretnamespace"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"rights": "view",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "",
+				"rights": "view",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"rights": "view",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"rights": "view",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"rights": "view",
+				"subjectKind": "User"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"rights": "view",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"subjectKind": "User"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"namespace": "demo"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "",
+				"namespace": "demo"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "orders"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "orders",
+				"namespace": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"namespace": "demo",
+				"slug": "bob",
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"subjectNames": "bob,ann"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"name": "",
+				"namespace": "demo",
+				"slug": "bob",
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"subjectNames": "bob,ann"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"name": "orders",
+				"slug": "bob",
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"subjectNames": "bob,ann"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"name": "orders",
+				"namespace": "",
+				"slug": "bob",
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"subjectNames": "bob,ann"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"apiGroups": "s-apigroups",
+				"preset": "viewer",
+				"resources": "s-resources",
+				"verbs": "s-verbs"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": "s-apigroups",
+				"preset": "viewer",
+				"resources": "s-resources",
+				"targetNamespace": "",
+				"verbs": "s-verbs"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"preset": "viewer"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"preset": "viewer",
+				"targetNamespace": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"bindingName": "",
+				"namespace": "demo"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"bindingName": "s-bindingname"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"bindingName": "s-bindingname",
+				"namespace": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"namespace": "demo",
+				"roleName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"roleName": "s-rolename"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"namespace": "",
+				"roleName": "s-rolename"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__agent_namespace__": "s-agent-namespace",
+				"__approvals__": [],
+				"__delegates__": [],
+				"__model_config__": "s-model-config",
+				"__tools__": [
+					"server/tool"
+				],
+				"description": "s-description",
+				"runtime": "s-runtime",
+				"systemMessage": "s-systemmessage"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__agent_name__": "",
+				"__agent_namespace__": "s-agent-namespace",
+				"__approvals__": [],
+				"__delegates__": [],
+				"__model_config__": "s-model-config",
+				"__tools__": [
+					"server/tool"
+				],
+				"description": "s-description",
+				"runtime": "s-runtime",
+				"systemMessage": "s-systemmessage"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__agent_name__": "s-agent-name",
+				"__approvals__": [],
+				"__delegates__": [],
+				"__model_config__": "s-model-config",
+				"__tools__": [
+					"server/tool"
+				],
+				"description": "s-description",
+				"runtime": "s-runtime",
+				"systemMessage": "s-systemmessage"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__agent_name__": "s-agent-name",
+				"__agent_namespace__": "",
+				"__approvals__": [],
+				"__delegates__": [],
+				"__model_config__": "s-model-config",
+				"__tools__": [
+					"server/tool"
+				],
+				"description": "s-description",
+				"runtime": "s-runtime",
+				"systemMessage": "s-systemmessage"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__block__": "s-block",
+				"__policy_namespace__": "s-policy-namespace",
+				"__role__": "s-role",
+				"__target__": "s-target"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__block__": "s-block",
+				"__policy_name__": "",
+				"__policy_namespace__": "s-policy-namespace",
+				"__role__": "s-role",
+				"__target__": "s-target"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__block__": "s-block",
+				"__policy_name__": "s-policy-name",
+				"__role__": "s-role",
+				"__target__": "s-target"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"__block__": "s-block",
+				"__policy_name__": "s-policy-name",
+				"__policy_namespace__": "",
+				"__role__": "s-role",
+				"__target__": "s-target"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"registry": {
+					"credentials": "s-credentials",
+					"type": "helm",
+					"url": "s-url"
+				}
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"name": "",
+				"registry": {
+					"credentials": "s-credentials",
+					"type": "helm",
+					"url": "s-url"
+				}
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"roleNamespace": "s-rolenamespace",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"roleName": "",
+				"roleNamespace": "s-rolenamespace",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"roleName": "s-rolename",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"roleName": "s-rolename",
+				"roleNamespace": "",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"namespace": "demo",
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "Group",
+				"subjectName": "",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "Group",
+				"subjectName": "bob",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"namespace": "",
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "Group",
+				"subjectName": "bob",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"namespace": "demo",
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "User",
+				"subjectName": "",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"apiGroups": [
+					"s-apigroups"
+				],
+				"namespace": "",
+				"preset": "viewer",
+				"resources": [
+					"s-resources"
+				],
+				"subjectKind": "User",
+				"subjectName": "bob",
+				"verbs": [
+					"get"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"compositions": "",
+				"group": "devs",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"rights": "view",
+				"scope": "one",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "User"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"rights": "view",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "",
+				"group": "devs",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"scope": "one",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"scope": "one",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"scope": "one",
+				"subjectKind": "User"
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"compositions": "composition.krateo.io|v1|things|demo|orders|uid-1",
+				"group": "devs",
+				"scope": "one",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {
+				"fresh": {
+					"status": {
+						"items": [
+							{
+								"apiVersion": "composition.krateo.io/v1",
+								"kind": "things",
+								"name": "orders",
+								"namespace": "demo",
+								"ns": "demo",
+								"uid": "uid-1"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "User"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"kindRights": "view",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectKind": "",
+				"subjectName": "bob"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectKind": "User"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"kind": "composition.krateo.io|v1|things|demo",
+				"scope": "kind",
+				"subjectKind": "User",
+				"subjectName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"avatarURL": "s-avatarurl",
+				"displayName": "s-displayname",
+				"group": "none",
+				"password": "s-password"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"avatarURL": "s-avatarurl",
+				"displayName": "s-displayname",
+				"group": "none",
+				"password": "s-password",
+				"username": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"avatarURL": "s-avatarurl",
+				"displayName": "s-displayname",
+				"group": "devs",
+				"password": "s-password"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"avatarURL": "s-avatarurl",
+				"displayName": "s-displayname",
+				"group": "devs",
+				"password": "s-password",
+				"username": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"otherGroups": [
+					"s-othergroups"
+				]
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"group": "devs",
+				"otherGroups": [
+					"s-othergroups"
+				],
+				"username": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"password": "s-password",
+				"secretKey": "s-secretkey"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"password": "s-password",
+				"secretKey": "s-secretkey",
+				"secretName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"registryName": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"user": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"deleteRoles": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"deleteBindings": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"secret": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"email": "s-email",
+				"firstName": "s-firstname",
+				"groups": [
+					"devs"
+				],
+				"lastName": "s-lastname"
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"email": "s-email",
+				"firstName": "s-firstname",
+				"groups": [
+					"devs"
+				],
+				"lastName": "s-lastname",
+				"username": ""
+			},
+			"read": {}
+		},
+		{
+			"json": {
+				"replaces": ""
+			},
+			"read": {}
+		}
+	]
+}

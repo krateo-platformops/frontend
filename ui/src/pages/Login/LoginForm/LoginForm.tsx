@@ -64,6 +64,13 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
    * failure is recorded while the sign-in call is still pending, and a disabled input cannot take
    * focus — and handles each attempt once, so re-renders do not wipe what the person types next.
    */
+  // The answer is brought into view, also where several forms make the page longer than the screen.
+  const alertRef = useRef<HTMLDivElement>(null)
+  const attempt = alert?.attempt
+  useEffect(() => {
+    if (attempt !== undefined && !isLoading) { alertRef.current?.scrollIntoView?.({ block: 'nearest' }) }
+  }, [attempt, isLoading])
+
   useEffect(() => {
     if (!alert?.retype || isLoading || handledAttempt.current === alert.attempt) { return }
     handledAttempt.current = alert.attempt
@@ -85,13 +92,15 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
       >
         {/* Above the fields: what went wrong is read before the fields are retyped, not after the button. */}
         {alert && (
-          <Alert
-            className={styles.alert}
-            description={alert.text}
-            message={alert.title}
-            showIcon
-            type={alert.warning ? 'warning' : 'error'}
-          />
+          <div ref={alertRef}>
+            <Alert
+              className={styles.alert}
+              description={alert.text}
+              message={alert.title}
+              showIcon
+              type={alert.warning ? 'warning' : 'error'}
+            />
+          </div>
         )}
 
         <Form.Item

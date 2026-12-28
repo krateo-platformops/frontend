@@ -116,7 +116,7 @@
   }
 
   .languageCheck {
-    color: var(--primary-color);
+    color: var(--krateo-color-text-brand, var(--primary-color));
   }
 
   /* Sign out is the one way out: a button of its own, apart from the list by a rule. */

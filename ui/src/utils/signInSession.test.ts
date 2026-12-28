@@ -363,6 +363,7 @@ describe('K_user has ONE writer', () => {
     const writers = walk(root)
       .filter((file) => /localStorage\.setItem\(\s*['"`]K_user['"`]/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(root.length + 1))
-    expect(writers).toEqual(['utils/signInSession.ts'])
+    // The second one only rewrites what is already stored, with fewer fields: the person cannot change there.
+    expect(writers.sort()).toEqual(['utils/signInSession.ts', 'utils/storedSignIn.ts'])
   })
 })

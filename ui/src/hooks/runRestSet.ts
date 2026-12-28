@@ -108,6 +108,8 @@ export interface SetDispatchOptions {
    * must carry; `reopen` is what to reopen on return (absent or null: the origin cannot be reopened).
    */
   stepUpAcr?: string
+  /** This run is the one repeat after a refusal that nothing could reopen (setStepUp.ts takeSetRefusal). */
+  askedAgain?: boolean
   reopen?: PendingAction | null
   /** The set fires from a Form (hooks/actionStepUp.ts fromFormOf): what the verification dialog and the way back say when nothing reopens. */
   fromForm?: boolean
@@ -198,7 +200,7 @@ const dispatchOp = async (
     const uid = res.ok ? body.metadata?.uid : undefined
     return {
       body,
-      refusal: applied ? null : refusalOfOp(ctx, res.status, body, credential),
+      refusal: applied ? null : refusalOfOp(ctx, res.status, body, credential, op),
       result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: applied, status: res.status, ...(uid ? { uid } : {}) },
     }
   } catch (error) {
@@ -436,7 +438,8 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // The prompt tells the truth about it (earlier ops were written and are not rolled back), and then the set is not reopened.
   if (failed && refusal) {
     ctx.message.destroy()
-    await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null, options?.fromForm)
+    const next = await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null, options?.fromForm, options?.askedAgain || sandboxConfined)
+    if (next === 'again') { return runRestSet(ops, ctx, origin, { ...options, askedAgain: true }) }
   }
 
   return results

@@ -21,7 +21,7 @@
 import { load } from 'js-yaml'
 
 import { DERIVED_ALLOWED_ANNOTATION } from './structureEdit'
-import { WIDGET_KINDS } from './widgetKinds.generated'
+import { WIDGET_SLOTS } from './widgetSlots.generated'
 
 export interface TreeNode {
   /** The CR's metadata.name. */
@@ -197,7 +197,7 @@ const parseObject = (path: string, content: string): ParsedObject | null => {
    * (a cover sits on top, a header above), so reading order matches rendered order.
    */
   const ownKind = typeof root?.kind === 'string' ? root.kind : ''
-  for (const slot of WIDGET_KINDS[ownKind]?.slots ?? []) {
+  for (const slot of WIDGET_SLOTS[ownKind] ?? []) {
     const refId = widgetData?.[slot]
     if (typeof refId === 'string' && refId) {
       const ref = refs.get(refId)

@@ -1,10 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { i18n } from '../../i18n'
+import { loadCatalog } from '../../i18n/i18n'
 
 import { firstSentence, patternSentence } from './patternSentence'
 import { scalarChecks } from './schemaRules'
 
+// The Italian catalog is a file of its own, fetched when the language is wanted; a test that switches by hand asks for it first.
+beforeAll(async () => { await loadCatalog('it') })
 afterEach(async () => { await i18n.changeLanguage('en') })
 
 const sentenceOf = (pattern: string, description?: string) => patternSentence(new RegExp(pattern, 'u'), description === undefined ? {} : { description })

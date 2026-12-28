@@ -1,7 +1,8 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Tooltip } from 'antd'
 import { useState } from 'react'
+
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 
 import styles from './ListView.module.css'
 

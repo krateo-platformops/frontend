@@ -1,6 +1,5 @@
 import { findIconDefinition } from '@fortawesome/fontawesome-svg-core'
 import type { IconName, IconPrefix, IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Card as AntdCard, Badge, Button, Tag, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -15,6 +14,9 @@ import WidgetRenderer from '../../components/WidgetRenderer'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
 import { literalOf } from '../../i18n/resolveKeys'
+import { FontAwesomeIcon, IconPlace } from '../../icons/FontAwesomeIcon'
+import { everyIconLoaded, iconsInstalled } from '../../icons/registry'
+import { useEveryIconWhen } from '../../icons/useEveryIcon'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { ResourcesRefs, WidgetAction, WidgetProps } from '../../types/Widget'
@@ -31,13 +33,26 @@ export type CardWidgetData = WidgetType['spec']['widgetData']
  * where BRAND names (aws, google, …) don't exist — so without this they render as
  * a blank square. Falls back to a generic cube for unknown names.
  */
-const resolveFaIcon = (name?: string): IconProp => {
+const resolveFaIcon = (name?: string): IconProp | undefined => {
   const iconName = (name ?? '').replace(/^fa-/, '') as IconName
   for (const prefix of ['fas', 'fab', 'far'] as IconPrefix[]) {
     const def = findIconDefinition({ iconName, prefix })
     if (def) { return def }
   }
+  // The program carries only the icons it names; the rest is on its way (icons/registry.ts): draw nothing until it is here, then decide.
+  if (iconsInstalled() && !everyIconLoaded()) { return undefined }
+
   return ['fas', 'cube']
+}
+
+const CardIcon = ({ name }: { name?: string }) => {
+  const resolved = resolveFaIcon(name)
+  useEveryIconWhen(resolved === undefined, name)
+
+  // Its place is held while the file with every icon is on its way, so the card does not move when the icon arrives; if the file never comes the place stays empty.
+  if (resolved === undefined) { return <IconPlace /> }
+
+  return <FontAwesomeIcon icon={resolved} />
 }
 
 const FooterItem = ({ resourceRefId, resourcesRefs }: { resourceRefId: string; resourcesRefs: ResourcesRefs }) => {
@@ -334,7 +349,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
           className={styles.iconFloat}
           style={{ backgroundColor: `color-mix(in srgb, ${getColorCode(icon.color)} 14%, var(--light-color))`, color: getColorCode(icon.color) }}
         >
-          <FontAwesomeIcon icon={resolveFaIcon(icon.name)} />
+          <CardIcon name={icon.name} />
         </span>
       )}
       {hasBody && (

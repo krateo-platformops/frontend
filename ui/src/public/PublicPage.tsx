@@ -39,6 +39,7 @@ import { PageRootProvider } from '../context/PageRootContext'
 import { WidgetScopeProvider } from '../context/WidgetScopeContext'
 import { t } from '../i18n'
 import { LanguageSwitchHere } from '../i18n/browserLocale'
+import { IconsWhenIdle } from '../icons/IconsWhenIdle'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
 import Drawer from '../widgets/Drawer'
 import { FieldKeysContext } from '../widgets/Form/fieldPresentation'
@@ -102,6 +103,7 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
           <FieldKeysContext.Provider value={false}>
             <main className={styles.page}>
               <LanguageSwitchHere />
+              <IconsWhenIdle />
               {/* P3 sits INSIDE the PageRoot, unlike P1 and P2, which replace the page. The PageRoot
                   holds the fragment captured when the page opened, and the failed root has already
                   cleared it from the address bar, so a Retry that remounted the PageRoot would read

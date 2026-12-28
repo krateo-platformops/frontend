@@ -7,15 +7,19 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BrowserLocale, LanguageSwitchHere, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY } from './browserLocale'
 import enCatalog from './en.json'
+import { loadCatalog } from './i18n'
 import itCatalog from './it.json'
 import { getLocale, setLocale } from './locale'
 import { bootLocale, resetLocaleBoot } from './LocaleBoot'
 
 import { t, useTranslation } from '.'
+
+// The browser's language is fetched before the first paint in the app (startup.ts); the tests that start in Italian do the same.
+beforeAll(async () => { await loadCatalog('it') })
 
 vi.mock('../context/ConfigContext', () => ({ useConfigContext: () => ({ config: null }) }))
 

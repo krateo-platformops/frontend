@@ -22,6 +22,7 @@ import { noteSignedIn } from '../otel/loadTimings'
 import type { AuthResponseType } from '../pages/Login/Login.types'
 
 import { getUserInfo } from './getUserInfo'
+import { storedSignInOf } from './storedSignIn'
 
 /** Keys (exact) that survive another person's sign-in. */
 const KEEP_KEYS: readonly string[] = [
@@ -182,7 +183,7 @@ export const writeSignIn = (answer: unknown): boolean => {
   } else if (tabOther) {
     dropTabState()
   }
-  localStorage.setItem('K_user', JSON.stringify(answer))
+  localStorage.setItem('K_user', JSON.stringify(storedSignInOf(answer)))
   tabPerson = after ?? ''
   // krateo.page.ready's signed_in_ms: this document took a sign-in (otel/loadTimings.ts).
   noteSignedIn()

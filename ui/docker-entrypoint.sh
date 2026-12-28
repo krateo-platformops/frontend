@@ -47,6 +47,22 @@ set +f
 # Any refusal above exits before the listen port is substituted, so even where the image's entrypoint went on
 # after a failing hook, nginx would find `listen __NGINX_PORT__` and refuse to start: a bad origin never serves.
 
+# The origin of snowplow, from the mounted config.json, for the shell's preconnect header (nginx.conf). Only a plain origin is ever written.
+CONFIG_JSON="${FRONTEND_CONFIG_JSON:-/app/config/config.json}"
+PRECONNECT=""
+if [ -r "$CONFIG_JSON" ]; then
+  ORIGIN="$(tr -d '\r\n' < "$CONFIG_JSON" | sed -n 's/.*"SNOWPLOW_API_BASE_URL"[[:space:]]*:[[:space:]]*"\(https\{0,1\}:\/\/[^/"]*\).*/\1/p')"
+  if printf '%s' "$ORIGIN" | grep -Eq '^https?://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$'; then PRECONNECT="<${ORIGIN}>; rel=preconnect; crossorigin"; fi
+fi
+sed -i "s|__PRECONNECT_LINK__|${PRECONNECT}|g" "$CONF"
+
+# The files the program's first lines ask for, for the shell's preload header (nginx.conf).
+PRELOAD="</config/config.json>; rel=preload; as=fetch; crossorigin, </config/brand.json>; rel=preload; as=fetch; crossorigin"
+for CHUNK in /app/assets/tracing-*.js; do
+  if [ -f "$CHUNK" ]; then PRELOAD="$PRELOAD, </assets/${CHUNK##*/}>; rel=modulepreload"; fi
+done
+sed -i "s|__PRELOAD_LINK__|${PRELOAD}|g" "$CONF"
+
 # 1. Listen port from the environment (chart service.port -> FRONTEND_CONTAINER_PORT).
 PORT="${FRONTEND_CONTAINER_PORT:-8080}"
 sed -i "s/__NGINX_PORT__/${PORT}/g" "$CONF"

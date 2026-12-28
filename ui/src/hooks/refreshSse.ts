@@ -58,6 +58,7 @@ import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import { refusalCauseOf } from './refusalCause'
+import { delayHonouring, streamRetryAfter } from './sseBackoff'
 import { drainSseEvents, parseSseBlock } from './sseFrames'
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -367,6 +368,8 @@ export class RefreshManager {
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined
   private retryTimer: ReturnType<typeof setTimeout> | undefined
   private retryAttempt = 0
+  /** Until when the server asked not to be asked again (a 503 with Retry-After): a re-subscribe waits too. */
+  private holdUntil = 0
   /**
    * Set ONLY by scheduleRetry — i.e. by a real transport loss or a server idle-close — and
    * consumed by the next successful connect.
@@ -547,6 +550,14 @@ export class RefreshManager {
     this.warnedTruncation = false
     // This tab is ending the session (Sign out): the stream was closed by the click and is not opened again.
     if (isSessionEnding()) { return }
+    const held = this.holdUntil - Date.now()
+    if (held > 0) {
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = undefined
+        this.connect()
+      }, held)
+      return
+    }
 
     const coords = this.subCoords()
     if (coords.length === 0 || !this.baseUrl) { return }
@@ -735,7 +746,7 @@ export class RefreshManager {
       return
     }
     if (!response.ok || !response.body) {
-      this.scheduleRetry(controller)
+      this.scheduleRetry(controller, response.status === 503 ? streamRetryAfter(response.headers?.get('Retry-After')) : undefined)
       return
     }
     // Connected cleanly — reset the reconnect backoff.
@@ -802,7 +813,7 @@ export class RefreshManager {
     this.revalidateTimers = []
   }
 
-  private scheduleRetry(controller: AbortController): void {
+  private scheduleRetry(controller: AbortController, retryAfter?: number): void {
     // Only the current, non-aborted stream may schedule a reconnect.
     if (controller.signal.aborted || this.controller !== controller) { return }
     if (this.retryTimer) { return }
@@ -811,7 +822,9 @@ export class RefreshManager {
     this.revalidateOnConnect = true
     const base = Math.min(RECONNECT_BACKOFF_BASE_MS * 2 ** this.retryAttempt, RECONNECT_BACKOFF_MAX_MS)
     // ±25 % so a fleet that dropped together does not retry in lockstep.
-    const delay = Math.round(base * (1 - RECONNECT_BACKOFF_JITTER + Math.random() * 2 * RECONNECT_BACKOFF_JITTER))
+    const own = Math.round(base * (1 - RECONNECT_BACKOFF_JITTER + Math.random() * 2 * RECONNECT_BACKOFF_JITTER))
+    const delay = delayHonouring(own, retryAfter)
+    this.holdUntil = retryAfter === undefined ? 0 : Date.now() + delay
     this.retryAttempt += 1
     this.retryTimer = setTimeout(() => {
       this.retryTimer = undefined
@@ -858,6 +871,7 @@ export class RefreshManager {
     this.again.clear()
     this.inFlight = 0
     this.retryAttempt = 0
+    this.holdUntil = 0
     this.revalidateOnConnect = false
     this.warnedTruncation = false
     this.credential = undefined

@@ -44,3 +44,10 @@ export const useStartAgain = (
     form.setFields([...names].map((name) => ({ errors: [], name, touched: false, value: starting[name] })))
   }
 }
+
+/** Once a save was accepted, no secret stays in its field: what was typed is stored, and the field is empty as on opening. */
+export const emptySecrets = (form: FormInstance, secretPaths: readonly SecretPath[]): void => {
+  const held = form.getFieldsValue(true) as Record<string, unknown>
+  const emptied = omitSecretPaths(held, secretPaths)
+  form.setFields(Object.keys(held).filter((name) => emptied[name] !== held[name]).map((name) => ({ name, touched: false, value: emptied[name] })))
+}

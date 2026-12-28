@@ -49,7 +49,7 @@ const isStringType = (type: JSONSchema4['type']): boolean => {
  * Is this schema node a secret string? `writeOnly` is JSON-schema draft 7 (not in the draft-4
  * typings), `format: password` is the OpenAPI spelling; either one makes the field secret. Only a
  * string (untyped, `string` or nullable `['string','null']`) can be a password control — a
- * `writeOnly` object has no single value to mask. A scalar whose oneOf/anyOf/allOf branch is a
+ * `writeOnly` object has no single value to mask (that is `isSecretBlockNode`). A scalar whose oneOf/anyOf/allOf branch is a
  * secret string is a secret too: the renderer does not render combinators, so the whole field
  * fails closed.
  */
@@ -66,6 +66,29 @@ export const isSecretSchemaNode = (node: JSONSchema4 | undefined): boolean => {
   return !node.properties && combinatorBranches(node).some(isSecretSchemaNode)
 }
 
+/**
+ * A BLOCK marked `writeOnly`: an object, a map or a list whose whole value is a secret. It has no single control to mask, so
+ * it is a secret PATH (left out or masked whole, wherever it is shown or kept); `spreadWriteOnly` marks what is inside it for the controls.
+ */
+export const isSecretBlockNode = (node: JSONSchema4 | undefined): boolean =>
+  !!node && typeof node === 'object' && (node as { writeOnly?: unknown }).writeOnly === true && !isSecretSchemaNode(node)
+    && (node.type === 'object' || node.type === 'array' || !!node.properties || !!node.items || isRecord(node.additionalProperties))
+
+/** Marks every node inside a `writeOnly` block `writeOnly` too, so its text fields are drawn as password fields. Changes `node` in place. */
+export const spreadWriteOnly = (node: unknown, inside = false): void => {
+  if (!isRecord(node)) { return }
+  const schema = node as JSONSchema4 & { writeOnly?: unknown }
+  if (inside) { schema.writeOnly = true }
+  const marked = inside || schema.writeOnly === true
+  const below: unknown[] = [
+    ...Object.values(schema.properties ?? {}),
+    ...(Array.isArray(schema.items) ? schema.items : [schema.items]),
+    schema.additionalProperties,
+    ...combinatorBranches(schema),
+  ]
+  below.forEach((child) => { spreadWriteOnly(child, marked) })
+}
+
 /** An array whose items are secret strings (`items: { type: string, format: password }`). */
 export const isSecretArrayNode = (node: JSONSchema4 | undefined): boolean =>
   !!node && node.type === 'array' && !!node.items && !Array.isArray(node.items) && isSecretSchemaNode(node.items)
@@ -79,15 +102,15 @@ const secretPathsBelow = (node: JSONSchema4, path: readonly string[]): SecretPat
   }
   if (node.items && !Array.isArray(node.items)) {
     const { items } = node
-    out.push(...(isSecretSchemaNode(items) ? [[...path, ANY_ITEM]] : secretPathsBelow(items, [...path, ANY_ITEM])))
+    out.push(...(isSecretSchemaNode(items) || isSecretBlockNode(items) ? [[...path, ANY_ITEM]] : secretPathsBelow(items, [...path, ANY_ITEM])))
   }
   if (isRecord(node.additionalProperties)) {
     const values = node.additionalProperties
-    out.push(...(isSecretSchemaNode(values) ? [[...path, ANY_VALUE]] : secretPathsBelow(values, [...path, ANY_VALUE])))
+    out.push(...(isSecretSchemaNode(values) || isSecretBlockNode(values) ? [[...path, ANY_VALUE]] : secretPathsBelow(values, [...path, ANY_VALUE])))
   }
   // Combinator branches describe the SAME value: walk each at the same path.
   for (const branch of combinatorBranches(node)) {
-    out.push(...(isSecretSchemaNode(branch) ? [path] : secretPathsBelow(branch, path)))
+    out.push(...(isSecretSchemaNode(branch) || isSecretBlockNode(branch) ? [path] : secretPathsBelow(branch, path)))
   }
   return out
 }
@@ -103,7 +126,7 @@ export const secretFieldPaths = (schema: JSONSchema4 | undefined, prefix: readon
   if (isRecord(schema.properties)) {
     for (const [key, node] of Object.entries(schema.properties)) {
       const path = [...prefix, key]
-      if (isSecretSchemaNode(node)) {
+      if (isSecretSchemaNode(node) || isSecretBlockNode(node)) {
         out.push(path)
       } else if (isRecord(node)) {
         out.push(...secretPathsBelow(node, path))

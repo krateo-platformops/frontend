@@ -3,14 +3,14 @@
  *
  * The answers, and what the portal does with each (the sign-out itself always goes on, locally, whatever this says):
  *   200 (ended true or false) ... done; `ended`
- *   401 (TokenExpired, MissingBearer, TokenInvalid), 403 (NotAPerson), 404 (an older authn without the route) ... nothing to end or
- *       no way to: `local`, with no note
+ *   401 (TokenExpired, MissingBearer, TokenInvalid), 403 (NotAPerson), 404 (an older authn without the route) ... nothing is known to
+ *       have ended on other devices: `unconfirmed`
  *   503 SessionEndFailed with `Retry-After` ... partly done and the same call finishes it: one retry after the wait, then `unconfirmed`
  *   no answer, or an answer this does not know ... `unconfirmed`
  * The whole of it is limited to five seconds. `unconfirmed` is when the portal cannot say that the other devices are signed out, and says
- * so (pages/Login). The token sent is the person's session token, never the replay token (that one is refused 403 NotAPerson).
+ * so (pages/Login). `local` is only when there is no token to send. The token sent is the person's session token, never the replay token (that one is refused 403 NotAPerson).
  */
-import { parseRetryAfter } from '../widgets/Form/postOutcome'
+import { parseRetryAfter } from './retryAfter'
 
 export type EndOutcome = 'ended' | 'local' | 'unconfirmed'
 
@@ -44,12 +44,14 @@ const REAL: EndDeps = {
 
 type Answer = { status: number; retryAfter?: number } | 'no-answer'
 
-export const endSessionEverywhere = async (authnBase: string, deps: EndDeps = REAL): Promise<EndOutcome> => {
+export const endSessionEverywhere = async (authnBase: string | null, deps: EndDeps = REAL, budgetMs: number = END_BUDGET_MS): Promise<EndOutcome> => {
   const token = deps.token()
-  if (!authnBase || !token) { return 'local' }
+  if (!token) { return 'local' }
+  // A session and no address to end it at: nothing can be confirmed.
+  if (authnBase === null) { return 'unconfirmed' }
   const controller = new AbortController()
   const startedAt = Date.now()
-  const timer = setTimeout(() => { controller.abort() }, END_BUDGET_MS)
+  const timer = setTimeout(() => { controller.abort() }, budgetMs)
   const call = async (): Promise<Answer> => {
     try {
       const response = await deps.fetch(`${authnBase}/logout`, { headers: { Authorization: `Bearer ${token}` }, method: 'POST', signal: controller.signal })
@@ -62,8 +64,6 @@ export const endSessionEverywhere = async (authnBase: string, deps: EndDeps = RE
   const read = (answer: Answer): EndOutcome | 'again' => {
     if (answer === 'no-answer') { return 'unconfirmed' }
     if (answer.status === 200) { return 'ended' }
-    if (answer.status === 401 || answer.status === 403 || answer.status === 404) { return 'local' }
-
     return answer.status === 503 ? 'again' : 'unconfirmed'
   }
   try {
@@ -72,7 +72,7 @@ export const endSessionEverywhere = async (authnBase: string, deps: EndDeps = RE
     if (outcome !== 'again') { return outcome }
     // 503 SessionEndFailed: the same call finishes it, once, after the wait authn names (1 s when it names none) and inside the five seconds.
     const retryMs = first !== 'no-answer' && first.retryAfter ? first.retryAfter * 1000 : DEFAULT_RETRY_MS
-    if (Date.now() - startedAt + retryMs >= END_BUDGET_MS) { return 'unconfirmed' }
+    if (Date.now() - startedAt + retryMs >= budgetMs) { return 'unconfirmed' }
     await deps.wait(retryMs)
     const second = read(await call())
 

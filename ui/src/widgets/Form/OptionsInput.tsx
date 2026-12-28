@@ -8,8 +8,9 @@ import { t, useTranslation } from '../../i18n'
 
 import { describedOptions, filterDescribed } from './describedOptions'
 import { type FieldPath, isSecretNode, nodeAt, resolveFieldPath, templateKey } from './fieldDependencies'
-import type { FieldOption, FieldOptionsSpec } from './fieldOptions'
+import { type FieldOption, type FieldOptionsSpec } from './fieldOptions'
 import styles from './Form.module.css'
+import { choiceLabelRender } from './goneChoice'
 import { optionLabelFor } from './labelledOptions'
 import { SchemaRootContext } from './schemaRoot'
 import { fieldLabel } from './schemaRules'
@@ -145,6 +146,9 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   useEffect(() => { setTyping(false) }, [parentKeyOfValue])
   const manual = !unavailable && ((spec.closed && spec.fallback === 'manual' && (state === 'error' || emptyInFull)) || (typing && state === 'error'))
 
+  const picksFromList = spec.closed && !manual
+  useEffect(() => { registry?.setPicks(JSON.parse(pathKey) as FieldPath, picksFromList) }, [picksFromList, registry, pathKey])
+
   const knownInFull = ready && spec.closed && !spec.search && !manual
   useEffect(() => {
     const path = JSON.parse(pathKey) as FieldPath
@@ -157,11 +161,21 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
 
   const picked = (Array.isArray(value) ? value : [value]).filter((entry) => !isEmpty(entry))
   const listed = new Set(options.map((option) => optionKey(option.value)))
-  const keptPicks = picked
+  // Only a searched list keeps earlier picks among its options: they are not in this answer, which says nothing about them.
+  // What a list known in full no longer holds is not offered again; it is named by `labelRender`.
+  const keptPicks = (knownInFull ? [] : picked)
     .filter((entry) => !listed.has(optionKey(entry)))
     .map((entry) => seen.current.get(optionKey(entry)))
     .filter((option): option is FieldOption => !!option)
   const antdOptions = toAntdOptions([...keptPicks, ...options])
+  const lastLabel = (entry: unknown): string | undefined => seen.current.get(optionKey(entry))?.label ?? registry?.labelFor(fieldPath, entry)
+  // Whether the list's options have labels of their own: what it shows now, else what it showed before; unknown counts as yes.
+  const shownBefore = [...seen.current.values()]
+  const named = (options.length > 0 ? options : shownBefore).some((option) => option.label !== String(option.value)) || (options.length === 0 && shownBefore.length === 0)
+  const unread = state === 'error' || state === 'missing' || state === 'denied'
+  const labelRender = spec.closed
+    ? choiceLabelRender(knownInFull ? options.map((option) => option.value) : undefined, lastLabel, { named, unknown: unread || tooShort ? t('app.widgets.options.unchecked') : t('app.common.state.loading') })
+    : undefined
 
   let notFoundContent = t('app.widgets.options.no-matches')
   if (spec.search && tooShort) {
@@ -174,12 +188,15 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   const dependentLoading = state === 'loading' && !!parentPath && !waiting && !problem && !spec.search
   const fieldName = inSentence(fieldLabel(String(fieldPath[fieldPath.length - 1] ?? ''), node))
   const parentName = inSentence(parentLabel)
-  const parentShown = (Array.isArray(parentValue) ? parentValue : [parentValue]).map((entry) => optionLabelFor(parentNode, entry) ?? (parentPath ? registry?.labelFor(parentPath, entry) : undefined) ?? String(entry)).join(', ')
+  // The parent's value as its label. In a list with labels of its own, a value with none is not shown: the field just says it is loading.
+  const parentNames = (Array.isArray(parentValue) ? parentValue : [parentValue]).map((entry) => optionLabelFor(parentNode, entry)
+    ?? (parentPath ? registry?.labelFor(parentPath, entry) : undefined)
+    ?? (parentPath && registry?.named(parentPath) === true ? undefined : String(entry)))
   let stateHint: string | undefined
   if (waiting) {
     stateHint = t('app.widgets.options.choose-first', { parent: parentName })
   } else if (dependentLoading) {
-    stateHint = t('app.widgets.options.loading-for', { field: fieldName, value: parentShown })
+    stateHint = parentNames.includes(undefined) ? t('app.common.state.loading') : t('app.widgets.options.loading-for', { field: fieldName, value: parentNames.join(', ') })
   }
   const common = {
     disabled: disabled || unavailable || dependentLoading,
@@ -187,6 +204,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
     // matched on a field the label does not show.
     filterOption: spec.search ? false : filterDescribed,
     id,
+    labelRender,
     notFoundContent,
     options: antdOptions,
     style: { width: '100%' },

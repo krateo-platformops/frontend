@@ -3,7 +3,7 @@
  *
  * What the person sees follows what authn answered, and the sign-out itself always goes on locally:
  *   200            -> the sign-in page, nothing said
- *   404 / 401      -> the sign-in page, nothing said (an older authn, or nothing left to end)
+ *   404 / 401 / 403 -> the sign-in page says the same as for no answer (nothing is known to have ended on other devices)
  *   503 + Retry-After then 200 -> the same call is repeated once, and the sign-in page says nothing
  *   500 / no answer -> the sign-in page says, once, that this device is signed out and the others could not be confirmed
  *
@@ -173,13 +173,13 @@ test.describe('signing out ends the session everywhere', () => {
     await shot(page, 'sign-out-ended')
   })
 
-  test('404 (an older authn without the route): the sign-out goes on locally and says nothing', async ({ page }) => {
+  test('404 (an older authn without the route): the sign-out goes on locally and says the others could not be confirmed', async ({ page }) => {
     const world = newWorld([{ status: 404 }])
     await mock(page, world)
     await signedIn(page)
     await signOutFromMenu(page)
     expect(world.logouts).toHaveLength(1)
-    await expect(page.getByText(SIGNED_OUT_HERE)).toHaveCount(0)
+    await expect(page.getByText(SIGNED_OUT_HERE)).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem('K_user'))).toBeNull()
   })
 
@@ -219,6 +219,61 @@ test.describe('signing out ends the session everywhere', () => {
   })
 
   const SESSION_ENDED_TITLE = /You’ve just been signed out|La tua sessione è appena stata chiusa/
+
+  /**
+   * The ways out that are not the account menu: the /logout address (the error pages lead there) and the session-expired window. Each makes
+   * the same call with the person's token, and finishes when authn or the config gives no answer.
+   */
+  const config = ['', 'unreadable', 'silent'] as const
+  for (const broken of config) {
+    test(`the /logout address${broken === '' ? '' : `, with a config that is ${broken}`}: one call with the token, and signed out`, async ({ page }) => {
+      const world = newWorld([{ status: 200 }])
+      await mock(page, world)
+      await signedIn(page)
+      if (broken !== '') {
+        await page.context().route('**/config/config.json', (route) => (broken === 'unreadable' ? route.fulfill({ body: 'gone', status: 500 }) : new Promise<void>(() => undefined)))
+      }
+      await page.goto('/logout', { waitUntil: 'commit' })
+      await page.waitForURL(`${PORTAL}/login`, { timeout: 15_000, waitUntil: 'commit' })
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('K_user'))).toBeNull()
+      // Without a config the address is not known: no call, and the note for the sign-in page says it.
+      expect(world.logouts).toHaveLength(broken === '' ? 1 : 0)
+      expect(await page.evaluate(() => sessionStorage.getItem('KrateoSignedOutHere'))).toBe(broken === '' ? null : '1')
+    })
+  }
+
+  test('the /logout address with authn not answering: signed out within the limit, and the sign-in page says so', async ({ page }) => {
+    const world = newWorld(['no-answer'])
+    world.hold = new Promise<void>(() => undefined)
+    await mock(page, world)
+    await signedIn(page)
+    await page.goto('/logout')
+    await page.waitForURL(`${PORTAL}/login`, { timeout: 15_000 })
+    await expect(page.getByText(SIGNED_OUT_HERE)).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('K_user'))).toBeNull()
+  })
+
+  for (const [button, path, named] of [[/^(Sign out|Esci)$/, '"Sign out"', false], [/Not you|Non sei tu/, '"Not you? Sign out"', true]] as const) {
+    for (const answer of [401, 200] as const) {
+      test(`session expired, ${path}, authn ${answer}: one call with the token${answer === 200 ? '' : ', and the sign-in page says the others could not be confirmed'}`, async ({ page }) => {
+        const world = newWorld([{ status: answer }])
+        await mock(page, world)
+        await signedIn(page)
+        // A session without a name has no name row in the window: its way out is the plain button.
+        if (!named) {
+          await page.evaluate(() => { localStorage.setItem('K_user', JSON.stringify({ accessToken: 'bob-token', groups: [], user: {} })) })
+        }
+        await page.context().route('**/sp/authn/strategies', (route) => route.fulfill({ body: JSON.stringify([{ kind: 'basic', name: 'basic', path: '/basic/login' }]), contentType: 'application/json' }))
+        await page.context().route('**/sp/call**', (route) => route.fulfill({ body: JSON.stringify({ code: 401, kind: 'Status', message: 'token is expired', status: 'Failure' }), contentType: 'application/json', status: 401 }))
+        await page.goto('/')
+        await page.getByRole('dialog').getByRole('button', { name: button }).click()
+        await expect(page.getByLabel(/Username|Nome utente/)).toBeVisible()
+        expect(world.logouts).toEqual([{ authorization: 'Bearer bob-token', method: 'POST' }])
+        await expect(page.getByText(SIGNED_OUT_HERE)).toHaveCount(answer === 200 ? 0 : 1)
+        await shot(page, `sign-out-session-expired-${answer}`)
+      })
+    }
+  }
 
   /** The sign-in form answered 401 SessionEnded (authn: a sign-in began just after a sign-out ended everything), with a wait or without. */
   const signInRefused = async (page: Page, retryAfter: string | undefined) => {

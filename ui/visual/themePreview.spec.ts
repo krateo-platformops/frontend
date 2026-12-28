@@ -43,3 +43,24 @@ test('the sidebar is as wide as its longest label up to a cap, and a longer labe
   expect(await siderWidth(page)).toBe(168)
   expect(await labels(page).evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth).length)).toBeGreaterThan(0)
 })
+
+// The picture of the sample itself, which no other test draws: at 640 the button's words take one line, at 300 two.
+for (const mode of ['light', 'dark'] as const) {
+  for (const [width, lines] of [[640, 1], [300, 2]] as const) {
+    test(`the sample ${width} wide, ${mode}: the button on ${lines} line(s), inside its card`, async ({ page }) => {
+      await page.goto(`/visual/index.html?fixture=theme-preview&width=${width}&mode=${mode}`)
+      const sample = page.getByTestId('theme-preview')
+      const button = sample.getByRole('button', { name: 'Primary button' })
+      await expect(button).toBeVisible()
+      const card = (await sample.locator('.ant-card').boundingBox())!
+      const box = (await button.boundingBox())!
+      expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width)
+      if (lines === 1) {
+        expect(box.height).toBe(32)
+      } else {
+        expect(box.height).toBeGreaterThan(32)
+      }
+      await expect(sample).toHaveScreenshot(`theme-preview-${width}-${mode}.png`)
+    })
+  }
+}

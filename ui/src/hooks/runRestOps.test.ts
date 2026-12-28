@@ -352,7 +352,8 @@ describe('dispatchAction: an op with fanOutPath expands over an array of the sub
     vi.stubGlobal('fetch', fetchMock)
     const action = userAndGrants()
     delete action.ops?.[1].fanOutPath
-    await dispatchAction(action, { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ resolveJq: grantsJq() }))
+    // Without the expansion the value is used as it is, so it has to be one name: a list is no object's name.
+    await dispatchAction(action, { customPayload: { grants: 'g-a', user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ resolveJq: grantsJq() }))
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

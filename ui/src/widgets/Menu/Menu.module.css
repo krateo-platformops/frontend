@@ -82,7 +82,7 @@
   :global(.ant-menu-item-selected) {
     background-color: var(--menuitembg-color);
     border-radius: var(--radius-md);
-    color: var(--krateo-nav-item-active);
+    color: var(--krateo-nav-item-selected, var(--krateo-nav-item-active));
     font-weight: var(--font-weight-medium);
   }
 
@@ -109,6 +109,12 @@
   :global(.ant-menu-item.ant-menu-item-active),
   :global(.ant-menu-item.ant-menu-item-active:hover) {
     color: var(--krateo-nav-item-active) !important;
+  }
+
+  /* The selected row under the pointer keeps the text that reads on its own background. */
+  :global(.ant-menu-item.ant-menu-item-selected.ant-menu-item-active),
+  :global(.ant-menu-item.ant-menu-item-selected.ant-menu-item-active:hover) {
+    color: var(--krateo-nav-item-selected, var(--krateo-nav-item-active)) !important;
   }
 
   /* A group heading: the pages' `krateo.io/nav-group`. 11px / 600, uppercase, +0.08em, white at

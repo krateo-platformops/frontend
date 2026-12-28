@@ -3,7 +3,8 @@
  * Sign out ends the session on every device (authn `POST /logout`), BEFORE the wipe takes the token, and this tab alone says so on the
  * page it lands on when authn could not confirm it. What these tests fix:
  *  - the order at the click: the end begins (streams close), the call carries the person's token, the wipe comes after;
- *  - 401/403/404 and 200 leave no note; a 503 that the retry finishes leaves none; no answer leaves ONE;
+ *  - only 200 leaves no note (a 503 that the retry finishes is one); anything else, and no answer, leave ONE;
+ *  - a caller that names no authn address makes the call all the same;
  *  - the note holds nothing of the person, and it is not there for whoever signs in next on the same computer;
  *  - no name or username of the person is left in either storage.
  */
@@ -60,10 +61,10 @@ describe('signOut with the sign-in service named', () => {
     expect(isSessionEnding()).toBe(true)
   })
 
-  it.each([200, 401, 403, 404])('authn %i: this device is signed out and no note is left', async (status) => {
+  it.each([[200, false], [401, true], [403, true], [404, true]])('authn %i: this device is signed out; a note is left: %s', async (status, noted) => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(reply(status))))
     await signOut('/login', undefined, { authnBase: 'https://authn.test' })
-    expect(peekSignedOutHere()).toBe(false)
+    expect(peekSignedOutHere()).toBe(noted)
     expect(replaced).toEqual(['/login'])
   })
 
@@ -105,7 +106,54 @@ describe('signOut with the sign-in service named', () => {
     expect(peekSignedOutHere()).toBe(false)
   })
 
-  it('without an authn address (the recovery routes): nothing is called and nothing is said', async () => {
+  const configRead = () => new Response(JSON.stringify({ api: { AUTHN_API_BASE_URL: 'https://authn.test' } }), { status: 200 })
+
+  it('a caller that names no address: it is read from the config, and the call is made', async () => {
+    const fetchMock = vi.fn((url: string) => Promise.resolve(url === '/config/config.json' ? configRead() : reply(200)))
+    vi.stubGlobal('fetch', fetchMock)
+    await signOut('/login')
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/config/config.json', 'https://authn.test/logout'])
+    expect(peekSignedOutHere()).toBe(false)
+  })
+
+  it.each(['is refused', 'never answers'])('a config that %s: signed out here within the limit, and the note says so', async (how) => {
+    vi.stubGlobal('fetch', vi.fn(() => (how === 'is refused' ? Promise.resolve(reply(500)) : new Promise<Response>(() => undefined))))
+    vi.useFakeTimers()
+    try {
+      const done = signOut('/login')
+      await vi.advanceTimersByTimeAsync(5000)
+      await done
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(localStorage.getItem('K_user')).toBeNull()
+    expect(replaced).toEqual(['/login'])
+    expect(peekSignedOutHere()).toBe(true)
+  })
+
+  it('a slow config and an authn that never answers share ONE limit of five seconds', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      if (url === '/config/config.json') {
+        setTimeout(() => { resolve(configRead()) }, 3000)
+        return
+      }
+      init?.signal?.addEventListener('abort', () => { reject(new Error('aborted')) })
+    })))
+    vi.useFakeTimers()
+    try {
+      let finished = false
+      const done = signOut('/login').then(() => { finished = true })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(finished).toBe(true)
+      await done
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(peekSignedOutHere()).toBe(true)
+  })
+
+  it('no token: nothing is called and nothing is said', async () => {
+    localStorage.removeItem('K_user')
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     await signOut('/login')

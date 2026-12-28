@@ -10,9 +10,9 @@ import { AUTH_FAILURE_REASONS, authFailureCauseOf, stepUpCredentialStillMissing 
 import { getUserInfo } from '../utils/getUserInfo'
 
 import { type GatedAction, matchGatedAction, verbOfMethod } from './gatedActions'
-import { readGatedActions } from './gatedActionsRead'
+import { readGatedActions, readGatedLabels } from './gatedActionsRead'
 import { gatedLabelOf } from './gatedLabel'
-import { clockTime, credentialStatus, dropCredential, type StepUpCredential } from './stepUpCredential'
+import { clockTime, credentialStatus, dropCredential, refusedWrite, rememberRefusedWrite, type StepUpCredential } from './stepUpCredential'
 
 export type GateDecision =
   /** Not gated (or gating is unavailable): send as today. */
@@ -33,6 +33,23 @@ export const statusToDecision = (acr: string, label: string | undefined, now: nu
   const status = credentialStatus(acr, getUserInfo().username, now)
   if (status.state === 'valid') { return { acr, credential: status.credential, kind: 'held', label } }
   return { acr, kind: 'needed', label, ...(status.state === 'expired' ? { expiredAt: status.expiredAt } : {}) }
+}
+
+/** What names one write: verb, group, resource (with its subresource), namespace and name; a create that carries no name is named by its collection. */
+const writeTargetKey = (method: string, url: string): string | undefined => {
+  const verb = verbOfMethod(method)
+  const target = verb === undefined ? undefined : parseTargetFromPath(url)
+
+  return target && JSON.stringify([verb, target.gvr.group, target.gvr.resource, target.namespace ?? '', target.name ?? ''])
+}
+
+/** Keep, for this session and in memory only, that the platform refused this write until the person verifies at `acr`. */
+export const rememberRefusal = (method: string, url: string, refusal: StepUpRefusal | null): void => {
+  const target = writeTargetKey(method, url)
+  const { username } = getUserInfo()
+  if (target !== undefined && username !== undefined && refusal?.kind === 'require' && refusal.acr !== undefined) {
+    rememberRefusedWrite(target, refusal.acr, refusal.capability, username)
+  }
 }
 
 /**
@@ -59,6 +76,15 @@ export const decideGate = async (
     version: target.gvr.version,
   })
   if (entry) { return statusToDecision(entry.acr, gatedLabelOf(entry), now) }
+  // Not on the list, but the platform refused it for this: the next try is decided as if it were.
+  const seen = refusedWrite(writeTargetKey(method, url) ?? '', getUserInfo().username)
+  if (seen) {
+    const named = seen.capability === undefined
+      ? undefined
+      : list.find((one) => one.capability === seen.capability) ?? (await readGatedLabels(config.apiBaseUrl, config.gatedPath, config.getAccessToken)).find((one) => one.capability === seen.capability)
+
+    return statusToDecision(seen.acr, gatedLabelOf(named), now)
+  }
   if (resumedAcr !== undefined) {
     const decision = statusToDecision(resumedAcr, undefined, now)
     if (decision.kind === 'held') { return decision }

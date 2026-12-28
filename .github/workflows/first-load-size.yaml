@@ -1,0 +1,34 @@
+# Fails when the first load of the portal grows past ui/first-load-budget.json (see ui/scripts/first-load-size.ts for what counts and why).
+name: first-load-size
+
+on:
+  merge_group:
+    types: [checks_requested]
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  first-load-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 @ 2026-11-23
+        with:
+          node-version: '24'
+      - name: Install ui deps
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        working-directory: ui
+        run: npm run build
+      - name: First load size
+        working-directory: ui
+        run: npm run first-load-size

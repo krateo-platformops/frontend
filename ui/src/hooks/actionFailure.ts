@@ -1,4 +1,4 @@
-import { parseRetryAfter } from '../widgets/Form/postOutcome'
+import { parseRetryAfter } from '../utils/retryAfter'
 
 import { refusalWords } from './refusalTitle'
 

@@ -696,7 +696,7 @@
    the arrow slides on card hover (mockup `.configure` + `.tile:hover .arr`). A hint, not a button. */
 .cardCta {
   align-items: center;
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   display: inline-flex;
   font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-medium);
@@ -796,7 +796,7 @@
 
 .statCard:hover .statGo,
 .statCard:focus-within .statGo {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   transform: translateX(2px);
 }
 

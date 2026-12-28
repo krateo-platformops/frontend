@@ -1,0 +1,15 @@
+{
+  "files": {
+    "blueprintDraft.js": 27148,
+    "i18n.js": 243392,
+    "index.css": 52343,
+    "index.js": 606994,
+    "loadTimings.js": 506,
+    "preload-helper.js": 828,
+    "rolldown-runtime.js": 512,
+    "vendor-antd.js": 410206,
+    "vendor-react.js": 108174
+  },
+  "limitGzipBytes": 1522609,
+  "recordedOn": "2026-12-26"
+}

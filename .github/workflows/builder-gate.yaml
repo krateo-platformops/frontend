@@ -116,12 +116,24 @@ jobs:
       - name: The secrets rule against the portal's own lint-ra-secrets.py and fetchableDefs
         run: |
           set -euo pipefail
+          # A passing fault of GitHub is retried (five tries); what still cannot be read stops the step, so it is never compared as equal.
+          gh_read() {
+            local out="$1"; shift
+            for try in 1 2 3 4 5; do
+              gh api "$@" > "$out" && return 0
+              echo "gh api failed, try ${try}: $1" >&2
+              sleep $((try * 3))
+            done
+            echo "::error::could not read $1"; return 1
+          }
           python3 -m pip install --quiet pyyaml
           ref="$(tr -d '[:space:]' < test/secrets/PORTAL_REF)"
           portal="$RUNNER_TEMP/portal"
           mkdir -p "$portal/scripts" "$portal/helm/portal/templates"
-          gh api "repos/krateo-platformops/portal/contents/scripts/lint-ra-secrets.py?ref=${ref}" --jq .content | base64 -d > "$portal/scripts/lint-ra-secrets.py"
-          gh api "repos/krateo-platformops/portal/contents/helm/portal/templates/_fetchable.tpl?ref=${ref}" --jq .content | base64 -d > "$portal/helm/portal/templates/_fetchable.tpl"
+          gh_read content.b64 "repos/krateo-platformops/portal/contents/scripts/lint-ra-secrets.py?ref=${ref}" --jq .content
+          base64 -d content.b64 > "$portal/scripts/lint-ra-secrets.py"
+          gh_read content.b64 "repos/krateo-platformops/portal/contents/helm/portal/templates/_fetchable.tpl?ref=${ref}" --jq .content
+          base64 -d content.b64 > "$portal/helm/portal/templates/_fetchable.tpl"
           python3 test/secrets/conformance.py "$portal"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,17 +147,30 @@ jobs:
         run: |
           set -euo pipefail
           ref="$(tr -d '[:space:]' < SNOWPLOW_REF)"
+          # A passing fault of GitHub is retried (five tries); what still cannot be read stops the step, so it is never compared as equal.
+          gh_read() {
+            local out="$1"; shift
+            for try in 1 2 3 4 5; do
+              gh api "$@" > "$out" && return 0
+              echo "gh api failed, try ${try}: $1" >&2
+              sleep $((try * 3))
+            done
+            echo "::error::could not read $1"; return 1
+          }
           base=go/snowplow/internal/support/jq
-          sha="$(gh api "repos/krateo-platformops/snowplow/contents/${base}?ref=${ref}" --jq '.[] | select(.name == "modules" and .type == "dir") | .sha')"
+          gh_read modules.sha "repos/krateo-platformops/snowplow/contents/${base}?ref=${ref}" --jq '.[] | select(.name == "modules" and .type == "dir") | .sha'
+          sha="$(cat modules.sha)"
           test -n "$sha" || { echo "::error::snowplow ${ref} has no ${base}/modules directory"; exit 1; }
-          gh api "repos/krateo-platformops/snowplow/git/trees/${sha}?recursive=1" > tree.json
+          gh_read tree.json "repos/krateo-platformops/snowplow/git/trees/${sha}?recursive=1"
           jq -e '.truncated == false' tree.json > /dev/null || { echo "::error::the modules tree listing was truncated"; exit 1; }
           jq -r '.tree[] | select(.type == "blob") | .path' tree.json | sort > upstream.txt
           (cd jqcheck/modules && find . -type f | sed 's|^\./||') | sort > local.txt
           test -s upstream.txt || { echo "::error::snowplow ${ref} lists no module file"; exit 1; }
           diff -u upstream.txt local.txt
           while read -r m; do
-            curl -fsSL "https://raw.githubusercontent.com/krateo-platformops/snowplow/${ref}/${base}/modules/${m}" | diff -u - "jqcheck/modules/${m}"
+            # Fetched to a file and retried: a passing fault of the host must not fail the gate, and a retry into a pipe would repeat bytes.
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o upstream.module "https://raw.githubusercontent.com/krateo-platformops/snowplow/${ref}/${base}/modules/${m}"
+            diff -u upstream.module "jqcheck/modules/${m}"
           done < upstream.txt
           echo "$(wc -l < upstream.txt) module file(s) at snowplow ${ref}, identical: $(tr '\n' ' ' < upstream.txt)"
         env:

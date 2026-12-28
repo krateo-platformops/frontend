@@ -12,6 +12,8 @@ export async function bootstrapTracing<Cfg extends { api?: TelemetryConfig }>(
   config: Promise<Cfg>,
   tracing: Promise<{ initTracing: (cfg: Cfg) => void }>,
 ): Promise<void> {
+  // /logout waits for nothing: it must work when the configuration never answers.
+  if (globalThis.window?.location.pathname === '/logout') { return }
   try {
     const cfg = await config
     if (tracesEndpointOf(cfg?.api)) {

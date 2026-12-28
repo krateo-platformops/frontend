@@ -25,12 +25,13 @@ export type { AppRoute, DeniedRoute, RoutesContextType } from './routesContextOb
  * endpoint: '/call?resource=collections&apiVersion=templates.krateo.io/v1alpha1&name={name}&namespace={namespace}'
  * returns: '/call?resource=collections&apiVersion=templates.krateo.io/v1alpha1&name=pino&namespace=gino'
  */
-const substituteEndpointParams = (endpoint: string, routerParams: Record<string, string>): string => {
+export const substituteEndpointParams = (endpoint: string, routerParams: Record<string, string>): string => {
   const decoded = decodeURIComponent(endpoint)
 
   const substituted = decoded.replace(/\{([^}]+)\}/g, (match, paramName: string) => {
     const paramValue = routerParams[paramName]
-    return paramValue !== undefined ? paramValue : match
+    // As one value: an address part holding `&` or `#` names that object, and adds nothing to the query.
+    return paramValue !== undefined ? encodeURIComponent(paramValue) : match
   })
 
   try {

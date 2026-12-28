@@ -1,3 +1,5 @@
+import { parseRetryAfter } from '../utils/retryAfter'
+
 /**
  * The ONE reconnect-backoff policy for every fetch-SSE stream in the portal.
  *
@@ -28,6 +30,30 @@ const RECONNECT_BACKOFF_JITTER = 0.25
 export const reconnectDelayMs = (attempt: number): number => {
   const base = Math.min(RECONNECT_BACKOFF_BASE_MS * 2 ** attempt, RECONNECT_BACKOFF_MAX_MS)
   return Math.round(base * (1 - RECONNECT_BACKOFF_JITTER + Math.random() * 2 * RECONNECT_BACKOFF_JITTER))
+}
+
+/** What the server's own wait is spread over, so that tabs refused together do not come back together. */
+const RETRY_AFTER_SPREAD_MS = 5000
+
+/** `Retry-After` of a refused stream, in seconds: the delay form, or an HTTP date counted from now. Anything else is none. */
+export const streamRetryAfter = (header: string | null | undefined): number | undefined => {
+  const seconds = parseRetryAfter(header)
+  if (seconds !== undefined) { return seconds }
+  const text = header?.trim() ?? ''
+  if (!/^[A-Za-z]{3},? /.test(text)) { return undefined }
+  const until = Math.ceil((Date.parse(text) - Date.now()) / 1000)
+  return until > 0 ? until : undefined
+}
+
+/**
+ * The wait after a 503 that named one (snowplow sends the same number to every tab). At least what it
+ * names, plus a random spread; our own wait when that is longer. A number beyond the curve's ceiling is taken as the ceiling.
+ * No number (absent, unreadable, or not exposed to the page) leaves the curve as it is.
+ */
+export const delayHonouring = (backoffMs: number, retryAfterSeconds: number | undefined): number => {
+  if (retryAfterSeconds === undefined) { return backoffMs }
+  const named = Math.min(retryAfterSeconds * 1000, RECONNECT_BACKOFF_MAX_MS)
+  return Math.max(backoffMs, named + Math.round(Math.random() * RETRY_AFTER_SPREAD_MS))
 }
 
 /** The un-jittered curve, for tests and for asserting the ceiling. */

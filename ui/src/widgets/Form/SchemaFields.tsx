@@ -26,6 +26,7 @@ import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Mar
 import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
+import { choiceLabelRender, schemaChoices } from './goneChoice'
 import { groupDefaultsOf } from './groupDefaults'
 import { JsonValueInput } from './JsonValueInput'
 import { labelledOptionsOf } from './labelledOptions'
@@ -138,9 +139,8 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
         allowClear
         // A closed list with nothing in it has nothing to open: it is greyed, and the field's help says why.
         disabled={node.enum.length === 0}
-        optionFilterProp='label'
-        options={getOptionsFromEnum(node.enum)}
-        placeholder={selectPlaceholderFor(node)}
+        labelRender={choiceLabelRender(node.enum)} optionFilterProp='label'
+        options={getOptionsFromEnum(node.enum)} placeholder={selectPlaceholderFor(node)}
         showSearch
         style={{ width: '100%' }}
       />
@@ -152,7 +152,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   // e.g. the W3-1 fleet-rollout target-clusters field); checked before the free-text
   // `tags` fallback, which is for open string arrays only.
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
-    return <Select allowClear filterOption={filterDescribed} mode='multiple' optionLabelProp={CHOSEN_LABEL_PROP} options={labelledOptionsOf(node.items) ? describedOptions(labelledOptionsOf(node.items) ?? []) : enumOptions(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
+    return <Select allowClear filterOption={filterDescribed} labelRender={choiceLabelRender(schemaChoices(node))} mode='multiple' optionLabelProp={CHOSEN_LABEL_PROP} options={labelledOptionsOf(node.items) ? describedOptions(labelledOptionsOf(node.items) ?? []) : enumOptions(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
   // Plain strings or numbers: chips, each checked against the item schema (ChipListInput.tsx).
   if (usesChips(node)) {

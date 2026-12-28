@@ -8,6 +8,7 @@ import { CHOSEN_LABEL_PROP, describedOption, filterDescribed } from './described
 import { inputOf, textInputProps, typingProps } from './fieldInputs'
 import { TEXTAREA_KEY } from './fieldKeys'
 import styles from './Form.module.css'
+import { choiceLabelRender, isGone } from './goneChoice'
 import { groupedOptions, type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A `textareas` entry on a field (written by fieldConfig.ts): its rows and `fill`, when the CR gives them. */
@@ -39,10 +40,15 @@ const reasonOption: SelectProps['optionRender'] = (option) => {
  * A closed choice with exactly one option, and that one can be chosen, is not asked: it is said as text (its name, and under it its
  * `description`), and the field holds its value. Nothing is left to open, and nothing can be changed.
  */
-const OnlyChoice = ({ onChange, option, value }: { onChange?: (value: string) => void; option: LabelledOption; value?: unknown }): React.ReactNode => {
+const OnlyChoice = ({ onChange, option, value }: { onChange?: (value: string | undefined) => void; option: LabelledOption; value?: unknown }): React.ReactNode => {
+  // Only an empty field is given the one choice: a value it already holds is not replaced without a word.
+  const gone = isGone([option.value], value)
   useEffect(() => {
-    if (value !== option.value) { onChange?.(option.value) }
-  }, [onChange, option.value, value])
+    if (!gone && value !== option.value) { onChange?.(option.value) }
+  }, [gone, onChange, option.value, value])
+  if (gone) {
+    return <Select allowClear labelRender={choiceLabelRender([option.value])} onChange={onChange} options={[{ label: option.label, value: option.value }]} style={{ width: '100%' }} value={value as string} />
+  }
   return (
     <span className={styles.optionChoice}>
       <span>{option.label}</span>
@@ -90,7 +96,7 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
     // An option that cannot be chosen says why, under its name in the list (`disabledReason`).
     const reasons = labelled.some((option) => option.disabled && option.reason) ? { optionRender: reasonOption } : {}
     const listed = groupedOptions(labelled).map((entry) => ('options' in entry ? { ...entry, options: entry.options.map((each) => describedOption(each)) } : describedOption(entry))) as SelectProps['options']
-    const props = { allowClear: true, filterOption: filterDescribed, optionLabelProp: CHOSEN_LABEL_PROP, options: listed, placeholder: selectPlaceholderFor(node), showSearch: true, style: { width: '100%' }, ...reasons }
+    const props = { allowClear: true, filterOption: filterDescribed, labelRender: choiceLabelRender(labelled.map((option) => option.value)), optionLabelProp: CHOSEN_LABEL_PROP, options: listed, placeholder: selectPlaceholderFor(node), showSearch: true, style: { width: '100%' }, ...reasons }
     return warned ? <WarningSelect labelled={labelled} {...props} /> : <Select {...props} />
   }
   const textarea = textareaOf(node)

@@ -3,49 +3,16 @@ import { createContext, type ReactNode, useContext, useLayoutEffect } from 'reac
 
 import styles from './browserLocale.module.css'
 import { useTranslation } from './chrome'
-import { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from './i18n'
+import { type Locale } from './i18n'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from './languageNames'
 import { getLocale, isSupportedLocale, setLocale, useLocale } from './locale'
+import { browserPreferences, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY } from './startHint'
 
 /**
- * THE LANGUAGE OF A VISITOR WHO IS NOT SIGNED IN: their browser's.
- *
- * The browser's preference list (`navigator.languages`, in order, else `navigator.language`) is matched
- * against the supported locales by PRIMARY subtag (`it-IT` is `it`, `en-GB` is `en`); the first one that
- * matches wins, and a list with none (`fr`) is English. Nothing is stored: the next visit asks the
- * browser again, and a signed-in session never reads this (LocaleBoot decides there).
+ * THE LANGUAGE OF A VISITOR WHO IS NOT SIGNED IN: their browser's (see startHint.ts, where the matching lives so that the first line of the
+ * program can use it). A signed-in session never reads this (LocaleBoot decides there).
  */
-export const localeFromBrowser = (preferred: readonly string[]): Locale => {
-  for (const tag of preferred) {
-    const [primary] = tag.trim().toLowerCase().split(/[-_]/)
-    const match = SUPPORTED_LOCALES.find((locale) => locale === primary)
-    if (match) { return match }
-  }
-  return DEFAULT_LOCALE
-}
-
-/** What this browser prefers: its list, else its one language, else nothing (a non-browser). */
-export const browserPreferences = (): readonly string[] => {
-  if (typeof navigator === 'undefined') { return [] }
-  if (navigator.languages?.length > 0) { return navigator.languages }
-  return navigator.language ? [navigator.language] : []
-}
-
-/**
- * A visitor can also CHOOSE (the switch below). The choice is kept in this browser only, in `localStorage`: no
- * account, no platform data. It wins over the browser's list, which stays the default.
- */
-export const VISITOR_LOCALE_KEY = 'krateo-visitor-locale'
-
-/** The language this visitor chose on a public page, or undefined when they never did (or storage is denied). */
-export const readVisitorLocale = (): Locale | undefined => {
-  try {
-    const stored = localStorage.getItem(VISITOR_LOCALE_KEY)
-    return isSupportedLocale(stored) ? stored : undefined
-  } catch {
-    return undefined
-  }
-}
+export { browserPreferences, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY }
 
 const rememberVisitorLocale = (locale: Locale): void => {
   try { localStorage.setItem(VISITOR_LOCALE_KEY, locale) } catch { /* storage denied: not remembered */ }

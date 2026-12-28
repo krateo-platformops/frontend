@@ -475,7 +475,7 @@
 }
 
 .schemaPath {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   font-family: var(--font-mono);
   font-size: var(--krateo-text-caption);
 }
@@ -559,7 +559,7 @@
 
 /* The canvas head's "Drawing: a → b" (06:60) — the one eyebrow in the accent hue while an edge is drawn. */
 .eyebrowActive {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 /* The palette while an edge is drawn (06:58): the rows fade, the sentence that says why does not. */

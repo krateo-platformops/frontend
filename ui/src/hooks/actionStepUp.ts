@@ -13,8 +13,9 @@
  */
 import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { getLocale } from '../i18n'
+import type { InteractionHeld } from '../otel/interactions'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
-import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
+import { type GateDecision, rememberRefusal, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
 import { showStepUpNotice } from '../stepup/stepUpNotice'
 import { type PendingAction, rowDigestOf, widgetKeyOf } from '../stepup/stepUpPending'
 import type { WidgetAction } from '../types/Widget'
@@ -91,6 +92,11 @@ export const stepUpBeforeSend = async (
  * message names the requirement). True when it was taken: the person is asked to verify and the action reopens
  * on return; nothing was written, and no error is shown. False for every other refusal, which the caller shows
  * as it always has.
+ *
+ * `'again'` when nothing could reopen the action (a Form): going to the sign-in provider would lose what was
+ * entered, so the caller runs the action once more, and its own confirm asks for the verification in place. The
+ * refused write is remembered (`write`), so that try, and every later one, is decided as gated. Only an action
+ * with a confirm (`write.confirms`) is run again: one without would be sent by itself.
  */
 export const stepUpOnRefusal = async (
   ctx: ActionContext,
@@ -98,17 +104,31 @@ export const stepUpOnRefusal = async (
   credential: StepUpCredential | undefined,
   action: WidgetAction,
   runtime: ActionRuntime,
-): Promise<boolean> => {
+  /** The write that was refused; absent for a change to a service, which says what it needs in its own entry. */
+  write?: { confirms: boolean; method: string; url: string },
+): Promise<boolean | 'again'> => {
   const ask = ctx.stepUp ? stepUpRefusalOf(response.status, response.body, credential ? { acr: credential.acr } : undefined) : null
   if (!ctx.stepUp || !ask) { return false }
   ctx.message.destroy()
   if (ask.kind === 'dead-end') {
     showStepUpNotice({ kind: 'not-configured' })
-  } else {
-    await ctx.stepUp.require({ ...ask, action: await reopenableOf(action, runtime), ...fromFormFlag(runtime) })
+
+    return true
   }
+  const reopen = await reopenableOf(action, runtime)
+  if (write) {
+    rememberRefusal(write.method, write.url, ask)
+    if (write.confirms && reopen === null && ask.acr !== undefined && !runtime.askedAgain) { return 'again' }
+  }
+  await ctx.stepUp.require({ ...ask, action: reopen, ...fromFormFlag(runtime) })
 
   return true
+}
+
+/** What follows a taken refusal: the interaction of this try has failed, and `'again'` runs the action once more. */
+export const afterStepUp = async (stepped: true | 'again', held: InteractionHeld, again: () => Promise<void>): Promise<void> => {
+  held.span?.failed('the platform asked for a step-up')
+  if (stepped === 'again') { await again() }
 }
 
 /**

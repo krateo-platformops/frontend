@@ -43,7 +43,7 @@ import { useDraftResumeBus } from '../../components/Agentiko/useDraftResumeBus'
 import type { WriteOp } from '../../components/BlastRadius/buildBlastRadius'
 import { ConfigContext } from '../../context/ConfigContext'
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
-import { installAntdShims } from '../PageBuilder/builderTestHarness'
+import { installAntdShims, preloadBuilders } from '../PageBuilder/builderTestHarness'
 
 import ControllerBuilder from './ControllerBuilder'
 import { lockedSnapshot, readController, RESTDEFINITION_PATH } from './controllerChart'
@@ -56,8 +56,8 @@ const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.opena
 /** A person's choice of one candidate in the Inspector's verbs table (a conflict's radio). */
 const pickInInspector = (name: string) => act(() => { fireEvent.click(within(screen.getByRole('region', { name: 'Inspector' })).getByRole('radio', { name })) })
 
-beforeAll(() => {
-  installAntdShims()
+beforeAll(async () => {
+  installAntdShims(); await preloadBuilders()
   Element.prototype.scrollIntoView = () => undefined
 })
 afterEach(() => {

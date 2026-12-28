@@ -10,7 +10,11 @@
 import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { preloadBuilders } from '../../test/preloadBuilders'
+
 import { emit, held, installAntdShims, mount, widgetCr } from './builderTestHarness'
+
+beforeAll(preloadBuilders)
 
 afterEach(cleanup)
 beforeAll(installAntdShims)

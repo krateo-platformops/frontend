@@ -1,5 +1,4 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
@@ -7,6 +6,7 @@ import { dismissButtonProps } from '../../components/DismissButton'
 import ReasonNote from '../../components/RowActions/ReasonNote'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import type { ResourcesRefs } from '../../types/Widget'
 import { askToReset } from '../../utils/leaveGuard'
 import { carryScopeParams } from '../../utils/navigation'

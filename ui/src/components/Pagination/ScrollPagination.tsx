@@ -1,8 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Spin } from 'antd'
 import { useEffect } from 'react'
 import { useInView } from 'react-intersection-observer'
+
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 
 import styles from './Pagination.module.css'
 

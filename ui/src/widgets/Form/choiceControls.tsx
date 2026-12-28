@@ -5,6 +5,7 @@ import type { JSONSchema4 } from 'json-schema'
 import { t, useTranslation } from '../../i18n'
 
 import styles from './Form.module.css'
+import { goneText, isGone } from './goneChoice'
 import { type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A choice shows as a segmented control with at least this many values… */
@@ -40,6 +41,22 @@ export const segmentsOf = (node: JSONSchema4): Choice[] | undefined => {
 }
 
 /**
+ * What follows segments or cards: a sentence when the held value is none of them (nothing is marked, which alone would read as
+ * empty), and "Clear", offered on an optional field and always for such a value.
+ */
+const ClearChoice = ({ allowClear, offered, onClear, value }: { allowClear?: boolean; offered: readonly unknown[]; onClear: () => void; value?: unknown }): React.ReactNode => {
+  const gone = isGone(offered, value)
+  return (
+    <>
+      {gone ? <span className={styles.optionWarning} role='status'>{goneText()}</span> : null}
+      {gone || (allowClear && value !== undefined && value !== null)
+        ? <Button onClick={onClear} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
+        : null}
+    </>
+  )
+}
+
+/**
  * A closed choice as segments. Nothing selected is shown as nothing selected (antd's own would
  * mark the first), and an optional one can be cleared, as the Select it replaces could.
  */
@@ -59,9 +76,7 @@ export const SegmentedInput = ({ allowClear, choices, id, label, onChange, value
     <div className={styles.segmented}>
       {/* antd selects the first segment of a `value` it is not given; `null` is a value that names none. */}
       <Segmented<string | number> aria-label={label} disabled={disabled} id={id} onChange={(next) => { onChange?.(next) }} options={[...choices]} value={value ?? (null as unknown as string)} />
-      {allowClear && value !== undefined && value !== null
-        ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
-        : null}
+      <ClearChoice allowClear={allowClear} offered={choices.map((choice) => choice.value)} onClear={() => { onChange?.(undefined) }} value={value} />
     </div>
   )
 }
@@ -106,9 +121,7 @@ export const RadioCardsInput = ({ allowClear, id, label, onChange, options, valu
           </Radio>
         ))}
       </Radio.Group>
-      {allowClear && value !== undefined && value !== null
-        ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
-        : null}
+      <ClearChoice allowClear={allowClear} offered={options.map((option) => option.value)} onClear={() => { onChange?.(undefined) }} value={value} />
     </div>
   )
 }

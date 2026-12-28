@@ -26,7 +26,9 @@ describe('the plugin registry', () => {
     for (const [slot, name, implementation] of expected) {
       const resolved = resolvePlugin(slot, name)
       expect(resolved.ok, `${slot}/${name}`).toBe(true)
-      if (resolved.ok) { expect(resolved.implementation).toBe(implementation) }
+      // a summarizer is the function itself; a slot's component is fetched later, so it is its declaration that is compared
+      if (resolved.ok && slot === 'summarizer') { expect(resolved.implementation).toBe(implementation) }
+      if (resolved.ok && slot !== 'summarizer') { expect(resolved.implementation).toMatchObject({ kind: (implementation as SlotPlugin).kind }) }
     }
   })
 

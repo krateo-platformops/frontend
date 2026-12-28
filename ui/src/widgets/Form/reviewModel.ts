@@ -8,6 +8,7 @@ import { describeDataAddress } from '../FileInput/dataAddress'
 import { labelForPath } from './fieldLabels'
 import type { FieldLabelRegistry } from './fieldLabels'
 import { getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
+import { goneText, isGone, schemaChoices } from './goneChoice'
 import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
 import { formSections, GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys, NAME_KEYS, NAMESPACE_KEYS, nameIn } from './sections'
 import { getDefaultsFromSchema } from './utils'
@@ -136,7 +137,13 @@ export const isDefaultAt = (defaults: unknown, path: readonly (string | number)[
  * A value with no recorded label, or a label that is the value itself, reads as it is.
  */
 export const labelled = (path: readonly string[], node: JSONSchema4 | undefined, registry: OptionRegistry | undefined, entry: unknown): unknown => {
-  const fromRegistry = registry && node && getFieldOptionsSpec(node) ? registry : undefined
+  const spec = node ? getFieldOptionsSpec(node) : undefined
+  const fromRegistry = registry && spec ? registry : undefined
+  // A value its closed list no longer offers is not reviewed as its raw value.
+  if (spec ? registry?.allows([...path], entry) === false : isGone(schemaChoices(node), entry)) {
+    return goneText(fromRegistry?.labelFor([...path], entry))
+  }
+  if (fromRegistry && !optionLabelFor(node, entry) && fromRegistry.unchecked([...path], entry)) { return t('app.widgets.options.unchecked') }
   if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return entry }
   const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([...path], entry)
   return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry

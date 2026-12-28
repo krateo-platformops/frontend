@@ -13,9 +13,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { lintBlueprintDraft } from '../../components/Agentiko/blueprintDraft'
 import { AGENTIKO_PREVIEW_FILE_ADD_EVENT, type FileAddDetail } from '../../components/Agentiko/previewFileAdd'
 import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
+import { preloadBuilders } from '../../test/preloadBuilders'
 
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, unwrapFromConfigMapTemplate, wrapAsConfigMapTemplate, type ResourceNode } from './architecture'
 import { builderPublishChart, chartWith, hold, installAntdShims, installScrollShim, listen, mount, scrolled, seededChart } from './blueprintTestHarness'
+
+beforeAll(preloadBuilders)
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))
