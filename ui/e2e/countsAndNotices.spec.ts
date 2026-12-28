@@ -50,6 +50,8 @@ const SEGMENTS = JSON.stringify({
     name: { type: 'string', title: 'Name' },
     kind: { type: 'string', title: 'Kind', oneOf: [{ const: 'person', title: 'Person', titleLocales: { en: 'Person', it: 'Persona' } }, { const: 'group', title: 'Group', titleLocales: { en: 'Group', it: 'Gruppo' } }] },
     size: { type: 'string', title: 'Size', oneOf: [{ const: 's', title: 'Small', titleLocales: { en: 'Small', it: 'Una dimensione piccolissima' } }, { const: 'l', title: 'Large', titleLocales: { en: 'Large', it: 'Grande' } }] },
+    // A third section: the form is framed (sections.ts isFramed), where a short choice is segments.
+    details: { type: 'object', title: 'Details', properties: { note: { type: 'string', title: 'Note' } } },
   },
 })
 /* eslint-enable sort-keys/sort-keys-fix */

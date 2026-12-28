@@ -37,8 +37,8 @@ const TITLES = [
 const fixturesFor = (required: number): Record<string, unknown> => {
   const keys = TITLES.map((_, index) => `field${index}`)
   const stringSchema = JSON.stringify({
-    // A second section (the optional one) makes the form framed, which is what shows the action bar's list of what is left.
-    properties: { ...Object.fromEntries(keys.map((key, index) => [key, { title: TITLES[index], type: 'string' }])), extra: { properties: { note: { type: 'string' } }, title: 'Altro', type: 'object' } },
+    // Two more sections (the optional ones) make the form framed (sections.ts isFramed), which is what shows the action bar's list of what is left.
+    properties: { ...Object.fromEntries(keys.map((key, index) => [key, { title: TITLES[index], type: 'string' }])), extra: { properties: { note: { type: 'string' } }, title: 'Altro', type: 'object' }, more: { properties: { tag: { type: 'string' } }, title: 'Ancora', type: 'object' } },
     required: keys.slice(0, required),
     type: 'object',
   })
