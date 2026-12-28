@@ -109,6 +109,12 @@ jobs:
       - name: Widgets API reference in step with the schemas
         run: npx tsx scripts/update-readme-widgets.ts --check
 
+      # src/schemas/actions.schema.json is the one source of the action map and every widget schema copies it verbatim. A field added only
+      # there (extrasValues on openDrawer / openModal, #1476) never reached generate-crds, so the chart's CRDs pruned it for every Button.
+      # validate-schemas compares each widget's map with the canonical one and names the widget that drifted; nothing ran it before.
+      - name: Widget schemas' action maps in step with the canonical one
+        run: npm run validate-schemas
+
   # A change to a test file may alter how it READS a value, never what it EXPECTS: every string literal
   # on a line the change removes must come back unchanged on a line it adds (issue #317, where
   # sentences became structured diagnostics and tests read them through `englishOf`). Pull requests

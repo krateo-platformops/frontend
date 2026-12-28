@@ -43,7 +43,7 @@ describe('ReadinessPanel', () => {
     }
     const text = panel.textContent ?? ''
     expect(text.indexOf('Optional, not part of a badge')).toBeGreaterThan(text.indexOf('Values schema authored'))
-    expect(text.indexOf('Follows platform contract v2')).toBeGreaterThan(text.indexOf('Optional, not part of a badge'))
+    expect(text.indexOf('Follows the platform contract (v2)')).toBeGreaterThan(text.indexOf('Optional, not part of a badge'))
     expect(text).toContain('2 resources wired together.')
     expect(text).toContain('1 input, 1 required.')
   })

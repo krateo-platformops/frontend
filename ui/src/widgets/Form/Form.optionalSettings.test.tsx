@@ -92,14 +92,14 @@ describe('the folded row of optional settings', () => {
 
   it('still mounts the folded fields, so they validate and submit like an open field', () => {
     open()
-    expect(document.getElementById('database_owner')).toBeTruthy()
-    expect(document.getElementById('database_encoding')).toBeTruthy()
+    expect(document.querySelector<HTMLElement>('[id$="__database_owner"]')).toBeTruthy()
+    expect(document.querySelector<HTMLElement>('[id$="__database_encoding"]')).toBeTruthy()
   })
 
   it('keeps a value the person set in the row, and marks it changed when it is not the default', async () => {
     open()
-    fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })
-    fireEvent.change(document.getElementById('database_owner') as HTMLInputElement, { target: { value: 'orders' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_encoding"]') as HTMLInputElement, { target: { value: 'LATIN1' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_owner"]') as HTMLInputElement, { target: { value: 'orders' } })
     await waitFor(() => { expect(chips('database')).toEqual(['Owner: orders', 'Encoding: LATIN1 · changed']) })
     const changed = [...fold('database').querySelectorAll('[class*="foldChipChanged"]')].map((chip) => chip.textContent)
     expect(changed).toEqual(['Encoding: LATIN1 · changed'])
@@ -107,14 +107,14 @@ describe('the folded row of optional settings', () => {
 
   it('says a switch changed from its default, and what the default was', async () => {
     open()
-    fireEvent.click(document.getElementById('storage_resize') as HTMLElement)
+    fireEvent.click(document.querySelector<HTMLElement>('[id$="__storage_resize"]') as HTMLElement)
     await waitFor(() => { expect(chips('storage')).toContain('Resize in use volumes: Off · changed') })
     expect(within(card('storage')).getByText('Changed · default On')).toBeTruthy()
   })
 
   it('draws the switch, says the chip and the tag, and sends the Review row from one value: a boolean changed away from a default of true', async () => {
     open({ initialValues: { name: 'orders-db', storage: { resize: true, size: '20Gi' } }, reviewBeforeSubmit: true })
-    const toggle = document.getElementById('storage_resize') as HTMLElement
+    const toggle = document.querySelector<HTMLElement>('[id$="__storage_resize"]') as HTMLElement
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(toggle)
     await waitFor(() => { expect(chips('storage')).toContain('Resize in use volumes: Off · changed') })
@@ -163,14 +163,14 @@ describe('a nested object', () => {
   it('pairs short sibling fields on a row, CPU beside memory', () => {
     open({ fieldLayout: [{ fields: ['resources.requests.cpu', 'resources.requests.memory'] }] })
     const row = card('resources').querySelector('[class*="pairRow"]') as HTMLElement
-    expect([...row.querySelectorAll('input')].map((input) => input.id)).toEqual(['resources_requests_cpu', 'resources_requests_memory'])
+    expect([...row.querySelectorAll('input')].map((input) => input.id.replace(/^.*?__/, ''))).toEqual(['resources_requests_cpu', 'resources_requests_memory'])
   })
 })
 
 describe('a value that is the default', () => {
   it('says "default" inside a text input while the input holds it, and not once it is changed', async () => {
     open()
-    const limit = document.getElementById('resources_limits_cpu') as HTMLInputElement
+    const limit = document.querySelector<HTMLElement>('[id$="__resources_limits_cpu"]') as HTMLInputElement
     expect(limit.closest('[class*="ant-input-affix-wrapper"]')?.textContent).toBe('default')
     fireEvent.change(limit, { target: { value: '1' } })
     await waitFor(() => { expect(limit.closest('[class*="ant-input-affix-wrapper"]')?.textContent).toBe('') })
@@ -179,14 +179,14 @@ describe('a value that is the default', () => {
 
   it('keeps the same input while the mark comes and goes, so typing is not interrupted', () => {
     open()
-    const limit = document.getElementById('resources_limits_cpu') as HTMLInputElement
+    const limit = document.querySelector<HTMLElement>('[id$="__resources_limits_cpu"]') as HTMLInputElement
     fireEvent.change(limit, { target: { value: '1' } })
-    expect(document.getElementById('resources_limits_cpu')).toBe(limit)
+    expect(document.querySelector<HTMLElement>('[id$="__resources_limits_cpu"]')).toBe(limit)
   })
 
   it('marks nothing on a field with no default', () => {
     open()
-    expect(document.getElementById('resources_requests_cpu')?.closest('[class*="ant-input-affix-wrapper"]')).toBeNull()
+    expect(document.querySelector<HTMLElement>('[id$="__resources_requests_cpu"]')?.closest('[class*="ant-input-affix-wrapper"]')).toBeNull()
   })
 })
 
@@ -195,14 +195,14 @@ describe('the action bar', () => {
     open({ initialValues: { name: 'orders-db', storage: { resize: true, size: '20Gi' } } })
     await waitFor(() => { expect(status().textContent).toContain('All required fields filled') })
     expect(status().textContent).not.toContain('changed from')
-    fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })
-    fireEvent.click(document.getElementById('storage_resize') as HTMLElement)
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_encoding"]') as HTMLInputElement, { target: { value: 'LATIN1' } })
+    fireEvent.click(document.querySelector<HTMLElement>('[id$="__storage_resize"]') as HTMLElement)
     await waitFor(() => { expect(status().textContent).toContain('2 settings changed from their defaults') })
   })
 
   it('keeps the separator with the first part, so a wrapped second part never starts with it', async () => {
     open({ initialValues: { name: 'orders-db', storage: { resize: true, size: '20Gi' } } })
-    fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_encoding"]') as HTMLInputElement, { target: { value: 'LATIN1' } })
     await waitFor(() => { expect(status().textContent).toContain('changed from') })
     const changed = status().querySelector('[class*="changedStatus"]') as HTMLElement
     expect(changed.textContent?.startsWith('·')).toBe(false)
@@ -211,13 +211,13 @@ describe('the action bar', () => {
 
   it('says one setting, in the singular', async () => {
     open({ initialValues: { name: 'orders-db' } })
-    fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })
+    fireEvent.change(document.querySelector<HTMLElement>('[id$="__database_encoding"]') as HTMLInputElement, { target: { value: 'LATIN1' } })
     await waitFor(() => { expect(status().textContent).toContain('1 setting changed from its default') })
   })
 
   it('counts a change back to the default as no change', async () => {
     open({ initialValues: { name: 'orders-db' } })
-    const encoding = document.getElementById('database_encoding') as HTMLInputElement
+    const encoding = document.querySelector<HTMLElement>('[id$="__database_encoding"]') as HTMLInputElement
     fireEvent.change(encoding, { target: { value: 'LATIN1' } })
     await waitFor(() => { expect(status().textContent).toContain('changed from') })
     fireEvent.change(encoding, { target: { value: 'UTF8' } })

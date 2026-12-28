@@ -67,6 +67,6 @@ describe('Form action bar', () => {
     insideDrawer = true
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData} />)
     expect(actionBar(container)).toBeNull()
-    expect(container.querySelector('input#feedback')).not.toBeNull()
+    expect(container.querySelector('input[id$="__feedback"]')).not.toBeNull()
   })
 })

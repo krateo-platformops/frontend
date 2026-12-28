@@ -3,6 +3,7 @@ import { isEqual } from 'lodash'
 
 import { t } from '../../i18n'
 import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/secretFields'
+import { describeDataAddress } from '../FileInput/dataAddress'
 
 import { labelForPath } from './fieldLabels'
 import type { FieldLabelRegistry } from './fieldLabels'
@@ -116,6 +117,12 @@ const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
 export const defaultAt = (defaults: unknown, path: readonly (string | number)[]): unknown =>
   path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), defaults)
 
+/** The default list's entry at a position, or undefined when the default holds no list there or no entry at that position. */
+const defaultEntryAt = (defaults: unknown, path: readonly string[], index: number): unknown => {
+  const list = defaultAt(defaults, path)
+  return Array.isArray(list) ? list[index] : undefined
+}
+
 /**
  * Whether a value is the schema's default at its path: the one notion of "default" the form shares
  * with the Review step (its "default" mark) and the form's own marks (settingsSummary.ts).
@@ -137,7 +144,7 @@ export const labelled = (path: readonly string[], node: JSONSchema4 | undefined,
 
 export const text = (value: unknown): string => {
   if (typeof value === 'boolean') { return value ? t('app.widgets.form.review-on') : t('app.widgets.form.review-off') }
-  if (typeof value === 'string') { return value }
+  if (typeof value === 'string') { return describeDataAddress(value) ?? value }
   if (typeof value === 'number' || typeof value === 'bigint') { return String(value) }
   return JSON.stringify(value) ?? ''
 }
@@ -158,50 +165,59 @@ interface Context {
   authored: ReadonlySet<string>
   counts: { defaults: number; set: number }
   defaults: unknown
+  /** Inside one entry of a list of objects: whether the entry as a whole is the schema's default entry at that position (then every value in it is a default) or not (then every value in it is the person's). */
+  entry?: 'default' | 'set'
   fieldLabels: FieldLabelRegistry | undefined
   registry: OptionRegistry | undefined
 }
 
 /**
  * The rows of one object. A nested object is a sub-heading named by the titles down to it
- * ("Resources · requests") with its values indented under it; a heading is written before the first
- * value that stands under it, and again when values follow a nested object. `sectionTitle` heads the
- * values of the section itself that follow a nested object.
+ * ("Resources · requests") with its values indented under it; a heading is written once, before the
+ * first value that stands under it. An object's own values come first and its nested objects after
+ * them, so nothing has to be headed a second time.
  */
-const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<string, unknown>, path: string[], trail: string[], sectionTitle: string, out: ReviewRow[]): void => {
-  // The section's own first values need no heading; every nested object's do.
-  const state = { headed: trail.length === 0, nested: trail.length > 0 }
+const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<string, unknown>, path: string[], trail: string[], out: ReviewRow[]): void => {
+  // The section's own values need no heading; every nested object's do.
+  const nested = trail.length > 0
+  let headed = !nested
   const heading = () => {
-    if (!state.headed) {
-      out.push({ kind: 'heading', label: trail.length ? trail.join(' · ') : sectionTitle })
-      state.headed = true
+    if (!headed) {
+      out.push({ kind: 'heading', label: trail.join(' · ') })
+      headed = true
     }
   }
-  const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown) => {
+  const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown, judged = ctx.entry) => {
     heading()
-    const isDefault = isDefaultAt(ctx.defaults, at, raw)
+    const isDefault = judged ? judged === 'default' : isDefaultAt(ctx.defaults, at, raw)
     ctx.counts[isDefault ? 'defaults' : 'set'] += 1
-    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, path: at.join('.'), value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
+    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: nested, isDefault, kind: 'row', label, path: at.join('.'), value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
   }
 
-  for (const key of orderedKeys(node, value)) {
+  const isNested = (key: string) => {
+    const entry = value[key]
+    return isRecord(entry) || (Array.isArray(entry) && entry.some(isRecord))
+  }
+  const keys = orderedKeys(node, value)
+
+  for (const key of [...keys.filter((each) => !isNested(each)), ...keys.filter(isNested)]) {
     const child = node?.properties?.[key]
     const entry = value[key]
     const label = titleOf(ctx.fieldLabels, path, child, key)
     const at = [...path, key]
     if (isRecord(entry)) {
-      walkObject(ctx, child, entry, at, [...trail, label], sectionTitle, out)
-      state.headed = false
-      state.nested = true
+      walkObject(ctx, child, entry, at, [...trail, label], out)
     } else if (Array.isArray(entry) && entry.some(isRecord)) {
       entry.forEach((item, index) => {
         const itemLabel = `${label} · ${index + 1}`
+        // An entry of a list is judged as a whole against the default list's entry at the same position: equal is a default, and an added or
+        // changed one is the person's (its values are not split into defaults and set ones).
+        const judged = ctx.entry ?? (isEqual(item, defaultEntryAt(ctx.defaults, at, index)) ? 'default' : 'set')
+        const inEntry = { ...ctx, entry: judged }
         if (isRecord(item)) {
-          walkObject(ctx, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], sectionTitle, out)
-          state.headed = false
-          state.nested = true
+          walkObject(inEntry, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], out)
         } else {
-          leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item)
+          leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item, judged)
         }
       })
     } else if (Array.isArray(entry)) {
@@ -276,13 +292,13 @@ export const buildReview = ({ agentKeys, fieldLabels, hide, optionLabels, schema
       const keys = section.id === LOCATION_SECTION ? identity : loose
       const own = Object.fromEntries(keys.map((key) => [key, shown[key]]))
       const declared = Object.entries(properties ?? {})
-      walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => keys.includes(key))) }, own, [], [], title, rows)
+      walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => keys.includes(key))) }, own, [], [], rows)
       const inSection = (key: string) => (section.id === LOCATION_SECTION ? located.includes(key) : !located.includes(key))
       const looseNode: JSONSchema4 = { properties: Object.fromEntries(declared.filter(([key, child]) => !isGroup(child) && inSection(key))) }
       unsetFieldsOf(looseNode, own, [], [], skip, unsetFields)
     } else {
       const entry = shown[section.id]
-      if (isRecord(entry)) { walkObject(ctx, properties?.[section.id], entry, [section.id], [], title, rows) }
+      if (isRecord(entry)) { walkObject(ctx, properties?.[section.id], entry, [section.id], [], rows) }
       unsetFieldsOf(properties?.[section.id], entry, [section.id], [], skip, unsetFields)
     }
     if (rows.length || unsetFields.length) {

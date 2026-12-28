@@ -270,6 +270,10 @@
   white-space: normal;
 }
 
+/* `secondaryVariant: note`: the same muted second line, written in the page's text font: a sentence is not a code-like value. */
+.lineNote {
+  font-family: inherit;
+}
 
 /* A string cell with `secondaryVariant: chip`: the value and, beside it on the same line, the second text as a small
    mono chip. They wrap onto two lines only when the cell is too narrow for both. */
@@ -435,4 +439,96 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A column stacked under another on a narrow table (`stackBelow`): the cell as it was, then one muted line per stacked value. */
+.stackedCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.stackedParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-smd);
+}
+
+/* One stacked column's value: its title, then the value as its own renderer draws it (a tag, a link, a text with its second text), on a wrapping line. */
+.stackedPart {
+  align-items: baseline;
+  color: var(--ant-color-text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--krateo-text-caption);
+  gap: var(--spacing-xxs) var(--spacing-xs);
+
+  /* Never wider than the column it stacks under: the part wraps, at a space, a slash or a dot first, inside a word only when nothing else is left. */
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A string cell with `secondaryLines`: the cell as it was, then a few short muted lines, one per entry, in the mono label size. On a wide table
+   each is ONE line, cut with an ellipsis (its full text is its title); nothing is drawn for a cell without entries. */
+.withLines {
+  display: grid;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.linesBlock {
+  display: grid;
+  min-width: 0;
+}
+
+.lineOne {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stackedPart > * {
+  min-inline-size: 0;
+}
+
+/* A long value takes its own line. */
+.stackedPartLong {
+  flex-basis: 100%;
+}
+
+/* A cell's own `href`: the cell's content is a link, in the theme's link ink, underlined on hover and focus. */
+.cellLink {
+  color: var(--ant-color-link, inherit);
+  max-width: 100%;
+}
+
+.cellLink:hover,
+.cellLink:focus-visible {
+  text-decoration: underline;
+}
+
+/* On a narrow table the lines are the least important thing in the cell: they come after the stacked parts ("Status: ..."), whatever the cell's own
+   order, and they WRAP where nobody can hover to read the rest. `.withLines` dissolves so its two children take part in the host's own flex column. */
+.stackedCell > .withLines {
+  display: contents;
+}
+
+.stackedCell > .stackedParts {
+  order: 1;
+}
+
+.stackedCell .linesBlock {
+  /* Wrapping inside the width a reader can see, as the stacked parts do (tableStacked.tsx), also where another column keeps the table wider. */
+  max-inline-size: var(--stacked-width, none);
+  order: 2;
+}
+
+.stackedCell .lineOne {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

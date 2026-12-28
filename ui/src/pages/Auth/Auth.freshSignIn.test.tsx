@@ -32,7 +32,7 @@ const OIDC = {
   path: '/oidc/github',
 }
 const FOREIGN = 'the-foreign-code'
-const MISMATCH_TEXT = /does not belong to a sign-in started in this browser/i
+const MISMATCH_TEXT = /wasn’t started in this browser/i
 
 const toUrl = (input: RequestInfo | URL): string => {
   if (typeof input === 'string') { return input }

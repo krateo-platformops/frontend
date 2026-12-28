@@ -30,9 +30,10 @@ import { createContext, useContext } from 'react'
 import type { SseSubscriber } from '../hooks/sseClient'
 import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
+import type { AuthFailureCause } from '../utils/authFailureCause'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
-import type { AllowlistedGet, AllowlistedPost } from './allowlistedPost'
+import type { AllowlistedGet, AllowlistedPost, PostRefusal } from './allowlistedPost'
 import type { ServiceCall } from './serviceCall'
 
 /**
@@ -55,9 +56,15 @@ export interface SignedInSession {
   /** The tab's shared signed-in SSE client (hooks/signedInSseClient.ts), which authenticates with the bearer. */
   readonly subscribeSse: (url: string, topic: string, subscriber: SseSubscriber) => () => void
   /** The in-place session resume (utils/sessionResume), for a channel that met a 401 and must know how it ended. */
-  readonly resume: () => Promise<SessionResumeOutcome>
+  readonly resume: (cause?: AuthFailureCause) => Promise<SessionResumeOutcome>
   /** Whether a session resume is pending: error toasts hold off meanwhile, so the modal is not buried. */
   readonly isResumePending: () => boolean
+  /**
+   * The person's sign-in was ended (the step-up exchange answered SessionEnded): raise the sign-in surface for it. Here and
+   * not in the step-up code, because only the signed-in transport may bind the session resume; a public page has no such
+   * surface and no session to end.
+   */
+  readonly sessionEnded: () => void
   /** Leave for the sign-in page — a widget whose credentials snowplow says are unusable. */
   readonly signInAgain: () => void
 }
@@ -90,6 +97,12 @@ export interface WidgetTransport {
    * (transport/allowlistedPost.ts); `signal` cancels it.
    */
   readonly post?: AllowlistedPost
+  /**
+   * Whether a `post` to a path would be refused (its reason) or admitted (undefined), said without sending anything: how a
+   * form knows at once that it cannot be sent. Both transports carry it beside `post`, from the same allowlist. Absent: the
+   * transport says nothing, and a form is not held back.
+   */
+  readonly postRefusal?: PostRefusal
   /**
    * A plain same-origin JSON GET to a path under the same allowlist, with no credential: a widget's
    * `publicSource`. Both transports carry the same one (transport/allowlistedPost.ts).

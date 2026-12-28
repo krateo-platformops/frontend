@@ -70,7 +70,7 @@ const widgetData = (): FormWidgetData => ({
   submitActionId: 'submit',
 })
 
-const input = (id: string) => document.querySelector<HTMLInputElement>(`input#${id}`) as HTMLInputElement
+const input = (id: string) => document.querySelector<HTMLInputElement>(`input[id$="__${id}"]`) as HTMLInputElement
 const submit = () => { fireEvent.submit(document.querySelector('form') as HTMLFormElement) }
 const submitted = async (): Promise<Record<string, unknown>> => {
   submit()

@@ -1,9 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Segmented as AntdSegmented } from 'antd'
+import { useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
+import { useAddressParams } from '../../hooks/useAddressParams'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Segmented.module.css'
@@ -43,13 +45,38 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
   const disabled = widgetData.disabled || offOnTab
   // The schema requires the list, which a CR can still leave out: no options draws no segments.
   const options: SegmentedOption[] = given ?? []
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
 
   const fallback = defaultValue ?? options[0]?.value
   const value = searchParams.get(queryParam) ?? fallback
 
+  // A row of segments wider than its container scrolls inside its own box, and the chosen segment is brought into view in it (the box's own
+  // scroll, never the page's: scrollIntoView would also move every scrolling ancestor).
+  const box = useRef<HTMLDivElement>(null)
+  const bringChosenIntoView = useCallback(() => {
+    const selected = box.current?.querySelector<HTMLElement>('.ant-segmented-item-selected')
+    if (!box.current || !selected) { return }
+    const outer = box.current.getBoundingClientRect()
+    const inner = selected.getBoundingClientRect()
+    if (inner.left < outer.left) {
+      box.current.scrollLeft += inner.left - outer.left
+    } else if (inner.right > outer.right) {
+      box.current.scrollLeft += inner.right - outer.right
+    }
+  }, [])
+  useEffect(() => {
+    bringChosenIntoView()
+    // The labels change width when the page's font arrives after the first draw: the chosen segment is brought into view again then.
+    const track = box.current?.firstElementChild
+    if (!track || typeof ResizeObserver === 'undefined') { return undefined }
+    const watcher = new ResizeObserver(bringChosenIntoView)
+    watcher.observe(track)
+    return () => { watcher.disconnect() }
+  }, [bringChosenIntoView, value, options.length])
+
   const onChange = (next: string) => {
-    setSearchParams((prev) => {
+    writeParams((prev) => {
       const params = new URLSearchParams(prev)
       if (next === fallback) {
         params.delete(queryParam)
@@ -62,24 +89,26 @@ const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
 
   return (
     <TabDisabledNote off={offOnTab} reason={disabledOnTabsReason}>
-      <AntdSegmented<string>
-        aria-label={ariaLabel}
-        block={block}
-        className={block ? undefined : styles.fit}
-        disabled={disabled}
-        key={uid}
-        onChange={onChange}
-        options={options.map((option) => ({
-          disabled: option.disabled,
-          label: labelOf(option),
-          tooltip: option.tooltip,
-          value: option.value,
-        }))}
-        shape={shape}
-        size={size}
-        value={value}
-        vertical={vertical}
-      />
+      <div className={block ? `${styles.scroll} ${styles.scrollBlock}` : styles.scroll} ref={box}>
+        <AntdSegmented<string>
+          aria-label={ariaLabel}
+          block={block}
+          className={block ? styles.wide : styles.fit}
+          disabled={disabled}
+          key={uid}
+          onChange={onChange}
+          options={options.map((option) => ({
+            disabled: option.disabled,
+            label: labelOf(option),
+            tooltip: option.tooltip,
+            value: option.value,
+          }))}
+          shape={shape}
+          size={size}
+          value={value}
+          vertical={vertical}
+        />
+      </div>
     </TabDisabledNote>
   )
 }

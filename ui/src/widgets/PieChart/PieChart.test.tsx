@@ -18,6 +18,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { CHART_MARGIN } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
 
 const { pieProps } = vi.hoisted(() => ({ pieProps: [] as Record<string, unknown>[] }))
@@ -92,8 +93,9 @@ describe('PieChart widget — legend text legible on the dark theme', () => {
     expect(of({ data: rows(9), height: 180, legendPosition: 'left' })).toEqual({ height: 240, length: 240 })
     // The operator's categories are in the legend with or without a slice, and so is one they left out.
     expect(of({ colorMap: { k0: 'red', zero: 'gray' }, data: rows(2), height: 180, legendPosition: 'right' })).toEqual({ height: 180, length: 96 })
-    // Under the donut it is a row, and the height is the operator's.
-    expect(of({ data: rows(9), height: 180 })).toEqual({ height: 180, length: undefined })
+    // Under the donut it is a row held to the chart's measured width (600 here) that may wrap onto more rows, and the height is the operator's.
+    expect(of({ data: rows(9), height: 180 })).toEqual({ height: 180, length: 600 - 2 * CHART_MARGIN })
+    expect(((renderPie({ data: rows(9), height: 180 }).legend as LegendShape).color as { maxRows?: number }).maxRows).toBeGreaterThan(3)
     expect(renderPie({ data: rows(9), height: 180, legend: false, legendPosition: 'right' }).height).toBe(180)
   })
 
@@ -108,12 +110,13 @@ describe('PieChart widget — a category the colorMap does not name', () => {
   // G2 sizes the legend from the scale's domain and fills it from the data. A data category outside an
   // explicit domain (the alerts "By signal" donut: data `logs`, colorMap `Logs`) left the legend a letter
   // wide with a pager, and drew the slice in the first named colour. In the domain, it has its own entry.
-  it('puts it in the scale after the named ones, with a colour of its own', () => {
+  it('puts it in the scale in the order of the data, with a colour of its own, the named ones keeping their colours', () => {
     const scale = renderPie({ colorMap: { Logs: 'blue', Metric: 'cyan' }, data: [{ k: 'logs', v: 6 }, { k: 'Metric', v: 1 }] }).scale as ColorScale
 
-    expect(scale.color?.domain).toEqual(['Logs', 'Metric', 'logs'])
+    // The data's order first (logs, Metric), then the operator's category the data does not carry (Logs).
+    expect(scale.color?.domain).toEqual(['logs', 'Metric', 'Logs'])
     expect(scale.color?.range).toHaveLength(3)
-    expect(scale.color?.range?.slice(0, 2)).toEqual([getColorCode('blue'), getColorCode('cyan')])
+    expect(scale.color?.range?.slice(1)).toEqual([getColorCode('cyan'), getColorCode('blue')])
     expect(new Set(scale.color?.range).size, 'the unnamed category must not share a named one\'s colour').toBe(3)
   })
 

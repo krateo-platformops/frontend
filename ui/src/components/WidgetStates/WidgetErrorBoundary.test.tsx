@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import WidgetErrorBoundary from './WidgetErrorBoundary'
 
 const copied = vi.hoisted(() => vi.fn())
-vi.mock('react-copy-to-clipboard-ts', () => ({
-  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement; onCopy: () => void; text: string }) => (
-    <span onClick={() => { copied(text); onCopy() }}>{children}</span>
-  ),
+vi.mock('../../utils/writeClipboard', () => ({
+  writeClipboard: (text: string) => {
+    copied(text)
+
+    return Promise.resolve(true)
+  },
 }))
 
 /**
@@ -152,10 +154,11 @@ describe('WidgetErrorBoundary stale chunk', () => {
       expect(screen.getByText('recovered')).toBeTruthy()
     })
 
-    it('copies the technical message with the details, and never draws it', () => {
+    it('copies the technical message with the details, and never draws it', async () => {
       render(<WidgetErrorBoundary widgetId='alerts-summary'><Boom message='legend expected an array' /></WidgetErrorBoundary>)
       expect(screen.queryByText(/legend expected an array/)).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: /Copy details/ }))
+      await waitFor(() => { expect(copied).toHaveBeenCalled() })
       const text = String(copied.mock.calls.at(-1)?.[0])
       expect(text).toContain('alerts-summary')
       expect(text).toContain('legend expected an array')

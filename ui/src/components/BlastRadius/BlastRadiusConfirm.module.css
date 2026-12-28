@@ -79,13 +79,15 @@
   font-family: var(--font-mono);
   font-size: var(--krateo-text-body-sm);
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Facts grid: resource / cluster / namespace / object-count. */
 .facts {
   display: grid;
   gap: var(--spacing-xs) var(--spacing-smd);
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   margin: 0;
 }
 
@@ -105,7 +107,7 @@
   font-family: var(--font-mono);
   font-size: var(--krateo-text-caption);
   margin: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Diff surface. */
@@ -165,8 +167,6 @@
   gap: var(--spacing-sm);
   list-style: none;
   margin: 0;
-  max-height: 280px;
-  overflow: auto;
   padding: 0;
 }
 
@@ -195,6 +195,8 @@
   color: color-mix(in srgb, var(--text-color) 55%, transparent);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-caption);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The per-op irreversible badge (DELETE): crimson, quiet, unmissable. */

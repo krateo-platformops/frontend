@@ -83,6 +83,12 @@ export interface InlineNavItem {
   badge?: number
   /** This page is where `/` opens when it is allowed to the viewer (a page's `krateo.io/nav-home`); see `landingOf`. */
   home?: boolean
+  /**
+   * The address of the page that replaces this one (a page's `krateo.io/nav-superseded-by`). The entry is left out of the
+   * sidebar only when the viewer's own sidebar, after every right has been applied, draws that address; see `hideSuperseded`.
+   * The page stays reachable by its address either way.
+   */
+  supersededBy?: string
 }
 
 /** Antd Menu entry data (icon resolved to JSX by the component). */
@@ -237,6 +243,93 @@ const landingOf = (
 }
 
 /**
+ * One path claimed by more than one item: the page that opens, and everyone who claimed it.
+ * The Menu writes it to the browser's console, once per distinct claim.
+ */
+export interface PathClaim {
+  /** Who claimed the path, in the order the choice ranks them: the first is the one that opens. */
+  claimants: string[]
+  path: string
+}
+
+/** Names a claimant the way a person finds it on the cluster: `<namespace>/<page root name>`. */
+const claimantName = (item: InlineNavItem): string => {
+  if (item.resourceRefId) { return item.resourceRefId }
+  if (item.page) { return `${item.namespace ? `${item.namespace}/` : ''}page-${item.page}` }
+  return item.label ?? item.path ?? '(unnamed)'
+}
+
+/**
+ * THE CHOICE WHEN ONE PATH IS CLAIMED MORE THAN ONCE (the same page generated into each tenant's namespace, or two charts
+ * declaring one address). A router serves one page per path and an entry's key IS its path, so exactly one claimant stays. The
+ * choice depends on the claimants alone, never on the order they arrived in: a claimant the viewer may open before one they may
+ * not, then the lower `order`, then the namespace, then the page's name. So two renders, two browsers and two list orders all
+ * open the same page.
+ */
+const claimRank = (item: InlineNavItem, allowed: boolean): [number, number, string, string] =>
+  [allowed ? 0 : 1, item.order ?? 100, item.namespace ?? '', claimantName(item)]
+
+const compareRanks = (left: ReturnType<typeof claimRank>, right: ReturnType<typeof claimRank>): number => {
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] < right[index]) { return -1 }
+    if (left[index] > right[index]) { return 1 }
+  }
+  return 0
+}
+
+/**
+ * Settles every path claimed twice. `pool` is the claim set (route claimants, or entry claimants); the result is the claimants
+ * that LOSE, and one PathClaim per contested path. Pure: no logging here (the Menu logs, once per distinct claim).
+ */
+const settleClaims = (
+  pool: readonly InlineNavItem[],
+  allowedOf: (item: InlineNavItem) => boolean,
+): { claims: PathClaim[]; losers: Set<InlineNavItem> } => {
+  const byPath = new Map<string, InlineNavItem[]>()
+  for (const item of pool) {
+    if (item.path) { byPath.set(item.path, [...(byPath.get(item.path) ?? []), item]) }
+  }
+  const claims: PathClaim[] = []
+  const losers = new Set<InlineNavItem>()
+  for (const [path, claimants] of byPath) {
+    if (claimants.length < 2) { continue }
+    const ranked = claimants
+      .map((item) => ({ item, rank: claimRank(item, allowedOf(item)) }))
+      .sort((left, right) => compareRanks(left.rank, right.rank))
+    ranked.slice(1).forEach(({ item }) => losers.add(item))
+    claims.push({ claimants: ranked.map(({ item }) => claimantName(item)), path })
+  }
+  return { claims, losers }
+}
+
+/**
+ * THE ENTRIES A REPLACEMENT MAKES REDUNDANT. `candidates` are the entries this viewer's sidebar would draw, every right applied;
+ * the result is the keys to leave out. An entry that names a replacement (`supersededBy`) is left out only when that address is
+ * itself one of the candidates, so nobody is ever left without a way to the page. An entry that names itself, or whose
+ * replacements lead round a circle back to it, stays: there is no replacement to go to. A chain (A names B, B names C) leaves out
+ * every entry that has a replacement further on: C is drawn, and A and B both reach it. The pages stay reachable by their address.
+ */
+export const hideSuperseded = (candidates: readonly { key: string; supersededBy?: string }[]): Set<string> => {
+  const drawn = new Set(candidates.map(({ key }) => key))
+  const next = new Map<string, string>()
+  for (const { key, supersededBy } of candidates) {
+    if (supersededBy && supersededBy !== key && drawn.has(supersededBy)) { next.set(key, supersededBy) }
+  }
+  const hidden = new Set<string>()
+  for (const key of next.keys()) {
+    // On a circle: following the replacements from `key` comes back to `key` within as many steps as there are links.
+    let at = next.get(key)
+    let steps = 0
+    while (at !== undefined && at !== key && steps <= next.size) {
+      at = next.get(at)
+      steps += 1
+    }
+    if (at !== key) { hidden.add(key) }
+  }
+  return hidden
+}
+
+/**
  * Build the antd-Menu entries + app routes from inline nav items.
  * - ROUTES: every item with a `path` (label OPTIONAL → a label-less item is a
  *   route-only/hidden route, e.g. /search, detail, create). Content endpoint via
@@ -254,14 +347,22 @@ export const buildNavModel = (
   namespace: string = '',
   deniedRefIds: readonly string[] = [],
   failedRefs: Readonly<Record<string, RefFailure>> = {},
-): { denied: DeniedRoute[]; entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
+): { claims: PathClaim[]; denied: DeniedRoute[]; entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
   const sorted = [...items].sort((left, right) => (left.order ?? 100) - (right.order ?? 100))
+
+  // ONE CLAIMANT PER PATH. Routes and entries are settled apart: a link-only entry owns no route, so it may share a path with a
+  // route-only root without either contesting the other. See settleClaims for the rule that picks the one that stays.
+  const allowedOf = (item: InlineNavItem) => isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs, true)
+  const routeClaims = settleClaims(sorted.filter((item) => !!item.path && !item.linkOnly), allowedOf)
+  const entryClaims = settleClaims(sorted.filter((item) => !!item.label && !!item.path && item.type !== 'divider'), allowedOf)
+  const claims = [...routeClaims.claims, ...entryClaims.claims.filter(({ path }) => !routeClaims.claims.some((claim) => claim.path === path))]
+  const live = sorted.filter((item) => !routeClaims.losers.has(item) && !entryClaims.losers.has(item))
 
   // `linkOnly` is filtered out here and ONLY here: such an item still reaches `entries` below like
   // any other labelled one. See InlineNavItem.linkOnly — registering its concrete path would
   // shadow the templated route that owns the page and strip the route param off the match.
   const routes: AppRoute[] = sorted
-    .filter((item): item is InlineNavItem & { path: string } => !!item.path && !item.linkOnly)
+    .filter((item): item is InlineNavItem & { path: string } => !!item.path && !item.linkOnly && !routeClaims.losers.has(item))
     .map((item) => ({
       endpoint: resolveContentEndpoint(item, resourcesRefs, namespace),
       path: item.path,
@@ -273,7 +374,7 @@ export const buildNavModel = (
 
   // Every entry that has a ref to check, when NONE of them was checked: the failures snowplow reported,
   // or an empty list when it returned no refs at all. Undefined as soon as one was answered.
-  const gated = sorted.filter((item) => item.label && item.path && item.resourceRefId)
+  const gated = live.filter((item) => item.label && item.path && item.resourceRefId)
   const unchecked = gated.length > 0 && nothingWasChecked(resourcesRefs, deniedRefIds)
     ? gated.flatMap((item) => failedRefs[item.resourceRefId ?? ''] ?? [])
     : undefined
@@ -282,6 +383,7 @@ export const buildNavModel = (
     if (item.type === 'divider') {
       return [{ key: `divider-${item.order ?? idx}`, type: 'divider' as const }]
     }
+    if (entryClaims.losers.has(item)) { return [] }
     if (item.label && item.path && isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs)) {
       // One notice speaks for every entry when none was checked; a mark on each would repeat it.
       const failure = unchecked || !item.resourceRefId ? undefined : failedRefs[item.resourceRefId]
@@ -289,15 +391,20 @@ export const buildNavModel = (
     }
     return []
   })
+  const superseded = hideSuperseded(live.flatMap((item) => (
+    item.label && item.path && entries.some((entry) => entry.key === item.path) ? [{ key: item.path, supersededBy: item.supersededBy }] : []
+  )))
+  const drawn = superseded.size > 0 ? entries.filter((entry) => !superseded.has(entry.key)) : entries
 
   // The pages the viewer's identity was demonstrably refused (snowplow answered `allowed: false` for their root and no entry was
   // drawn): kept, with their address and label, so that opening one says "not available to you" instead of "not found".
   // Never one that could not be checked (it carries an error and stays an entry) and never one with nothing evaluated.
-  const denied: DeniedRoute[] = sorted.flatMap((item) => (
+  // Only a claimant that kept its path: a copy that lost the path to a page the viewer may open is no refusal.
+  const denied: DeniedRoute[] = live.flatMap((item) => (
     item.label && item.path && item.resourceRefId && !item.linkOnly && !isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs, true)
       ? [{ path: item.path, title: item.label }]
       : []
   ))
 
-  return { denied, entries, landing: landingOf(sorted, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
+  return { claims, denied, entries: drawn, landing: landingOf(live, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
 }

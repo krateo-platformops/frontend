@@ -24,13 +24,16 @@
 import { useEffect, useRef } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
+import { useAddressParams } from '../../hooks/useAddressParams'
+
 import type { AskAccess } from './availability'
 
 /** Consume the `?ask=` deep-link. `ready`: seed one turn per navigation that carries it, via
  * `onAsk`. `locked` or `unavailable`: `onRefused` (the provider opens the rail, which explains).
  * Either way the param is stripped. `checking`: wait for the verdict. No `ask` present: no-op. */
 export const useAskDeepLink = (access: AskAccess, onAsk: (ask: string) => void, onRefused: () => void): void => {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const writeParams = useAddressParams()
   const { key } = useLocation()
   /*
    * The navigation entry whose `ask` was handled. Keyed on the entry, not a once-only flag: the
@@ -52,8 +55,10 @@ export const useAskDeepLink = (access: AskAccess, onAsk: (ask: string) => void, 
         onRefused()
       }
     }
-    const next = new URLSearchParams(searchParams)
-    next.delete('ask')
-    setSearchParams(next, { replace: true })
-  }, [access, key, onAsk, onRefused, searchParams, setSearchParams])
+    writeParams((current) => {
+      current.delete('ask')
+
+      return current
+    }, { replace: true })
+  }, [access, key, onAsk, onRefused, searchParams, writeParams])
 }

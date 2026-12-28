@@ -14,6 +14,7 @@
  */
 import { codeChallengeOf, newCodeVerifier, newSocialLoginState, socialLoginURL } from '../pages/Login/SocialLogin/SocialLogin'
 import { getUserInfo } from '../utils/getUserInfo'
+import { popupFeatures } from '../utils/popupFeatures'
 
 import { type ExchangeFailure, exchangeStepUpCode, type StepUpOffer } from './stepUpFlow'
 import { STEP_UP_STATE_PREFIX } from './stepUpPending'
@@ -48,8 +49,6 @@ export interface PopupSession {
   cancel: () => void
 }
 
-/** Where the popup sits: a normal small window, centred on the opener. */
-const FEATURES = 'popup=yes,width=520,height=680'
 /** How often the portal looks for a closed window (it gets no event for that). */
 const CLOSED_POLL_MS = 500
 
@@ -78,12 +77,13 @@ export const openVerifyPopup = (
   authnBase: string,
   deps: PopupDeps = realDeps(),
   redone = false,
+  secondRound = false,
 ): PopupSession | null => {
   if (active) {
     active.focus()
     return active
   }
-  const popup = deps.open('', STEP_UP_POPUP_NAME, FEATURES)
+  const popup = deps.open('', STEP_UP_POPUP_NAME, popupFeatures())
   if (popup === null) { return null }
 
   let state: string | null = null
@@ -128,7 +128,7 @@ export const openVerifyPopup = (
     verifier = null
     exchanging = true
     closePopup()
-    void exchangeStepUpCode({ acr, authnBase, code, offer, redone, sessionUsername: username, verifier: sentVerifier })
+    void exchangeStepUpCode({ acr, authnBase, code, offer, redone, secondRound, sessionUsername: username, verifier: sentVerifier })
       .then((result) => { settle(result.ok ? { kind: 'verified' } : { kind: 'failed', reason: result.reason }) })
   }
 
@@ -167,6 +167,9 @@ export const openVerifyPopup = (
 
   return session
 }
+
+/** Close the verification window, when one is open: the session dialog's own sign-in window goes first, and this one would sit under it. */
+export const cancelVerifyPopup = (): void => { active?.cancel() }
 
 /** Test seam: forget a window left open by a test. */
 export const resetPopupForTests = (): void => { active = null }

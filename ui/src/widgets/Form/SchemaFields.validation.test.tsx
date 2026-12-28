@@ -12,7 +12,7 @@ import type { JSONSchema4 } from 'json-schema'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { SchemaFields } from './SchemaFields'
-import { patternMessage, rulesFor } from './schemaRules'
+import { rulesFor } from './schemaRules'
 
 afterEach(() => { cleanup() })
 
@@ -63,7 +63,7 @@ describe('rulesFor', () => {
 
   it('checks pattern, minLength and maxLength on strings', async () => {
     const node: JSONSchema4 = { maxLength: 5, minLength: 2, pattern: '^[a-z]+$', title: 'Repo', type: 'string' }
-    expect(await firstError(node, 'Abc')).toBe('Use the format this field expects.')
+    expect(await firstError(node, 'Abc')).toBe('Check the format of this value.')
     expect(await firstError(node, 'a')).toBe('Repo must be at least 2 characters')
     expect(await firstError(node, 'abcdef')).toBe('Repo must be at most 5 characters')
     expect(await firstError(node, 'abc')).toBeNull()
@@ -92,28 +92,6 @@ describe('rulesFor', () => {
     expect(await firstError(node, ['a'])).toBe('Zones needs at least 2 entries')
     expect(await firstError(node, ['a', 'b', 'c'])).toBe('Zones allows at most 2 entries')
     expect(await firstError(node, ['a', 'b'])).toBeNull()
-  })
-})
-
-describe('what a pattern says: what to type, never the regex', () => {
-  const say = (pattern: string, node: JSONSchema4 = {}) => patternMessage(new RegExp(pattern), node)
-  const LABEL = 'Use lowercase letters, digits and dashes, starting and ending with a letter or digit, like my-app.'
-
-  it('recognises a Kubernetes name (DNS-1123 label), however its class is spelled', () => {
-    expect(say('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')).toBe(LABEL)
-    expect(say('^[a-z0-9]([a-z0-9-]*[a-z0-9])?$')).toBe(LABEL)
-  })
-
-  it('recognises a DNS-1123 subdomain, lowercase words with dashes, and digits', () => {
-    expect(say('^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$')).toContain('dashes and dots')
-    expect(say('^[a-z0-9-]+$')).toBe('Use lowercase letters, digits and dashes, like my-app.')
-    expect(say('^[0-9]+$')).toBe('Use digits only, like 8080.')
-  })
-
-  it('says a pattern it does not know plainly, with the field\'s own example when one matches', () => {
-    expect(say('^\\+[0-9]+$')).toBe('Use the format this field expects.')
-    expect(say('^\\+[0-9]+$', { examples: ['+39333'] })).toBe('Use the format this field expects, like +39333.')
-    expect(say('^\\+[0-9]+$', { default: 'nope' })).toBe('Use the format this field expects.')
   })
 })
 

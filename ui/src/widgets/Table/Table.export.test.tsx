@@ -7,7 +7,7 @@
  * #980. If that contract moves, these are what fail.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { App, notification } from 'antd'
+import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -96,12 +96,9 @@ beforeEach(() => {
 // NOT vi.unstubAllGlobals(): the ResizeObserver/matchMedia stubs above are module-level, and
 // clearing them left every test after the first dying on `window.matchMedia is not a function`.
 //
-// `notification.destroy()` matters as much: antd renders notifications into a document.body
-// portal that testing-library's cleanup() does not own, so the truncation warning survived into
-// the next test and made "says nothing" find a message it had not produced.
+// The notices come from `App.useApp()`, so they live in the rendered <App> and go with cleanup(): a
+// static `notification` would render into a document.body portal that cleanup() does not own.
 afterEach(async () => {
-  // Order matters: destroy the notifications while the tree is still mounted, then unmount.
-  notification.destroy()
   cleanup()
   vi.restoreAllMocks()
   // Then give React's scheduler ONE macrotask to drain before vitest tears the environment down.
@@ -271,5 +268,73 @@ describe('Table export control — name', () => {
     fireEvent.click(button)
     const labels = await Promise.all(['CSV', 'JSON', 'PDF'].map((format) => screen.findByText(format)))
     expect(labels).toHaveLength(3)
+  })
+})
+
+describe('steps that did not all succeed (X-Snowplow-Stage-Outcomes)', () => {
+  const outcomes = (reason: string) => ({ 'X-Snowplow-Stage-Outcomes': JSON.stringify([{ name: 'last-login', ok: false, reason }]) })
+
+  it('a failed step asks before anything is saved; Cancel is the default and saves nothing', async () => {
+    stubFetch({ headers: outcomes('Error') })
+    renderTable()
+    await openMenuAndPick('CSV')
+    expect(await screen.findByRole('dialog', { name: 'Export an incomplete file?' })).toBeTruthy()
+    expect(screen.getByText('Part of the data could not be read, so the file may be incomplete.')).toBeTruthy()
+    expect(document.activeElement?.textContent).toBe('Cancel')
+    expect(clicks).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitForIdle()
+    expect(clicks).toEqual([])
+    expect(requested).toHaveLength(1)
+  })
+
+  it('Export anyway saves the file that was already fetched: no second request', async () => {
+    stubFetch({ headers: outcomes('Timeout') })
+    renderTable()
+    await openMenuAndPick('CSV')
+    fireEvent.click(await screen.findByRole('button', { name: 'Export anyway' }))
+    await waitFor(() => expect(clicks).toEqual([{ download: 'export.csv' }]))
+    await waitForIdle()
+    expect(requested).toHaveLength(1)
+  })
+
+  it('a step the person may not read saves the file and says it may be incomplete, without asking', async () => {
+    stubFetch({ headers: outcomes('Forbidden') })
+    renderTable()
+    await openMenuAndPick('CSV')
+    await waitFor(() => expect(clicks).toEqual([{ download: 'export.csv' }]))
+    expect(await screen.findByText('The file may be incomplete: you may not read part of the data.')).toBeTruthy()
+    expect(screen.queryByText('Export an incomplete file?')).toBeNull()
+    await waitForIdle()
+  })
+
+  it('a file that is both not fully readable and cut at the row bound says both, in one notice', async () => {
+    stubFetch({ headers: { ...outcomes('Forbidden'), 'x-export-truncated': 'true' } })
+    renderTable()
+    await openMenuAndPick('CSV')
+    expect(await screen.findByText('The file may be incomplete: you may not read part of the data.')).toBeTruthy()
+    expect(screen.getByText(/first 50,000 rows/)).toBeTruthy()
+    expect(screen.getAllByText('CSV export is incomplete')).toHaveLength(1)
+    await waitForIdle()
+  })
+
+  it('a failed step saved anyway, and cut at the row bound, still says the file holds the first rows', async () => {
+    stubFetch({ headers: { ...outcomes('Error'), 'x-export-truncated': 'true' } })
+    renderTable()
+    await openMenuAndPick('CSV')
+    fireEvent.click(await screen.findByRole('button', { name: 'Export anyway' }))
+    expect(await screen.findByText(/first 50,000 rows/)).toBeTruthy()
+    expect(clicks).toEqual([{ download: 'export.csv' }])
+    await waitForIdle()
+  })
+
+  it('no header: saved with no question and no message, as before', async () => {
+    stubFetch({})
+    renderTable()
+    await openMenuAndPick('CSV')
+    await waitFor(() => expect(clicks).toEqual([{ download: 'export.csv' }]))
+    await waitForIdle()
+    expect(screen.queryByText('Export an incomplete file?')).toBeNull()
+    expect(screen.queryByText(/may be incomplete/)).toBeNull()
   })
 })

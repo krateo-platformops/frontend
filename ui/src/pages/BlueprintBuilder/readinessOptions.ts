@@ -21,6 +21,7 @@ import type { PaletteRead } from './blueprintPalette'
 import type { CrdStatusFields } from './crdStatusFields'
 import { knownReadyField } from './paletteModel'
 import { conditionReadyWhen, defaultReadiness } from './readyWhen'
+import type { CrdReadReason } from './useCrdSchema'
 
 /** The CRD a node's status schema is read from — or null when it has none to read (a native kind). */
 export type CrdOf = { name: string; version: string } | { missing: string } | { pending: true } | null
@@ -49,9 +50,11 @@ export type StatusRead =
   | { state: 'unavailable'; sentence: string }
 
 /** A failed CRD read, in the words of the S4 spec (5.5). */
-export const crdReadSentence = (crd: string, error: string): string => (/\b403\b/.test(error)
-  ? t('app.blueprint.readiness.crd-denied', { crd })
-  : t('app.blueprint.readiness.crd-failed', { crd, error }))
+export const crdReadSentence = (crd: string, error: string, reason?: CrdReadReason): string => {
+  if (reason === 'denied' || (reason === undefined && /\b403\b/.test(error))) { return t('app.blueprint.readiness.crd-denied', { crd }) }
+  // The reason is a word the sentence chooses its own text for, so no English cause is ever inside a translated sentence.
+  return reason === undefined ? t('app.blueprint.readiness.crd-failed', { crd, error }) : t('app.blueprint.readiness.crd-failed-reason', { crd, reason })
+}
 
 export interface ReadinessOption {
   /** The readyWhen this option writes — '' is the class default (no readyWhen). */

@@ -53,7 +53,7 @@ const useAgentikoRowAction = (rowAction: RowAction) => {
  * Neither a click nor the Enter/Space that activates it reaches the row: the row's own onKeyDown would navigate
  * and preventDefault the button's click away.
  */
-const RowActionButton = ({ children, defaultType, iconNode, link, onFire, rowAction, size }: {
+const RowActionButton = ({ children, defaultType, iconNode, link, onFire, rowAction, size, title }: {
   children: ReactNode
   defaultType: 'primary' | 'default'
   iconNode?: ReactNode
@@ -61,6 +61,8 @@ const RowActionButton = ({ children, defaultType, iconNode, link, onFire, rowAct
   onFire: () => void
   rowAction: RowAction
   size: 'small' | 'middle'
+  /** The full words, when `children` may be cut to fit. */
+  title?: string
 }) => {
   const agentiko = useAgentikoRowAction(rowAction)
   const icon = iconNode ?? (rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined)
@@ -78,6 +80,7 @@ const RowActionButton = ({ children, defaultType, iconNode, link, onFire, rowAct
             onClick={(event) => { event.stopPropagation(); onFire() }}
             onKeyDown={(event) => { event.stopPropagation() }}
             size={size}
+            title={title}
             type={agentiko.type}
           >
             {children}
@@ -96,6 +99,7 @@ const RowActionButton = ({ children, defaultType, iconNode, link, onFire, rowAct
         onClick={(event) => { event.stopPropagation(); onFire() }}
         onKeyDown={(event) => { event.stopPropagation() }}
         size={size}
+        title={title}
         type={link ? 'link' : rowAction.type ?? defaultType}
       >
         {children}

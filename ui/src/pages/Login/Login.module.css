@@ -14,6 +14,7 @@
   justify-content: center;
   overflow-y: auto;
   padding: var(--krateo-space-16) var(--spacing-md);
+  position: relative;
   width: 100%;
 }
 
@@ -54,6 +55,11 @@
 /* The line of a link whose appearance depends on a read: one line high before the answer, so the page does not move. */
 .requestAccountReserved {
   min-height: 1lh;
+}
+
+/* The note above the form (signed out here, the others unconfirmed): the same gap under it as under the form's own alert. */
+.note {
+  margin-bottom: var(--spacing-md);
 }
 
 /* Phone: the card goes full-bleed and its band becomes the top of the screen. The logo and the

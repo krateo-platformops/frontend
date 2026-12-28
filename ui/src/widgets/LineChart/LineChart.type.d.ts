@@ -16,7 +16,7 @@ export interface LineChart {
      */
     widgetData: {
       /**
-       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
       publicSource?: {
         /**
@@ -128,6 +128,14 @@ export interface LineChart {
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
         labelKey?: string
+        /**
+         * optional: the name of a field of each point's row that holds a catalog message KEY for this row's value, so a sentence the data builds (an interval, a count of calls) reads in the viewer's language. A point whose field is empty, or whose key the catalog does not know, shows the plain value of `field`, so keep sending it.
+         */
+        valueKeyField?: string
+        /**
+         * optional, with `valueKeyField`: the name of a field of each point's row holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3412}`.
+         */
+        valueParamsField?: string
         /**
          * a template in which `{value}` is the field's value, e.g. `{value} calls`. Absent, the value as it is.
          */

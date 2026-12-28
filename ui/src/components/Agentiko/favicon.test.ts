@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { applyFavicon, FAVICON_FILES } from './favicon'
+import { applyFavicon, applyIconHref, FAVICON_FILES, savedIconHref } from './favicon'
 import { licensedByConfig } from './licence'
 
 const UI = join(__dirname, '..', '..', '..')
@@ -62,5 +62,29 @@ describe('licensedByConfig', () => {
 
   it('still reads the deprecated AUTOPILOT_ names', () => {
     expect(licensedByConfig({ AUTOPILOT_API_BASE_URL: 'http://agent' })).toBe(true)
+  })
+})
+
+describe('the icon of a brand saved in Settings', () => {
+  const head = (): Document => {
+    document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+    return document
+  }
+
+  it('a saved symbol is the tab icon; a letter stands in when only a logo is saved; a preset alone changes nothing', () => {
+    const symbol = 'data:image/png;base64,iVBORw0KGgo='
+    expect(savedIconHref({ brand: { symbolUrl: symbol } } as never)).toBe(symbol)
+    expect(savedIconHref({ brand: { logoUrl: 'https://x.example.com/l.svg' }, login: { installationName: 'Acme' } } as never)).toMatch(/^data:image\/svg\+xml,/)
+    expect(savedIconHref({ brand: { logoUrl: 'https://x.example.com/l.svg' }, login: {} } as never)).toBeUndefined()
+    expect(savedIconHref({ login: { logoUrl: 'https://x.example.com/l.svg' } } as never)).toBeUndefined()
+  })
+
+  it('applyIconHref repoints the icon links; an SVG leaves the apple-touch icon alone', () => {
+    const doc = head()
+    applyIconHref('data:image/svg+xml,%3Csvg%3E', doc)
+    expect([...doc.head.querySelectorAll('link[rel="icon"]')].map((link) => link.getAttribute('href'))).toEqual(['data:image/svg+xml,%3Csvg%3E', 'data:image/svg+xml,%3Csvg%3E'])
+    expect(doc.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe('/apple-touch-icon.png')
+    applyIconHref('data:image/png;base64,iVBORw0KGgo=', doc)
+    expect(doc.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe('data:image/png;base64,iVBORw0KGgo=')
   })
 })

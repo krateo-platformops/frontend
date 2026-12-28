@@ -34,6 +34,7 @@ import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
+import { withFailure } from './failureOf'
 import { useAgentikoShortcut } from './keyboardShortcut'
 import { AgentikoAccess, licensedByConfig } from './licence'
 import { createOasAttachmentStore, type OasAttachmentResult } from './oasAttachment'
@@ -48,6 +49,7 @@ import { PublishTargetFormHost } from './publishTargetForm'
 import type { ThreadSummary } from './sessionHistoryStore'
 import { toolNotFoundNudge } from './toolNotFound'
 import { createEchoTransport, createKagentTransport } from './transport'
+import { createTurnTexts } from './turnText'
 import type { AgentikoActionChip, AgentikoFrame, AgentikoMessage, AgentikoTransport, EvidenceEntry, PageContextEnvelope, TurnModality } from './types'
 import { buildContextDelta, useAgentikoContext } from './useAgentikoContext'
 import { useApprovalLink } from './useApprovalLink'
@@ -214,7 +216,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // assigned by the server on the first turn, replayed on follow-ups, cleared on new-thread.
   // Accumulated raw assistant text + pending proposals per in-flight turn, used to
   // finalize (strip fenced proposals, auto-apply read-only actions) on `done`.
-  const assistantTextRef = useRef<Map<string, string>>(new Map())
+  // The text of each turn being answered, as pieces between tool calls (turnText.ts).
+  const assistantTextRef = useRef(createTurnTexts())
   // The turn's portal tool calls (portalTools.ts), each marked once its result says the server accepted it.
   const portalCallsRef = useRef<Map<string, PortalToolCall[]>>(new Map())
   const evidenceRef = useRef<Map<string, EvidenceEntry[]>>(new Map())
@@ -308,7 +311,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       return
     }
     finalizedRef.current.add(assistantId)
-    const rawText = assistantTextRef.current.get(assistantId) ?? ''
+    const rawText = assistantTextRef.current.text(assistantId)
     const { cleanedText, proposals: textProposals, suggestions: textSuggestions, tour: textTour } = parseAgentikoDirectives(rawText)
     // Acknowledged portal tool calls first; a fence in the text still runs after them.
     const portalTurn = portalToolTurn(portalCallsRef.current.get(assistantId) ?? [])
@@ -546,11 +549,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   const applyFrame = useCallback((assistantId: string, frame: AgentikoFrame, modality: TurnModality) => {
     switch (frame.kind) {
       case 'text': {
-        const current = assistantTextRef.current.get(assistantId) ?? ''
-        const next = frame.replace ? frame.delta : current + frame.delta
-        // Keep the RAW text in the buffer (finalize parses directive fences from it), but render a
+        const next = assistantTextRef.current.apply(assistantId, frame)
+        // The buffer keeps the RAW text (finalize parses directive fences from it); render a
         // sanitized view so a raw tool-call echo never flashes on screen mid-stream.
-        assistantTextRef.current.set(assistantId, next)
         const rendered = sanitizeChatText(next)
         setMessages((prev) => prev.map((message) => (
           message.id === assistantId ? { ...message, lastEventAt: Date.now(), text: rendered } : message
@@ -562,6 +563,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       case 'tool_call':
       case 'tool_result':
+        assistantTextRef.current.apply(assistantId, frame)
         if (isPortalTool(frame.name)) {
           portalCallsRef.current.set(assistantId, recordPortalFrame(portalCallsRef.current.get(assistantId) ?? [], frame))
         } else {
@@ -573,15 +575,14 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         assistantTextRef.current.delete(assistantId)
         portalCallsRef.current.delete(assistantId)
         evidenceRef.current.delete(assistantId)
-        setMessages((prev) => prev.map((message) => (
-          message.id === assistantId
-            ? { ...message, streaming: false, text: `${message.text}\n\n⚠ ${frame.message}`.trim() }
-            : message
-        )))
+        // The turn is over: the `done` the transport sends after an error must not finalize it, which would read the buffer just
+        // deleted and wipe what has arrived so far. The answer so far stays as it is; the sentence is the message's `failure`.
+        finalizedRef.current.add(assistantId)
+        setMessages((prev) => withFailure(prev, assistantId, frame))
         setStreaming(false)
         // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
         requestCreditRefresh()
-        // A turn answered 401/403 is the AUTHORITATIVE word on whether this user can drive this
+        // A turn answered 403 is the AUTHORITATIVE word on whether this user can drive this
         // agent: it is the real request, not a guess about one. The startup probe GETs the A2A
         // base and counts anything but 401/403/502-504 as reachable, so a gateway that answers a
         // bare path while denying the actual turn reads as available and every control stays live
@@ -589,7 +590,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         // WITHOUT making the probe stricter, which would have disabled installs whose gateway
         // legitimately 404s a bare GET. The status is read off the frame, never parsed back out
         // of the message: prose is not a control-flow input.
-        if (frame.status === 401 || frame.status === 403) { markUnavailable() }
+        // A 401 is "your session ended", not "you may not use this agent": the notice under the answer says so and offers signing in,
+        // and the controls stay as they are. Only a 403 says the user is not allowed.
+        if (frame.status === 403) { markUnavailable() }
         break
       case 'done':
         void finalize(assistantId, modality)

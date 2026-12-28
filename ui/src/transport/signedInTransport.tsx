@@ -19,7 +19,7 @@ import { authFailureCauseOf } from '../utils/authFailureCause'
 import { getAccessToken, onAccessTokenInvalidated } from '../utils/getAccessToken'
 import { isSessionResumePending, raiseSessionExpired } from '../utils/sessionResume'
 
-import { createAllowlistedGet, createAllowlistedPost, parsePublicPostPaths } from './allowlistedPost'
+import { createAllowlistedGet, createAllowlistedPost, createPostRefusal, parsePublicPostPaths } from './allowlistedPost'
 import { createExchangeToken } from './exchangeToken'
 import { createServiceCall, parseServiceActions } from './serviceCall'
 import { createServiceCredential } from './serviceCredential'
@@ -42,7 +42,8 @@ export const signedInTransport: WidgetTransport = {
   session: {
     getAccessToken,
     isResumePending: () => isSessionResumePending(),
-    resume: () => raiseSessionExpired(),
+    resume: (cause) => raiseSessionExpired(cause),
+    sessionEnded: () => { void raiseSessionExpired({ action: 'reauthenticate', reason: 'SessionEnded' }) },
     signInAgain: () => { window.location.replace('/login') },
     subscribeSse,
   },
@@ -72,6 +73,7 @@ export const SignedInTransportProvider = ({ children }: { children: ReactNode })
       ...signedInTransport,
       get: createAllowlistedGet(parsePublicPostPaths(allowlist)),
       post: createAllowlistedPost(parsePublicPostPaths(allowlist)),
+      postRefusal: createPostRefusal(parsePublicPostPaths(allowlist)),
       // Changes to the services the install lists, with a token (transport/serviceCall.ts). An install that lists none
       // refuses every one of them.
       service: createServiceCall(

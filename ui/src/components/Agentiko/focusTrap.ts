@@ -27,6 +27,10 @@ export const useRailFocusTrap = (active: boolean, containerRef: RefObject<HTMLEl
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // A field that uses Escape for its own cancel (renaming a conversation) says so, and the rail stays open for it.
+        if (event.target instanceof Element && event.target.closest('[data-keeps-escape]')) {
+          return
+        }
         event.stopPropagation()
         onEscape()
         return

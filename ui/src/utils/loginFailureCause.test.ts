@@ -16,6 +16,7 @@ import {
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
+  failureTitleOf,
   LOGIN_FAILURE_TITLE,
   LOGIN_NO_ANSWER,
   loginFailureCauseOf,
@@ -155,6 +156,40 @@ describe('loginFailureCauseOf', () => {
       expect(cause.text).toMatch(/administrator/i)
       expect(cause.text).not.toMatch(/check them|credentials were not accepted|retry shortly/i)
     }
+  })
+
+  it('AccountBlocked (403) says the account is blocked and offers no retry, on both flows', () => {
+    for (const flow of ['password', 'redirect'] as const) {
+      const cause = loginFailureCauseOf(403, body('AccountBlocked'), flow)
+      expect(cause).toEqual({ action: 'escalate', reason: 'AccountBlocked', text: 'This account is blocked. Please contact your administrator.' })
+      expect(cause.text).not.toMatch(/check them|try again|retry/i)
+    }
+  })
+
+  it('a 403 with another cause is read as before: unknown on the password form is retype, on a redirect a fault of the platform', () => {
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'password').action).toBe('retype')
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'redirect').action).toBe('escalate')
+    expect(loginFailureCauseOf(403, body('SomeCauseNewerThanThis'), 'redirect').text).not.toMatch(/blocked/i)
+    // The cause belongs to its status: a 401 AccountBlocked is not this refusal, and a 403 SessionEnded is not that one.
+    expect(loginFailureCauseOf(401, body('AccountBlocked'), 'password').text).not.toMatch(/blocked/i)
+    expect(loginFailureCauseOf(403, body('SessionEnded'), 'password').action).not.toBe('restart')
+  })
+
+  it('SessionEnded (401), also in the middle of signing in, says to sign in again: a restart the person starts, never a retry by itself', () => {
+    for (const flow of ['password', 'redirect'] as const) {
+      const cause = loginFailureCauseOf(401, body('SessionEnded'), flow)
+      expect(cause).toEqual({ action: 'restart', reason: 'SessionEnded', text: 'Your sign-in was ended. Please sign in again.' })
+    }
+  })
+
+  it('SessionEnded at a SIGN-IN right after a sign-out: its own title, the wait authn names, never a number of ours', () => {
+    const waiting = loginFailureCauseOf(401, body('SessionEnded'), 'password', { retryAfter: 3 })
+    expect(waiting).toEqual({ action: 'restart', reason: 'SessionEnded', text: 'Try again in 3 seconds.', title: 'You’ve just been signed out' })
+    expect(loginFailureCauseOf(401, body('SessionEnded'), 'redirect', { retryAfter: 1 }).text).toBe('Try again in 1 second.')
+    // No Retry-After: the plain sentence, not a made-up wait.
+    expect(loginFailureCauseOf(401, body('SessionEnded'), 'redirect', {}).text).toBe('Please sign in again.')
+    expect(failureTitleOf(waiting)).toBe('You’ve just been signed out')
+    expect(failureTitleOf({ action: 'restart' })).toBe(LOGIN_FAILURE_TITLE.restart)
   })
 
   // authn's NAME GUARD (0.41.0, 0.42.0): "Refusals every login shares", all "Tell an administrator".
@@ -346,9 +381,38 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
     const cause = callbackFailureOf('access_denied')
     expect(cause.action).toBe('restart')
     expect(cause.reason).toBe('access_denied')
-    expect(cause.text).toMatch(/cancelled or declined/i)
+    expect(cause.text).toMatch(/canceled or declined/i)
     expect(cause.text).toMatch(/start the sign-in again/i)
     expect(cause.text).not.toMatch(/platform|fault|unavailable|misconfigured/i)
+  })
+
+  it('an answer that the person has to do something (login_required and its kin) is a start again, in its own words, and never "tell an administrator"', () => {
+    for (const error of ['login_required', 'interaction_required', 'consent_required', 'account_selection_required']) {
+      const cause = callbackFailureOf(error)
+      expect(cause.action, error).toBe('restart')
+      expect(cause.reason, error).toBe(error)
+      expect(cause.text, error).toMatch(/another step/i)
+      expect(cause.text, error).not.toMatch(/administrator|cancelled|declined|not set up/i)
+    }
+  })
+
+  it('login_required is decided by the trip: a start again after the second round or the sign-in, not on the sign-out trip, where it is the normal answer', () => {
+    expect(callbackFailureOf('login_required', { trip: 'second-round' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-in' }).action).toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).action).not.toBe('restart')
+    expect(callbackFailureOf('login_required', { trip: 'sign-out' }).text).not.toMatch(/another step/i)
+  })
+
+  it('a sign-in page left open too long (temporarily_unavailable + authentication_expired) says it expired, and the description is never shown', () => {
+    const cause = callbackFailureOf('temporarily_unavailable', { description: 'authentication_expired' })
+    expect(cause.action).toBe('restart')
+    expect(cause.text).toMatch(/expired/i)
+    expect(cause.text).not.toMatch(/authentication_expired|busy|just now/i)
+    expect(JSON.stringify(cause)).not.toContain('authentication_expired')
+    // Any other description, or none, keeps the busy-provider text; a description alone changes no other error.
+    expect(callbackFailureOf('temporarily_unavailable', { description: 'something else' }).text).toMatch(/just now/i)
+    expect(callbackFailureOf('temporarily_unavailable').text).toMatch(/just now/i)
+    expect(callbackFailureOf('invalid_request', { description: 'authentication_expired' }).action).toBe('escalate')
   })
 
   it('a refused request (RFC 6749 §4.1.2.1) is configuration: tell an administrator, no retry', () => {
@@ -373,9 +437,9 @@ describe('callbackFailureOf — a callback that came back without a code', () =>
   })
 
   it('an unrecognised error code escalates without promising a retry, and keeps the code for the administrator', () => {
-    const cause = callbackFailureOf('interaction_required')
+    const cause = callbackFailureOf('some_new_provider_error')
     expect(cause.action).toBe('escalate')
-    expect(cause.reason).toBe('interaction_required')
+    expect(cause.reason).toBe('some_new_provider_error')
     expect(cause.text).toMatch(/retrying will not help/i)
   })
 
@@ -402,8 +466,8 @@ describe('LOGIN_FAILURE_TITLE', () => {
 describe('a callback carrying a code the page will not exchange', () => {
   it('a state mismatch is a restart that blames nobody', () => {
     expect(CALLBACK_STATE_MISMATCH.action).toBe('restart')
-    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/does not belong to a sign-in started in this browser/i)
-    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/start the sign-in again/i)
+    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/wasn’t started in this browser/i)
+    expect(CALLBACK_STATE_MISMATCH.text).toMatch(/link was already used/i)
     expect(CALLBACK_STATE_MISMATCH.text).not.toMatch(/platform|fault|administrator/i)
   })
 
@@ -472,5 +536,34 @@ describe('the password form\'s own failures', () => {
     expect(LOGIN_NO_ANSWER.action).toBe('escalate')
     expect(LOGIN_NO_ANSWER.text).toMatch(/could not check your credentials/i)
     expect(LOGIN_NO_ANSWER.text).toMatch(/retry shortly/i)
+  })
+})
+
+describe('a second factor at sign-in (authn#255)', () => {
+  it('SecondFactorRequired is one more step, on either flow, and not a credential problem', () => {
+    for (const flow of ['redirect', 'password'] as const) {
+      const cause = loginFailureCauseOf(403, body('SecondFactorRequired'), flow)
+      expect(cause.action).toBe('second-factor')
+      expect(cause.reason).toBe('SecondFactorRequired')
+      expect(cause.text).toMatch(/second factor/i)
+      expect(cause.text).not.toMatch(/credentials|password|check them/i)
+      expect(LOGIN_FAILURE_TITLE[cause.action]).toBe('One more step')
+    }
+  })
+
+  it('SignInMethodNotAllowed says the way of signing in cannot confirm one, and promises no retry', () => {
+    for (const flow of ['redirect', 'password'] as const) {
+      const cause = loginFailureCauseOf(403, body('SignInMethodNotAllowed'), flow)
+      expect(cause.action).toBe('method-not-allowed')
+      expect(LOGIN_FAILURE_TITLE[cause.action]).toMatch(/can’t confirm a second factor/i)
+      expect(cause.text).not.toMatch(/try again|retry|credentials/i)
+    }
+  })
+
+  it('neither says an account is locked', () => {
+    for (const reason of ['SecondFactorRequired', 'SignInMethodNotAllowed']) {
+      const cause = loginFailureCauseOf(403, body(reason), 'redirect')
+      expect(`${LOGIN_FAILURE_TITLE[cause.action]} ${cause.text}`).not.toMatch(/locked|blocked|suspended|too many/i)
+    }
   })
 })

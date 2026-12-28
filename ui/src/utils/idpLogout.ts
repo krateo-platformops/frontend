@@ -9,11 +9,26 @@
  */
 export const END_SESSION_EXTENSION = 'endSessionURL'
 export const CLIENT_ID_EXTENSION = 'clientID'
+/** authn's names (authn#284) for ending the provider's session at sign-out: always both or neither; one without the other counts as neither. */
+export const SIGN_OUT_AUTH_CODE_EXTENSION = 'signOutAuthCodeURL'
+export const SIGN_OUT_PATH_EXTENSION = 'signOutPath'
 
 /** Where the sign-in leaves what logout needs. Cleared with everything else by clearClientSession. */
 export const IDP_LOGOUT_KEY = 'K_idp_logout'
 
-export type IdpLogout = { clientID: string; endSessionURL: string }
+/** What the sign-out trip through the provider needs (utils/providerSignOut): the provider's `prompt=none` address, authn's route, and the entry's name. */
+export type ProviderSignOut = { address: string; name: string; path: string }
+
+export type IdpLogout = { clientID: string; endSessionURL: string; signOut?: ProviderSignOut }
+
+/** The two extensions and the entry's name, or null: both extensions are there as non-empty strings, the path starts with `/`, the name is not empty. */
+export const providerSignOutOf = (extensions: Record<string, unknown> | undefined, name: string | undefined): ProviderSignOut | null => {
+  const address = extensions?.[SIGN_OUT_AUTH_CODE_EXTENSION]
+  const path = extensions?.[SIGN_OUT_PATH_EXTENSION]
+  if (typeof address !== 'string' || address === '' || typeof path !== 'string' || !path.startsWith('/') || !name) { return null }
+
+  return { address, name, path }
+}
 
 /**
  * Keep the provider's end-session address for this session. Called at sign-in, because
@@ -21,12 +36,13 @@ export type IdpLogout = { clientID: string; endSessionURL: string }
  * ldap, or an authn that does not send it yet) removes any earlier one, so a later logout cannot
  * go to a previous person's provider.
  */
-export const rememberIdpLogout = (extensions: Record<string, unknown> | undefined): void => {
+export const rememberIdpLogout = (extensions: Record<string, unknown> | undefined, name?: string): void => {
   try {
     const endSessionURL = extensions?.[END_SESSION_EXTENSION]
     const clientID = extensions?.[CLIENT_ID_EXTENSION]
     if (typeof endSessionURL === 'string' && endSessionURL !== '' && typeof clientID === 'string' && clientID !== '') {
-      localStorage.setItem(IDP_LOGOUT_KEY, JSON.stringify({ clientID, endSessionURL } satisfies IdpLogout))
+      const signOut = providerSignOutOf(extensions, name)
+      localStorage.setItem(IDP_LOGOUT_KEY, JSON.stringify({ clientID, endSessionURL, ...(signOut ? { signOut } : {}) } satisfies IdpLogout))
     } else {
       localStorage.removeItem(IDP_LOGOUT_KEY)
     }
@@ -39,7 +55,9 @@ export const readIdpLogout = (): IdpLogout | null => {
     if (raw === null) { return null }
     const parsed = JSON.parse(raw) as Partial<IdpLogout> | null
     if (typeof parsed?.endSessionURL === 'string' && typeof parsed.clientID === 'string') {
-      return { clientID: parsed.clientID, endSessionURL: parsed.endSessionURL }
+      const signOut = providerSignOutOf({ [SIGN_OUT_AUTH_CODE_EXTENSION]: parsed.signOut?.address, [SIGN_OUT_PATH_EXTENSION]: parsed.signOut?.path }, parsed.signOut?.name)
+
+      return { clientID: parsed.clientID, endSessionURL: parsed.endSessionURL, ...(signOut ? { signOut } : {}) }
     }
   } catch { /* unreadable: treat as none */ }
   return null

@@ -7,26 +7,31 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
+import { useOwnState } from '../../components/ChildReport'
+import FitFigure, { figureText } from '../../components/FitFigure/FitFigure'
+import { IconTile } from '../../components/IconTile'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
-import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
-import { t, useTranslation } from '../../i18n'
+import { t, useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
+import { formatCount, formatWrittenNumber, separatorsOf } from '../../utils/numberSeparators'
 import { pagerRange } from '../../utils/pagerRange'
 
 import CaptionLinks from './CaptionLinks'
 import { cardActionButtons } from './CardActionButtons'
+import { CardDescription } from './CardDescription'
 import fitGrid from './fitGrid'
-import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
+import { itemAsShown, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
 import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
-import { clipped, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
+import { clipped, clippedText, isDetailRow, joinedTitle, rowDescription, slotLine, slotNode, subPrimaryNode, termFor, textNode, titleWithEnd } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
+import { StatusGlyph } from './StatusGlyph'
 
 /**
  * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
@@ -173,6 +178,9 @@ export const ListView = ({
   actions, bordered, deniedRefIds, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout = 'horizontal', itemTemplate, items, loading, pagination, renderChild, resourcesRefs, rowKey, size, split, widget,
 }: ListViewProps) => {
   useTranslation()
+  // `hideWhenEmpty` draws nothing; a container that asks (hideWhenEmpty on a Card, Flex or Row) is told, so it can go too.
+  useOwnState(hideWhenEmpty && !loading && !items.length ? 'empty' : undefined)
+  const locale = useLocale()
   const serviceUnavailable = useServiceUnavailable()
   const navigate = useNavigate()
   const { ref: measureRef, width: listWidth } = useMeasuredWidth<HTMLDivElement>()
@@ -188,8 +196,10 @@ export const ListView = ({
   // Fire a per-row action: look it up by id in the shared action map and dispatch it with
   // the row's data as customPayload (so one action definition serves every row).
   // `loading` is the widget's own "still resolving" flag; until it clears, the items are not the answer yet.
-  const liveRows = { loaded: !loading, rows: () => items as Record<string, unknown>[], version: items }
+  const liveRows = { loaded: !loading, rows: () => items.map((item) => itemAsShown(itemTemplate, item) as Record<string, unknown>), version: items }
   const fireRowAction = useFireRowAction({ actions, deniedRefIds, liveRows, noun: 'list', resourcesRefs, widget })
+  // A row action reads the item as the row shows it: the words a catalog key gives a slot, in the viewer's language (itemAsShown).
+  const fireRow = (actionId: string, item: unknown, danger?: boolean) => fireRowAction(actionId, itemAsShown(itemTemplate, item), danger)
   const go = (path: string) => { navigateOrExternal(navigate, path) }
   const widestActions = widestActionSet(itemTemplate, items, (item, key) => rowField(item, key), actions, serviceUnavailable)
   // A row's text as its link when the row navigates; the text as it is when it does not (or has none:
@@ -212,6 +222,8 @@ export const ListView = ({
   // A stats strip without an antd `grid` lays its tiles out as a wrapping CSS grid that fills the
   // row and reflows to fewer columns as the box narrows, rather than antd's one-per-row list.
   const isStatStrip = itemTemplate?.rowVariant === 'statistic' && !grid
+  // Statistic tiles inside an antd `grid`: each tile fills the height of its row, so a tile with no caption is as high as its neighbours.
+  const isStatGrid = itemTemplate?.rowVariant === 'statistic' && Boolean(grid)
   // A list of plain bar rows (name, track, label: no actions, no right-hand text, no antd `grid`) lays
   // them on ONE grid, so every track starts at the same x and the label column is as wide as the
   // longest label in the list. When that grid cannot fit the list's width the WHOLE list stacks: each
@@ -251,6 +263,8 @@ export const ListView = ({
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
+
+  if (isStatGrid) { listClassName = listClassName ? `${listClassName} ${styles.statGrid}` : styles.statGrid }
 
   // M2 (approved motion set): in a chip row with exactly ONE active chip, the active background is
   // one pill behind the row that slides to the chip chosen next, instead of jumping. Measured from the
@@ -357,7 +371,7 @@ export const ListView = ({
           // The glyph alone, in the row's colour, on the height of the text's first line: a check or a cross before a sentence.
           avatar = <span className={styles.inlineIcon} style={{ color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (itemTemplate.iconVariant === 'tile' && row.icon) {
-          avatar = <span className={styles.tile} style={{ backgroundColor: soft, color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
+          avatar = <IconTile className={styles.tile} color={row.color} icon={row.icon as IconProp} />
         } else if (row.icon) {
           // The glyph's ink is chosen per fill (white or the dark ink, whichever reads), not the
           // Avatar's own ink: a CR can name any palette colour, and no one ink suits them all.
@@ -400,7 +414,7 @@ export const ListView = ({
                   : { type: active ? 'primary' as const : 'default' as const, variant: active ? 'filled' as const : 'outlined' as const })}
               >
                 {row.primaryText}
-                {showCount && <span className={styles.chipCount}>{count}</span>}
+                {showCount && <span className={styles.chipCount}>{formatCount(count, locale)}</span>}
               </Button>
             </AntdList.Item>
           )
@@ -420,10 +434,15 @@ export const ListView = ({
           // Statistic widget draws it, never a blank a reader takes for a real 0.
           const missing = row.secondaryText === ''
           const valueStyle = statValueStyle(missing, accentCode)
+          // A figure fits its tile (FitFigure); a text keeps antd's own.
+          const figure = missing ? undefined : figureText(row.secondaryText, locale)
+          const fitted = figure === undefined ? {} : { formatter: () => <FitFigure text={figure} /> }
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
+          // A tile that leads somewhere shows it at rest, not only on hover: a small arrow after the title (decoration; the link is the title).
+          const goCue = navigates && row.primaryText ? <span aria-hidden className={styles.statGo}>→</span> : null
           const title = row.icon
-            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}</span>
-            : linked(row.navigateTo, row.primaryText)
+            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}{goCue}</span>
+            : <span className={styles.statTitle}>{linked(row.navigateTo, row.primaryText)}{goCue}</span>
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
@@ -437,12 +456,13 @@ export const ListView = ({
               >
                 {coverLink}
                 <Statistic
+                  {...separatorsOf(locale)}
                   styles={{ content: valueStyle }}
                   title={title}
                   value={missing ? '—' : row.secondaryText}
-                  {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : {})}
+                  {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : fitted)}
                 />
-                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRowAction(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
+                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRow(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
               </Card>
             </AntdList.Item>
           )
@@ -477,11 +497,11 @@ export const ListView = ({
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
           const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions, serviceUnavailable)
-          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRowAction(actionId, item) })
+          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRow(actionId, item) })
           // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
           // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
           const cardKebab = itemTemplate.rowActionsDisplay === 'menu' && cardVisible.length > 0
-            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }} rowActions={cardVisible} />
+            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRow(actionId, item, danger) }} rowActions={cardVisible} />
             : null
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && navigates
@@ -510,20 +530,18 @@ export const ListView = ({
                         )}
                         {row.subPrimaryText && <span className={styles.verBadge}>{clipped(row, 'subPrimaryText')}</span>}
                         {row.extraTag && (
-                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
+                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
                         )}
                       </div>
                     )}
                   </div>
                   {/* At-a-glance status glyph (top-right) — e.g. the blueprint's CompositionDefinition Ready condition. */}
                   {row.status?.icon && (
-                    <Tooltip title={row.status.tooltip || undefined}>
-                      <FontAwesomeIcon className={styles.cardStatus} icon={row.status.icon as IconProp} style={{ color: getColorCode(row.status.color) }} />
-                    </Tooltip>
+                    <StatusGlyph color={getColorCode(row.status.color)} icon={row.status.icon as IconProp} reason={row.status.tooltip} />
                   )}
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
-                {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
+                <CardDescription row={row} />
                 {row.cardInstalled && (
                   <div className={styles.cardInstalled}>
                     {[t('app.widgets.list.installed-here', { version: row.cardInstalled.version }), row.cardInstalled.latest ? t('app.widgets.list.update-available', { version: row.cardInstalled.latest }) : ''].filter(Boolean).join(' · ')}
@@ -550,8 +568,12 @@ export const ListView = ({
         // `subPrimaryPlacement: inline` puts `subPrimaryText` on the title's line ("Name · Met").
         const inlineSub = itemTemplate.subPrimaryPlacement === 'inline' && row.subPrimaryText !== ''
         const below = inlineSub ? undefined : subPrimaryNode(row, itemTemplate)
-        const leftSubSecondary = itemTemplate.subSecondaryPlacement === 'left' && row.subSecondaryText
-        const endSubSecondary = itemTemplate.subSecondaryPlacement === 'left' ? '' : row.subSecondaryText
+        // `detail`: the line is a detail of the row, drawn under `subPrimaryText` smaller, after an arrow, and the end text sits on the
+        // title's line, so the sentence runs to the row's edge from its second line on.
+        const detailRow = isDetailRow(row, itemTemplate)
+        const underSub = itemTemplate.subSecondaryPlacement === 'left' || itemTemplate.subSecondaryPlacement === 'detail'
+        const leftSubSecondary = underSub && row.subSecondaryText
+        const endSubSecondary = underSub ? '' : row.subSecondaryText
         let secondaryNode: ReactNode = null
         if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
           secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.secondaryTextColor ?? row.color)}>{clipped(row, 'secondaryText')}</Tag>
@@ -570,7 +592,7 @@ export const ListView = ({
             <RowActionControls
               display={itemTemplate.rowActionsDisplay}
               key='row-actions'
-              onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }}
+              onFire={(actionId, danger) => { void fireRow(actionId, item, danger) }}
               rowActions={rowActions}
             />
           )
@@ -584,6 +606,7 @@ export const ListView = ({
         // state-coloured on both.
         const isRail = row.bar?.variant === 'rail'
         const barStateColor = getColorCode(row.bar?.color)
+        const barLabel = row.bar ? formatWrittenNumber(row.bar.label, locale) : ''
         const barEl = row.bar
           ? (
             <div
@@ -592,50 +615,53 @@ export const ListView = ({
             >
               <Progress
                 // A bar is announced as its row: "Deployments: 3 of 4", not an unnamed progressbar.
-                aria-label={[row.primaryText, row.bar.label].filter(Boolean).join(': ') || `${row.bar.percent}%`}
+                aria-label={[row.primaryText, barLabel].filter(Boolean).join(': ') || `${row.bar.percent}%`}
                 percent={row.bar.percent}
                 showInfo={false}
                 size='small'
                 strokeColor={isRail ? getColorCode('cyan') : barStateColor}
               />
-              {row.bar.label && (row.bar.tooltip
-                ? <BarLabelTooltip color={barStateColor} label={row.bar.label} title={row.bar.tooltip} />
-                : <span className={styles.barLabel} style={{ color: barStateColor }} title={row.bar.label}>{row.bar.label}</span>)}
+              {barLabel && (row.bar.tooltip
+                ? <BarLabelTooltip color={barStateColor} label={barLabel} title={row.bar.tooltip} />
+                : <span className={styles.barLabel} style={{ color: barStateColor }} title={barLabel}>{barLabel}</span>)}
             </div>
           )
           : null
 
+        const extraNode = (
+          (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
+            ? (
+              <div className={styles.extra}>
+                {(endSubSecondary || row.trailingText) && (
+                  // The end text and the trailing note share one line (a namespace, then its version).
+                  <span className={styles.endLine}>
+                    {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
+                    {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
+                  </span>
+                )}
+                {(row.secondaryText || row.extraTag) && (
+                  // Two pills sit side by side; one keeps the node it always had.
+                  row.extraTag
+                    ? (
+                      <div className={styles.tagRow}>
+                        {row.secondaryText && secondaryNode}
+                        <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}>{clippedText(row.extraTag.text)}</Tag>
+                      </div>
+                    )
+                    : secondaryNode
+                )}
+                {row.link && <RowSideLink go={go} link={row.link} />}
+              </div>
+            )
+            : undefined
+        )
+        const titleNode = joinedTitle(linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis)), inlineSub ? subPrimaryNode(row, itemTemplate) : undefined)
+
         return (
           <AntdList.Item
             actions={rowActionControl ?? reservedSlot ? [rowActionControl ?? reservedSlot] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
-            extra={
-              (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
-                ? (
-                  <div className={styles.extra}>
-                    {(endSubSecondary || row.trailingText) && (
-                      // The end text and the trailing note share one line (a namespace, then its version).
-                      <span className={styles.endLine}>
-                        {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
-                        {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
-                      </span>
-                    )}
-                    {(row.secondaryText || row.extraTag) && (
-                      // Two pills sit side by side; one keeps the node it always had.
-                      row.extraTag
-                        ? (
-                          <div className={styles.tagRow}>
-                            {row.secondaryText && secondaryNode}
-                            <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
-                          </div>
-                        )
-                        : secondaryNode
-                    )}
-                    {row.link && <RowSideLink go={go} link={row.link} />}
-                  </div>
-                )
-                : undefined
-            }
+            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow, detailRow ? styles.detailRow : ''].filter(Boolean).join(' ') || undefined}
+            extra={detailRow ? undefined : extraNode}
             key={`${rowKey}-${index}`}
           >
             {coverLink}
@@ -644,11 +670,9 @@ export const ListView = ({
             {(avatar || row.primaryText || row.subPrimaryText || leftSubSecondary) && (
               <RowMeta
                 avatar={avatar}
-                description={leftSubSecondary
-                  ? <>{below}<div>{slotLine(row, 'subSecondaryText', itemTemplate.ellipsis, 'secondary')}</div></>
-                  : below}
+                description={rowDescription(row, itemTemplate, below)}
                 regular={itemTemplate.primaryTextStrong === false}
-                title={joinedTitle(linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis)), inlineSub ? subPrimaryNode(row, itemTemplate) : undefined)}
+                title={detailRow ? titleWithEnd(titleNode, extraNode) : titleNode}
               />
             )}
             {barEl}

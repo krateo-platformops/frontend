@@ -12,6 +12,7 @@ import SignedInNote from './SignedInNote'
 
 const signOut = vi.hoisted(() => vi.fn())
 vi.mock('../../utils/logout', () => ({ signOut }))
+vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: { AUTHN_API_BASE_URL: 'https://authn.test' } } }) }))
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -58,7 +59,8 @@ describe('SignedInNote', () => {
     writeSignedInNote({ name: 'Ada' })
     render(<SignedInNote />)
     fireEvent.click(screen.getByRole('button', { name: 'Not you? Sign out' }))
-    expect(signOut).toHaveBeenCalledWith('/login')
+    // Ends the session on every device: the sign-in service's address goes with it.
+    expect(signOut).toHaveBeenCalledWith('/login', undefined, { authnBase: 'https://authn.test' })
     expect(sessionStorage.getItem(SIGNED_IN_NOTE_KEY)).toBeNull()
   })
 })

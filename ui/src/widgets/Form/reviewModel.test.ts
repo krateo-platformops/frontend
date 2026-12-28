@@ -89,13 +89,34 @@ describe('nested values', () => {
     ])
   })
 
+  it('puts a group\u2019s own values first, then its nested groups, and writes no heading twice', () => {
+    const group = (title: string, properties: Record<string, JSONSchema4>): JSONSchema4 => ({ properties, title, type: 'object' })
+    const schema: JSONSchema4 = {
+      properties: {
+        storage: group('Storage', {
+          resources: group('Resources', { requests: group('requests', { cpu: { title: 'CPU', type: 'string' } }), shared: { title: 'Shared', type: 'string' } }),
+          size: { title: 'Size', type: 'string' },
+        }),
+      },
+      type: 'object',
+    }
+    const values = { storage: { resources: { requests: { cpu: '1' }, shared: 'yes' }, size: '20Gi' } }
+    expect(rowsOf(buildReview({ schema, values }), 'storage').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.indent ? '  ' : ''}${row.label}=${row.value}`))).toEqual([
+      'Size=20Gi',
+      '# Resources',
+      '  Shared=yes',
+      '# Resources \u00b7 requests',
+      '  CPU=1',
+    ])
+  })
+
   it('never produces a YAML block', () => {
     expect(JSON.stringify(rows)).not.toMatch(/:\s*\n|- /)
   })
 
   it('shows a list of objects as one sub-heading per item, and a list of scalars on one row', () => {
     const model = buildReview({ values: { hosts: [{ host: 'a.io', port: 80 }, { host: 'b.io' }], tags: ['x', 'y'] } })
-    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['# Hosts · 1', 'Host=a.io', 'Port=80', '# Hosts · 2', 'Host=b.io', '# Values', 'Tags=x, y'])
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['Tags=x, y', '# Hosts · 1', 'Host=a.io', 'Port=80', '# Hosts · 2', 'Host=b.io'])
   })
 
   it('leaves out an object nothing was entered in, at every depth', () => {
@@ -283,5 +304,47 @@ describe('the fields left unset', () => {
 
   it('counts none for a hidden field', () => {
     expect(buildReview({ hide: ['childKrateo'], schema, values: { name: 'a' } }).unset).toBe(0)
+  })
+})
+
+describe('defaults inside a list of objects', () => {
+  // The shape of a real order: three values set by the person, and a list whose default holds three entries of two values each.
+  const entries = [{ builders: 1, name: 'alpha' }, { builders: 2, name: 'beta' }, { builders: 3, name: 'gamma' }]
+  const listSchema = {
+    properties: {
+      cluster: { default: 'prod', type: 'string' },
+      pools: { default: entries, items: { properties: { builders: { type: 'integer' }, name: { type: 'string' } }, type: 'object' }, type: 'array' },
+      region: { type: 'string' },
+      size: { type: 'integer' },
+    },
+    type: 'object',
+  } as const
+  const base = { cluster: 'staging', region: 'eu', size: 3 }
+  const counts = (pools: unknown) => {
+    const model = buildReview({ schema: listSchema, values: { ...base, pools } })
+    return { defaults: model.defaults, set: model.set }
+  }
+
+  it('counts the entries of an untouched list as defaults, not as values the person set', () => {
+    expect(counts(entries)).toEqual({ defaults: 6, set: 3 })
+  })
+
+  it('marks the rows of an untouched entry as defaults', () => {
+    const model = buildReview({ schema: listSchema, values: { ...base, pools: entries } })
+    const rows = model.groups.flatMap((group) => group.rows).filter((row) => row.kind === 'row' && row.path.startsWith('pools.'))
+    expect(rows).toHaveLength(6)
+    expect(rows.every((row) => row.kind === 'row' && row.isDefault)).toBe(true)
+  })
+
+  it('counts a changed entry as the person\u2019s, and the others stay defaults', () => {
+    expect(counts([entries[0], { builders: 5, name: 'beta' }, entries[2]])).toEqual({ defaults: 4, set: 5 })
+  })
+
+  it('counts an added entry as the person\u2019s', () => {
+    expect(counts([...entries, { builders: 4, name: 'delta' }])).toEqual({ defaults: 6, set: 5 })
+  })
+
+  it('counts a list with an entry removed as the person\u2019s only for what is still shown', () => {
+    expect(counts([entries[0], entries[1]])).toEqual({ defaults: 4, set: 3 })
   })
 })

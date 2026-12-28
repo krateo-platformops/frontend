@@ -4,6 +4,7 @@ import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { carryNextThroughProvider } from '../../../utils/carriedNext'
 import { clearSignedOut } from '../../../utils/signedOutMark'
 import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType } from '../Login.types'
@@ -24,6 +25,14 @@ export const SOCIAL_LOGIN_STATE_KEY = 'KrateoSL'
  * attempt, so a second mismatch is shown as the message it is and does not start a third.
  */
 export const SOCIAL_LOGIN_AUTO_KEY = 'KrateoSLAuto'
+
+/**
+ * The mark of a sign-in that is the SECOND ROUND of one that needs a second factor (authn#255). Like the automatic mark it holds the
+ * new state, so it is bound to that one sign-in, and it is spent with it by takeSocialLoginAttempt. The return of a second round that is
+ * refused again for a second factor is not "one more step" a second time: it is the message that says what to wait for.
+ */
+export const SOCIAL_LOGIN_SECOND_ROUND_KEY = 'KrateoSL2'
+const SECOND_ROUND_AGAIN = '.again'
 
 /**
  * Where the PKCE `code_verifier` is kept between the redirect and the callback.
@@ -237,12 +246,16 @@ export const takeSocialLoginVerifier = (): string | null => {
  * mark counts only when it names the very state that was recorded: a mark left behind by an older attempt
  * names another state, or none, and is not this one's.
  */
-export const takeSocialLoginAttempt = (): { automatic: boolean; state: string | null } => {
+export const takeSocialLoginAttempt = (): { automatic: boolean; secondRound: boolean; secondRoundAgain: boolean; state: string | null } => {
   const state = localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
   const mark = localStorage.getItem(SOCIAL_LOGIN_AUTO_KEY)
+  const second = localStorage.getItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_STATE_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
-  return { automatic: state !== null && mark === state, state }
+  localStorage.removeItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
+  // The second round's mark is the state, or the state and `.again` when it is the repeat of a second round that was refused once.
+  const again = state !== null && second === `${state}${SECOND_ROUND_AGAIN}`
+  return { automatic: state !== null && mark === state, secondRound: state !== null && (second === state || again), secondRoundAgain: again, state }
 }
 
 /** The recorded state, left where it is: to tell whether a return matches before anything is spent. */
@@ -265,7 +278,7 @@ export const newSocialLoginState = (): string => randomBase64Url(32)
  * (RFC 7636 §5), so there is no provider to exclude — only the authn route that may not be able
  * to carry the other half.
  */
-const usesPkce = async (kind: string, authnBase: string): Promise<boolean> => {
+export const usesPkce = async (kind: string, authnBase: string): Promise<boolean> => {
   if (kind === 'oidc') { return true }
   if (kind !== 'oauth' || authnBase === '') { return false }
   return authnForwardsOAuthVerifier(authnBase)
@@ -278,6 +291,10 @@ export interface SocialSignInStart {
   automatic?: boolean
   authnBase: string
   kind: string
+  /** True for the second round of a sign-in that asked for a second factor: its address is `extensions.secondFactorAuthCodeURL`. */
+  secondRound?: boolean
+  /** True for the second round started again, once, after the first one came back refused for a second factor (a code app may just have been set up). It implies `secondRound`. */
+  repeat?: boolean
 }
 
 /**
@@ -291,7 +308,7 @@ export interface SocialSignInStart {
  * A start by the person's own press clears the "signed out" mark; an automatic one does not, and records
  * the new state in the automatic mark, which is how its return is told from an ordinary one.
  */
-export const startSocialSignIn = async ({ address, authnBase, automatic = false, kind }: SocialSignInStart): Promise<boolean> => {
+export const startSocialSignIn = async ({ address, authnBase, automatic = false, kind, repeat = false, secondRound = false }: SocialSignInStart): Promise<boolean> => {
   /*
    * Drop any verifier from an earlier attempt BEFORE deciding, so the one thing that cannot
    * happen is a verifier outliving the flow it belongs to. Without this, an abandoned OIDC
@@ -300,6 +317,7 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
    */
   localStorage.removeItem(SOCIAL_LOGIN_VERIFIER_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
+  localStorage.removeItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
 
   let codeChallenge: string | null = null
   let verifier: string | null = null
@@ -317,6 +335,11 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
   // send our own state and always record it, which is what makes the check in Auth.tsx able to key off having sent one.
   const state = newSocialLoginState()
   localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, state)
+  if (repeat) {
+    localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, `${state}${SECOND_ROUND_AGAIN}`)
+  } else if (secondRound) {
+    localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, state)
+  }
   if (automatic) {
     localStorage.setItem(SOCIAL_LOGIN_AUTO_KEY, state)
   } else {
@@ -328,8 +351,10 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
 
 type SocialLoginType = {
   method: AuthModeType
+  /** Called from the click INSTEAD of leaving the page (the session dialog signs in in a window). It runs synchronously, as a window must open from the click itself. */
+  onStart?: (method: AuthModeType) => void
 }
-const SocialLogin = ({ method }: SocialLoginType) => {
+const SocialLogin = ({ method, onStart }: SocialLoginType) => {
   const { t } = useTranslation()
   // BEFORE the early return below: a hook called after one runs conditionally, which React
   // forbids and eslint catches.
@@ -345,6 +370,12 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     if (!method.extensions?.authCodeURL) {
       return
     }
+    if (onStart) {
+      onStart(method)
+      return
+    }
+    // On the sign-in page the page somebody wanted is in `?next=`; the window over a page has stashed it itself.
+    if (window.location.pathname === '/login') { carryNextThroughProvider(window.location.search) }
     await startSocialSignIn({ address: method.extensions.authCodeURL, authnBase, kind: method.kind })
   }
 

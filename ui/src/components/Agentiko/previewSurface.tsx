@@ -21,13 +21,13 @@
  */
 import { Alert, Button, Collapse, Drawer, Empty, Input, Space, Tabs, Tag, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import SyntaxHighlighter from 'react-syntax-highlighter'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
 import { renderDiagnostic } from '../../pages/ControllerBuilder/diagnostic'
 import { LAYER } from '../../theme/layers'
 import { syntaxTheme } from '../../theme/syntaxTheme'
+import SyntaxHighlighter from '../CodeHighlighter'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../WidgetRenderer'

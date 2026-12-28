@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { type LeaveScope, registerLeaveEntry } from '../../utils/leaveGuard'
+import { isLeaving } from '../../utils/signInSession'
 
 interface Held {
   /** How many values differ right now, read when the question is asked. */
@@ -36,6 +37,9 @@ export const useFormLeaveGuard = (held: Held) => {
   useEffect(() => {
     if (!holdingChanges) { return undefined }
     const warn = (event: BeforeUnloadEvent) => {
+      // Another person signed in and this page is being loaded again for them: the earlier person's form goes with it, and the browser's
+      // prompt must not be able to keep it in front of the new one ("Stay"). The same person leaving is asked as ever.
+      if (isLeaving()) { return }
       event.preventDefault()
       // Older browsers need a value set; none shows this text.
       event.returnValue = ''

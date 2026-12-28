@@ -12,12 +12,15 @@ import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { carryScopeParams, navigateOrExternal } from '../../utils/navigation'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import styles from './Menu.module.css'
 import type { Menu as WidgetType } from './Menu.type'
 import { navItemProps, navRootProps } from './navAnchor'
 import { FailedNavIcon, FailedNavLabel, NavUncheckedNotice } from './NavFailure'
 import { buildNavModel, type InlineNavItem, type NavEntry } from './navModel'
+import { reportPathClaims } from './reportPathClaims'
+import { titleWhenCut } from './titleWhenCut'
 
 export type MenuWidgetData = WidgetType['spec']['widgetData']
 
@@ -68,6 +71,11 @@ const toMenuItems = (
       label,
       // The folded rail's tooltip names the entry; with a count it says the count too.
       ...(badge && entry.label ? { title: `${entry.label}, ${badgeName(badge)}` } : {}),
+      // A label the rail cuts is given in full as the row's title when the row is met; one that fits carries none.
+      ...(badge ? {} : {
+        onFocus: (event: FocusEvent) => { titleWhenCut(event.currentTarget, entry.label) },
+        onMouseEnter: ({ domEvent }: { domEvent: MouseEvent }) => { titleWhenCut(domEvent.currentTarget, entry.label) },
+      }),
       // An entry snowplow could not check: marked, and explained on hover or focus of its row.
       ...(failure && {
         icon: <FailedNavIcon failure={failure} iconName={entry.iconName} />,
@@ -103,10 +111,13 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
   // evaluated at all"; without it an upstream failure deletes the whole sidebar (frontend#295).
   // `failedRefs` are the refs snowplow could not check: shown and marked, never hidden (#533).
-  const { denied, entries, landing, routes, unchecked } = useMemo(
+  const { claims, denied, entries, landing, routes, unchecked } = useMemo(
     () => buildNavModel(navItems as InlineNavItem[], resourcesRefs, namespace, deniedRefIds, failedRefs),
     [navItems, resourcesRefs, namespace, deniedRefIds, failedRefs]
   )
+  // A path claimed by more than one page (the same page generated into each tenant's namespace) opens exactly one of them. One
+  // message in the console names the path, the page that opens and the others, once per distinct claim and not on every render.
+  useEffect(() => { reportPathClaims(claims) }, [claims])
   // The failed entry whose explanation is open. Not in the collapsed icon rail: antd's own tooltip
   // shows the label there, and the label carries the explanation.
   const [explained, setExplained] = useState<string>()
@@ -116,7 +127,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
 
   useEffect(() => {
     if (routes.length > 0) {
-      localStorage.setItem('routes', JSON.stringify(routes))
+      if (mayWritePersonalData()) { localStorage.setItem('routes', JSON.stringify(routes)) }
       updateMenuRoutes(routes, denied, landing)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.

@@ -1,11 +1,13 @@
 import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
+import { isEqual } from 'lodash'
 
-import { type AppMessageKey, t } from '../../i18n'
+import { t } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
-import { REQUIRED_MESSAGE_KEY } from './fieldKeys'
+import { PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY } from './fieldKeys'
 import { humanizeKey } from './humanize'
+import { patternSentence } from './patternSentence'
 
 /** The name a person reads for a property: its `title`, falling back to the schema key said as words (humanize.ts). */
 export const fieldLabel = (key: string, node: JSONSchema4): string =>
@@ -31,57 +33,54 @@ export const hasValue = (value: unknown): boolean => {
 }
 
 /**
+ * An OPTIONAL object owes its required fields once it HOLDS something. What the schema itself puts in it (a default the form opens
+ * with) is not something the person entered, so it does not start the object: `startedBy` says whether `value` holds anything
+ * beyond `defaults` (the object's default, or undefined when it has none). A value that equals its default does not count;
+ * an entry added to or changed in a list does; an empty value never does.
+ */
+export const startedBy = (value: unknown, defaults: unknown): boolean => {
+  if (Array.isArray(value)) { return value.length > 0 && !isEqual(value, defaults) && value.some(hasValue) }
+  if (value !== null && typeof value === 'object') {
+    const own = defaults !== null && typeof defaults === 'object' ? (defaults as Record<string, unknown>) : {}
+    return Object.entries(value).some(([key, child]) => startedBy(child, own[key]))
+  }
+  return hasValue(value) && !isEqual(value, defaults)
+}
+
+/**
  * `required` for a field of an OPTIONAL object. JSON Schema's `required` binds only where the
  * object exists, so the field is owed once the object holds something and not before. Without
  * this, an optional object with a required field could not be left out of a form at all.
  */
-export const requiredInGroup = (message: string, group: Array<string | number>, validateTrigger?: string): Rule =>
+export const requiredInGroup = (message: string, group: Array<string | number>, defaults?: unknown, validateTrigger?: string): Rule =>
   ({ getFieldValue }) => ({
     // `onChange` in a field that is also checked when it is left: like `required`, a change asks (rulesFor).
     ...(validateTrigger ? { validateTrigger } : {}),
-    validator: (_rule, value: unknown) => (isEmpty(value) && hasValue(getFieldValue(group))
+    validator: (_rule, value: unknown) => (isEmpty(value) && startedBy(getFieldValue(group), defaults)
       ? Promise.reject(new Error(message))
       : Promise.resolve()),
   })
 
 /**
- * A JSON Schema `pattern` is an unanchored ECMA regex. One the browser cannot compile (an
- * authoring mistake, or a Go-only construct) is skipped rather than blocking the form: the API
+ * A JSON Schema `pattern` is an unanchored ECMA regex, and ECMA 262 says it is read with the Unicode
+ * flag: `\p{L}` is a letter and `\p{Lu}` an uppercase one. Without the flag those are the literal text
+ * `p{L}`, so a pattern that names letters by property rejected every real name. It is compiled with `u`
+ * first; a pattern that is not valid in Unicode mode (an older one, `\-` outside a class is the usual case)
+ * is compiled as it always was, so nothing that worked stops working. One the browser cannot compile at
+ * all (an authoring mistake, or a Go-only construct) is skipped rather than blocking the form: the API
  * server still validates the value.
  */
 export const compilePattern = (pattern: unknown): RegExp | undefined => {
   if (typeof pattern !== 'string') { return undefined }
   try {
-    return new RegExp(pattern)
+    return new RegExp(pattern, 'u')
   } catch {
-    return undefined
+    try {
+      return new RegExp(pattern)
+    } catch {
+      return undefined
+    }
   }
-}
-
-/**
- * The common shapes a `pattern` takes, recognised by what it accepts and refuses rather than by its
- * spelling (`[-a-z0-9]` and `[a-z0-9-]` are one class): the message then says what to type.
- */
-const PATTERN_SHAPES: ReadonlyArray<{ accepts: string[]; key: AppMessageKey; refuses: string[] }> = [
-  // Kubernetes DNS-1123 label: a namespace, most names.
-  { accepts: ['a', '1', 'my-app', 'a1-b2'], key: 'app.widgets.form.pattern.dns-label', refuses: ['-a', 'a-', 'A', 'a.b', 'a_b', 'a b'] },
-  // DNS-1123 subdomain: a resource name that may hold dots.
-  { accepts: ['a', 'my-app', 'my-app.example.com'], key: 'app.widgets.form.pattern.dns-subdomain', refuses: ['-a', 'a-', 'A', '.a', 'a.', 'a..b', 'a_b'] },
-  { accepts: ['a', 'my-app', '-a', 'a-', '1'], key: 'app.widgets.form.pattern.lower-dashes', refuses: ['A', 'a.b', 'a_b', 'a b'] },
-  { accepts: ['0', '8080'], key: 'app.widgets.form.pattern.digits', refuses: ['a', '1a', '-1', '1.5', ' 1'] },
-]
-
-/**
- * What a value that does not match `pattern` is told: what to type, in words, and never the regex
- * itself, which few people read. A shape it does not recognise says so plainly, with the node's own
- * example when it has one that matches.
- */
-export const patternMessage = (pattern: RegExp, node: JSONSchema4): string => {
-  const shape = PATTERN_SHAPES.find(({ accepts, refuses }) => accepts.every((sample) => pattern.test(sample)) && !refuses.some((sample) => pattern.test(sample)))
-  if (shape) { return t(shape.key) }
-  const examples: unknown[] = Array.isArray(node.examples) ? node.examples : []
-  const example = [...examples, node.default].find((each): each is string => typeof each === 'string' && each !== '' && pattern.test(each))
-  return example ? t('app.widgets.form.pattern.other-example', { example }) : t('app.widgets.form.pattern.other')
 }
 
 /** Bounds of a number node; `exclusiveMinimum`/`exclusiveMaximum` are a flag in draft-04 and a number from draft-06. */
@@ -153,7 +152,9 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
   if (node.type === 'string' || (node.type === undefined && typeof node.pattern === 'string')) {
     const pattern = compilePattern(node.pattern)
     if (pattern) {
-      out.push(ok(patternMessage(pattern, node), (value) => typeof value !== 'string' || pattern.test(value)))
+      const custom: unknown = node[PATTERN_MESSAGE_KEY]
+      const message = typeof custom === 'string' && custom ? custom : patternSentence(pattern, node)
+      out.push(ok(message, (value) => typeof value !== 'string' || pattern.test(value)))
     }
     if (typeof node.minLength === 'number') {
       const min = node.minLength

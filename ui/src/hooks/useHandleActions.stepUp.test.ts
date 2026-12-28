@@ -218,6 +218,7 @@ describe('the step-up gate in the dispatcher', () => {
       expect(stepUp.require).toHaveBeenCalledWith({
         acr: 'gold',
         action: { actionId: 'approve', widget: 'Table:krateo-system/requests' },
+        capability: 'access-request.decide',
         kind: 'require',
         label: 'Approving an access request',
       })

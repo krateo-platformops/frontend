@@ -55,8 +55,8 @@ export type ExportFormat = 'csv' | 'json' | 'pdf'
  */
 export const EXPORT_PATH = '[ .status.widgetData.dataSource[]? | map({ (.valueKey): ([.stringValue, .numberValue, .decimalValue, .booleanValue, .arrayValue] | map(select(. != null)) | first) }) | add ]'
 
-/** Every column that can name a cell. A column with no `valueKey` cannot be exported. */
-const exportable = (columns: Columns) => columns.filter((column) => typeof column.valueKey === 'string' && column.valueKey.length > 0)
+/** Every column that can name a cell. A column with no `valueKey` cannot be exported; `notExported` leaves one out (`exportOnly` ones are drawn by nobody and exported by the export alone). */
+const exportable = (columns: Columns) => columns.filter((column) => typeof column.valueKey === 'string' && column.valueKey.length > 0 && !column.notExported)
 
 export interface ExportRequest {
   /** Query string to append to the widget endpoint, without a leading `?`. */

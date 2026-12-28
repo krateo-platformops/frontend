@@ -44,15 +44,46 @@ for (const file of sourcesOf(SRC)) {
 }
 
 const catalog = new Set(Object.keys(en))
+/** The help text of a CRD field: `app.marketplace.install.crd.<Kind>.<path of the field as the CRD spells it>`. */
+/** The name of a break-glass phase or an access-review phase, decision, expiry or outcome, as the controller writes it (capital first letter, `InReview`): `app.breakglass.phase.<Phase>`. */
+const BREAKGLASS_PHASE_KEY = /^app\.(breakglass\.phase|access-reviews\.(phase|decision|on-expiry|outcomes-table\.outcome))\.[A-Z][A-Za-z]+$/
+const CRD_HELP_KEY = /^app\.marketplace\.install\.crd\.(?:CompositionDefinition|ControllerProfile|KubernetesTarget)(?:\.[A-Za-z][A-Za-z0-9]*)+$/
 
 /**
  * Keys that shipped and that the code no longer uses: a released key is never deleted or reworded, so a text the design
  * replaced keeps its old entry, listed here with what replaced it, until a release removes it on purpose.
  */
 const RETIRED_KEYS = new Set([
+  // Agentiko's context line no longer counts the widgets in the line: the count is in the tooltip (context.hide-with-count), the line is context.sees-page.
+  'app.agentiko.rail.context.sees',
+  'app.agentiko.rail.context.hide',
   // A notification row without a type shows no tag any more; and its "can't open" line has the page wording.
   'app.shell.notifications.type-unknown',
   'app.shell.notifications.row-unavailable',
+  // The header's search trigger says the palette's own placeholder (app.shell.palette.input-placeholder), and the theme switch has one name,
+  // its tooltip text (switch-to-dark / switch-to-light), so neither of these is read any more.
+  'app.shell.search.placeholder',
+  'app.shell.theme-toggle.aria',
+  // The header pill no longer says "out of credit": the notice above the chat input says it, with why and until when.
+  'app.agentiko.rail.out-of-credit',
+  // The Agentiko panel's first-resource starter, its greeting, its layout note and its reload sentence and its chat composer placeholder were reworded under new keys.
+  'app.agentiko.rail.chat-input.note',
+  'app.agentiko.rail.chat-input.placeholder',
+  'app.agentiko.history.row-meta',
+  'app.agentiko.rail.credit.text.renewed',
+  'app.agentiko.rail.empty.text',
+  'app.agentiko.rail.starter.first-resource',
+  // The sign-in page's first wordings: released, so their text stays for a chart or an older frontend that names them; the code uses the new keys.
+  'app.auth.login.need-access',
+  'app.auth.login.request-account',
+  'app.auth.second-factor.refused',
+  // An answer with no sign-in method offers Retry under app.auth.login.no-way-in.*; the first wording of that page stays.
+  'app.auth.login.no-methods.title',
+  'app.auth.login.no-methods.subtitle',
+  // A write whose confirmation does not come is said in the form or in a notice, and a value that does not match its pattern is
+  // told what to type: neither of these two texts is read any more.
+  'app.common.actions.event-timeout',
+  'app.widgets.form.rule.pattern',
 ])
 
 /**
@@ -85,8 +116,12 @@ const CHART_KEY_PREFIXES = [
   // The saas charts krateo-tag-governance and krateo-access-reviews (their pages, tables and forms).
   'app.tag-governance.',
   'app.access-reviews.',
+  // The break-glass access page and its forms.
+  'app.breakglass.',
   // The portal chart settings-page.
   'app.settings.',
+  // Sentences for a form when what it depends on changed
+  'app.common.read-first.',
   // The portal chart public-pages: the request-access form an anonymous visitor fills in.
   'app.public.',
   // The portal chart resources-page.
@@ -101,12 +136,19 @@ const CHART_KEY_PREFIXES = [
   'app.marketplace.',
   'app.portal.',
   // The showback pages' navigation label, named by the page chart's nav annotation.
+  // The rest of the showback texts (the admin and tenant pages, their forms and tables) come from a chart from another repository, named by its widgets.
   'app.showback.',
+  // The announcements notices (display slot and the form that writes them), a chart from another repository: the code never spells these keys.
+  'app.announcements.',
   // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
   'app.capabilities.',
   // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),
   // so one key set serves every chart that includes it.
   'app.shared.',
+  // The name of a gated action (step-up), named by `labelKey` in the platform's gated-actions list: the code reads whatever key the list names.
+  'app.stepup.action.',
+  // The Alert that takes the place of a form whose definition could not be read (portal.formUnread), shared by the charts that include it.
+  'app.common.form-unread.',
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
   // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
   'app.auth.social-login.krateo-account',
@@ -140,7 +182,16 @@ describe('the app message catalog', () => {
   })
 
   it('names every key app.<area>.<component>.<purpose>, lowercase, dot-separated, kebab inside a segment', () => {
-    expect([...catalog].filter((key) => !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
+    expect([...catalog].filter((key) => !CRD_HELP_KEY.test(key) && !BREAKGLASS_PHASE_KEY.test(key) && !/^app\.[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$/.test(key))).toEqual([])
+  })
+
+  it('names a CRD help text app.marketplace.install.crd.<Kind>.<field path>, the field names as the CRD spells them', () => {
+    // The install form looks a field's help text up by the CRD's own names (camelCase, as in the schema), so these keys cannot be kebab-case.
+    const crdKeys = [...catalog].filter((key) => key.startsWith('app.marketplace.install.crd.'))
+    expect(crdKeys.filter((key) => !CRD_HELP_KEY.test(key))).toEqual([])
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.CompositionDefinition.spec.apiRef.name')).toBe(true)
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.compositionDefinition.spec')).toBe(false)
+    expect(CRD_HELP_KEY.test('app.marketplace.install.crd.CompositionDefinition.spec.api-ref')).toBe(false)
   })
 
   it('has no key in the Italian catalog that English lacks (the translations are a later step, and may be empty)', () => {

@@ -1,8 +1,9 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
 
 import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../../context/pageFragment'
+import { useReportStopped } from '../../context/PageLoopNoticeContext'
 import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
@@ -16,25 +17,41 @@ import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { isAuthFailureHeldByResume } from '../../utils/authFailureHeldByResume'
-import { applyPublicSource, hiddenBySource, sourcePathOf } from '../../utils/publicSource'
+import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
+import { OwnState, StateReport } from '../ChildReport'
+import type { ChildState } from '../ChildReport'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
+import FrameForbidden from '../ErrorState/FrameForbidden'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
 import { ScrollPagination } from '../Pagination/ScrollPagination'
 import { partitionRefs } from '../RefChild/partitionRefs'
 import { NavigationNotice } from '../WidgetPage/NavigationNotice'
 import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
-import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
+import { PartWithoutAddress, WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, widgetIdentityOf, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
 import type { SlotFailureKind } from '../WidgetStates'
 
+import { LoopStoppedNote } from './LoopStoppedNote'
 import styles from './WidgetRenderer.module.css'
 
+/** What a read hook that says nothing about the read-loop guard (a stand-in in a test) means: not stopped. */
+const NOT_STOPPED = { retry: () => undefined, stopped: false }
+
 type WidgetRendererProps = {
+  /** A container with `hideWhenEmpty` listens: what this widget drew, once known (ChildReport). */
+  onState?: (state: ChildState) => void
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
+  /**
+   * `true`: this renderer draws the app's own frame (the INIT layout, Shell). A 403 on it is the whole portal refused to the signed-in
+   * person, so it becomes the page that says so and carries Sign out (ErrorState/FrameForbidden); every other failure is as for any widget.
+   */
+  frame?: boolean
+  /** a drawer or window: nothing else is beside this widget, so a part without an address says only what to do */
+  alone?: boolean
   invisible?: boolean
   /**
    * The widget may not exist. A 404 for it means "nothing to apply" and renders nothing: no retry
@@ -42,6 +59,11 @@ type WidgetRendererProps = {
    * absent until an admin first saves one); every other widget keeps today's 404 handling.
    */
   optional?: boolean
+  /**
+   * `false`: until the widget's own answer is there nothing is drawn for it (no skeleton), for an item that is usually hidden. A failed read is still shown:
+   * only the waiting is quiet. Set by a container's item (`skeleton: false` of Row and Flex).
+   */
+  skeleton?: boolean
   onLoadingChange?: (isLoading: boolean) => void
   prefix?: string
   widgetEndpoint: string
@@ -99,13 +121,9 @@ const parseWidget = (
   }
 
   const Component = module.component
-  // Suspense boundary so lazy-loaded widgets (e.g. the chart widgets, which
-  // code-split the heavy G2 bundle) show the loading state while their chunk loads.
-  const element = (
-    <Suspense fallback={<WidgetLoading />}>
-      <Component {...props} widget={widget} widgetData={widgetData} />
-    </Suspense>
-  )
+  // NO Suspense boundary: a code-split widget (the charts) loads through widgets/lazyWidget.tsx, which shows its own skeleton as an ordinary
+  // state. React shows a suspended boundary's content only 300 ms after the last placeholder, however early it is ready.
+  const element = <Component {...props} widget={widget} widgetData={widgetData} />
 
   if (module.paginated) {
     return (
@@ -131,7 +149,7 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
-const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invisible = false, onLoadingChange, optional = false, prefix, skeleton = true, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
   // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
   // and never a second full card with its own Retry and the server's words.
@@ -161,7 +179,8 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const { exportRequestFor, isFetchingResourcesRefs, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const pageSpeaks = useReportStopped(readLoop.stopped, readLoop.retry)
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
@@ -187,11 +206,11 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   const sourcedWidget = useMemo(
     () => {
       if (!widget) { return widget }
-      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
-        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
+      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource, locale) !== widget.status.widgetData
+        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource, locale) } }
         : widget
     },
-    [widget, publicSource],
+    [widget, publicSource, locale],
   )
   const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)
@@ -297,12 +316,12 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // backoff gaps, so a not-yet-ready backend shows a skeleton — not the error
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
   if (isPending || (heldForResume && (!widget || bodyUnauthorized))) {
-    return <WidgetLoading />
+    return <OwnState state='loading'>{skeleton ? <WidgetLoading /> : null}</OwnState>
   }
 
   // An optional widget that does not exist is not a failure: nothing to apply, nothing to say.
   if (error && optional && (error as { status?: number } | null)?.status === 404) {
-    return null
+    return <OwnState state='empty' />
   }
 
   if (error && !heldForResume) {
@@ -316,6 +335,9 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     // reused here instead of re-classifying at the render.
     const status = (error as { status?: number } | null)?.status
     const detail = (error as { detail?: string } | null)?.detail
+    if (frame && status === 403) {
+      return <FrameForbidden />
+    }
     if (inChromeSlot) {
       return <WidgetSlotNotice detail={detail} kind={slotFailureKind(status, timedOut)} />
     }
@@ -351,24 +373,29 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     const failedToFetch = error instanceof Error && (error instanceof TypeError || error.message.includes('Failed to fetch'))
     // Prefer the backend's OWN words when the failure response carried them; `res.statusText`
     // alone is a generic HTTP phrase that says nothing about the cause.
-    const subtitle = failedToFetch
-      ? t('app.common.widget-renderer.unreachable')
-      : detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
-    return <WidgetError onRetry={() => { void refetch() }} subtitle={subtitle} />
+    if (failedToFetch) {
+      return <WidgetError onRetry={() => { void refetch() }} subtitle={t('app.common.widget-renderer.unreachable')} />
+    }
+    const technical = detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
+    return <WidgetError onRetry={() => { void refetch() }} technical={technical} />
   }
 
   if (!widget) {
     // P17: "widget" is our word, not the reader's. They are looking at a page that is missing
     // a piece; say that.
-    return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
+    return invisible ? <OwnState state='empty' /> : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
 
-  if (hiddenBySource(rawData, publicSource)) { return null }
+  if (hiddenBySource(rawData, publicSource)) { return <OwnState state='empty' /> }
+  // `hidden: true` (a Card's own say that it is not needed, computed by the chart from the data the card itself reads): nothing is drawn, no frame and no gap,
+  // and its children are not mounted, so they are not requested (hooks/prefetchChildren does not start their reads either). It is decided HERE, after the card's own
+  // answer, so a page can list a card that has nothing to show for a reader without a wrapper widget whose only job was to say so (a round of the page each).
+  if (isHiddenByData(rawData)) { return <OwnState state='empty' /> }
 
   const { code, kind, message, status } = widget
 
   if (!status) {
-    return <WidgetError subtitle={t('app.common.widget-renderer.no-status', { kind })} />
+    return <WidgetError technical={t('app.common.widget-renderer.no-status', { kind })} />
   }
 
   if (typeof status === 'string') {
@@ -396,7 +423,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       const params = new URLSearchParams(widgetEndpoint)
 
       return (
-        <WidgetError subtitle={t('app.common.widget-renderer.spec-error')}>
+        <WidgetError technical={t('app.common.widget-renderer.spec-error')}>
           <div className={styles.content}>
             <pre className={styles.pre}>
               <b>{t('app.common.widget-renderer.spec.name')}</b> {params.get('name')}
@@ -416,11 +443,11 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
       )
     }
 
-    return <WidgetError subtitle={t('app.common.widget-renderer.status-string', { kind, status })} />
+    return <WidgetError technical={t('app.common.widget-renderer.status-string', { kind, status })} />
   }
 
   if (prefix && isWidgetFilteredByProps(status.widgetData, prefix)) {
-    return null
+    return <OwnState state='empty' />
   }
 
   // Wrapped in a boundary so a render-time throw from THIS widget shows this widget's error card
@@ -488,7 +515,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
 
   // A cycle names the two CRs involved, because that is the only thing the author can act on.
   if (chainVerdict.verdict !== 'render') {
-    return invisible ? null : <WidgetError subtitle={chainVerdict.reason} />
+    return invisible ? null : <WidgetError technical={chainVerdict.reason} />
   }
 
   // Every descendant sees this endpoint in its chain, so the check above fires one level down.
@@ -503,11 +530,49 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     </RenderChainProvider>
   )
 
+  // A widget the read-loop guard stopped keeps its last content. On a page the page says so once for all of them (context/PageLoopNoticeContext); with no page around it, it says so under itself. The fragment is
+  // there whether or not the line is, so the widget's own subtree never changes shape when it appears.
+  const stoppedLine = readLoop.stopped && !pageSpeaks ? <LoopStoppedNote onRetry={readLoop.retry} /> : null
+
   if (wrapper) {
-    return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}</wrapper.component>
+    return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}{stoppedLine}</wrapper.component>
   }
 
-  return withChain(withFreshness(renderedWidget))
+  return <>{withChain(withFreshness(renderedWidget))}{stoppedLine}</>
+}
+
+/**
+ * What the widget drew, told to the container that asked (`hideWhenEmpty`, components/ChildReport): `shown` unless the paths above said
+ * `loading` (its own answer is not there) or `empty` (hidden, filtered out, not there), or the widget itself said it has nothing to draw.
+ * The address guard reports too: a slot that is `invisible` or `optional` and has no address is `empty`; a part without an address that is drawn
+ * as such is `shown` (it says what it cannot show).
+ *
+ * A window whose content has no address says so instead of failing. A ref that snowplow left without a path (the
+ * thing it named is no longer readable to this person, for instance after their access to it ended) reaches here as
+ * `undefined`; every read below takes the address apart, so one ref without it took the whole page down. It is
+ * caught before any read is made, and drawn as a part that cannot be shown (PartWithoutAddress; nothing at all when the slot is
+ * `invisible` or `optional`).
+ */
+let toldNoAddress = false
+
+const WidgetRenderer = ({ onState, ...props }: WidgetRendererProps) => {
+  if (typeof props.widgetEndpoint === 'string' && props.widgetEndpoint !== '') {
+    return (
+      <StateReport onState={onState} state='shown'>
+        <WidgetRendererRead {...props} />
+      </StateReport>
+    )
+  }
+  if (props.invisible || props.optional) { return <StateReport onState={onState} state='empty'>{null}</StateReport> }
+  if (!toldNoAddress) {
+    toldNoAddress = true
+    console.warn('A part of the page has no address: snowplow left its reference without a path.')
+  }
+  return (
+    <StateReport onState={onState} state='shown'>
+      <PartWithoutAddress alone={props.alone} />
+    </StateReport>
+  )
 }
 
 export default WidgetRenderer

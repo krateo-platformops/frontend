@@ -164,7 +164,8 @@ describe('Table — a cell with `tooltip`', () => {
 
     fireEvent.mouseEnter(cellNode.querySelector('.anticon') as HTMLElement)
     const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toContain('resourceRefId: missing')
+    expect(tooltip.textContent).toContain('This part of the page can’t be shown')
+    expect(tooltip.textContent).not.toContain('resourceRefId')
     expect(document.querySelectorAll('[role="tooltip"]')).toHaveLength(1)
   })
 

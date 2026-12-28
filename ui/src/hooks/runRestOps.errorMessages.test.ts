@@ -73,7 +73,7 @@ describe('an op of an ops set says its own failure', () => {
     await run(action({ errorMessage: 'The password was stored, but the account was not created.' }), ctx)
 
     expect(errorToast(ctx).description).toBe('The password was stored, but the account was not created.')
-    expect(errorToast(ctx).message).toBe('Write set partially applied')
+    expect(errorToast(ctx).message).toBe('The change was only partly made')
   })
 
   it('the first op failing says its own words, and the second is never sent', async () => {
@@ -85,7 +85,7 @@ describe('an op of an ops set says its own failure', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(errorToast(ctx).description).toBe('You are not allowed to do this.')
-    expect(errorToast(ctx).message).toBe('Write set not applied')
+    expect(errorToast(ctx).message).toBe('The change was not made')
   })
 
   it('cases choose by the refusal: a 409 and a 403 say different things, one op each', async () => {
@@ -123,7 +123,7 @@ describe('an op of an ops set says its own failure', () => {
     await run(action(), ctx)
 
     expect(errorToast(ctx).description).toContain('internal')
-    expect(errorToast(ctx).description).toMatch(/1/)
+    expect(errorToast(ctx).description).toContain('The step before it was already done and stays')
   })
 
   it('words on an op that did NOT fail are not used', async () => {
@@ -152,5 +152,45 @@ describe('an op of an ops set says its own failure', () => {
     await run(action({ onErrorSetExtras: { fixed: 'plain', why: '${ .response.reason }' } }), ctx)
 
     expect(ctx.setActionExtras).toHaveBeenCalledWith({ fixed: 'plain', why: 'AlreadyExists' })
+  })
+})
+
+describe('a refused write from a form in a drawer (the record guard, or a 409: somebody was faster)', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  const single = (): RestAction => ({
+    errorMessage: 'Version 1.1.0 was already decided.',
+    headers: [],
+    id: 'reject',
+    onErrorSetExtras: { lostRace: 'reject' },
+    payload: { data: {} },
+    resourceRefId: 'store',
+    type: 'rest',
+  } as unknown as RestAction)
+
+  it('leaves the drawer open, shows the sentence and hands the page the lost race (the page extra every widget reads again from); nothing is sent twice', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(409, { message: 'conflict', reason: 'Conflict' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const onSucceeded = vi.fn()
+    const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve('reject')) })
+
+    await dispatchAction(single(), { customPayload: { reason: 'The ingress is open to the whole internet.' }, onSucceeded, resourcesRefs: refs() }, ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(ctx.closeDrawer).not.toHaveBeenCalled()
+    expect(onSucceeded).not.toHaveBeenCalled()
+    // A single write draws its sentence in a RefusalDescription (the status line is its detail).
+    expect((errorToast(ctx).description as unknown as { props: { sentence: string } }).props.sentence).toBe('Version 1.1.0 was already decided.')
+    expect(ctx.setActionExtras).toHaveBeenCalledWith(expect.objectContaining({ lostRace: 'reject' }))
+  })
+
+  it('on success the drawer does close (the contrast)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(answer(200, {})))
+    const ctx = makeCtx()
+
+    await dispatchAction(single(), { customPayload: { reason: 'The ingress is open to the whole internet.' }, resourcesRefs: refs() }, ctx)
+
+    expect(ctx.closeDrawer).toHaveBeenCalledOnce()
+    expect(ctx.setActionExtras).not.toHaveBeenCalled()
   })
 })

@@ -32,8 +32,45 @@ export const DEFAULT_LOCALE: Locale = 'en'
 
 export const i18n = i18next.createInstance()
 
+/**
+ * The last message the ICU formatter could not format. i18next-icu SWALLOWS the error and returns the raw pattern
+ * (`{month, date, ::yyyyMMMM}`) for a value of the wrong kind (a text where a number belongs), which a viewer must never read:
+ * `resolve.ts` takes the error right after a call and treats the message as unfillable. The return value is left as the library gives it,
+ * so any other caller of `i18n.t` sees what it always saw.
+ */
+let lastFormatError: Error | undefined
+
+/** The formatting error of the call just made, if any; reading it clears it. */
+export const takeFormatError = (): Error | undefined => {
+  const error = lastFormatError
+  lastFormatError = undefined
+  return error
+}
+
+/**
+ * The named number styles the catalog uses beside ICU's skeletons. Italian writes 3412 for a plain `{n, number}` (its minimum grouping is two
+ * digits) and 4.100 through the portal's own count formatter, so "3412 of 4.100" could stand on one tile. A text that is a COUNT therefore
+ * names the style that always groups, `{n, number, grouped}`: 3.412 in Italian, 3,412 in English (English groups from four digits anyway, so its
+ * output is the same character for character). `integer` is ICU's own style for a whole number and takes the same rule. A plain `{n, number}`
+ * cannot be given a default here (the formatter has no option for it), so `groupedNumbers.test.ts` refuses one in the catalog.
+ * Skeletons (`::.00`, `::scale/0.1`) are a different route and keep the locale's own grouping.
+ * Every place that builds an ICU formatter from catalog text passes these (the i18n instance, the Form preview sentence).
+ */
+export const ICU_FORMATS = {
+  number: {
+    grouped: { useGrouping: 'always' },
+    integer: { maximumFractionDigits: 0, useGrouping: 'always' },
+  },
+} as unknown as Record<string, Record<string, Intl.NumberFormatOptions>>
+
 void i18n
-  .use(ICU)
+  .use(new ICU({
+    formats: ICU_FORMATS,
+    parseErrorHandler: (error: Error, _key: string, template: string) => {
+      lastFormatError = error
+      return template
+    },
+  }))
   .use(initReactI18next)
   .init({
     defaultNS: 'translation',

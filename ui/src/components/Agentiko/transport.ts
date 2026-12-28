@@ -142,6 +142,8 @@ export const rateLimitNotice = (raw: string | undefined): string | null => {
 /** Per-stream state carried across SSE events (so `session` fires once). */
 interface KagentStreamState {
   contextSent: boolean
+  /** Set when the task ended as failed, rejected, canceled or auth-required: what the stream sends after it is ignored. */
+  ended?: boolean
   /** Set once a `done` frame is emitted (from a `completed`/`final` event) so the
    * stream-close fallback in `run()` doesn't emit a SECOND `done` — a duplicate would
    * re-run the provider's finalize and wipe the rendered answer. */
@@ -157,6 +159,9 @@ interface KagentStreamState {
  * failed agent — an empty bubble (the pre-fix behaviour) reads as "the agent had nothing to say".
  */
 export const streamLostNotice = (): string => t('app.agentiko.transport.stream-lost')
+
+/** The sentence for a turn the agent ended as FAILED (the model call was refused, the task crashed): never the agent's own text, which is the raw error. */
+export const turnFailedNotice = (): string => t('app.agentiko.transport.turn-failed')
 
 /** Text of a part list, ignoring tool DataParts. Used by the `tasks/get` recovery, which must not
  *  re-emit tool frames the live stream already delivered. */
@@ -180,7 +185,7 @@ const textFromParts = (parts: unknown[]): string => {
  * `artifact-update` frames stream). Returns undefined when the task is unreachable or has not
  * produced its answer yet, so the caller can say so instead of finalizing blank.
  */
-const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSignal): Promise<string | undefined> => {
+const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSignal): Promise<{ failed?: boolean; text?: string } | undefined> => {
   try {
     const response = await postRpc(baseUrl, rpcRequest('tasks/get', { id: taskId }), 'application/json', signal)
     if (!response.ok) {
@@ -195,26 +200,41 @@ const fetchTaskText = async (baseUrl: string, taskId: string, signal: AbortSigna
         text += textFromParts(parts)
       }
     }
+    // A task that FAILED has no answer: its status message is the error, which is never shown as one.
+    if (['failed', 'rejected'].includes(String(asRecord(result?.status)?.state))) {
+      return { failed: true, ...(text ? { text } : {}) }
+    }
     if (text) {
-      return text
+      return { text }
     }
     // Some turns put the answer in the terminal status message instead of an artifact.
     const message = asRecord(asRecord(result?.status)?.message)
-    return Array.isArray(message?.parts) ? textFromParts(message.parts) || undefined : undefined
+    const fromStatus = Array.isArray(message?.parts) ? textFromParts(message.parts) : ''
+    return fromStatus ? { text: fromStatus } : undefined
   } catch {
     return undefined
   }
 }
 
-/** Forward one message's tool frames (DataParts — see evidence.ts) and return its text. */
-const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers): string => {
+/**
+ * Forward one message's parts in their order and return the text after its last tool part. A tool part ends the text before it, which is
+ * handed to `flush` first: the text a model writes before a tool call reaches the reader before that call, so the turn's pieces (the
+ * text between tool calls, see turnText.ts) are told apart.
+ */
+const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers, flush: (text: string) => void): string => {
   let text = ''
   for (const part of parts) {
     const tool = readToolPart(part)
-    if (tool?.type === 'call') {
-      handlers.onFrame({ args: tool.args, id: tool.id, kind: 'tool_call', name: tool.name })
-    } else if (tool?.type === 'result') {
-      handlers.onFrame({ id: tool.id, isError: tool.isError, kind: 'tool_result', name: tool.name, output: tool.output, sessionId: tool.sessionId })
+    if (tool) {
+      if (text) {
+        flush(text)
+        text = ''
+      }
+      if (tool.type === 'call') {
+        handlers.onFrame({ args: tool.args, id: tool.id, kind: 'tool_call', name: tool.name })
+      } else {
+        handlers.onFrame({ id: tool.id, isError: tool.isError, kind: 'tool_result', name: tool.name, output: tool.output, sessionId: tool.sessionId })
+      }
     } else {
       const value = asRecord(part)?.text
       if (typeof value === 'string') {
@@ -232,6 +252,7 @@ const emitParts = (parts: unknown[], handlers: AgentikoStreamHandlers): string =
  *     appends a streamed chunk; `false` REPLACES with the authoritative full text;
  *     tool DataParts surface as `tool_call`/`tool_result`
  *   - `result.final === true` / state `completed` → `done`
+ *   - state `failed` → one `error` (our sentence, never the agent's text), no `done`
  *   - a top-level JSON-RPC `error` → `error`
  * User-role echoes and status-only updates produce nothing.
  */
@@ -252,11 +273,14 @@ const handleKagentPayload = (
       // support/debug session can still read it, but never render it in the chat bubble.
       console.warn('[agentiko] provider rate-limited:', rpcError.message)
     }
-    handlers.onFrame({ kind: 'error', message: friendly ?? rpcError.message })
+    // The sentence is plain; the agent's own words are the technical detail, shown only behind Details.
+    // The error's own text can carry what the provider returned (the model's address, a header, a token), so it is neither shown
+    // nor logged: only its numeric code goes behind Details.
+    handlers.onFrame(friendly ? { kind: 'error', message: friendly } : { ...(typeof rpcError.code === 'number' ? { details: `${rpcError.code}` } : {}), kind: 'error', message: turnFailedNotice() })
     return
   }
   const result = asRecord(root.result)
-  if (!result) {
+  if (!result || state.ended) {
     return
   }
 
@@ -275,12 +299,37 @@ const handleKagentPayload = (
   }
 
   const status = asRecord(result.status)
+  // A FAILED task (kagent reports a refused model call this way: state `failed`, `final`, the raw error as the agent's text) is the turn's own
+  // failure: one error frame with our sentence, and no `done` after it. The agent's text is the error (it names the model's address), so it is
+  // neither shown nor logged; what had streamed before stays.
+  if (status?.state === 'failed' || status?.state === 'rejected') {
+    state.done = true
+    state.ended = true
+    handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
+    return
+  }
+  // A CANCELED task is not an error: what had arrived stays, and the notice says it was stopped (with Try again).
+  // An `auth-required` task (only an agent on another runtime sends it) needs a sign-in this portal cannot give: the turn ends like a canceled
+  // one, with a sentence and no Try again (it would only lead to the same place). Whether or not `final` is set, what comes after is ignored.
+  if (status?.state === 'auth-required') {
+    state.done = true
+    state.ended = true
+    handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.sign-in-needed'), noRetry: true })
+    return
+  }
+  if (status?.state === 'canceled') {
+    state.done = true
+    state.ended = true
+    handlers.onFrame({ brokeOff: true, kind: 'error', message: t('app.agentiko.transport.stopped') })
+    return
+  }
   const message = asRecord(status?.message)
   if (message && message.role === 'agent' && Array.isArray(message.parts)) {
-    const text = emitParts(message.parts, handlers)
+    const partial = asRecord(message.metadata)?.kagent_adk_partial
+    const sendText = (text: string) => handlers.onFrame({ delta: text, kind: 'text', replace: partial === false })
+    const text = emitParts(message.parts, handlers, sendText)
     if (text) {
-      const partial = asRecord(message.metadata)?.kagent_adk_partial
-      handlers.onFrame({ delta: text, kind: 'text', replace: partial === false })
+      sendText(text)
     }
   }
 
@@ -293,9 +342,10 @@ const handleKagentPayload = (
   // the status stream was empty). Tool parts still surface as tool frames.
   const artifact = asRecord(result.artifact)
   if (artifact && Array.isArray(artifact.parts)) {
-    const artifactText = emitParts(artifact.parts, handlers)
+    const sendArtifact = (text: string) => handlers.onFrame({ artifact: true, delta: text, kind: 'text' })
+    const artifactText = emitParts(artifact.parts, handlers, sendArtifact)
     if (artifactText) {
-      handlers.onFrame({ delta: artifactText, kind: 'text', replace: true })
+      sendArtifact(artifactText)
     }
   }
 
@@ -329,8 +379,14 @@ const describeHttpFailure = (status: number): string => {
   if (status === 429) {
     return rateLimitMessage()
   }
+  // A request the gateway refused for what it said (400, 404, 422 ...) gets the same answer when asked again: no "try again", no button.
+  if (status >= 400 && status < 500 && status !== 408) {
+    return t('app.agentiko.transport.http-rejected')
+  }
   return t('app.agentiko.transport.http-failed', { status })
 }
+
+const retryable = (status: number): boolean => status < 400 || status >= 500 || status === 408 || status === 429 || status === 401
 
 /** Pull complete SSE events out of a rolling buffer, returning [events, remainder]. */
 const drainSseEvents = (buffer: string): { events: string[]; rest: string } => {
@@ -428,12 +484,14 @@ const streamJsonRpc = (
         if (controller.signal.aborted) {
           return
         }
-        observed.onFrame({ kind: 'error', message: error instanceof Error ? error.message : 'network error' })
+        // The browser's own word for it ("Failed to fetch") says nothing to the person: it is our sentence, the cause stays in the console.
+        console.warn('[agentiko] request failed:', error)
+        observed.onFrame({ kind: 'error', message: t('app.agentiko.transport.unreachable') })
         return
       }
 
       if (!response.ok || !response.body) {
-        observed.onFrame({ kind: 'error', message: describeHttpFailure(response.status), status: response.status })
+        observed.onFrame({ ...(retryable(response.status) ? {} : { details: `${response.status}`, noRetry: true }), kind: 'error', message: describeHttpFailure(response.status), status: response.status })
         return
       }
 
@@ -483,16 +541,19 @@ const streamJsonRpc = (
         if (controller.signal.aborted) {
           return
         }
-        if (recovered) {
-          observed.onFrame({ delta: recovered, kind: 'text', replace: true })
+        if (recovered?.failed) {
+          handlers.onFrame({ kind: 'error', message: turnFailedNotice() })
+          return
+        }
+        if (recovered?.text) {
+          observed.onFrame({ delta: recovered.text, kind: 'text', replace: true })
           observed.onFrame({ kind: 'done' })
           return
         }
       }
       // Nothing arrived and nothing could be recovered: say so rather than finalizing blank.
-      if (!sawText) {
-        handlers.onFrame({ kind: 'error', message: streamLostNotice() })
-      }
+      // Something did arrive but the turn never ended: say that it broke off, so what is shown is not read as the whole answer.
+      handlers.onFrame(sawText ? { brokeOff: true, kind: 'error', message: t('app.agentiko.transport.broke-off') } : { kind: 'error', message: streamLostNotice() })
       observed.onFrame({ kind: 'done' })
       return
     }

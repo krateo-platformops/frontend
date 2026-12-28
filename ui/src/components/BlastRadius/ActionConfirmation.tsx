@@ -17,14 +17,20 @@ import { Alert, Collapse, Tag, Typography } from 'antd'
 import type { BlastRadius, BlastRadiusSet } from '../../hooks/blastRadius.types'
 import { t, useTranslation } from '../../i18n'
 import type { RestActionConfirmation } from '../../types/Widget'
+import { isExternalUrl, isInAppRoute } from '../../utils/navigation'
 
 import styles from './ActionConfirmation.module.css'
 import BlastRadiusConfirm from './BlastRadiusConfirm'
+import { OK_REASON_ID, okReasonLine } from './okReason'
 
 /** The disclosure's label: what the folded facts are, in the person's words. */
 export const whatWillBeSent = (): string => t('app.common.action-confirmation.what-will-be-sent')
 
 type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items']>[number]
+
+/** The colour of an item's tag for its `tone`; any other word (or none) is the plain tag. The colour is only ever drawn on the tag's own word. */
+const TONE_COLORS: Readonly<Record<string, string>> = { error: 'error', success: 'success', warning: 'warning' }
+const toneColor = (tone: unknown): string | undefined => (typeof tone === 'string' && Object.prototype.hasOwnProperty.call(TONE_COLORS, tone) ? TONE_COLORS[tone] : undefined)
 
 /**
  * One object the Alert names. A link opens in a NEW tab even for a page of this app: the link is
@@ -33,8 +39,9 @@ type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items
  */
 const AlertItemRow = ({ item }: { item: AlertItem }) => (
   <li className={styles.item}>
-    {item.href ? <a href={item.href} rel='noopener noreferrer' target='_blank'>{item.label}</a> : <span>{item.label}</span>}
-    {item.tag ? <Tag>{item.tag}</Tag> : null}
+    {/* An address from the data is a link only when it stays in the app or is http(s): `javascript:` and the like are drawn as the name. */}
+    {item.href && (isExternalUrl(item.href) || isInAppRoute(item.href)) ? <a href={item.href} rel='noopener noreferrer' target='_blank'>{item.label}</a> : <span>{item.label}</span>}
+    {item.tag ? <Tag color={toneColor(item.tone)}>{item.tag}</Tag> : null}
   </li>
 )
 
@@ -76,7 +83,8 @@ export interface ActionConfirmationProps {
 
 const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) => {
   const { t } = useTranslation()
-  const { alert, changes, message } = confirmation
+  const { alert, changes, message, note } = confirmation
+  const reason = okReasonLine(confirmation)
   const items = alert?.items ?? []
 
   return (
@@ -96,6 +104,8 @@ const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) =
           type={alert.type}
         />
       ) : null}
+      {note ? <p className={styles.note} data-testid='action-confirmation-note'>{note}</p> : null}
+      {reason ? <p className={styles.note} data-testid='action-confirmation-ok-reason' id={OK_REASON_ID}>{reason}</p> : null}
       {radius ? (
         <Collapse
           ghost

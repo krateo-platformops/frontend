@@ -126,9 +126,9 @@ describe('the field-error status on the anonymous request page', () => {
     expect(status(container).textContent).toContain('Email, Company')
     expect(alerts(container).filter((each) => !each.closest('.ant-form-item'))).toHaveLength(0)
     fireEvent.click(within(status(container)).getByText('Go to next'))
-    await waitFor(() => { expect(document.activeElement?.id).toBe('email') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__email$/) })
     fireEvent.click(within(status(container)).getByText('Go to next'))
-    await waitFor(() => { expect(document.activeElement?.id).toBe('company') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__company$/) })
   })
 
   it('one bad field: "1 field needs attention" and "Go to it"; fixing the field clears the status', async () => {
@@ -137,7 +137,7 @@ describe('the field-error status on the anonymous request page', () => {
     submit()
     await waitFor(() => { expect(status(container).textContent).toContain('1 field needs attention') })
     expect(within(status(container)).getByText('Go to it')).toBeTruthy()
-    fireEvent.change(container.querySelector('#email') as HTMLInputElement, { target: { value: 'jane@example.org' } })
+    fireEvent.change(container.querySelector('[id$="__email"]') as HTMLInputElement, { target: { value: 'jane@example.org' } })
     await waitFor(() => { expect(status(container).textContent).toBe('') })
   })
 
@@ -147,7 +147,7 @@ describe('the field-error status on the anonymous request page', () => {
     await waitFor(() => { expect(status(container).textContent).toContain('7 fields need attention') })
     expect(status(container).textContent).toContain('First name, Last name, Email +4')
     expect(fetchMock).not.toHaveBeenCalled()
-    await waitFor(() => { expect(document.activeElement?.id).toBe('firstName') })
+    await waitFor(() => { expect(document.activeElement?.id).toMatch(/__firstName$/) })
     expect(container.querySelectorAll('nav [data-section-error]').length).toBe(0)
   })
 })

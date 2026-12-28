@@ -196,7 +196,7 @@ const verbOf = (action: WidgetAction, resourcesRefs: ResourcesRefs): string => {
   // A service action is a change with the verb it names.
   if (action.type === 'service') { return action.method }
 
-  return ref?.verb ?? (action.type === 'navigate' || action.type === 'copy' ? 'GET' : 'POST')
+  return ref?.verb ?? (action.type === 'navigate' || action.type === 'copy' || action.type === 'dismiss' ? 'GET' : 'POST')
 }
 
 /**

@@ -9,6 +9,7 @@
 import { matchPath } from 'react-router'
 
 import type { AppRoute } from '../../context/RoutesContext'
+import { mayWritePersonalData } from '../../utils/signInSession'
 import type { SSEK8sEvent } from '../../utils/types'
 
 export const SEEN_STORAGE_KEY = 'krateo-notifications-seen'
@@ -31,6 +32,7 @@ export const readSeenAt = (): number | null => {
 }
 
 export const writeSeenAt = (at: number): void => {
+  if (!mayWritePersonalData()) { return }
   try { localStorage.setItem(SEEN_STORAGE_KEY, String(at)) } catch { /* private mode: nothing is remembered */ }
 }
 

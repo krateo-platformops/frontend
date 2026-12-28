@@ -20,7 +20,10 @@ import {
   loadArchive,
   loadCurrentThread,
   MAX_ARCHIVED_THREADS,
+  MAX_THREAD_NAME,
   relativeTime,
+  removeArchivedThread,
+  renameArchivedThread,
   saveCurrentThread,
   summarize,
   type PersistedThread,
@@ -179,5 +182,37 @@ describe('summarize — transcript stripped', () => {
   it('projects title / updatedAt / messageCount only', () => {
     const summaries = summarize([thread('s1', 100, 'hi', [userMsg('a'), botMsg('b')])])
     expect(summaries).toEqual([{ messageCount: 2, sessionId: 's1', title: 'hi', updatedAt: 100 }])
+  })
+})
+
+describe('removing and renaming a thread kept in this browser', () => {
+  it('removes only the named thread', () => {
+    archiveThread(thread('s-1', 10))
+    archiveThread(thread('s-2', 20))
+    removeArchivedThread('s-1')
+    expect(loadArchive().map((entry) => entry.sessionId)).toEqual(['s-2'])
+  })
+  it('CONTROL: removing one that is not there changes nothing', () => {
+    archiveThread(thread('s-1', 10))
+    removeArchivedThread('s-nope')
+    expect(loadArchive().map((entry) => entry.sessionId)).toEqual(['s-1'])
+  })
+  it('a name is trimmed, shown in the list instead of the derived title, and cut at the bound', () => {
+    archiveThread(thread('s-1', 10, 'first words of the question'))
+    expect(renameArchivedThread('s-1', '  Scaling plan  ')).toBe(true)
+    expect(summarize(loadArchive())[0].title).toBe('Scaling plan')
+    renameArchivedThread('s-1', 'x'.repeat(MAX_THREAD_NAME + 30))
+    expect(summarize(loadArchive())[0].title).toHaveLength(MAX_THREAD_NAME)
+  })
+  it('an empty or blank name, or a thread that is not there, changes nothing and says so', () => {
+    archiveThread(thread('s-1', 10, 'kept title'))
+    expect([renameArchivedThread('s-1', ''), renameArchivedThread('s-1', '   '), renameArchivedThread('s-nope', 'Name')]).toEqual([false, false, false])
+    expect(summarize(loadArchive())).toEqual([expect.objectContaining({ sessionId: 's-1', title: 'kept title' })])
+  })
+  it('the name survives the thread being archived again (the open thread is re-archived when it is left)', () => {
+    archiveThread(thread('s-1', 10, 'derived'))
+    renameArchivedThread('s-1', 'My name')
+    archiveThread(thread('s-1', 99, 'derived, longer now'))
+    expect(summarize(loadArchive())[0]).toEqual(expect.objectContaining({ title: 'My name', updatedAt: 99 }))
   })
 })

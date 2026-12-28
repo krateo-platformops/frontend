@@ -42,7 +42,7 @@ const contentOf = ({ foldAfter, format, href, lines, note, tagColor, tags, value
   // One block: antd lays a cell's children out in a row, and a list, its toggle and a note stack.
   return (
     <div className={styles.content}>
-      {tags ? <Flex gap='small' wrap>{tags.map((tag, index) => <Tag key={index} style={tagColor ? getTagStyle(tagColor) : undefined}>{tag}</Tag>)}</Flex> : null}
+      {tags ? <Flex gap='small' wrap>{tags.map((tag, index) => <Tag key={index} style={tagColor ? getTagStyle(tagColor) : undefined}>{withTimeTokens(tag)}</Tag>)}</Flex> : null}
       {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : (!tags && valueOf({ format, href, value }))}
       {note ? <Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text> : null}
     </div>
@@ -116,14 +116,14 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
   // no header). Sections + items keep their first-seen (document) order.
   if (variant === 'form') {
     const order: string[] = []
-    const groups: Record<string, (Shown & Pick<Item, 'label'>)[]> = {}
+    const groups: Record<string, (Shown & Pick<Item, 'label' | 'span'>)[]> = {}
     items.forEach((item) => {
       const section = item.section ?? ''
       if (!groups[section]) {
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, tagColor: item.tagColor, tags: item.tags, value: item.value, valueStyle: item.valueStyle })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, span: item.span, tagColor: item.tagColor, tags: item.tags, value: item.value, valueStyle: item.valueStyle })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
@@ -139,6 +139,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
 
     return (
       <div className={styles.formView} key={uid} ref={measured}>
+        {title ? <div className={styles.formTitle}>{title}</div> : null}
         {ordered.map((section) => (
           <section
             className={[styles.section, grid ? styles.sectionGrid : '', inline ? styles.sectionInline : ''].filter(Boolean).join(' ')}
@@ -147,7 +148,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
           >
             {section ? <div className={styles.sectionTitle}>{section}</div> : null}
             {(groups[section] ?? []).map((property, index) => (
-              <div className={grid ? `${styles.field} ${styles.fieldGrid}` : styles.field} key={`${section}-${index}`}>
+              <div className={grid ? `${styles.field} ${styles.fieldGrid}` : styles.field} key={`${section}-${index}`} style={grid && (property.span ?? 1) > 1 ? { gridColumn: `span ${Math.min(property.span ?? 1, columns)}` } : undefined}>
                 <span className={styles.fieldLabel}>{property.label}</span>
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.

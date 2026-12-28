@@ -130,8 +130,35 @@ export interface ItemTemplate {
   trailingText?: string
   trailingTextKeyField?: string
   trailingTextParamsField?: string
-  /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
-  subSecondaryPlacement?: 'left' | 'right'
+  /**
+   * A second, smaller line under a card's `description`, in the secondary colour (what a tile creates, under its sentence): a `{path}` template, only rendered by
+   * the `card` rowVariant. It has its own catalog words as the text slots have: `descriptionNoteKeyField` names the item's field holding the key,
+   * `descriptionNoteParamsField` the one holding its ICU values; `descriptionNote` is the fallback text. It is not clamped with the description, so a long description
+   * never hides it. Unset: the card is drawn exactly as before.
+   */
+  descriptionNote?: string
+  descriptionNoteKeyField?: string
+  descriptionNoteParamsField?: string
+  /**
+   * A short status sentence about the row (why a card is gray or red), a line of its own between a card's `description` and its `descriptionNote`, in the secondary
+   * colour: a `{path}` template, only rendered by the `card` rowVariant. Its own catalog words as `descriptionNote` has: `statusNoteKeyField` names the item's field
+   * holding the key, `statusNoteParamsField` the one holding its ICU values; `statusNote` is the fallback text. A time token in it resolves as in `description`.
+   * Unset or empty: the card is drawn exactly as before.
+   */
+  statusNote?: string
+  statusNoteKeyField?: string
+  statusNoteParamsField?: string
+  /**
+   * Which item field holds which catalog words, for what a row action reads from the item (a drawer's title, a confirmation's sentence): the key is
+   * the item's field name, `keyField` names the item's field holding the catalog key for it, `paramsField` the one holding the ICU values. The action
+   * then gets the words in the viewer's language where the item holds the English text, as a Table's translated cell does. Unset: the item as it is.
+   */
+  fieldKeys?: Record<string, { keyField: string; paramsField?: string }>
+  /**
+   * Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same), `left` (under `subPrimaryText`) or `detail`
+   * (under `subPrimaryText` as a detail line: smaller, after an arrow, in the message's own ink; the row's end text moves to the title's line).
+   */
+  subSecondaryPlacement?: 'left' | 'right' | 'detail'
   /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
   reserveActionSlot?: boolean
   /** Icon name (font awesome), or a `{path}`. */
@@ -278,6 +305,10 @@ export interface ResolvedRow {
   cardInstalled?: { version: string; latest: string }
   /** The resolved `trailingText`: empty when the template names none or it resolves empty. */
   trailingText: string
+  /** The resolved `descriptionNote`: empty when the template names none or it resolves empty. */
+  descriptionNote: string
+  /** The resolved `statusNote`: empty when the template names none or it resolves empty. */
+  statusNote: string
   description: string
   cardCta: string
   icon: string
@@ -389,7 +420,7 @@ const paramsOf = (value: unknown): MessageParams | undefined => {
  * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
  * template's own text is the literal: shown where the catalog has no entry for the key.
  */
-const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
+export const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
   const key = keyField === undefined ? undefined : resolvePath(item, keyField)
   if (typeof key !== 'string' || key.trim() === '') { return undefined }
   return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
@@ -406,6 +437,23 @@ export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus =
 
 const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
   keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
+
+/**
+ * The item as a row action reads it: each field `fieldKeys` names shows the catalog words its `keyField` holds, in the viewer's language, in place of
+ * the item's English text, so a card says what the same row of a Table says (a Table's cell is already the translated text). Where the item has no
+ * key for a field, or the catalog has no entry for it, the field stays as the item has it. Every other field is the item's own; the item is not changed.
+ */
+export const itemAsShown = (template: ItemTemplate | undefined, item: unknown): unknown => {
+  const fieldKeys = template?.fieldKeys
+  if (!fieldKeys || !item || typeof item !== 'object' || Array.isArray(item)) { return item }
+  const shown: Record<string, unknown> = { ...(item as Record<string, unknown>) }
+  Object.entries(fieldKeys).forEach(([field, { keyField, paramsField }]) => {
+    const own = shown[field]
+    const words = keyedFields(keyField, paramsField, item, typeof own === 'string' ? own : '')
+    if (words !== undefined) { shown[field] = words }
+  })
+  return shown
+}
 
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   // The caption's link placeholders stay in its text, for the tile to put the links there.
@@ -478,6 +526,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   cardInstalled: resolveInstalled(template, item),
   color: resolveColor(template.color, item),
   description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
+  descriptionNote: keyedFields(template.descriptionNoteKeyField, template.descriptionNoteParamsField, item, interpolate(template.descriptionNote, item)) ?? interpolate(template.descriptionNote, item),
   extraTag: resolveExtraTag(template, item),
   highlightSlots: template.highlightSlots ?? ['primaryText'],
   highlightTerm: interpolate(template.highlightTerm, item),
@@ -488,6 +537,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   secondaryText: resolveSlot(template, 'secondaryText', item),
   secondaryTextColor: template.secondaryTextColor ? resolveColor(template.secondaryTextColor, item) : undefined,
   status: template.status ? resolveStatus(template.status, item) : undefined,
+  statusNote: keyedFields(template.statusNoteKeyField, template.statusNoteParamsField, item, interpolate(template.statusNote, item)) ?? interpolate(template.statusNote, item),
   subPrimaryLinks: resolveCaptionLinks(template, item),
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),

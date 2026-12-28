@@ -12,6 +12,8 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { mayWritePersonalData } from '../../utils/signInSession'
+
 import { SCREEN_SHARE_KEY } from './storageKeys'
 
 export interface ScreenShareStore {
@@ -58,7 +60,7 @@ export const createScreenShareStore = (): ScreenShareStore => {
     }
     shared = next
     try {
-      storage()?.setItem(SCREEN_SHARE_KEY, next ? 'on' : 'off')
+      if (mayWritePersonalData()) { storage()?.setItem(SCREEN_SHARE_KEY, next ? 'on' : 'off') }
     } catch {
       // Quota or blocked storage: the choice holds for this tab only.
     }

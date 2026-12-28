@@ -64,6 +64,14 @@ export const authFailurePresentation = (cause: AuthFailureCause): AuthFailurePre
           title: t('app.auth.failure.revoked.title'),
         }
       }
+      // The sign-in was ended on the server: neither expired nor revoked, so it says so, and offers the sign-in form.
+      if (cause.reason === AUTH_FAILURE_REASONS.sessionEnded) {
+        return {
+          description: t('app.auth.login-failure.session-ended'),
+          showAuthForm: true,
+          title: t('app.auth.failure.session-ended.title'),
+        }
+      }
       return {
         description: t('app.auth.failure.expired.description'),
         showAuthForm: true,

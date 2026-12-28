@@ -20,6 +20,7 @@
  * `count` is 1 for a scalar write, or writeSet.length for an N-fan-out apply.
  */
 
+import type { AwaitStep } from '../../hooks/awaitStep'
 import type { BlastRadius, BlastRadiusDiff, BlastRadiusSet, Gvr, MutatingVerb } from '../../hooks/blastRadius.types'
 import { COLLECTION_POST_NAME } from '../../hooks/callPath'
 import type { RefusalCase } from '../../hooks/refusalCases'
@@ -230,10 +231,21 @@ export interface WriteOp {
    * `errorMessageCases`, `onErrorSetExtras`). Never part of the confirm: it is read only after a refusal.
    */
   onError?: OpFailureWords
+  /**
+   * HTTP statuses that count as APPLIED for this op (actions.schema.json, an `ops` entry's `okStatuses`): a create that answers
+   * 409 because the object is already there, a delete that answers 404 because it is already gone. The set goes on to its next op,
+   * and the outcome reports the op as applied. 401 and 403 are never accepted here (the schema refuses them).
+   */
+  okStatuses?: readonly number[]
+  /**
+   * Waits (actions.schema.json, an `ops` entry with `await`) that come right after THIS write: the set goes on to the next only once each is over. Never part of the confirm.
+   */
+  waitAfter?: readonly AwaitStep[]
 }
 
 /** An op's own words for its failure, with what a `${…}` in them reads: the submitted values as `.json`. */
 export interface OpFailureWords {
+  errorDetails?: string
   errorMessage?: string
   errorMessageCases?: readonly RefusalCase[]
   onErrorSetExtras?: Readonly<Record<string, string>>

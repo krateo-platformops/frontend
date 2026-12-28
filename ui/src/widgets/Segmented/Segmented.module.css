@@ -4,6 +4,26 @@
    `align: stretch`, the usual page column) antd's root would otherwise take the whole row, leaving
    an empty strip of track after the last segment. `block` opts into the full width. */
 .fit {
-  max-width: 100%;
   width: fit-content;
+}
+
+/* A row of segments that does not fit its container scrolls inside this box, not the page: the box is as wide as the track (or the whole
+   row for `block`) and never wider than its container; the track keeps the width its labels need (antd's own labels would otherwise be cut
+   with an ellipsis). The block's vertical padding, taken back by the negative margin, keeps the focus ring from being clipped. */
+.scroll {
+  margin-block: calc(-1 * var(--spacing-xxs));
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: var(--spacing-xxs);
+  scrollbar-width: thin;
+  width: fit-content;
+}
+
+.scrollBlock {
+  width: 100%;
+}
+
+.fit,
+.wide {
+  min-width: max-content;
 }

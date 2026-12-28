@@ -32,6 +32,19 @@ describe('the reasons a person can act on', () => {
   })
 })
 
+describe('SessionEnded', () => {
+  it('asks for a fresh sign-in, on a resource 401 and at the step-up exchange', () => {
+    expect(authFailureCauseOf(body(AUTH_FAILURE_REASONS.sessionEnded))).toEqual({ action: 'reauthenticate', reason: 'SessionEnded' })
+    expect(authFailureCauseOf(body(AUTH_FAILURE_REASONS.sessionEnded), { origin: 'step-up-exchange' })).toEqual({ action: 'reauthenticate', reason: 'SessionEnded' })
+  })
+
+  it('stays a sign-in for a request that carried the STEP-UP token: the session behind it ended, so a step-up cannot help', () => {
+    expect(authFailureCauseOf(body(AUTH_FAILURE_REASONS.sessionEnded), { tokenKind: 'step-up' })).toEqual({ action: 'reauthenticate', reason: 'SessionEnded' })
+    // CONTROL: a reason that does follow the token kind becomes a step-up for the same request.
+    expect(authFailureCauseOf(body(AUTH_FAILURE_REASONS.tokenExpired), { tokenKind: 'step-up' }).action).toBe('step-up')
+  })
+})
+
 describe('the reasons NO prompt can fix', () => {
   it('StepUpNotEnabled and StepUpMisconfigured are configuration faults, never a step-up prompt', () => {
     for (const reason of [AUTH_FAILURE_REASONS.stepUpNotEnabled, AUTH_FAILURE_REASONS.stepUpMisconfigured]) {

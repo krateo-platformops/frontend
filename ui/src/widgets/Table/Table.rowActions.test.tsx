@@ -213,9 +213,10 @@ describe('Table rowActions — rowActionsDisplay: buttons', () => {
   it('a fitContent table gives the actions column a width, so its fixed layout cannot squeeze it to nothing', () => {
     const { container } = renderTable({ fitContent: true, rowActionsDisplay: 'buttons' })
     const cols = [...container.querySelectorAll<HTMLElement>('colgroup col')]
-    // Logs (4 glyphs + icon) and Restart (7 glyphs) at 14px, 0.6em, with a small Button's chrome,
-    // the Space gap and the cell padding — rowActionsColumnWidth over antd's default tokens.
-    expect(cols.at(-1)?.style.width).toBe(`${Math.ceil(4 * 14 * 0.6) + 16 + 14 + 8 + Math.ceil(7 * 14 * 0.6) + 16 + 8 + 16}px`)
+    // Logs (4 glyphs + icon) and Restart (7 glyphs) at 14px, 0.6em (nothing measures text in jsdom), with a small Button's chrome, the icon
+    // (a fixed-width Font Awesome one, 1.25em, and the 8px gap before the label), the Space gap and the cell padding — rowActionsColumnWidth
+    // over antd's default tokens.
+    expect(cols.at(-1)?.style.width).toBe(`${Math.ceil(4 * 14 * 0.6) + 16 + 14 * 1.25 + 8 + Math.ceil(7 * 14 * 0.6) + 16 + 8 + 16}px`)
   })
 
   it('works on a table without rowNavigateTo: the action fires, nothing navigates', () => {

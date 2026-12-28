@@ -51,6 +51,11 @@ export type AuthModeType = {
   extensions?: {
     authCodeURL: string
     redirectURL: string
+    /**
+     * Only on a strategy that can prove a second factor (authn#255): the complete authorization request for the second round.
+     * Never built by the portal; its absence also says which strategies cannot be offered when a sign-in method is not allowed.
+     */
+    secondFactorAuthCodeURL?: string
     /** OIDC only, and only when the config enables step-up: the complete step-up authorization request. */
     stepUpAuthCodeURL?: string
     /** Where to POST the step-up code (authn `/oidc/stepup`). */
@@ -102,6 +107,8 @@ export type LoginFormAlert = {
   attempt: number
   title: string
   text: string
+  /** A warning, not an error: the person did nothing wrong (a session another device just ended). */
+  warning?: boolean
   /** authn refused the credentials: clear the password and put the cursor back in it. */
   retype: boolean
 }

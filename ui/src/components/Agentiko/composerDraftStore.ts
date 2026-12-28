@@ -47,6 +47,8 @@
  * No React imports here (pure store); the rail adapts it via useSyncExternalStore.
  */
 
+import { onPersonChange } from '../../utils/signInSession'
+
 import type { TurnModality } from './types'
 
 /** How the words currently in the composer got there. See the lattice above. */
@@ -136,3 +138,6 @@ export const createComposerDraftStore = (): ComposerDraftStore => {
  * (that is the whole point). One rail per app → one draft.
  */
 export const agentikoComposerDraftStore = createComposerDraftStore()
+
+// A half-typed question belongs to the person who typed it (utils/signInSession.ts).
+onPersonChange(() => { agentikoComposerDraftStore.clear() })

@@ -94,8 +94,8 @@ describe('chips: a list of strings', () => {
     const [good, bad] = chipsOf('podCIDRs')
     expect(good.hasAttribute('data-chip-error')).toBe(false)
     expect(bad.hasAttribute('data-chip-error')).toBe(true)
-    expect(bad.getAttribute('title')).toBe('10.12.0.0: Use the format this field expects.')
-    expect(await screen.findByText('10.12.0.0: Use the format this field expects.')).toBeTruthy()
+    expect(bad.getAttribute('title')).toBe('10.12.0.0: Check the format of this value.')
+    expect(await screen.findByText('10.12.0.0: Check the format of this value.')).toBeTruthy()
     fireEvent.click(screen.getByText('submit'))
     await waitFor(() => { expect(document.querySelector('.ant-form-item-explain-error')).not.toBeNull() })
     expect(onFinish).not.toHaveBeenCalled()
@@ -199,7 +199,7 @@ describe('a list of objects with a few fields is a grid', () => {
   it('names the bad cell and its row under the grid, and holds the submit', async () => {
     const onFinish = mount(HOSTS, { hosts: [{ host: 'a.example.com' }, { host: 'b.example.com' }, { host: 'Admin.shop' }] })
     fireEvent.click(screen.getByText('submit'))
-    expect(await screen.findByText('Row 3, Host: Use the format this field expects.')).toBeTruthy()
+    expect(await screen.findByText('Row 3, Host: Check the format of this value.')).toBeTruthy()
     expect(onFinish).not.toHaveBeenCalled()
     expect(document.getElementById('hosts_2_host')?.closest('.ant-input')?.className ?? document.getElementById('hosts_2_host')?.className).toContain('status-error')
   })
@@ -379,11 +379,11 @@ describe('a short closed choice is segments, in the frame', () => {
     expect(segments()).not.toBeNull()
   })
 
-  it('is a Select outside the frame, and for an author\'s labelled options', () => {
+  it('is a Select outside the frame, and for labelled options with a title too long for a segment', () => {
     mount(choice(['a', 'b']), undefined, false)
     expect(select()).not.toBeNull()
     cleanup()
-    mount({ type: 'object', properties: { size: { type: 'string', enum: ['s', 'l'], oneOf: [{ const: 's', title: 'Small' }, { const: 'l', title: 'Large' }] } } }, undefined, true)
+    mount({ type: 'object', properties: { size: { type: 'string', enum: ['s', 'l'], oneOf: [{ const: 's', title: 'Small' }, { const: 'l', title: 'A title far too long for a segment' }] } } }, undefined, true)
     expect(segments()).toBeNull()
     expect(select()).not.toBeNull()
   })

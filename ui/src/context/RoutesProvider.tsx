@@ -13,6 +13,7 @@ import { builderRoutes, builderRoutesSignature, mergeShellChildren, replaceBuild
 import ShellRoute from '../components/Shell'
 import WidgetPage from '../components/WidgetPage'
 import { BrowserLocale } from '../i18n/browserLocale'
+import { noteRoutesReady } from '../otel/loadTimings'
 import Auth from '../pages/Auth/Auth'
 import Login from '../pages/Login'
 import Logout from '../pages/Logout'
@@ -73,10 +74,10 @@ const ShellElement = () => <PageParamsProvider routes={usePageRoutes()}><ShellRo
 
 const defaultRoutes: RouteObject[] = [
   // Outside the signed-in shell, so the visitor's language is the browser's (i18n/browserLocale.tsx).
-  { element: <BrowserLocale><Login /></BrowserLocale>, path: '/login' },
+  { element: <BrowserLocale pageDrawsSwitch><Login /></BrowserLocale>, path: '/login' },
   { element: <BrowserLocale><Auth /></BrowserLocale>, path: '/auth' },
   { element: <BrowserLocale><Logout /></BrowserLocale>, path: '/logout' },
-  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <BrowserLocale><PublicRoute /></BrowserLocale>, path })),
+  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <BrowserLocale pageDrawsSwitch><PublicRoute /></BrowserLocale>, path })),
   {
     children: [
       { element: <Profile />, path: '/profile' },
@@ -174,6 +175,8 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   const registerRoutes = useCallback((newRoutes: RouteObject[]) => {
+    // krateo.page.ready's routes_ready_ms: the navigation's routes are here (otel/loadTimings.ts).
+    if (newRoutes.length > 0) { noteRoutesReady() }
     setRoutes((prevRoutes) => {
       const shellIndex = prevRoutes.findIndex((route) => route.id === SHELL_ROUTE_ID)
       if (shellIndex === -1) { return prevRoutes }

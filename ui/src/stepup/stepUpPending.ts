@@ -49,8 +49,24 @@ export interface PendingStepUp {
   acr: string
   /** This trip is the one redo a `StaleAuthentication` earns; a second Stale from it is the administrator's, not another redo. */
   redone?: boolean
+  /** This trip is the one more round a `SecondFactorRequired` earns; a second one from it is told the service did not report a second factor, and offers no more rounds by itself. */
+  secondRound?: boolean
+  /**
+   * What to say on the way back when nothing reopens by itself (`action` null): `form` (the action came from a Form, whose values were not kept) or
+   * `again` (nothing was sent and the person presses the control again). Absent: nothing is said (a set that was partly written has its own words).
+   */
+  after?: AfterReturn
   /** Epoch ms. */
   at: number
+}
+
+/** What the page says once the person is back and verified, when nothing reopens: see PendingStepUp.after. */
+export type AfterReturn = 'again' | 'form'
+
+/** What the way back says for a trip with nothing to reopen: none when something reopens or a set was partly written (it has its own words). */
+export const afterOf = (trip: { action: PendingAction | null; applied?: number; fromForm?: boolean }): AfterReturn | undefined => {
+  if (trip.action || trip.applied) { return undefined }
+  return trip.fromForm ? 'form' : 'again'
 }
 
 export const widgetKeyOf = (widget: { kind?: string; metadata?: { name?: string; namespace?: string } } | undefined): string | null =>

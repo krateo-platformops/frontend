@@ -75,6 +75,15 @@ describe('useLlmCredit', () => {
     await waitFor(() => expect(result.current.phase).toBe('monthly'))
   })
 
+  it('an answer "not found" (the RESTAction is not in that namespace) leaves the rail usable and says nothing', async () => {
+    const { fetchImpl, wrapper } = harness([() => Promise.resolve(new Response('not found', { status: 404 }))])
+    const { result } = renderHook(() => useLlmCredit(args), { wrapper })
+    await waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(result.current.phase).toBe('none')
+    expect(result.current.credit).toEqual({ kind: 'active' })
+  })
+
   it('keeps what it knew when a read fails, and when it answers a flat body', async () => {
     const { wrapper } = harness([
       () => Promise.resolve(body(TRIAL)),

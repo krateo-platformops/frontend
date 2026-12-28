@@ -20,7 +20,7 @@ import (
 // The chart carries no helm directives in templates/, so the files parse as plain YAML.
 func TestNoStatusAndNoNullsInCRDs(t *testing.T) {
 	roots := map[string]int{
-		filepath.Join("..", "helm", "frontend-crds", "templates"): 53,
+		filepath.Join("..", "helm", "frontend-crds", "templates"): 54,
 		filepath.Join("..", "ui", "scripts", "generated-crds"):    0, // absent unless generated
 	}
 	for root, want := range roots {

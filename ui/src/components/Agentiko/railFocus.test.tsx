@@ -125,7 +125,7 @@ describe('collapsing hands focus to the toggle (X4 K3)', () => {
   it('Escape in the composer', async () => {
     render(<Shell initiallyOpen />)
     const user = userEvent.setup()
-    const composer = screen.getByPlaceholderText('Ask Agentiko to do something…')
+    const composer = screen.getByPlaceholderText('Ask Agentiko anything…')
     expect(document.activeElement).toBe(composer)
 
     await user.keyboard('{Escape}')

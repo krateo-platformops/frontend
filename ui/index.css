@@ -16,9 +16,31 @@ body {
   font-variant-ligatures: none;
 }
 
+/* A form control is drawn in the page's own face. A browser gives its own <button>, <input>, <select> and <textarea> the system
+   face (Arial), which sat among Inter text as another font (the header's search button). antd's controls and every class that sets
+   a face are untouched: this is the element selector, the weakest one. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* Stat value: tight, tabular numerals so columns of telemetry align. A stat is data, so it is in the
    body face (Inter), not the display role: Syne's figures read "42" as "4²". The weight, tracking
    and tabular figures carry the treatment. */
+/* A result's title (a sign-in outcome, a page that is not there, a form's result) is a heading: the display face, as every page title. */
+.ant-result-title {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+
+  /* The weight of a page title (the theme's bold step, which the page title's own Typography.Title takes from antd's strong weight). */
+  font-weight: var(--font-weight-bold);
+
+  /* The wider face and a long title (a resource's name) must wrap inside a card on a phone, never push it wider. */
+  overflow-wrap: anywhere;
+}
+
 .ant-statistic-content-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

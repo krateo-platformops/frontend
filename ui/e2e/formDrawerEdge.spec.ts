@@ -75,7 +75,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(Math.abs(pageField - pageForm)).toBeLessThanOrEqual(1)
       await page.getByRole('button', { name: 'Fix tag' }).click()
       const drawer = page.locator('.ant-drawer-body')
-      await expect(drawer.locator('#key')).toBeVisible()
+      await expect(drawer.locator('[id$="__key"]')).toBeVisible()
       await expect(drawer.locator('[data-inside-drawer="true"]')).toBeVisible()
       // the slide-in is done when the drawer's right edge is the screen's
       await expect.poll(async () => {

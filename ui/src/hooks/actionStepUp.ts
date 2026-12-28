@@ -3,6 +3,7 @@
  * (max-lines) and kept together because they share one decision.
  *
  *   decideStepUp     BEFORE the dialog: is this write gated, and is a verification held? (so the dialog can say so)
+ *   gateWrite        the confirm of a write (its blast radius) or of a read that asks for one; null when the person declines
  *   confirmWrite     the same confirm as always; with a verification held it carries the "Verified as … until …" line
  *   stepUpBeforeSend AFTER the confirm, BEFORE the request: a gated write without a valid credential is not sent
  *   stepUpOnRefusal  after a refusal: the platform asking for a stronger sign-in enters the same flow
@@ -10,6 +11,7 @@
  * With no gate on the context (`ctx.stepUp` absent: a public page, a test) every step is a pass-through and the
  * write is byte-identical to what it was.
  */
+import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { getLocale } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
 import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
@@ -26,10 +28,15 @@ import type { ActionContext, ActionRuntime } from './useHandleActions'
  * A Table/List row is remembered by its check value only (rowDigestOf), never by its cells: on return the widget
  * finds the live row with that digest. A row action that cannot be digested is not reopenable.
  */
+export const fromFormOf = (runtime: ActionRuntime): boolean =>
+  runtime.onFailed !== undefined || runtime.onRefused !== undefined || runtime.interaction !== undefined || (runtime.secretPaths?.length ?? 0) > 0
+
+/** `{ fromForm: true }` for a Form's action, and nothing otherwise: what the verification request and the gate carry on (their shape is unchanged for every other control). */
+export const fromFormFlag = (runtime: ActionRuntime): { fromForm?: true } => (fromFormOf(runtime) ? { fromForm: true } : {})
+
 export const reopenableOf = async (action: WidgetAction, runtime: ActionRuntime): Promise<PendingAction | null> => {
   const widget = widgetKeyOf(runtime.widget)
-  const fromForm = runtime.onFailed !== undefined || runtime.onRefused !== undefined || runtime.interaction !== undefined || (runtime.secretPaths?.length ?? 0) > 0
-  if (widget === null || fromForm || runtime.origin?.actor === 'agent') { return null }
+  if (widget === null || fromFormOf(runtime) || runtime.origin?.actor === 'agent') { return null }
 
   const rowDigest = runtime.customPayload ? await rowDigestOf(runtime.customPayload) : undefined
   if (runtime.customPayload && rowDigest === undefined) { return null }
@@ -49,7 +56,7 @@ export const confirmWrite = async (ctx: ActionContext, radius: BlastRadius, acti
   // Gated and nothing held: this dialog is where the person verifies (Verify in place of the action's own button).
   if (gate?.kind === 'needed') {
     return ctx.confirm(radius, action.confirmation, runtime.triggerDanger, undefined, {
-      acr: gate.acr, expiredAt: gate.expiredAt, label: gate.label, reopen: await reopenableOf(action, runtime),
+      acr: gate.acr, expiredAt: gate.expiredAt, ...fromFormFlag(runtime), label: gate.label, reopen: await reopenableOf(action, runtime),
     })
   }
   return ctx.confirm(radius, action.confirmation, runtime.triggerDanger)
@@ -71,7 +78,7 @@ export const stepUpBeforeSend = async (
   const now = ctx.stepUp.recheck(gate)
   if (now.kind === 'needed') {
     ctx.setLoading(false)
-    await ctx.stepUp.require({ acr: now.acr, action: await reopenableOf(action, runtime), expiredAt: now.expiredAt, label: now.label })
+    await ctx.stepUp.require({ acr: now.acr, action: await reopenableOf(action, runtime), expiredAt: now.expiredAt, ...fromFormFlag(runtime), label: now.label })
 
     return null
   }
@@ -98,8 +105,40 @@ export const stepUpOnRefusal = async (
   if (ask.kind === 'dead-end') {
     showStepUpNotice({ kind: 'not-configured' })
   } else {
-    await ctx.stepUp.require({ ...ask, action: await reopenableOf(action, runtime) })
+    await ctx.stepUp.require({ ...ask, action: await reopenableOf(action, runtime), ...fromFormFlag(runtime) })
   }
 
   return true
+}
+
+/**
+ * The confirm of one rest action's request, with the gate decided before it. A mutating verb is ALWAYS confirmed (its blast radius is
+ * shown), except a person's own choice (`personalChoice`); a read is confirmed only when the action asks (`requireConfirmation`).
+ * Returns the radius that was confirmed (none for a read), or null when the person declined: nothing is sent and loading is off.
+ */
+export const gateWrite = async (
+  ctx: ActionContext,
+  action: WidgetAction & { type: 'rest' },
+  runtime: ActionRuntime,
+  gate: GateDecision | undefined,
+  what: { headers: readonly string[]; path: string; payload: Parameters<typeof buildBlastRadius>[0]['payload']; personalChoice: boolean; secretTargets: string[]; shown?: Partial<Parameters<typeof buildBlastRadius>[0]>; verb: string },
+): Promise<{ radius?: BlastRadius } | null> => {
+  const { headers, path, payload, personalChoice, secretTargets, shown, verb } = what
+  if (!isMutatingVerb(verb)) {
+    if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation, runtime.triggerDanger))) {
+      ctx.setLoading(false)
+
+      return null
+    }
+
+    return {}
+  }
+  const radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path, payload, verb, ...shown })
+  if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
+    ctx.setLoading(false)
+
+    return null
+  }
+
+  return { radius }
 }

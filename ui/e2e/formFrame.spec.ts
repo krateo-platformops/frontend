@@ -183,13 +183,13 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.locator('[class*="fieldKey"]')).toHaveCount(0)
 
         // Pairing: name beside namespace and instances beside image name on a wide form, stacked on a phone.
-        const name = await box(page.locator('#name'))
-        const namespace = await box(page.locator('#namespace'))
-        const cpu = await box(page.locator('#resources_cpu'))
-        const memory = await box(page.locator('#resources_memory'))
-        const description = await box(page.locator('#description'))
-        const instances = await box(page.locator('#instances'))
-        const image = await box(page.locator('#imageName'))
+        const name = await box(page.locator('[id$="__name"]'))
+        const namespace = await box(page.locator('[id$="__namespace"]'))
+        const cpu = await box(page.locator('[id$="__resources_cpu"]'))
+        const memory = await box(page.locator('[id$="__resources_memory"]'))
+        const description = await box(page.locator('[id$="__description"]'))
+        const instances = await box(page.locator('[id$="__instances"]'))
+        const image = await box(page.locator('[id$="__imageName"]'))
         if (width > 575) {
           // centres, not tops: the namespace is segments (screen 03), a taller box than the name's input, on the same row
           expect(Math.abs((name.y + name.height / 2) - (namespace.y + namespace.height / 2))).toBeLessThan(2)
@@ -215,10 +215,10 @@ for (const scheme of ['light', 'dark'] as const) {
         await shot(page, `frame-resources-${scheme}-${width}`)
 
         // Typing in a section updates its state; a required field the person emptied is an error, not just left.
-        await page.locator('#database_dbName').fill('orders')
+        await page.locator('[id$="__database_dbName"]').fill('orders')
         await expect.poll(async () => (await entryState(page, width, /^Database/)).state).toBe('done')
         await closeOutline(page, width)
-        await page.locator('#name').fill('')
+        await page.locator('[id$="__name"]').fill('')
         await expect.poll(async () => (await entryState(page, width, /^Name and location/)).text).toContain('1 error')
         await closeOutline(page, width)
       })
@@ -227,7 +227,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await open(page)
         await page.getByRole('button', { name: 'Create' }).click()
         // Focus first: opening the phone select moves it.
-        await expect(page.locator('#database_dbName')).toBeFocused()
+        await expect(page.locator('[id$="__database_dbName"]')).toBeFocused()
         if (width > 575) {
           await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: /^Database/ })).toHaveAttribute('aria-current', 'true')
         } else {
@@ -254,7 +254,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(header.getByRole('heading', { name: 'PostgreSQL Cluster (CloudNativePG)' })).toBeVisible()
         await expect(header).toContainText("Fill in what this cluster needs. You'll see everything once more before it's created.")
         // The frame fills the content column (outline plus a card of about 720px): name and namespace share a row, and so do instances and image name.
-        const [signedName, signedNamespace, signedInstances, signedImage] = await Promise.all(['#name', '#namespace', '#instances', '#imageName'].map((id) => box(page.locator(id))))
+        const [signedName, signedNamespace, signedInstances, signedImage] = await Promise.all(['name', 'namespace', 'instances', 'imageName'].map((id) => box(page.locator(`[id$="__${id}"]`))))
         if (width > 575) {
           // centres, not tops: see above
           expect(Math.abs((signedName.y + signedName.height / 2) - (signedNamespace.y + signedNamespace.height / 2))).toBeLessThan(2)
@@ -277,13 +277,13 @@ for (const scheme of ['light', 'dark'] as const) {
         }
         await expect(page.locator('[data-form-attention]')).toHaveText('2 required fields left:Database name and Storage size.')
         // Short hints sit under the input; the schema's own description stays above it.
-        const name = await box(page.locator('#name'))
+        const name = await box(page.locator('[id$="__name"]'))
         const hint = await box(page.getByText('Lowercase letters, digits and dashes.'))
         expect(hint.y).toBeGreaterThan(name.y)
-        expect((await box(page.getByText('Number of PostgreSQL instances in the cluster.'))).y).toBeLessThan((await box(page.locator('#instances'))).y)
-        await expect(page.locator('#imageName')).toHaveAttribute('placeholder', "The chart's default image")
-        await expect(page.locator('#description')).toHaveAttribute('placeholder', 'Optional')
-        await expect(page.locator('#instances').locator('xpath=ancestor::*[contains(@class,"ant-input-number")][1]')).toContainText('min 1')
+        expect((await box(page.getByText('Number of PostgreSQL instances in the cluster.'))).y).toBeLessThan((await box(page.locator('[id$="__instances"]'))).y)
+        await expect(page.locator('[id$="__imageName"]')).toHaveAttribute('placeholder', "The chart's default image")
+        await expect(page.locator('[id$="__description"]')).toHaveAttribute('placeholder', 'Optional')
+        await expect(page.locator('[id$="__instances"]').locator('xpath=ancestor::*[contains(@class,"ant-input-number")][1]')).toContainText('min 1')
         await shot(page, `header-${scheme}-${width}`)
         await toggle.check()
         await expect(page.locator('[class*="fieldKey"]').first()).toBeVisible()

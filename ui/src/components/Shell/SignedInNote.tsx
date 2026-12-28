@@ -1,8 +1,8 @@
 import { Alert, Button, Space } from 'antd'
 import { useState } from 'react'
 
+import { useSignOut } from '../../hooks/useSignOut'
 import { useTranslation } from '../../i18n'
-import { signOut } from '../../utils/logout'
 import { clearSignedInNote, readSignedInNote } from '../../utils/signedInNote'
 
 import styles from './Shell.module.css'
@@ -15,6 +15,7 @@ import styles from './Shell.module.css'
 const SignedInNote = () => {
   const { t } = useTranslation()
   const [note, setNote] = useState(readSignedInNote)
+  const { signOut, signingOut } = useSignOut()
   if (note === null) { return null }
   const dismiss = () => {
     clearSignedInNote()
@@ -24,7 +25,7 @@ const SignedInNote = () => {
     <Alert
       action={(
         <Space>
-          <Button onClick={() => { clearSignedInNote(); void signOut('/login') }} size='small'>{t('app.auth.signed-in-as.sign-out')}</Button>
+          <Button disabled={signingOut} loading={signingOut} onClick={() => { clearSignedInNote(); void signOut('/login') }} size='small'>{signingOut ? t('app.auth.logout.in-progress') : t('app.auth.signed-in-as.sign-out')}</Button>
           <Button onClick={dismiss} size='small' type='primary'>{t('app.auth.signed-in-as.dismiss')}</Button>
         </Space>
       )}

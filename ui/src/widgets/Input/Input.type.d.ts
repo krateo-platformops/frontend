@@ -16,7 +16,7 @@ export interface Input {
      */
     widgetData: {
       /**
-       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
       publicSource?: {
         /**
@@ -118,6 +118,24 @@ export interface Input {
        * antd Input `maxLength`
        */
       maxLength?: number
+      /**
+       * a regular expression (JavaScript, read with the Unicode flag) the typed value must match, as in a Form field's `pattern`. An empty field passes (use `required` for that); a value that does not match is refused with `patternMessage`, or with a sentence that says what to type for the common shapes, else "Check the format of this value.", and never the expression itself. Ignored in a `queryParam` search box. An expression the browser cannot compile is ignored.
+       */
+      pattern?: string
+      /**
+       * shown when the value does not match `pattern`, in place of the expression itself: say the rule in words (what is allowed, what it must start with)
+       */
+      patternMessage?: string
+      /**
+       * the values for the placeholders of the message `patternMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `patternMessageKey`; if the message needs a value that is not here, `patternMessage` is shown.
+       */
+      patternMessageParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `patternMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `patternMessage` is shown, so keep writing it.
+       */
+      patternMessageKey?: string
       /**
        * with `queryParam`: commit the search while the person types, 300 ms after the last key, as well as on Enter and the search button (at once) and when the box is emptied (at once), to the same URL parameter, so a list filters live. A pause commits by replacing the history entry, so typing does not fill the Back button. Absent or false: the value is committed only on Enter or the search button, as before.
        */

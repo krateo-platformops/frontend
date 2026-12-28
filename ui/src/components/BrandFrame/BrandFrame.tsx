@@ -14,6 +14,7 @@
 import { createContext, useContext } from 'react'
 
 import logo from '../../assets/images/logo_big.svg'
+import { savedName } from '../../context/brandJson'
 import { type Config, ConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
 
@@ -26,14 +27,22 @@ export interface Brand {
   logoSrc: string
   /** absent when the install sets none */
   installationName?: string
+  /** The saved own name of an installation that also has its own logo: it replaces the product name ("to <name>"). */
+  ownName?: string
 }
 
 /** The brand `config.login` sets, with the bundled logo and alt in place of any it leaves out. */
-export const brandOf = (branding: Config['login']): Brand => ({
-  installationName: branding?.installationName?.trim() || undefined,
-  logoAlt: branding?.logoAlt ?? DEFAULT_LOGO_ALT,
-  logoSrc: branding?.logoUrl || logo,
-})
+export const brandOf = (branding: Config['login']): Brand => {
+  // A saved name goes with an own logo in place of the product name; with the bundled logo the product name stays and the name is the installation line.
+  const name = savedName(branding?.name)
+  const ownLogo = Boolean(branding?.logoUrl)
+  return {
+    installationName: (name && !ownLogo ? name : undefined) ?? (branding?.installationName?.trim() || undefined),
+    logoAlt: branding?.logoAlt ?? DEFAULT_LOGO_ALT,
+    logoSrc: branding?.logoUrl || logo,
+    ownName: ownLogo ? name : undefined,
+  }
+}
 
 /** `brandOf` the config above, or the bundled brand when there is none. */
 export const useBrand = (): Brand => brandOf(useContext(ConfigContext)?.config?.login)
@@ -46,8 +55,9 @@ export const BrandBand = ({ logoAlt, logoSrc }: Pick<Brand, 'logoAlt' | 'logoSrc
 )
 
 /** "to Krateo PlatformOps", followed by the installation's name when the install sets one. */
-export const InstallationLine = ({ installationName }: Pick<Brand, 'installationName'>) => {
+export const InstallationLine = ({ installationName, ownName }: Pick<Brand, 'installationName' | 'ownName'>) => {
   const { t } = useTranslation()
+  if (ownName) { return <p className={styles.to}>{t('app.auth.brand.to-name', { name: ownName })}</p> }
   return (
     <p className={styles.to}>
       {t('app.auth.brand.to-product')}
@@ -66,7 +76,10 @@ export const BrandBandFromConfig = () => {
   return <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
 }
 
-export const InstallationLineFromConfig = () => <InstallationLine installationName={useBrand().installationName} />
+export const InstallationLineFromConfig = () => {
+  const { installationName, ownName } = useBrand()
+  return <InstallationLine installationName={installationName} ownName={ownName} />
+}
 
 /** The class of the brand's display-face heading. */
 export const brandTitleClass = styles.title

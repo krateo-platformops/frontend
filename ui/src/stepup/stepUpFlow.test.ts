@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { __resetSessionResume, registerSessionResumeSurface, SESSION_RESUME_EVENT } from '../utils/sessionResume'
+
 import { clearStepUpCredentials, credentialStatus } from './stepUpCredential'
 import { handleStepUpReturn, isStepUpState, resolveStepUpOffer, startStepUp } from './stepUpFlow'
 import { clearResume, PENDING_TTL_MS, pendingResume, STEP_UP_PENDING_KEY, STEP_UP_STATE_PREFIX, savePending } from './stepUpPending'
@@ -118,6 +120,19 @@ describe('the step-up trip, out', () => {
     expect(localStorage.getItem('KrateoSL')).toBeNull()
   })
 
+  it('a trip with nothing to reopen carries what the way back says; one with an action carries nothing of it', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    const assign = vi.fn()
+    await startStepUp(offer, { acr: 'gold', action: null, after: 'form', returnTo: '/p' }, assign)
+    expect((JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as Record<string, unknown>).after).toBe('form')
+    await startStepUp(offer, { acr: 'gold', action: { actionId: 'a', widget: 'Button:ns/b' }, after: 'form', returnTo: '/p' }, assign)
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('after')
+    await startStepUp(offer, { acr: 'gold', action: null, returnTo: '/p' }, assign)
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('after')
+  })
+
   it('a step-up state is told from a login one by its prefix', () => {
     expect(isStepUpState('stepup.x')).toBe(true)
     expect(isStepUpState('abc')).toBe(false)
@@ -137,6 +152,25 @@ describe('the step-up trip, back', () => {
 
   const back = (over: Partial<{ code: string | null; state: string | null; error: string | null }> = {}) =>
     handleStepUpReturn({ code: 'code-1', error: null, state: `${STEP_UP_STATE_PREFIX}abc`, ...over }, AUTHN)
+
+  it('success with nothing to reopen: the return says what the page is to say (form, or press again), and requests no reopen', async () => {
+    const answer = () => json(200, { accessToken: stepUpToken('admin@example.com'), groups: ['krateo:loa:2'], user: { username: 'admin@example.com' } })
+    serve(answer)
+    savePending({ ...pending(), action: null, after: 'form' })
+    expect(await back()).toEqual({ back: 'form', returnTo: '/access-requests?tab=waiting' })
+    expect(pendingResume()).toBeNull()
+    reset()
+    serve(answer)
+    savePending({ ...pending(), action: null, after: 'again' })
+    expect(await back()).toEqual({ back: 'again', returnTo: '/access-requests?tab=waiting' })
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('success with nothing to reopen and nothing to say (a set partly written): the return says nothing', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com'), groups: ['krateo:loa:2'], user: { username: 'admin@example.com' } }))
+    savePending({ ...pending(), action: null })
+    expect(await back()).toEqual({ returnTo: '/access-requests?tab=waiting' })
+  })
 
   it('success: posts the code with the verifier, holds the credential IN MEMORY, spends the trip, and reopens the action', async () => {
     const token = stepUpToken('admin@example.com')
@@ -252,6 +286,64 @@ describe('the step-up trip, back', () => {
     expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
   })
 
+  it('SecondFactorRequired at the step-up exchange: one more round with the same trip, marked, carrying the page and the action waiting; nothing held', async () => {
+    serve(() => failure('SecondFactorRequired'))
+    savePending(pending())
+    const result = await back()
+    expect(result.notice).toEqual({
+      kind: 'second-factor',
+      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting', secondRound: true },
+    })
+    expect(result.returnTo).toBe('/access-requests?tab=waiting')
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('the one more round: it goes to the provider with the step-up address and remembers it is that round; a second refusal in a row stops there, and the action then runs after a fresh success', async () => {
+    serve(() => failure('SecondFactorRequired'))
+    savePending(pending())
+    const first = (await back()).notice as { kind: string; retry: { acr: string; action: null; returnTo: string; secondRound: boolean } }
+    expect(first.kind).toBe('second-factor')
+
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    const assign = vi.fn()
+    await startStepUp(offer, first.retry, assign)
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(String(assign.mock.calls[0][0])).toContain(new URL(offer.authCodeURL).origin)
+    const saved = JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as { secondRound?: boolean; redone?: boolean; action: unknown; state: string }
+    expect(saved.secondRound).toBe(true)
+    expect(saved).not.toHaveProperty('redone')
+    expect(saved.action).toEqual(pending().action)
+
+    // Refused again straight after: told the service did not report a second factor. The button's trip is not marked: from the beginning, never a loop.
+    const second = await handleStepUpReturn({ code: 'again', error: null, state: saved.state }, AUTHN)
+    expect(second.notice).toEqual({
+      kind: 'second-factor-refused',
+      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting' },
+    })
+    expect(second.notice).not.toHaveProperty('retry.secondRound')
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('the round that is accepted holds the credential and asks the page to reopen the action that was waiting', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com') }))
+    savePending({ ...pending(), secondRound: true })
+    const result = await back()
+    expect(result.notice).toBeUndefined()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('valid')
+    expect(pendingResume()).toEqual({ acr: 'gold', action: pending().action })
+  })
+
+  it('a first trip is not marked as a round either', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    await startStepUp(offer, { acr: 'gold', action: null, returnTo: '/' }, vi.fn())
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('secondRound')
+  })
+
   it('a first trip is not marked as a redo', async () => {
     serve(() => json(200, {}))
     const offer = await resolveStepUpOffer(AUTHN)
@@ -270,6 +362,43 @@ describe('the step-up trip, back', () => {
     serve(() => failure(reason, reason === 'StepUpNotEnabled' ? 403 : 500))
     savePending(pending())
     expect((await back()).notice).toEqual({ kind: 'not-configured' })
+  })
+
+  it('AccountBlocked at the exchange: told once in our words, nothing held, no retry on the notice', async () => {
+    serve(() => failure('AccountBlocked'))
+    savePending(pending())
+    const result = await back()
+    expect(result.notice).toEqual({ kind: 'failed', text: 'This account is blocked. Please contact your administrator.', title: 'Sign-in unavailable' })
+    expect(result.notice).not.toHaveProperty('retry')
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('a 403 with another cause at the exchange stays as it was (a refusal in the classified words, not "blocked")', async () => {
+    serve(() => failure('SomeCauseNewerThanThis'))
+    savePending(pending())
+    const { notice } = await back()
+    expect(notice?.kind).toBe('failed')
+    expect(notice?.text).not.toMatch(/blocked/i)
+  })
+
+  it('SessionEnded at the exchange (the popup and the redirect share it): said in the notice, nothing raised from here (the transport decides), nothing retried', async () => {
+    const raised: unknown[] = []
+    const listener = (event: Event) => { raised.push((event as CustomEvent).detail) }
+    window.addEventListener(SESSION_RESUME_EVENT, listener)
+    const unregister = registerSessionResumeSurface()
+    try {
+      const fetchMock = serve(() => failure('SessionEnded', 401))
+      savePending(pending())
+      const result = await back()
+      expect(result.notice).toMatchObject({ kind: 'failed', text: 'Your sign-in was ended. Please sign in again.' })
+      expect(raised).toEqual([])
+      expect(exchangeCalls(fetchMock)).toHaveLength(1)
+      expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    } finally {
+      window.removeEventListener(SESSION_RESUME_EVENT, listener)
+      unregister()
+      __resetSessionResume()
+    }
   })
 
   it('IssuanceFailed is authn\'s fault, said as such', async () => {

@@ -39,7 +39,7 @@ export const PURPOSE_BUILT: Readonly<Record<string, readonly string[]>> = {
   // A composable Form lays its fields out: `rows` hold the columns the fields sit in, beside whatever the
   // page draws from the form's live values (the Settings theme form puts a preview beside its fields).
   // A Result a submit answers with (`result.items`) holds the follow-up that belongs to that outcome: a text, a link-bearing Markdown, a Button, or a Form of its own ("get a new link").
-  Form: [...INPUT_WIDGETS, 'rows', 'uploads', 'buttons', 'forms', 'markdowns', 'paragraphs'],
+  Form: [...INPUT_WIDGETS, 'fileinputs', 'rows', 'uploads', 'buttons', 'forms', 'markdowns', 'paragraphs'],
   // `navmenuitems` and `pages` are retired, and stay for the reason above.
   Menu: ['flexes', 'navmenuitems', 'pages'],
   PageHeader: ['buttongroups', 'buttons', 'flexes'],
@@ -75,3 +75,6 @@ export const containmentFor = (kind: string, vocabulary: readonly string[]): str
   }
   return [...list].sort()
 }
+
+/** What gen-crds writes on `allowedResources`, in place of the schema file's text. */
+export const ALLOWED_RESOURCES_DESCRIPTION = 'the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.'

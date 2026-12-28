@@ -75,6 +75,7 @@ describe('titles take the display face', () => {
   it.each([
     ['the PageHeader widget\'s title', 'src/widgets/PageHeader/PageHeader.module.css', '.title', 'var(--font-display)'],
     ['a ScreenHeader\'s title (the builders)', 'src/components/ScreenHeader/ScreenHeader.module.css', '.title', 'var(--font-display)'],
+    ['a result page\'s title (a sign-in outcome, not found, not available)', 'index.css', '.ant-result-title', 'var(--font-display)'],
     ['the agent rail\'s title', 'src/components/Agentiko/AgentikoRail.module.css', '.apTitle', 'var(--krateo-font-display)'],
     ['the agent rail\'s empty-state title', 'src/components/Agentiko/AgentikoRail.module.css', '.apEmpty .apEmptyTitle', 'var(--krateo-font-display)'],
     ['the agent rail\'s locked-state title', 'src/components/Agentiko/AgentikoRail.module.css', '.apLockedTitle', 'var(--krateo-font-display)'],

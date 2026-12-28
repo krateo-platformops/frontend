@@ -21,8 +21,9 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 
-import { reopenableOf } from './actionStepUp'
+import { fromFormFlag, reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
+import { recheckBeforeSend, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -32,7 +33,8 @@ export const runRestFanOut = async (
   action: WidgetAction & { type: 'rest' },
   resourceRef: ResourceRef,
   runtime: ActionRuntime,
-  ctx: ActionContext
+  ctx: ActionContext,
+  read?: ReadAnswers
 ): Promise<void> => {
   const { fanOutPath = '', onEventNavigateTo, onSuccessNavigateTo } = action
   // Where the person is when the write starts: the success redirect is skipped if they have moved on by then (successRedirect.ts).
@@ -44,18 +46,28 @@ export const runRestFanOut = async (
 
   const fail = (description: string): void => {
     ctx.message.destroy()
-    ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description, message: t('app.common.actions.error-title') })
     ctx.setLoading(false)
+  }
+
+  // The author's mistake, or a list the person left empty: the person reads a plain sentence; the technical one, with the field's name, goes to the console.
+  const failNotSetUp = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.not-set-up'))
+  }
+  const failNothingChosen = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.fan-out.nothing-chosen'))
   }
 
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail(t('app.common.actions.fan-out.no-event-navigate'))
+    failNotSetUp(t('app.common.actions.fan-out.no-event-navigate'))
 
     return
   }
   if (!isMutatingVerb(verb)) {
-    fail(t('app.common.actions.fan-out.not-mutating', { verb }))
+    failNotSetUp(t('app.common.actions.fan-out.not-mutating', { verb }))
 
     return
   }
@@ -63,7 +75,7 @@ export const runRestFanOut = async (
     ? (customPayload[fanOutPath] as readonly unknown[])
     : undefined
   if (!elements || elements.length === 0) {
-    fail(t('app.common.actions.fan-out.empty-field', { field: fanOutPath }))
+    failNothingChosen(t('app.common.actions.fan-out.empty-field', { field: fanOutPath }))
 
     return
   }
@@ -73,20 +85,28 @@ export const runRestFanOut = async (
   const opSecretPaths = (runtime.secretPaths ?? []).map((path) =>
     (path[0] === fanOutPath && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
 
-  // One op per element: the element replaces the array field for THIS op's interpolation.
-  const ops: WriteOp[] = []
-  for (const element of elements) {
-    const perOpValues = { ...customPayload, [fanOutPath]: element }
-    // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
-    const { payload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, perOpValues, ctx.resolveJq, opSecretPaths)
-    const name = writeTargetName(verb, payload?.metadata?.name)
-    const namespace = payload?.metadata?.namespace
-    const path = (name ?? namespace) ? updateNameNamespace(resourceRef.path, name, namespace) : resourceRef.path
-    ops.push({ maskTargets: secretTargets, path, payload, verb, ...(secrets ? { secretValues: secrets } : {}) })
+  // One op per element: the element replaces the array field for THIS op's interpolation. Built from the answers of `readFirst` (none
+  // without it), and built again right before the send, with the same `at`, to be compared.
+  const buildOps = async (again: ReadAnswers | undefined, at: Date): Promise<WriteOp[]> => {
+    const built: WriteOp[] = []
+    for (const [position, element] of elements.entries()) {
+      const perOpValues = { ...customPayload, [fanOutPath]: element }
+      // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
+      const { payload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, perOpValues, ctx.resolveJq, opSecretPaths, { at, index: position, read: again })
+      const name = writeTargetName(verb, payload?.metadata?.name)
+      const namespace = payload?.metadata?.namespace
+      const path = (name ?? namespace) ? updateNameNamespace(resourceRef.path, name, namespace) : resourceRef.path
+      built.push({ maskTargets: secretTargets, path, payload, verb, ...(secrets ? { secretValues: secrets } : {}) })
+    }
+
+    return built
   }
+  const stampedAt = new Date()
+  const ops = await buildOps(read, stampedAt)
+  const comparable = (list: readonly WriteOp[]): unknown => list.map(({ path, payload, verb: opVerb }) => ({ path, payload, verb: opVerb }))
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr })
+  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildOps(again, stampedAt)), comparable(ops)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

@@ -61,7 +61,7 @@ describe('R1 — the header at phone widths', () => {
   for (const width of [1440, 768, 576]) {
     it(`${width} px: all five controls sit in the header`, () => {
       renderAt(width)
-      for (const name of ['Search', 'Notifications', 'Toggle color theme', 'Agentiko', /Account menu$/]) {
+      for (const name of ['Search', 'Notifications', 'Switch to dark mode', 'Agentiko', /Account menu$/]) {
         expect(header().queryByRole('button', { name }), String(name)).not.toBeNull()
       }
     })
@@ -74,7 +74,7 @@ describe('R1 — the header at phone widths', () => {
         expect(header().queryByRole('button', { name }), String(name)).not.toBeNull()
       }
       expect(header().queryByRole('button', { name: 'Notifications' })).toBeNull()
-      expect(header().queryByRole('button', { name: 'Toggle color theme' })).toBeNull()
+      expect(header().queryByRole('button', { name: 'Switch to dark mode' })).toBeNull()
     })
   }
 

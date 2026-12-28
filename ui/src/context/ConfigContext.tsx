@@ -2,6 +2,9 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import type React from 'react'
 import { createContext, useContext } from 'react'
+
+import { type SavedBrand } from './brandJson'
+import { readConfig, takeEarlyConfigRead } from './configRead'
 /**
  * The Agentiko runtime config keys, by the name after their prefix.
  *
@@ -127,12 +130,15 @@ export type AgentikoApiConfig = { [K in keyof AgentikoConfigValues as `AGENTIKO_
  * @deprecated The pre-rename names, `AUTOPILOT_<KEY>`. Still read as the fallback for a key whose
  * `AGENTIKO_` name is absent, because every deployed cluster sets only these today.
  *
- * Remove this type, and the fallback in agentikoConfig.ts, once every cluster (the demo cluster, demo, alpitour)
+ * Remove this type, and the fallback in agentikoConfig.ts, once every cluster (the demo cluster, demo, and one other)
  * runs an installer that sets the `AGENTIKO_` names.
  */
 export type AutopilotApiConfig = { [K in keyof AgentikoConfigValues as `AUTOPILOT_${K}`]: AgentikoConfigValues[K] }
 
 export interface Config {
+  /** The brand an administrator saved in Settings (`/config/brand.json`, see brandJson.ts). Its keys are also merged into `login`
+   * below; it is kept here too so a surface can tell a SAVED logo from the installation's preset: the menu draws only a saved one. */
+  brand?: SavedBrand
   api: {
     AUTHN_API_BASE_URL: string
     SNOWPLOW_API_BASE_URL: string
@@ -265,6 +271,9 @@ export interface Config {
      * empty, a short address opens nothing (and never falls back to FRONTEND_NAMESPACE). */
     PUBLIC_NAMESPACE?: string
   }
+  /** Optional plain-text notice above the Agentiko chat's message box, one text per language. Rendered by the frontend chart from its
+   * `agentikoNotice` value, with only the languages that are set; absent, nothing is drawn. Part of config.json, so served before sign-in. */
+  agentikoNotice?: { en?: string; it?: string }
   /** Optional login-screen branding. Fetched pre-auth (before any backend
    * identity), so it lives in the static config (ConfigMap-mountable per install)
    * rather than a snowplow widget. The logo falls back to the bundled one; every other key is
@@ -277,6 +286,12 @@ export interface Config {
     logoUrl?: string
     /** Accessible alt text for the logo. Falls back to 'Krateo | PlatformOps'. */
     logoAlt?: string
+    /** The installation's own name, set only by the saved brand: with an own logo the sign-in page says "to <name>" in place of the
+     * product name; without one it is the installation line, as `installationName`. Plain text, at most 40 characters. */
+    name?: string
+    /** A small square mark: the collapsed menu's, and the browser tab's icon. Set only by the saved brand
+     * (`brand`, below); absent, the collapsed menu shows the installation's first letter. */
+    symbolUrl?: string
     /** This installation's name, shown under the heading: "to Krateo PlatformOps · <name>", in
      * mono like any other identifier. Absent, the line reads "to Krateo PlatformOps". */
     installationName?: string
@@ -285,7 +300,7 @@ export interface Config {
     headline?: string
     subtitle?: string
     highlights?: string[]
-    /** Optional "Request access" link target (e.g. an internal access-request
+    /** Optional "Request an account" link target (e.g. an internal access-request
      * form or mailto). Krateo has no self-signup, so the link only renders when an
      * install sets this — no dead link by default. */
     requestAccountUrl?: string
@@ -308,23 +323,9 @@ interface ConfigContextType {
  */
 export const ConfigContext = createContext<ConfigContextType | null>(null)
 
-async function fetchConfig(): Promise<Config> {
-  let configPath = '/config/config.json'
-
-  const configName = import.meta.env.VITE_CONFIG_NAME
-  if (import.meta.env.DEV && configName) {
-    configPath = `/config/config.${configName}.json`
-  }
-
-  const configFile = await fetch(configPath, { cache: 'no-store' })
-
-  if (!configFile.ok) {
-    throw new Error(`Failed to fetch config: ${configFile.statusText}`)
-  }
-
-  const configJson = (await configFile.json()) as Config
-
-  return configJson
+export async function fetchConfig(): Promise<Config> {
+  // The read `startup.ts` started at the first line, the first time; every later ask reads the files again (context/configRead.ts).
+  return (takeEarlyConfigRead() ?? readConfig()).full
 }
 
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {

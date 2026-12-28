@@ -19,7 +19,7 @@
  * the install allowlisted, for a public form (it is not a /call write). The signed-in transport
  * carries the same `post`, token-less there too (transport/allowlistedPost.ts).
  */
-import { createAllowlistedGet, createAllowlistedPost } from '../transport/allowlistedPost'
+import { createAllowlistedGet, createAllowlistedPost, createPostRefusal } from '../transport/allowlistedPost'
 import type { TransportInit, TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 
 // The allow-listed post is shared with the signed-in transport; its pieces stay importable from
@@ -62,5 +62,6 @@ export const createAnonymousTransport = ({ onUnauthorized, postAllowlist = [] }:
   live: false,
   onUnauthorized: (body: unknown) => { onUnauthorized?.(body) },
   post: createAllowlistedPost(postAllowlist),
+  postRefusal: createPostRefusal(postAllowlist),
   writes: false,
 })

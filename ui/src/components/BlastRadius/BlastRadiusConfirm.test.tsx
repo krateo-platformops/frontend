@@ -114,3 +114,33 @@ describe('BlastRadiusConfirm — the diff of an update', () => {
     expect(screen.getByText('After')).toBeTruthy()
   })
 })
+
+describe('BlastRadiusConfirm — a write with nothing to send', () => {
+  afterEach(cleanup)
+
+  it.each([
+    ['an empty object', {}],
+    ['an empty list', []],
+    ['an empty string', ''],
+    ['null', null],
+    ['no payload at all', undefined],
+  ])('draws no box under the object for %s, whatever the method', (_name, payloadPreview) => {
+    const { container } = renderConfirm(set([
+      { ...op('widgets'), name: 'one', payloadPreview, verb: 'DELETE' },
+      { ...op('widgets'), name: 'two', payloadPreview, verb: 'POST' },
+    ]))
+    expect(container.textContent).toContain('one')
+    expect(container.textContent).not.toContain('{}')
+    expect(container.textContent).not.toContain('[]')
+    expect(container.querySelectorAll('pre, code')).toHaveLength(0)
+  })
+
+  it('still draws the box when there is a body, and only under the write that has one', () => {
+    const { container } = renderConfirm(set([
+      { ...op('widgets'), name: 'one', payloadPreview: { spec: { size: 3 } }, verb: 'POST' },
+      { ...op('widgets'), name: 'two', payloadPreview: {}, verb: 'DELETE' },
+    ]))
+    expect(container.textContent).toContain('size: 3')
+    expect(container.textContent).not.toContain('{}')
+  })
+})

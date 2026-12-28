@@ -201,7 +201,9 @@ describe('the registry is scoped', () => {
     expect(extrasOf('usage').map((extras) => extras.month)).toEqual([undefined])
   })
 
-  it('the default goes when the Select unmounts', async () => {
+  it('the default STAYS when the Select only unmounts: its widget may be being reloaded (it goes when the container answers without it or the page changes)', async () => {
+    // A Select that unmounts with no container to say it is gone keeps its default registered: the same unmount happens while a widget
+    // is reloaded, and taking the default back then made two defaulted Selects unmount each other without end (Select.twoPresets.test.tsx).
     const view = render(
       <MemoryRouter initialEntries={['/usage']}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
@@ -222,7 +224,8 @@ describe('the registry is scoped', () => {
         </QueryClientProvider>
       </MemoryRouter>,
     )
-    await waitFor(() => { expect(extrasOf('usage').at(-1)).not.toHaveProperty('month') })
+    await new Promise((resolve) => { setTimeout(resolve, 300) })
+    expect(extrasOf('usage').at(-1)).toHaveProperty('month', '2026-12')
   })
 })
 

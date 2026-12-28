@@ -30,7 +30,7 @@ export interface ResultSpec {
   subtitle?: string
   icon?: string
   items?: Array<{ resourceRefId: string }>
-  extra?: Array<{ kind: 'button' | 'link' | 'reopen'; label: string; href?: string; text?: string }>
+  extra?: Array<{ clear?: boolean; kind: 'button' | 'link' | 'reopen'; label: string; href?: string; text?: string }>
 }
 
 /** The result with every CR string interpolated — plain text, ready to render. */
@@ -55,10 +55,10 @@ export interface ResultRefs {
 }
 
 /**
- * `onReopen`: what a `reopen` action does: the form comes back with what the person had entered. Without it
+ * `onReopen`: what a `reopen` action does: the form comes back with what the person had entered, or at its initial values when the action says `clear`. Without it
  * (a result no form can be reopened from) the action is dropped.
  */
-export const FormResult = ({ onReopen, refs, result }: { onReopen?: (() => void) | undefined; refs?: ResultRefs | undefined; result: ResultSpec }): React.ReactNode => {
+export const FormResult = ({ onReopen, refs, result }: { onReopen?: ((clear: boolean) => void) | undefined; refs?: ResultRefs | undefined; result: ResultSpec }): React.ReactNode => {
   const navigate = useNavigate()
   const depth = useContext(ResultDepth)
   const go = (href: string) => (event: React.MouseEvent) => {
@@ -67,7 +67,9 @@ export const FormResult = ({ onReopen, refs, result }: { onReopen?: (() => void)
     void navigate(href)
   }
   const actions = (result.extra ?? []).flatMap((action, index) => {
-    if (action.kind === 'reopen') { return onReopen ? [<Button key={index} onClick={onReopen}>{action.label}</Button>] : [] }
+    if (action.kind === 'reopen') {
+      return onReopen ? [<Button key={index} onClick={() => { onReopen(action.clear === true) }}>{action.label}</Button>] : []
+    }
     const href = safeHref(action.href ?? '')
     if (!href) { return [] }
     if (action.kind === 'button') {

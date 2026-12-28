@@ -15,7 +15,9 @@ import SafeMarkdown from '../SafeMarkdown/SafeMarkdown'
 import { isRefusedChip } from './actionBridge'
 import styles from './AgentikoRail.module.css'
 import { ClaimNotice } from './ClaimNotice'
+import { FailureNotice } from './FailureNotice'
 import { CheckIcon, RefusedIcon } from './icons'
+import { portalRoute } from './portalRoute'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
@@ -23,6 +25,10 @@ import type { AgentikoMessage } from './types'
 export interface MessageBubbleProps {
   message: AgentikoMessage
   onRetryClaims: (messageId: string) => void
+  /** Ask the question of a failed turn again (the notice's "Try again"). */
+  onTryAgain?: () => void
+  /** Sign in again (the notice's button when the session has ended). */
+  onSignIn?: () => void
   streaming: boolean
   /** The pending approval, on the one turn that paused for it. */
   approval?: RunApproval
@@ -46,7 +52,16 @@ const OpenPageLink = ({ route, title }: { route: string; title?: string }) => {
     : <a className={styles.apEvLink} href={route}>{label}</a>
 }
 
-export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, streaming }: MessageBubbleProps) => {
+/** A link an action carries: one of the portal's own pages opens in the app, anything else in a new tab. */
+const ActionLink = ({ label, url }: { label: string; url: string }) => {
+  const inRouter = useInRouterContext()
+  const route = portalRoute(url, window.location.origin)
+  const className = `${styles.apEvLink} ${styles.apActLabel}`
+  if (route === null) { return <a className={className} href={url} rel='noreferrer' target='_blank'>{label}</a> }
+  return inRouter ? <Link className={className} to={route}>{label}</Link> : <a className={className} href={route}>{label}</a>
+}
+
+export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, onSignIn, onTryAgain, streaming }: MessageBubbleProps) => {
   const { t } = useTranslation()
   if (message.role === 'user') {
     return <div className={`${styles.apMsg} ${styles.apMsgUser}`}>{message.text}</div>
@@ -68,13 +83,14 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
             ? <RefusedIcon className={styles.apActRefused} />
             : <CheckIcon className={styles.apActCheck} />}
           {action.url
-            ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
+            ? <ActionLink label={action.label} url={action.url} />
             : <span className={styles.apActLabel}>{withCode(action.label)}</span>}
           {action.navigateTo ? <OpenPageLink route={action.navigateTo} title={action.pageTitle} /> : null}
           {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}
         </div>
       ))}
       <ClaimNotice disabled={streaming} message={message} onRetry={onRetryClaims} />
+      <FailureNotice disabled={streaming} message={message} onSignIn={onSignIn} onTryAgain={onTryAgain} />
     </div>
   )
 }

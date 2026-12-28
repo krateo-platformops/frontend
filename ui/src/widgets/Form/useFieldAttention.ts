@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { applyServerFieldErrors, type ServerFieldError } from './applyFieldErrors'
 import { type AttentionField, attentionFields, nextField, pathKey } from './fieldAttention'
 import type { FieldPath } from './fieldDependencies'
+import { fieldDomId } from './fieldDomId'
 import { revealFailedField } from './scrollFailedField'
 
 /** How many frames "Go to next" waits for a field's section to be shown. */
@@ -23,8 +24,9 @@ const erroring = (form: FormInstance): FieldPath[] => form.getFieldsError().filt
  * store on every field change (`sync`), and is set outright when a submit failed (`failed`) or a
  * refusal was marked (`sync` after `setFields`), because `setFields` raises no change of its own.
  */
-export const useFieldAttention = ({ form, schema, showFailed }: {
+export const useFieldAttention = ({ form, formId, schema, showFailed }: {
   form: FormInstance
+  formId: string
   schema: JSONSchema4 | undefined
   showFailed: (paths: FieldPath[] | null) => void
 }) => {
@@ -48,13 +50,13 @@ export const useFieldAttention = ({ form, schema, showFailed }: {
     let frame = 0
     let tries = 0
     const reveal = () => {
-      const shown = (document.getElementById(target.path.join('_'))?.getClientRects().length ?? 0) > 0
+      const shown = (document.getElementById(fieldDomId(formId, target.path))?.getClientRects().length ?? 0) > 0
       if (!shown && tries < MAX_FRAMES) {
         tries += 1
         frame = requestAnimationFrame(reveal)
         return
       }
-      revealFailedField(form, target.path)
+      revealFailedField(form, target.path, formId)
     }
     frame = requestAnimationFrame(reveal)
     return () => { cancelAnimationFrame(frame) }

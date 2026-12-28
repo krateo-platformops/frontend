@@ -1,6 +1,7 @@
 import { get } from 'lodash'
 
 import type { WidgetAction } from '../../types/Widget'
+import { describeDataAddress } from '../FileInput/dataAddress'
 
 /**
  * `confirmation.changes` on a Form's rest action: the form values the write's confirmation lists as old
@@ -8,7 +9,7 @@ import type { WidgetAction } from '../../types/Widget'
  * and what is being saved, fills `from` and `to` as the person submits, and keeps only the entries
  * whose value changed. The dialog (ActionConfirmation) then draws what it is handed.
  *
- * A value is compared and shown as text (changeText).
+ * A value is compared and shown as text (changeText). A file held as a data address is shown as its type and size, never whole.
  */
 type RestAction = WidgetAction & { type: 'rest' | 'service' }
 
@@ -40,7 +41,7 @@ const itemText = (item: unknown): string => {
  */
 export const changeText = (value: unknown): string => {
   if (value === undefined || value === null) { return '' }
-  if (typeof value === 'string') { return value.trim() }
+  if (typeof value === 'string') { return describeDataAddress(value) ?? value.trim() }
   if (typeof value === 'number' || typeof value === 'boolean') { return String(value) }
   if (Array.isArray(value)) { return value.map(itemText).filter((text) => text !== '').join(', ') }
   return JSON.stringify(value)

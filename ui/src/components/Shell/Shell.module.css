@@ -84,6 +84,15 @@
   min-width: 0;
 }
 
+.headerChrome {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+  min-width: 0;
+}
+
 .headerRight {
   align-items: center;
   display: flex;
@@ -94,6 +103,10 @@
      search actually shrinks. */
   flex-shrink: 1;
   gap: var(--spacing-md);
+
+  /* At the edge on its own: below `md` the scope zone on the left is not drawn, and with one child `space-between` puts it at the START,
+     so on a phone the account button sat in the middle of the header and its menu ran off the window. */
+  margin-left: auto;
   min-width: 0;
 }
 

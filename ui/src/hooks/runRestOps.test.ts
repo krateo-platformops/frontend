@@ -128,6 +128,55 @@ describe('dispatchAction — W3-2 ops (one submit → N DISTINCT writes via the 
     expect(ctx.navigate).toHaveBeenCalledWith('/settings/access/alice')
   })
 
+  it('an op with `when` joins the set only where its expression is true: one submit chooses between two sets of writes', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const jq = opsResolveJq()
+    const resolveJq = vi.fn((expr: string, vals: Record<string, unknown>): Promise<unknown> => {
+      const json = vals.json as { scope?: string }
+      if (expr.includes('scope == "namespace"')) { return Promise.resolve(json.scope === 'namespace') }
+      if (expr.includes('scope == "some"')) { return Promise.resolve(json.scope === 'some') }
+      return jq(expr, vals)
+    })
+    const base = opsAction()
+    const action = opsAction({ ops: [{ ...base.ops![0], when: '${ .json.scope == "namespace" }' }, { ...base.ops![1], when: '${ .json.scope == "some" }' }] })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', scope: 'some', subject: 'alice' }, resourcesRefs: rbacRefs() }, makeCtx({ resolveJq }))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toContain('resource=rolebindings')
+  })
+
+  it('every `when` false: nothing is sent and the person is told', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve(false)) })
+    const base = opsAction()
+    const action = opsAction({ ops: base.ops!.map((op) => ({ ...op, when: '${ false }' })) })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', subject: 'alice' }, resourcesRefs: rbacRefs() }, ctx)
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalled()
+  })
+
+  it('an op with okStatuses ["409"]: the Role is already there, so the binding is still written and the set succeeds', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, text: () => Promise.resolve('{"kind":"Status","reason":"AlreadyExists","message":"roles.rbac.authorization.k8s.io \\"team-a-viewer\\" already exists","code":409}') })
+      .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') })
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: opsResolveJq() })
+    const base = opsAction()
+    const action = opsAction({ ops: [{ ...base.ops![0], okStatuses: ['409'] }, { ...base.ops![1], okStatuses: ['409'] }] })
+
+    await dispatchAction(action, { customPayload: { namespace: 'team-a', subject: 'alice' }, resourcesRefs: rbacRefs() }, ctx)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(ctx.notification.success).toHaveBeenCalled()
+    expect(ctx.navigate).toHaveBeenCalledWith('/settings/access/alice')
+  })
+
   it('tells the Form the submit succeeded, before the drawer closes and the page moves on, only when ALL ops applied', async () => {
     const order: string[] = []
     const onSucceeded = vi.fn(() => { order.push('succeeded') })
@@ -305,5 +354,103 @@ describe('dispatchAction: an op with fanOutPath expands over an array of the sub
     delete action.ops?.[1].fanOutPath
     await dispatchAction(action, { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ resolveJq: grantsJq() }))
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+// An action with no submitted values (a Button has no form) names the array it expands over in its OWN `payload`.
+const ownList = (payload: Record<string, unknown> | undefined): RestAction => ({
+  headers: [],
+  id: 'a3',
+  ops: [{ fanOutPath: 'names', payloadToOverride: [{ name: 'metadata.name', value: '${ .json.names }' }], resourceRefId: 'delete-item' }],
+  ...(payload ? { payload } : {}),
+  resourceRefId: 'delete-item',
+  type: 'rest',
+})
+const namesJq = () => vi.fn((_expr: string, vals: Record<string, unknown>): Promise<string> => Promise.resolve((vals.json as { names: string }).names))
+
+describe('dispatchAction: an op with fanOutPath on an action with no submitted values reads its array from the action\'s own payload', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const itemRefs = () => refs([deleteRef('delete-item', 'items')])
+
+  it('one write per element of the payload array, in order', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    await dispatchAction(ownList({ names: ['a', 'b', 'c'] }), { resourcesRefs: itemRefs() }, makeCtx({ resolveJq: namesJq() }))
+    expect(fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])).toEqual([
+      'http://sp/call?apiVersion=v1&resource=items&name=a',
+      'http://sp/call?apiVersion=v1&resource=items&name=b',
+      'http://sp/call?apiVersion=v1&resource=items&name=c',
+    ])
+  })
+
+  it('an empty array is no write, and no write at all is the existing "nothing to do" refusal', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: namesJq() })
+    await dispatchAction(ownList({ names: [] }), { resourcesRefs: itemRefs() }, ctx)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalled()
+  })
+
+  it('CONTROL: a payload without the array, or with a non-array, dispatches NOTHING (as a missing submitted array does)', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    for (const payload of [undefined, {}, { names: 'a' }]) {
+      const ctx = makeCtx({ resolveJq: namesJq() })
+      // eslint-disable-next-line no-await-in-loop -- one dispatch per case
+      await dispatchAction(ownList(payload), { resourcesRefs: itemRefs() }, ctx)
+      expect(ctx.notification.error).toHaveBeenCalled()
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('an op with no fanOutPath reads `.json` from the payload too: one write, named from it', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const single: RestAction = { ...ownList({ one: 'solo' }), ops: [{ payloadToOverride: [{ name: 'metadata.name', value: '${ .json.one }' }], resourceRefId: 'delete-item' }] }
+    const jq = vi.fn((_expr: string, vals: Record<string, unknown>): Promise<string> => Promise.resolve((vals.json as { one: string }).one))
+    await dispatchAction(single, { resourcesRefs: itemRefs() }, makeCtx({ resolveJq: jq }))
+    expect(fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])).toEqual(['http://sp/call?apiVersion=v1&resource=items&name=solo'])
+  })
+
+  it('CONTROL: submitted values still win over the payload', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    await dispatchAction(ownList({ names: ['a', 'b'] }), { customPayload: { names: ['x'] }, resourcesRefs: itemRefs() }, makeCtx({ resolveJq: namesJq() }))
+    expect(fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])).toEqual(['http://sp/call?apiVersion=v1&resource=items&name=x'])
+  })
+})
+
+describe('dispatchAction: a typed-name gate on a set of ops', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const gated = (): RestAction => ({ ...userAndGrants(), confirmation: { message: 'Remove alice and their grants?', okLabel: 'Remove', title: 'Remove alice?', typeToConfirm: { value: 'alice' } } })
+  const both = () => refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')])
+
+  it('hands the set\'s ONE confirmation the typed-name word, and sends nothing when it is not confirmed', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const confirm = vi.fn(() => Promise.resolve(false))
+    await dispatchAction(gated(), { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: both() }, makeCtx({ confirm, resolveJq: grantsJq() }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    const [[, asked]] = confirm.mock.calls as unknown as Array<[unknown, { typeToConfirm?: { value: string } }]>
+    expect(asked.typeToConfirm).toEqual({ value: 'alice' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('once confirmed the whole set is sent, behind that one confirmation', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const confirm = vi.fn(() => Promise.resolve(true))
+    await dispatchAction(gated(), { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: both() }, makeCtx({ confirm, resolveJq: grantsJq() }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('CONTROL: a set with no typed-name asks for none', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const confirm = vi.fn(() => Promise.resolve(true))
+    await dispatchAction(userAndGrants(), { customPayload: { grants: ['g-a'], user: 'alice' }, resourcesRefs: both() }, makeCtx({ confirm, resolveJq: grantsJq() }))
+    const [[, asked]] = confirm.mock.calls as unknown as Array<[unknown, { typeToConfirm?: unknown } | undefined]>
+    expect(asked?.typeToConfirm).toBeUndefined()
   })
 })

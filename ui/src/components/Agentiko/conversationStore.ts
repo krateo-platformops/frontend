@@ -39,6 +39,7 @@
  * No React imports here (pure store); the provider adapts it via useSyncExternalStore.
  */
 
+import { onPersonChange } from '../../utils/signInSession'
 import { randomId } from '../../utils/utils'
 
 import { restoreChips } from './legacyChips'
@@ -295,3 +296,6 @@ export const createConversationStore = (): ConversationStore => {
  * AgentikoProvider remount (that is the whole point). One rail per app → one store.
  */
 export const agentikoConversationStore = createConversationStore()
+
+// Another person signing in on this browser must not read this person's conversation (utils/signInSession.ts).
+onPersonChange(() => { agentikoConversationStore.reset() })

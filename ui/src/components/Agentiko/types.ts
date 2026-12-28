@@ -71,6 +71,11 @@ export interface AgentikoMessage {
    * text; the text itself is never altered. Absent = nothing to flag.
    */
   claims?: UnbackedClaim[]
+  /**
+   * The turn ended without an answer (the request failed, or the stream broke off): what the person is told, and whether some of the
+   * answer had already arrived (`brokeOff`). The text so far is kept as it was; the rail shows the sentence under it with "Try again".
+   */
+  failure?: { brokeOff: boolean; details?: string; message: string; noRetry?: boolean; status?: number }
   /** The person pressed Retry on the claim notice — the hidden re-ask was sent once. */
   claimRetried?: boolean
   createdAt: number
@@ -479,9 +484,9 @@ export interface AgentikoSendRequest {
  * pause (task `input-required` with `adk_request_confirmation` parts — see approval.ts).
  */
 export type AgentikoFrame =
-  // `replace` true → set the bubble to `delta` (an authoritative full text, e.g. a
-  // kagent final message); otherwise append `delta` (a streamed chunk).
-  | { kind: 'text'; delta: string; replace?: boolean }
+  // `replace` true → replace the piece being written with `delta` (a finished message; the pieces
+  // before a tool call stay, turnText.ts); otherwise append `delta` (a streamed chunk).
+  | { kind: 'text'; delta: string; replace?: boolean; /** The turn's artifact: its definitive output (turnText.ts says how it meets the pieces already there). */ artifact?: boolean }
   // A2A conversation id, surfaced so the provider can continue the thread.
   | { kind: 'session'; contextId: string }
   | { kind: 'tool_call'; name: string; args: unknown; id?: string }
@@ -491,7 +496,7 @@ export type AgentikoFrame =
   /** `status` is the HTTP status when the failure was an HTTP one — carried structurally so a
    *  consumer can act on it. Parsing it back out of `message` would be reading prose for control
    *  flow. Absent for in-band JSON-RPC errors and network faults, which have no status. */
-  | { kind: 'error'; message: string; status?: number }
+  | { kind: 'error'; message: string; status?: number; brokeOff?: boolean; details?: string; noRetry?: boolean }
 
 /** Per-stream callbacks. The transport invokes these as frames arrive. */
 export interface AgentikoStreamHandlers {

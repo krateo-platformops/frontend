@@ -1,3 +1,4 @@
+/* eslint-disable no-template-curly-in-string -- these tests intentionally use literal ${...} (the jq DSL). */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
 import enCatalog from './en.json'
@@ -26,6 +27,14 @@ describe('resolveMessageKeys: the sibling `<field>Key` rule', () => {
     const out = resolveMessageKeys({ title: 'literal', titleKey: 'a.title', variant: 'x' })
     expect(out).toEqual({ title: 'Blueprints', variant: 'x' })
     expect(out).not.toHaveProperty('titleKey')
+  })
+
+  it('keeps the words of a waiting `ops` entry whose parameters hold a ${…} for the moment they are read, like a `mustHold` message', () => {
+    const wait = { message: 'lit', messageKey: 'a.deep', messageParams: { count: '${ .read.left }' } }
+    const out = resolveMessageKeys({ actions: { rest: [{ ops: [{ await: wait }] }] } })
+    expect(out).toEqual({ actions: { rest: [{ ops: [{ await: wait }] }] } })
+    const plain = resolveMessageKeys({ actions: { rest: [{ ops: [{ await: { message: 'lit', messageKey: 'a.deep' } }] }] } })
+    expect(plain).toEqual({ actions: { rest: [{ ops: [{ await: { message: 'Deep text' } }] }] } })
   })
 
   it('works at any depth, through nested objects and arrays', () => {

@@ -7,6 +7,7 @@
  * not remembered: it names no publish.
  */
 import { getUserInfo } from '../../utils/getUserInfo'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import type { PublishedAnswer } from './PublishedAlert'
 
@@ -31,8 +32,10 @@ export const rememberPublished = (draftKind: string, answer: PublishedAnswer | n
     const key = keyOf(draftKind)
     if (!key) { return }
     if (answer && answer.denial === null && answer.claim) {
+      if (!mayWritePersonalData()) { return }
       storage()?.setItem(key, JSON.stringify({ claim: answer.claim, deepLink: answer.deepLink }))
     } else {
+      if (!mayWritePersonalData()) { return }
       storage()?.removeItem(key)
     }
   } catch {

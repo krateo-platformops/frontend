@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Button, Dropdown, Space, Typography } from 'antd'
-import type { ReactNode } from 'react'
+import { App, Button, Dropdown, type MenuProps, Space, Typography } from 'antd'
+import { useId, useState, type ReactNode } from 'react'
 
 import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
@@ -9,6 +9,7 @@ import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'
+import { useMenuKeyboard } from '../MenuKeyboard/useMenuKeyboard'
 
 import styles from './ReasonNote.module.css'
 import RowActionButton, { agentikoLook } from './RowActionButton'
@@ -33,6 +34,14 @@ export interface RowAction {
    * (the kebab, `buttons` display, Table) it is shown as written.
    */
   label: string
+  /**
+   * The name of a field of the row that holds a catalog message KEY for this row's words, so each row's button says its own words in
+   * the viewer's language (List `card` row: "Open {name}"). On a row where the field is a non-empty string the button shows that message,
+   * filled from `labelParamsField`, in place of `label`, which stays the text shown where the catalog has no entry. Unset or empty: `label`.
+   */
+  labelKeyField?: string
+  /** The name of a field of the row holding the message's ICU values: an object, or JSON text of one. */
+  labelParamsField?: string
   /** Optional Font Awesome icon name for the menu item; on a List `card` row, `{path}` placeholders resolve against the row. */
   icon?: string
   /** Render the menu item in a destructive (red) style. */
@@ -70,8 +79,8 @@ export interface RowAction {
   /**
    * Draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb
    * people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the
-   * `menu` display only (the `buttons` display already shows every verb); with no other action left the
-   * kebab is not drawn. Unset: the action is a menu item, as before.
+   * `menu` display; with no other action left the kebab is not drawn. In the `buttons` display, where every
+   * verb is already a button, an inline action is drawn as the link and the others stay buttons, so a row can carry a quiet "Open" beside an outlined "Rename". Unset: the action is a menu item, as before.
    */
   inline?: boolean
   /**
@@ -165,7 +174,6 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
       notification.error({
         description: t('app.common.row-actions.no-action', { actionId, noun: noun === 'list' ? t('app.common.row-actions.noun-list') : t('app.common.row-actions.noun-table') }),
         message: t('app.common.row-actions.error'),
-        placement: 'bottomLeft',
       })
       return
     }
@@ -175,6 +183,70 @@ export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resour
   useResumeStepUp(widget, ({ actionId, danger, row }, acr) => fire(actionId, row, danger, acr), liveRows)
 
   return fire
+}
+
+type MenuLook = ReturnType<typeof agentikoLook>
+type ItemType = NonNullable<MenuProps['items']>[number]
+
+/**
+ * The entries of a row menu. A disabled entry says why. When two or more NEIGHBOURING entries are disabled for the same reason, that
+ * reason stands once, ABOVE them, as the heading of a group set off by a divider before and after it (nothing is greyed out without
+ * its reason in view); each entry still carries the reason for a screen reader as text hidden inside its own label (nothing depends on antd's <li>, which does not take an item's attributes). A single
+ * entry keeps its reason under its own label. An Agentiko-licence entry keeps its own reason and never joins a group.
+ */
+export const menuItems = (actions: RowAction[], look: (rowAction: RowAction) => MenuLook, idPrefix: string): ItemType[] => {
+  const entry = (rowAction: RowAction, hiddenReason?: string, showReason = true): ItemType => {
+    const looked = look(rowAction)
+    const reason = looked.agentiko ? looked.reason : rowAction.disabledReason
+    let icon: ReactNode
+    if (looked.agentiko) {
+      icon = looked.icon
+    } else if (rowAction.icon) {
+      icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
+    }
+    const { label: plainLabel } = rowAction
+    let label: ReactNode = plainLabel
+    if ((rowAction.disabled || looked.agentiko) && reason && showReason) {
+      label = <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
+    } else if (hiddenReason !== undefined) {
+      label = <>{rowAction.label}<span className={styles.srOnly}>{`: ${hiddenReason}`}</span></>
+    }
+    return {
+      danger: rowAction.danger,
+      disabled: rowAction.disabled || (looked.agentiko && looked.disabled),
+      icon,
+      key: rowAction.actionId,
+      // A menu item is not a tab stop while disabled, so its reason is written where everyone reads it: under its label, or once above its group.
+      label,
+    }
+  }
+  const sharedReason = (rowAction: RowAction) => (rowAction.disabled === true && !look(rowAction).agentiko && rowAction.disabledReason ? rowAction.disabledReason : undefined)
+  const items: ItemType[] = []
+  let index = 0
+  let groupNumber = 0
+  while (index < actions.length) {
+    const reason = sharedReason(actions[index])
+    let end = index + 1
+    if (reason !== undefined) {
+      while (end < actions.length && sharedReason(actions[end]) === reason) { end += 1 }
+    }
+    if (reason !== undefined && end - index >= 2) {
+      groupNumber += 1
+      if (items.length > 0) { items.push({ type: 'divider' }) }
+      items.push({
+        children: actions.slice(index, end).map((rowAction) => entry(rowAction, reason, false)),
+        className: styles.reasonGroup,
+        key: `${idPrefix}-group-${groupNumber}`,
+        label: <span className={styles.reasonHeading}>{reason}</span>,
+        type: 'group',
+      })
+      if (end < actions.length) { items.push({ type: 'divider' }) }
+    } else {
+      for (let i = index; i < end; i += 1) { items.push(entry(actions[i])) }
+    }
+    index = end
+  }
+  return items
 }
 
 /**
@@ -196,13 +268,16 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const { t } = useTranslation()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
+  const reasonId = useId()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { giveBack, onTriggerKeyDown, trigger } = useMenuKeyboard(menuOpen, setMenuOpen)
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
     return (
       <Space size='small'>
         {rowActions.map((rowAction, actionIndex) => (
-          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
+          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} link={rowAction.inline} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
             {rowAction.label}
           </RowActionButton>
         ))}
@@ -215,39 +290,27 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
 
   const kebab = menuActions.length > 0 && (
     <Dropdown
+      autoFocus
       menu={{
-        items: menuActions.map((rowAction) => {
-          const look = agentikoLook(rowAction, licensed, unreachable, t)
-          const reason = look.agentiko ? look.reason : rowAction.disabledReason
-          let icon: ReactNode
-          if (look.agentiko) {
-            icon = look.icon
-          } else if (rowAction.icon) {
-            icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
-          }
-          return {
-            danger: rowAction.danger,
-            // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
-            disabled: rowAction.disabled || (look.agentiko && look.disabled),
-            icon,
-            key: rowAction.actionId,
-            label: (rowAction.disabled || look.agentiko) && reason
-              ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
-              : rowAction.label,
-          }
-        }),
+        items: menuItems(menuActions, (rowAction) => agentikoLook(rowAction, licensed, unreachable, t), reasonId),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
+          // The focus is on the button before the action runs: a confirmation that is cancelled returns there.
+          giveBack()
           onFire(key, menuActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
+      onOpenChange={setMenuOpen}
+      open={menuOpen}
       trigger={['click']}
     >
       <Button
         aria-label={t('app.common.row-actions.aria')}
         icon={<FontAwesomeIcon icon={'fa-ellipsis-vertical' as IconProp} />}
         onClick={(event) => { event.stopPropagation() }}
+        onKeyDown={onTriggerKeyDown}
+        ref={trigger}
         size='small'
         type='text'
       />

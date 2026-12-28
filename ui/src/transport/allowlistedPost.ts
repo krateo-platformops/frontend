@@ -66,6 +66,18 @@ export const checkPublicPost = (path: unknown, allowlist: readonly string[], ori
   return { ok: true, url: `${pathname}${search}` }
 }
 
+/**
+ * Whether a `post` to `path` would be refused, said without sending anything: the reason, or undefined when the allowlist admits the path.
+ * The same check `post` makes, so a form can say it cannot be sent before anybody fills it in. Both transports carry it as `postRefusal`.
+ */
+export type PostRefusal = (path: unknown) => string | undefined
+
+export const createPostRefusal = (allowlist: readonly string[]): PostRefusal => (path) => {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const verdict = checkPublicPost(path, allowlist, origin)
+  return verdict.ok ? undefined : verdict.reason
+}
+
 /** The `post` both transports carry, bound to the install's allowlist (empty: every post is refused). */
 export const createAllowlistedPost = (allowlist: readonly string[]): AllowlistedPost => (path, json, init = {}) => {
   const origin = typeof window === 'undefined' ? '' : window.location.origin

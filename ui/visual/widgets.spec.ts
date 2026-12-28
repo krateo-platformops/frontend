@@ -70,6 +70,7 @@ const EXCLUDED: Record<string, string> = {
   ButtonGroup: 'container: its buttons are child widgets fetched by reference',
   Col: 'container: renders child widgets fetched by reference',
   ColorPicker: 'form control: its picker opens in a popover, covered by its own unit tests',
+  FileInput: 'form control: it reads a file from the person, covered by its own unit tests',
   Filters: 'bound to a sibling widget fetched by reference',
   Flex: 'container: renders child widgets fetched by reference',
   FlowChart: 'graph layout is computed at runtime and is not pixel-stable',

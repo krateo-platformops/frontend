@@ -76,6 +76,19 @@ jobs:
       - name: Every merge_group workflow's jobs are in its result job
         run: python3 scripts/lint-result-jobs.py
 
+  release-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
+      - name: Install Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.0.0 @ 2026-11-23
+        with:
+          version: v3.19.0
+      - name: The gate fails on a chart that is too big
+        run: python3 scripts/test_lint_release_size.py
+      - name: Every chart's release record fits in Helm's Secret
+        run: python3 scripts/lint-release-size.py
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -135,6 +148,7 @@ jobs:
       - image-refs
       - result-jobs
       - no-personal-names
+      - release-size
       - lint
     runs-on: ubuntu-latest
     steps:

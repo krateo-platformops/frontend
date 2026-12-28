@@ -27,8 +27,8 @@ describe('the step-up notices', () => {
 
   it.each([
     ['not-configured', 'Elevated access is not configured', 'This action requires elevated authentication, but it is not set up on this cluster. Signing in again will not help. Ask an administrator to configure step-up authentication.'],
-    ['different-person', 'Verified as a different person', 'You came back from the sign-in provider as someone other than the person signed in here. The verification was discarded and nothing was sent.'],
-    ['cannot-reach', 'Your account can’t reach this level', 'The sign-in provider finished, but didn’t confirm the level this action needs. Trying again won’t change that. Ask an administrator to set up the stronger sign-in for your account. Nothing was sent.'],
+    ['different-person', 'Verified as a different person', 'You came back from the sign-in provider as someone other than the person signed in here. The verification was discarded and nothing was changed.'],
+    ['cannot-reach', 'Your account can’t reach this level', 'The sign-in provider finished, but didn’t confirm the level this action needs. Trying again won’t change that. Ask an administrator to set up the stronger sign-in for your account. Nothing was changed.'],
   ] as const)('%s is a dead end with Close only', async (kind, title, text) => {
     mount()
     act(() => { showStepUpNotice({ kind }) })

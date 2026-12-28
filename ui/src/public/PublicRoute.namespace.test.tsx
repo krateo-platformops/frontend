@@ -19,6 +19,9 @@ import { type Config, ConfigContext } from '../context/ConfigContext'
 
 import { noPublicNamespace, PUBLIC_ROUTE_PATHS, PublicRoute } from './PublicPage'
 
+// The leave dialog's host needs the app's data router (useBlocker); this test reads the address under a MemoryRouter.
+vi.mock('../components/LeaveGuard', () => ({ default: () => null }))
+
 const SNOWPLOW = 'http://snowplow.test'
 
 const configWith = (params: Record<string, string>) => ({

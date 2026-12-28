@@ -60,7 +60,7 @@ const mount = () => {
   const router = createMemoryRouter([{ element: <><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data()} /><LeaveGuard /></>, path: '/new' }], { initialEntries: ['/new'] })
   return render(<RouterProvider router={router} />)
 }
-const name = (container: HTMLElement) => container.querySelector('input#name') as HTMLInputElement
+const name = (container: HTMLElement) => container.querySelector('input[id$="_name"]') as HTMLInputElement
 
 describe('Reset', () => {
   it('on a changed form asks first, and keeps the values when the person keeps editing', async () => {

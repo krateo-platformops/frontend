@@ -74,7 +74,7 @@ describe('the six names are the whole accepted set', () => {
   })
 
   it('plus two spans exported outside the SLI set', () => {
-    expect(Object.values(COUNTED_SPAN_NAMES).sort()).toEqual(['krateo.agentiko.a2a', 'krateo.agentiko.claim.unbacked'])
+    expect(Object.values(COUNTED_SPAN_NAMES).sort()).toEqual(['krateo.agentiko.a2a', 'krateo.agentiko.claim.unbacked', 'krateo.widget.read.loop'])
     for (const name of Object.values(COUNTED_SPAN_NAMES)) {
       expect(Object.values(SPAN_NAMES)).not.toContain(name)
     }

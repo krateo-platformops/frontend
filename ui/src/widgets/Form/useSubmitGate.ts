@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import type { WidgetAction, WidgetActions } from '../../types/Widget'
 
+import { usePostReadinessState } from './postReadiness'
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
 interface SubmitGate {
@@ -18,10 +19,16 @@ interface SubmitGate {
   submitDanger: boolean
   /** why the submit is disabled when it goes through a `service` action that cannot be used here; undefined otherwise */
   submitDisabledReason: string | undefined
+  /** the data, the pristine form or the typed confirmation hold the submit: the form's own submit stops there, silently */
+  submitHeld: boolean
+  /** asks the public source again, when the reason is that it did not answer; undefined otherwise */
+  submitRetry: (() => void) | undefined
   typed: string
 }
 
 interface Gate {
+  /** what a public form needs to say, before it is filled in, that it cannot be sent (usePostReadiness): its `submitPost` path, whether its service has to answer, and the source it reads */
+  postCheck?: { needsSource: boolean | undefined; path: string | undefined; sourcePath: string | undefined } | undefined
   actions?: WidgetActions | undefined
   submitActionId?: string | undefined
   effectiveInitialValues: Record<string, unknown>
@@ -50,10 +57,11 @@ interface Gate {
  * `reviewBlocked` is the gate for "Review →" on a reviewBeforeSubmit form: the same, minus
  * `submitDisabled`, which only blocks the button that writes (the Review's).
  */
-export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, postCheck, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
   const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
+  const { reason: postUnavailable, retry: submitRetry } = usePostReadinessState({ needsSource: postCheck?.needsSource, paths: postCheck?.path ? [postCheck.path] : [], sourcePath: postCheck?.sourcePath })
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
     if (!submitDisabledWhenPristine) { return false }
@@ -83,9 +91,12 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
     confirmation,
     reviewBlocked,
     setTyped,
-    submitBlocked: submitPristine || blockedByData || blockedByTyping || unavailable !== undefined,
+    submitBlocked: submitPristine || blockedByData || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
-    submitDisabledReason: unavailable,
+    submitDisabledReason: unavailable ?? postUnavailable,
+    // What holds the submit with nothing to say when it is forced anyway (a path or a service the page cannot use is refused in words by the submit itself).
+    submitHeld: submitPristine || submitDisabledByData === true || blockedByTyping,
+    submitRetry: unavailable === undefined ? submitRetry : undefined,
     typed,
   }
 }

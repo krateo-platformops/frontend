@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { BrandBandFromConfig, BrandFrameContext } from '../../components/BrandFrame'
+import { HideWhenEmptyFrame, useHideWhenEmpty } from '../../components/ChildReport'
 import RefChild from '../../components/RefChild'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
@@ -117,7 +118,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const { handleAction, isActionLoading } = useHandleAction()
 
   // antd Card reserves `actions` for footer nodes, so the Krateo event map is `widgetActions`.
-  const { afterCard, anchorId, brand, centered, clickActionId, collapseLabel, collapsedHeight, cover, expandLabel, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, icon, items = [], legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
+  const { afterCard, anchorId, brand, centered, clickActionId, collapseLabel, collapsedHeight, cover, expandLabel, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, hideWhenEmpty, icon, items = [], legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
   const coverEndpoint = cover ? getEndpointUrl(cover, resourcesRefs) : undefined
   // `brand`: the sign-in card's band (logo from the frontend's own config.login, never from the CR)
   // across the top, above any `cover` widget. The installation line is drawn by the heading of the
@@ -140,6 +141,8 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const slotItems = indexed.filter(({ item }) => slotIds.has(item.resourceRefId))
   const bodyItems = slotItems.length ? indexed.filter(({ item }) => !slotIds.has(item.resourceRefId)) : indexed
   const hasSlot = slotItems.length > 0
+  // `hideWhenEmpty`: only the entries of `items` count (the cover, the header's extra widget and the footer are the card's own parts, not what it holds).
+  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, indexed.length)
   const columnClasses = [centered ? styles.centered : '', capped ? styles.capped : ''].filter(Boolean)
   const frameClasses = [brand ? styles.branded : '', ...(hasSlot ? [] : columnClasses)].filter(Boolean).join(' ')
   // With a slot the column carries --card-max-width; the card keeps only an anchor's scroll margin.
@@ -160,7 +163,6 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
         notification.error({
           description: t('app.widgets.form.no-action', { id: clickActionId }),
           message: t('app.common.actions.error-title'),
-          placement: 'bottomLeft',
         })
       }
 
@@ -257,6 +259,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
           deniedRefIds={deniedRefIds} failedRefs={failedRefs}
           key={`${uid}-${index}`}
           label={t('app.widgets.noun.card-item')}
+          registry={hideWhenEmpty ? registry : undefined}
           resourceRefId={resourceRefId}
           resourcesRefs={resourcesRefs}
         />
@@ -273,6 +276,8 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''}`, frameClasses].filter(Boolean).join(' ')}
       classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: hasBody ? styles.header : `${styles.header} ${styles.headerOnly}`, title: styles.title }}
       cover={coverNode}
+      // Marks the branded frame for the page that holds it: a public page keeps its band at the top of a phone (PublicPage.module.css).
+      data-brand={brand ? '' : undefined}
       // `anchorId` makes this panel an in-page scroll target: a `[…](#anchorId)` link (e.g. from a
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
       // app header so the panel top isn't hidden under it. (issue #69 — summary bullets as a ToC.)
@@ -355,23 +360,26 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     </AntdCard>
   )
 
-  if (!hasSlot) { return card }
+  if (!hasSlot) { return <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>{card}</HideWhenEmptyFrame> }
 
   return (
-    <div className={[styles.column, brand ? styles.columnBranded : '', ...columnClasses].filter(Boolean).join(' ')} style={frameStyle}>
-      {card}
-      <div className={styles.afterCard}>
-        {slotItems.map(({ index, item: { resourceRefId } }) => (
-          <RefChild
-            deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-            key={`${uid}-${index}`}
-            label={t('app.widgets.noun.card-item')}
-            resourceRefId={resourceRefId}
-            resourcesRefs={resourcesRefs}
-          />
-        ))}
+    <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>
+      <div className={[styles.column, brand ? styles.columnBranded : '', ...columnClasses].filter(Boolean).join(' ')} style={frameStyle}>
+        {card}
+        <div className={styles.afterCard}>
+          {slotItems.map(({ index, item: { resourceRefId } }) => (
+            <RefChild
+              deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+              key={`${uid}-${index}`}
+              label={t('app.widgets.noun.card-item')}
+              registry={hideWhenEmpty ? registry : undefined}
+              resourceRefId={resourceRefId}
+              resourcesRefs={resourcesRefs}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </HideWhenEmptyFrame>
   )
 }
 

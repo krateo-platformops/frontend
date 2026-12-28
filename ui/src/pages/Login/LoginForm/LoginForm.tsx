@@ -90,7 +90,7 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
             description={alert.text}
             message={alert.title}
             showIcon
-            type='error'
+            type={alert.warning ? 'warning' : 'error'}
           />
         )}
 

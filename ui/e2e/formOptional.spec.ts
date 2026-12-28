@@ -132,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(dbFold.locator('[class*="foldChips"] .ant-tag')).toHaveText(['Owner: not set', 'Encoding: UTF8'])
         await expect(storage.locator('[class*="optionalFold"] [class*="foldChips"] .ant-tag')).toHaveText(['Storage class: not set', 'Resize in use volumes: On'])
         // …while the fields are mounted, folded or not, so what is folded is still sent.
-        await expect(database.locator('#database_encoding')).toBeAttached()
+        await expect(database.locator('[id$="__database_encoding"]')).toBeAttached()
 
         // A group whose required field is owed only once it is used says so.
         await expect(database.locator('[class*="secTitleRow"]')).toContainText('Required if you use this group')
@@ -140,8 +140,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // A nested object is a small heading, and short siblings share a row on a wide form.
         await expect(resources.locator('h5')).toHaveText(['Requests', 'Limits'])
-        const cpu = await box(resources.locator('#resources_requests_cpu'))
-        const memory = await box(resources.locator('#resources_requests_memory'))
+        const cpu = await box(resources.locator('[id$="__resources_requests_cpu"]'))
+        const memory = await box(resources.locator('[id$="__resources_requests_memory"]'))
         if (width > 575) {
           expect(Math.abs(cpu.y - memory.y)).toBeLessThan(2)
           expect(memory.x).toBeGreaterThan(cpu.x + cpu.width)
@@ -150,7 +150,7 @@ for (const scheme of ['light', 'dark'] as const) {
         }
 
         // A default says so inside its input.
-        await expect(resources.locator('#resources_limits_cpu').locator('xpath=ancestor::span[contains(@class,"ant-input-affix-wrapper")]')).toContainText('default')
+        await expect(resources.locator('[id$="__resources_limits_cpu"]').locator('xpath=ancestor::span[contains(@class,"ant-input-affix-wrapper")]')).toContainText('default')
 
         // Everything required is in: the bar says so, and nothing is changed yet.
         await expect(status).toContainText('All required fields filled')
@@ -159,9 +159,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // Change a default and a switch: both stay in their row, marked, and the bar counts them.
         await dbFold.locator('.ant-collapse-header').click()
-        await database.locator('#database_encoding').fill('LATIN1')
+        await database.locator('[id$="__database_encoding"]').fill('LATIN1')
         await storage.locator('[class*="optionalFold"] .ant-collapse-header').click()
-        await storage.locator('#storage_resize').click()
+        await storage.locator('[id$="__storage_resize"]').click()
         await expect(dbFold.locator('[class*="foldChipChanged"]')).toHaveText('Encoding: LATIN1 · changed')
         await expect(storage.locator('[class*="foldChipChanged"]')).toHaveText('Resize in use volumes: Off · changed')
         await expect(storage.getByText('Changed · default On')).toBeVisible()
@@ -172,9 +172,9 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
         // The switch, the chip and the tag say one thing: a boolean changed away from a default of true is off.
-        await expect(storage.locator('#storage_resize')).toHaveAttribute('aria-checked', 'false')
-        await expect(storage.locator('#storage_resize')).not.toHaveClass(/ant-switch-checked/)
-        await expect(storage.locator('#storage_resize').locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," ant-form-item ")][1]')).toContainText('Changed · default On')
+        await expect(storage.locator('[id$="__storage_resize"]')).toHaveAttribute('aria-checked', 'false')
+        await expect(storage.locator('[id$="__storage_resize"]')).not.toHaveClass(/ant-switch-checked/)
+        await expect(storage.locator('[id$="__storage_resize"]').locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," ant-form-item ")][1]')).toContainText('Changed · default On')
         await page.mouse.move(0, 0)
         await page.waitForTimeout(400)
         await expect(status).toContainText('2 settings changed from their defaults')
@@ -188,8 +188,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // Changing it back is no change.
         // Centred first: at 400 px the sticky action bar covers the bottom of the card, and a click lands on it.
-        await storage.locator('#storage_resize').evaluate((node) => { node.scrollIntoView({ block: 'center' }) })
-        await storage.locator('#storage_resize').click()
+        await storage.locator('[id$="__storage_resize"]').evaluate((node) => { node.scrollIntoView({ block: 'center' }) })
+        await storage.locator('[id$="__storage_resize"]').click()
         await expect(status).toContainText('1 setting changed from its default')
       })
     })

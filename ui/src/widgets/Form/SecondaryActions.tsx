@@ -10,7 +10,8 @@ import type { ResourcesRefs, Widget } from '../../types/Widget'
 import type { FieldPath } from './fieldDependencies'
 import type { Form as WidgetType } from './Form.type'
 import { convertDayjsToISOString } from './formDrafts'
-import { withHiddenFields } from './hiddenFields'
+import { submittedValues } from './hiddenFields'
+import { missingHidden, type RootHidden, withRootHidden } from './rootHidden'
 import { revealFailedField } from './scrollFailedField'
 
 export type SecondaryAction = NonNullable<WidgetType['spec']['widgetData']['secondaryActions']>[number]
@@ -56,8 +57,12 @@ interface SecondaryParams {
   deniedRefIds: string[] | undefined
   disabled: boolean | undefined
   form: FormInstance
+  formId: string
   handleAction: HandleAction
+  /** the page's hidden fields, which go with these values too (rootHidden.ts) */
+  hidden: () => RootHidden
   jsonSchema: JSONSchema4 | undefined
+  refuse: () => void
   refused: { clear: () => void }
   resourcesRefs: ResourcesRefs
   secretPaths: Parameters<HandleAction>[6]
@@ -71,7 +76,7 @@ interface SecondaryParams {
  * leaves the form open. What the answer means to the page is the action's `onSuccessSetExtras` / `onErrorSetExtras`.
  * Only a `rest` action can be run this way; an entry naming any other id is left out.
  */
-export const secondaryActionButtons = ({ actions, attention, busy, declared, deniedRefIds, disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget }: SecondaryParams): React.ReactNode => {
+export const secondaryActionButtons = ({ actions, attention, busy, declared, deniedRefIds, disabled, form, formId, handleAction, hidden, jsonSchema, refuse, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget }: SecondaryParams): React.ReactNode => {
   const items = secondaryActionsOf(declared, (id) => actions.some((candidate) => candidate.id === id && candidate.type === 'rest'))
   if (!items.length) { return undefined }
   const run = (actionId: string) => {
@@ -81,12 +86,15 @@ export const secondaryActionButtons = ({ actions, attention, busy, declared, den
       (registered: Record<string, unknown>) => {
         const picked = (actions as Parameters<HandleAction>[0][]).find((candidate) => candidate.id === actionId)
         if (!picked) { return undefined }
-        return handleAction(picked, resourcesRefs, convertDayjsToISOString(withHiddenFields(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema)), widget, undefined, deniedRefIds, secretPaths)
+        const values = withRootHidden(convertDayjsToISOString(submittedValues(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)), hidden())
+        const missing = missingHidden(picked, values, hidden())
+        if (missing.length > 0) { return refuse() }
+        return handleAction(picked, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths)
       },
       ({ errorFields }: { errorFields: Array<{ name: FieldPath }> }) => {
         setFailedFields(errorFields.map(({ name }) => name))
         attention.failed(errorFields.map(({ name }) => name))
-        if (errorFields[0]) { revealFailedField(form, errorFields[0].name) }
+        if (errorFields[0]) { revealFailedField(form, errorFields[0].name, formId) }
       },
     ).catch(() => undefined)
   }

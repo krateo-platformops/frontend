@@ -73,8 +73,8 @@ const base = (verified?: { username: string; until: string }): ModalFuncProps =>
   zIndex: 1100,
 })
 
-const run = (host: ConfirmHost, req: VerifyRequest = request) =>
-  runVerifyingConfirm({ authnBase: 'https://authn.example.com', base, host, request: req, returnTo: '/access-requests', timeoutMs: 60_000 })
+const run = (host: ConfirmHost, req: VerifyRequest = request, onSessionEnded?: () => void) =>
+  runVerifyingConfirm({ authnBase: 'https://authn.example.com', base, host, onSessionEnded, request: req, returnTo: '/access-requests', timeoutMs: 60_000 })
 
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0) })
 
@@ -90,14 +90,14 @@ describe('the action dialog, verifying in place', () => {
   })
   afterEach(cleanup)
 
-  it('says Verify in place of Approve, with the action’s own title and body and "Nothing has been sent yet"', async () => {
+  it('says Verify in place of Approve, with the action’s own title and body and "Nothing has been changed yet"', async () => {
     const { host, state, text } = makeHost()
     void run(host)
     await settled()
     expect(state.props.okText).toBe('Verify')
     expect(state.props.title).toBe('Approve this request?')
     const shown = text()
-    expect(shown).toContain('Approving an access request needs a fresh verification. Nothing has been sent yet.')
+    expect(shown).toContain('Approving an access request needs a fresh verification. Nothing has been changed yet.')
     expect(shown).toContain('blast radius')
   })
 
@@ -118,7 +118,7 @@ describe('the action dialog, verifying in place', () => {
     click('ok')
     // Synchronously after the click: the window was asked for, with the offer already in hand.
     expect(hoisted.open).toHaveBeenCalledTimes(1)
-    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, false)
     expect(state.closed).toBe(false)
     expect(state.props.okText).toBe('Bring the window back')
     expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you’re done.')
@@ -143,7 +143,7 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     expect(state.props.okText).toBe('Approve')
     expect(text()).toMatch(/admin@example\.com until \d{2}[:.]\d{2}/)
-    // Nothing was sent: the dialog is still open and has not resolved.
+    // Nothing was changed: the dialog is still open and has not resolved.
     expect(state.closed).toBe(false)
     let resolved: boolean | undefined
     void result.then((value) => { resolved = value })
@@ -188,7 +188,7 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     expect(state.props.title).toBe('Verification not completed')
     expect(state.props.okText).toBe('Verify again')
-    expect(text()).toContain('Verification was not completed. Nothing was sent.')
+    expect(text()).toContain('Verification was not completed. Nothing was changed.')
 
     click('ok')
     expect(hoisted.open).toHaveBeenCalledTimes(2)
@@ -216,19 +216,90 @@ describe('the action dialog, verifying in place', () => {
     const result = run(host)
     await settled()
     click('ok')
-    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, false)
     one.finish({ kind: 'failed', reason: 'stale' })
     await settled()
     expect(state.props.title).toBe('Verification not accepted')
 
     click('ok')
-    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, true)
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, true, false)
     // The window's exchange (stepUpFlow) answers the redo's Stale as not configured.
     two.finish({ kind: 'failed', reason: 'not-configured' })
     expect(await result).toBe(false)
     expect(state.closed).toBe(true)
     expect(getStepUpNotice()?.kind).toBe('not-configured')
     expect(hoisted.open).toHaveBeenCalledTimes(2)
+  })
+
+  it('a second factor still to confirm is ONE more round from the button, in the same dialog; a second one from it says the service reported no second factor, and its button starts again', async () => {
+    const one = fakeSession()
+    const two = fakeSession()
+    const three = fakeSession()
+    hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(two.session).mockReturnValueOnce(three.session)
+    const { click, host, state, text } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, false)
+    one.finish({ kind: 'failed', reason: 'second-factor' })
+    await settled()
+    expect(state.props.title).toBe('One more step')
+    expect(text()).toContain('Confirm your second factor once more. If you’ve just set up your code app, wait for its next code; that can take up to 30 seconds.')
+    expect(state.props.okText).toBe('Confirm again')
+    // The dialog is the same one (it was never closed, so what the person typed in it is still there), and the action has not run.
+    expect(state.closed).toBe(false)
+    expect(state.destroyed).toBe(false)
+
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, true)
+    two.finish({ kind: 'failed', reason: 'second-factor-refused' })
+    await settled()
+    expect(state.props.title).toBe('Your second factor couldn’t be confirmed')
+    expect(text()).toContain('The sign-in service didn’t report a second factor')
+    expect(state.closed).toBe(false)
+
+    // No third round by itself: the button starts from the beginning (not marked as a round), and it needs the person's click.
+    expect(hoisted.open).toHaveBeenCalledTimes(2)
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false, false)
+    three.finish({ kind: 'verified' })
+    await settled()
+    click('ok')
+    expect(await result).toBe(true)
+    expect(hoisted.open).toHaveBeenCalledTimes(3)
+  })
+
+  it('the sign-in was ended: on a signed-in page the transport is told once and the dialog ends, with no Verify again', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const ended = vi.fn()
+    const { click, host, state } = makeHost()
+    const result = run(host, request, ended)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'session-ended' })
+    await settled()
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(await result).toBe(false)
+    expect(hoisted.open).toHaveBeenCalledTimes(1)
+    expect(state.props.okText).not.toBe('Verify again')
+    expect(getStepUpNotice()).toBeNull()
+  })
+
+  it('the sign-in was ended on a page with no signed-in transport: the notice says so, and the stored session is left as it was', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const before = localStorage.getItem('K_user')
+    expect(before).not.toBeNull()
+    const { click, host } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'session-ended' })
+    await settled()
+    expect(await result).toBe(false)
+    expect(getStepUpNotice()).toMatchObject({ kind: 'failed', text: 'Your sign-in was ended. Please sign in again.', title: 'Sign-in ended' })
+    expect(localStorage.getItem('K_user')).toBe(before)
   })
 
   it('another account was verified: names the signed-in one, Verify again, and no credential is held', async () => {
@@ -241,7 +312,7 @@ describe('the action dialog, verifying in place', () => {
     finish({ kind: 'failed', reason: 'different-person' })
     await settled()
     expect(state.props.title).toBe('Verified as a different account')
-    expect(text()).toContain('The sign-in service verified another account, not admin@example.com. Nothing was sent.')
+    expect(text()).toContain('The sign-in service verified another account, not admin@example.com. Nothing was changed.')
     expect(state.props.okText).toBe('Verify again')
   })
 
@@ -251,7 +322,7 @@ describe('the action dialog, verifying in place', () => {
     void run(host)
     await settled()
     expect(state.props.title).toBe('Couldn’t reach the sign-in service')
-    expect(text()).toContain('Check your connection and try again. Nothing was sent.')
+    expect(text()).toContain('Check your connection and try again. Nothing was changed.')
     expect(state.props.okText).toBe('Try again')
 
     click('ok')
@@ -281,30 +352,116 @@ describe('the action dialog, verifying in place', () => {
     expect(getStepUpNotice()?.kind).toBe('cannot-reach')
   })
 
-  it('a BLOCKED window falls back to today’s redirect: the trip is started with the action to reopen, the dialog closes', async () => {
-    hoisted.open.mockReturnValue(null)
-    const { click, host, state } = makeHost()
-    const result = run(host)
-    await settled()
-    click('ok')
-    expect(await result).toBe(false)
-    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests' })
-    expect(state.closed).toBe(true)
-  })
-
-  it('silence denies, closes the window, and destroys the dialog', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    try {
-      const { session } = fakeSession()
+  describe('silence', () => {
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+    afterEach(() => { vi.useRealTimers() })
+    const start = async (timeoutMs = 1000) => {
+      const { finish, session } = fakeSession()
       hoisted.open.mockReturnValue(session)
-      const { click, host, state } = makeHost()
-      const result = runVerifyingConfirm({ authnBase: 'a', base, host, request, returnTo: '/', timeoutMs: 1000 })
+      const hosted = makeHost()
+      const result = runVerifyingConfirm({ authnBase: 'a', base, host: hosted.host, request, returnTo: '/', timeoutMs })
       await vi.advanceTimersByTimeAsync(0)
-      click('ok')
+      return { ...hosted, finish, result, session }
+    }
+
+    it('silence on the first step denies, destroys the dialog, and says so until closed (nothing was changed)', async () => {
+      const { result, state } = await start()
       await vi.advanceTimersByTimeAsync(1000)
       expect(await result).toBe(false)
       expect(state.destroyed).toBe(true)
-      expect(session.cancel).toHaveBeenCalled()
-    } finally { vi.useRealTimers() }
+      const notice = getStepUpNotice()
+      expect(notice?.kind).toBe('failed')
+      expect(notice?.title).toBe('The check wasn’t finished')
+      expect(notice?.text).toBe('Approving an access request: nothing was changed.')
+      expect(hoisted.start).not.toHaveBeenCalled()
+    })
+
+    it('the time does not run while the verification window is open: the person is typing the code there', async () => {
+      const { click, result, state } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(50 * 1000)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      let settled = false
+      void result.then(() => { settled = true })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toBe(false)
+    })
+
+    it('the time starts again at every step: the window closed, then silence', async () => {
+      const { click, finish, result, state } = await start()
+      await vi.advanceTimersByTimeAsync(900)
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      finish({ kind: 'closed' })
+      await vi.advanceTimersByTimeAsync(0)
+      // 900 ms after the window closed: from the OPENING of the dialog this would be long past; from the last step it is not
+      await vi.advanceTimersByTimeAsync(900)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(await result).toBe(false)
+      expect(state.destroyed).toBe(true)
+      expect(getStepUpNotice()?.title).toBe('The check wasn’t finished')
+    })
+
+    it('clicking Verify late (at 900 of 1000) does not lose the dialog at 1000: the exchange is not on the clock', async () => {
+      const { click, state } = await start()
+      await vi.advanceTimersByTimeAsync(900)
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('an exchange that outlasts the time is waited for: verified afterwards, the person can still approve, with a fresh time', async () => {
+      const { click, finish, result, state } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(5000)
+      holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+      finish({ kind: 'verified' })
+      await vi.advanceTimersByTimeAsync(0)
+      // the time starts again when the view becomes 'verified'
+      await vi.advanceTimersByTimeAsync(900)
+      expect(state.destroyed).toBe(false)
+      expect(state.props.okText).toBe('Approve')
+      click('ok')
+      expect(await result).toBe(true)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('an exchange that outlasts the time and then FAILS shows the reason for the failure, not the expiry notice', async () => {
+      const { click, finish, state, text } = await start()
+      click('ok')
+      await vi.advanceTimersByTimeAsync(5000)
+      finish({ kind: 'failed', reason: 'refused' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(state.destroyed).toBe(false)
+      expect(getStepUpNotice()).toBeNull()
+      expect(text()).toContain('The verification could not be completed')
+    })
+
+    it('Cancel says nothing', async () => {
+      const { click, result } = await start()
+      click('cancel')
+      expect(await result).toBe(false)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(getStepUpNotice()).toBeNull()
+    })
+
+    it('verified and approved says nothing', async () => {
+      const { click, finish, result } = await start()
+      holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+      click('ok')
+      await vi.advanceTimersByTimeAsync(0)
+      finish({ kind: 'verified' })
+      await vi.advanceTimersByTimeAsync(0)
+      click('ok')
+      expect(await result).toBe(true)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(getStepUpNotice()).toBeNull()
+    })
   })
 })

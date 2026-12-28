@@ -20,6 +20,7 @@
 
 import type { AuthFailureCause } from './authFailureCause'
 import { forceLogout } from './logout'
+import { isSessionEnding } from './sessionEnding'
 
 export type SessionResumeOutcome = 'resumed' | 'logout'
 
@@ -87,6 +88,8 @@ export const settleSessionResume = (outcome: SessionResumeOutcome): void => {
  * `forceLogout` path and resolves 'logout' — old behavior, documented scope.
  */
 export const raiseSessionExpired = (cause: AuthFailureCause = DEFAULT_CAUSE): Promise<SessionResumeOutcome> => {
+  // This tab is ending the session itself (Sign out was pressed): a 401 now is that end, not an expiry, and asks nobody to sign in.
+  if (isSessionEnding()) { return Promise.resolve('logout') }
   // A burst of concurrent 401s coalesces onto the FIRST one's cause. They come from the same
   // expired or under-privileged credential, so the first is representative — and re-presenting a
   // different cause mid-resume would change the surface under the person while they type.

@@ -114,3 +114,19 @@
   white-space: nowrap;
   width: 1px;
 }
+
+/* The brand name beside the mark. In a narrow header (Shell.tsx sets data-header-icons on the header chrome) the
+   button is the mark alone; the name stays for a screen reader, like the reason above. */
+:global([data-header-icons]) .label,
+:global([data-header-icons]) .kbd,
+:global([data-header-icons]) .reason {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

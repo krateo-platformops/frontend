@@ -16,7 +16,11 @@ export interface Row {
      */
     widgetData: {
       /**
-       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       * true: when every entry of `items` has nothing to show, the widget is not drawn at all, with no frame and no gap. An entry has nothing to show when it is hidden (`hidden`), denied, or a widget that took itself away (`hideWhenEmpty`). An entry whose own answer is not there yet is not empty: the widget is drawn with that entry's skeleton, so a page is never blank while it loads. Once the widget has decided, the last decision stays while a new read is under way, so it does not jump back and forth. An entry whose read failed or was refused is not empty (it shows its own line), so the widget stays. Only `items` count, not the header, the cover or the extra widget. In a Row its column is taken out of the layout too. Unset or false: drawn as before
+       */
+      hideWhenEmpty?: boolean
+      /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
       publicSource?: {
         /**
@@ -58,6 +62,10 @@ export interface Row {
        * vertical alignment of items in the row (antd Row `align`). Default is 'stretch' (columns fill the row height so sibling cards stay equal-height when one wraps); set 'top'/'middle'/'bottom' to opt out
        */
       alignment?: 'top' | 'middle' | 'bottom' | 'stretch'
+      /**
+       * true: the widget is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. Computed by the page from the data the widget itself reads (`widgetDataTemplate`), so a page can list the widget and have it say that it has nothing to show. In a Row its column is taken out of the layout too. Unset or false: drawn as before
+       */
+      hidden?: boolean
       /**
        * the items of the row
        */
@@ -106,6 +114,10 @@ export interface Row {
          * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
          */
         showUntil?: string
+        /**
+         * false: until this item's own answer is there, nothing is drawn for it (no skeleton). For an item that is usually hidden (`hidden`), so it does not flash a placeholder and vanish. It says how to wait, `hidden` says whether to draw: a failed read is still shown. Unset or true: the skeleton is shown while waiting
+         */
+        skeleton?: boolean
       }[]
     }
     /**

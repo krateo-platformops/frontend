@@ -23,11 +23,11 @@ export const useRailStatusWords = ({ availability, checking, creditHold, reachab
   // only the out-of-credit case.
   const starterOff = creditHold ? t('app.agentiko.rail.starters-off.credit') : undefined
 
-  // The pill is for exceptions only: streaming, offline, out of credit; the first that applies.
+  // The pill is for exceptions only: streaming, offline; the first that applies. Out of credit has no pill: the notice
+  // above the chat input already says it, with why and until when.
   const pillWord = [
     streaming ? t('app.agentiko.rail.streaming') : null,
     causeOf !== null && !checking ? t('app.agentiko.rail.offline') : null,
-    creditHold ? t('app.agentiko.rail.out-of-credit') : null,
   ].find((word) => word !== null) ?? null
 
   return { causeOf, pillWord, starterOff, unavailableWords }

@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   lint-docs:
-    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
+    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@c27f2bb86daea48a51948cd166910502414b0bf9 # 3.10.7
   build:
     uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@f4979a8c9bbc823669f53aa2786fcb60988211f7 # 3.10.8
     permissions:

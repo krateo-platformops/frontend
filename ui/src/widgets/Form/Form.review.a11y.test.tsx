@@ -116,7 +116,7 @@ describe('the Review step, accessibly', () => {
       expect(document.activeElement).toBe(target)
     }
     await user.keyboard('{Enter}')
-    await waitFor(() => { expect(document.activeElement).toBe(document.getElementById('storage_size')) })
+    await waitFor(() => { expect(document.activeElement).toBe(document.querySelector<HTMLElement>('[id$="__storage_size"]')) })
   })
 
   it('shows a value that was set only by default with the word, not only a colour', async () => {

@@ -1,5 +1,6 @@
 import { Flex as AntdFlex } from 'antd'
 
+import { HideWhenEmptyFrame, useHideWhenEmpty } from '../../components/ChildReport'
 import RefChild from '../../components/RefChild'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -11,7 +12,8 @@ export type FlexWidgetData = WidgetType['spec']['widgetData']
 
 const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<FlexWidgetData>) => {
   const { t } = useTranslation()
-  const { align, ariaLabel, gap, items = [], justify, queryDefaults, role, vertical, wrap } = widgetData
+  const { align, ariaLabel, gap, hideWhenEmpty, items = [], justify, queryDefaults, role, vertical, wrap } = widgetData
+  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, items.length)
 
   // A Flex with no items renders NOTHING, not an empty box: a parent Flex's `gap` is applied
   // between children, so an empty child still opened a gap (e.g. an incident page slot whose
@@ -24,18 +26,22 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   // landmark, a result count as a `status` live region. Absent, React writes neither attribute, so
   // a Flex that sets neither renders exactly the DOM it always did (Flex.unchanged.test.tsx).
   return (
-    <AntdFlex align={align} aria-label={ariaLabel} gap={gap} justify={justify} key={uid} role={role} vertical={vertical} wrap={wrap}>
-      {queryDefaults?.length ? <QueryDefaults defaults={queryDefaults} /> : null}
-      {items.map(({ resourceRefId }, index) => (
-        <RefChild
-          deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-          key={`${uid}-${index}`}
-          label={t('app.widgets.noun.item')}
-          resourceRefId={resourceRefId}
-          resourcesRefs={resourcesRefs}
-        />
-      ))}
-    </AntdFlex>
+    <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>
+      <AntdFlex align={align} aria-label={ariaLabel} gap={gap} justify={justify} key={uid} role={role} vertical={vertical} wrap={wrap}>
+        {queryDefaults?.length ? <QueryDefaults defaults={queryDefaults} /> : null}
+        {items.map(({ resourceRefId, skeleton }, index) => (
+          <RefChild
+            deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+            key={`${uid}-${index}`}
+            label={t('app.widgets.noun.item')}
+            registry={hideWhenEmpty ? registry : undefined}
+            resourceRefId={resourceRefId}
+            resourcesRefs={resourcesRefs}
+            skeleton={skeleton}
+          />
+        ))}
+      </AntdFlex>
+    </HideWhenEmptyFrame>
   )
 }
 

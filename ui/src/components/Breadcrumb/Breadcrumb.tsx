@@ -6,6 +6,7 @@ import { Link, useMatches } from 'react-router'
 import { builderRegistry, subscribeBuilders } from '../../builders/builderRegistry'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
+import type { AppMessageKey } from '../../i18n/chrome'
 
 import styles from './Breadcrumb.module.css'
 
@@ -25,6 +26,59 @@ export const splitLeaf = (name: string): [head: string, tail: string] | undefine
   const separator = [...name.slice(from)].findIndex((character) => '-._/:'.includes(character))
   const at = separator >= 0 ? from + separator : from
   return [name.slice(0, at), name.slice(at)]
+}
+
+/** A part of a route that is any name (a namespace, a resource): it stands for itself in a shape. */
+const NAME = '*'
+
+/**
+ * The words a page address is made of, apart from its section and the names in it. Each is matched on its WHOLE route shape and place, never on
+ * the word: a composition, a namespace or a blueprint named "install", "new" or "runs" is a name (case-sensitive) and stays as it is.
+ * Every address the portal's pages declare is listed in the test beside this file, which fails when one of its words is drawn raw.
+ */
+const CRUMB_WORDS: Array<[shape: string[], at: number, word: AppMessageKey]> = [
+  [['marketplace', NAME, 'install'], 2, 'app.shell.breadcrumb.install'],
+  [['blueprints', NAME, NAME, 'new'], 3, 'app.shell.breadcrumb.new'],
+  [['blueprints', 'onboard'], 1, 'app.shell.breadcrumb.onboard'],
+  [['agents', 'new'], 1, 'app.shell.breadcrumb.new'],
+  [['agents', 'policies'], 1, 'app.shell.breadcrumb.policies'],
+  [['agents', 'policies', 'new'], 1, 'app.shell.breadcrumb.policies'],
+  [['agents', 'policies', 'new'], 2, 'app.shell.breadcrumb.new'],
+  [['alerts', 'new'], 1, 'app.shell.breadcrumb.new'],
+  [['clusters', 'register'], 1, 'app.shell.breadcrumb.register'],
+  [['controller-builder', 'configure', NAME, NAME], 1, 'app.shell.breadcrumb.configure'],
+  [['observability', 'components', NAME], 1, 'app.shell.breadcrumb.components'],
+  [['observability', 'traces', NAME], 1, 'app.shell.breadcrumb.traces'],
+  [['resources', NAME, NAME, NAME, NAME, NAME], 0, 'app.shell.breadcrumb.resources'],
+  [['reviews', 'proposals', NAME], 1, 'app.shell.breadcrumb.proposals'],
+  [['reviews', 'runs', NAME], 1, 'app.shell.breadcrumb.runs'],
+  [['service-desk', 'new'], 1, 'app.shell.breadcrumb.new'],
+  [['settings', 'access', NAME, 'change'], 3, 'app.shell.breadcrumb.change'],
+  [['settings', 'marketplace', 'registries', 'new'], 3, 'app.shell.breadcrumb.new'],
+  [['settings', 'users', 'new'], 2, 'app.shell.breadcrumb.new'],
+  [['settings', 'users', NAME, 'group'], 3, 'app.shell.breadcrumb.group'],
+  [['settings', 'users', NAME, 'password'], 3, 'app.shell.breadcrumb.password'],
+  [['settings', 'users', 'created', NAME], 2, 'app.shell.breadcrumb.created'],
+]
+
+/** The Settings sections that are tabs of the Settings page, not nav entries of their own: the word each is called, by its whole path. */
+const SETTINGS_SECTIONS: Record<string, 'app.shell.breadcrumb.access' | 'app.shell.breadcrumb.marketplace' | 'app.shell.breadcrumb.users' | 'app.shell.breadcrumb.registries'> = {
+  'settings/access': 'app.shell.breadcrumb.access',
+  'settings/marketplace': 'app.shell.breadcrumb.marketplace',
+  'settings/marketplace/registries': 'app.shell.breadcrumb.registries',
+  'settings/users': 'app.shell.breadcrumb.users',
+}
+
+/**
+ * The words of a crumb the nav does not label: a fixed word of the page's address (an action, a kind of thing) or the Settings section the part
+ * stands for. Undefined for anything else, which stays as it is.
+ */
+export const actionWord = (parts: string[], index: number, t: (key: AppMessageKey) => string): string | undefined => {
+  const section = SETTINGS_SECTIONS[parts.slice(0, index + 1).join('/')]
+  if (section) { return t(section) }
+  const word = CRUMB_WORDS.find(([shape, at]) => at === index && shape.length === parts.length && shape.every((part, place) => part === NAME || part === parts[place]))
+
+  return word ? t(word[2]) : undefined
 }
 
 /**
@@ -67,7 +121,7 @@ const Breadcrumb = ({ className }: { className?: string }) => {
       // namespace, a resource name) stays verbatim on purpose: those are Kubernetes names, case-sensitive.
       const routePath = `/${splitPath.slice(0, index + 1).join('/')}`
       const sectionLabel = menuRoutes.find((route) => route.path === routePath)?.title || undefined
-      const crumbText = sectionLabel ?? (isLast && isBuilderRoute && pathElement === 'compose' ? t('app.shell.breadcrumb.compose') : pathElement)
+      const crumbText = sectionLabel ?? (isLast && isBuilderRoute && pathElement === 'compose' ? t('app.shell.breadcrumb.compose') : actionWord(splitPath, index, t) ?? pathElement)
       // The first crumb (the section) links to its list route, ONLY if that list route exists: the
       // nav declares only the six-segment detail route for `/resources`, so an unconditional link
       // 404'd. `menuRoutes` is the nav's own route list. On a composition detail route

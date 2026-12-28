@@ -255,15 +255,20 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
 export const NotificationsBell = () => {
   const { t } = useTranslation()
   const { notifications, setOpen } = useNotifications()
-  const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
+  const warningCount = (notifications ?? []).filter(ev => ev.type === 'Warning').length
+  const hasWarning = warningCount > 0
+  // The dot says there is a warning; its name says how many, for the person who cannot see the dot, and the tooltip says the same.
+  // With no warning nothing changes: no number, nothing permanent.
+  const bellName = hasWarning ? t('app.shell.notifications.title-warning', { count: warningCount }) : t('app.shell.notifications.title')
 
   // #80 §0.7: geometry and the accessible-name requirement both come from HeaderIconButton now.
   // The Badge wrapper below stays here — the dot is this component's state, not header chrome.
   const bellButton = (
     <HeaderIconButton
-      ariaLabel={t('app.shell.notifications.title')}
+      ariaLabel={bellName}
       icon={['fas', 'bell'] as IconProp}
       onClick={() => { setOpen(true) }}
+      tooltip={bellName}
     />
   )
 
@@ -348,7 +353,17 @@ export const NotificationsDrawer = () => {
       // would be the worse error.
       return scope.kind === 'none'
         ? <Empty description={t('app.shell.notifications.empty-out-of-scope')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        : <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        : (
+          <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+            {/* The footer, and so its Incidents link, is not drawn with no events: an empty drawer was a dead end. Incidents is where
+                the platform's own findings are, and it is offered only to a person who may open it, as in the footer. */}
+            {incidentsOpenable && (
+              <Button onClick={() => { setOpen(false); void navigate(carryScopeParams(INCIDENTS_PATH)) }} type='link'>
+                {t('app.shell.notifications.open-incidents')}
+              </Button>
+            )}
+          </Empty>
+        )
     }
     const renderGroup = (rows: DedupedEvent[], label: string) => (rows.length === 0 ? null : (
       <section aria-label={label} key={label}>

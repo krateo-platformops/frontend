@@ -9,6 +9,7 @@
  * actions are the few the shell itself can run. Resource hits arrive from the search typeahead.
  */
 import type { AppRoute } from '../../context/RoutesContext'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import type { SearchHit } from './useSearchTypeahead'
 
@@ -125,6 +126,7 @@ export const rememberRecent = (row: PaletteRow, at: number): void => {
   const { link } = row.target
   const next: StoredRecent = { at, link, subtitle: row.subtitle, title: row.title, type: row.resourceType }
   const kept = [next, ...readStored().filter((item) => item.link !== link)].slice(0, RECENT_MAX)
+  if (!mayWritePersonalData()) { return }
   try { localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(kept)) } catch { /* private mode: no recents */ }
 }
 

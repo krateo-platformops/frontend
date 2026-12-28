@@ -23,6 +23,7 @@ vi.mock('../../context/RoutesContext', () => ({
   useRoutesContext: () => ({ menuRoutes: menuRoutesRef.current }),
 }))
 
+const { i18n } = await import('../../i18n/i18n')
 const { default: Breadcrumb, splitLeaf } = await import('./Breadcrumb')
 const { default: styles } = await import('./Breadcrumb.module.css')
 
@@ -52,8 +53,8 @@ describe('Breadcrumb — the section crumb links only where a list route exists'
     renderAt('/resources/demo/apps/v1/deployments/web', [
       route('/resources/:namespace/:group/:version/:plural/:name'),
     ])
-    expect(screen.queryByRole('link', { name: 'resources' })).toBeNull()
-    expect(screen.getByTitle('resources')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Resources' })).toBeNull()
+    expect(screen.getByTitle('Resources')).toBeTruthy()
   })
 
   it('still links the namespace crumb on a composition detail route', () => {
@@ -103,7 +104,7 @@ describe('Breadcrumb — names as they are, cut in the middle, none on a first-l
   it('only the section crumb is the upper-case eyebrow; route words and names keep their case', () => {
     renderAt('/reviews/runs/rr-20261124-0200', [route('/reviews', 'Platform review')])
     expect(screen.getByTitle('Platform review').classList.contains(styles.section)).toBe(true)
-    expect(screen.getByTitle('runs').classList.contains(styles.section)).toBe(false)
+    expect(screen.getByTitle('Runs').classList.contains(styles.section)).toBe(false)
     expect(screen.getByTitle('rr-20261124-0200').classList.contains(styles.section)).toBe(false)
     const css = readFileSync(join(__dirname, 'Breadcrumb.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const transforms = [...css.matchAll(/([^{};]+)\{[^{}]*text-transform:\s*uppercase/g)].map((match) => match[1].trim())
@@ -157,5 +158,138 @@ describe('Breadcrumb — the crumbs between the section and the leaf may shorten
     const item = css.match(/\.breadcrumbItem \{([\s\S]*?)\n\}/)?.[1] ?? ''
     expect(item).toMatch(/overflow:\s*hidden/)
     expect(item).toMatch(/text-overflow:\s*ellipsis/)
+  })
+})
+
+// The two pages that end on an action word. Matched on the whole route shape, so a NAME that is the same word is left alone.
+describe('Breadcrumb — an action page ends on its word, a name that is the same word does not', () => {
+  const routes = [route('/marketplace', 'Marketplace'), route('/blueprints', 'Blueprints'), route('/compositions', 'Compositions'), route('/alerts', 'Alerts')]
+
+  it('writes Install for /marketplace/<name>/install and New for /blueprints/<namespace>/<name>/new', () => {
+    renderAt('/marketplace/postgres/install', routes)
+    expect(screen.getByTitle('Install')).toBeTruthy()
+    expect(screen.queryByTitle('install')).toBeNull()
+    cleanup()
+    renderAt('/blueprints/krateo-system/postgres/new', routes)
+    expect(screen.getByTitle('New')).toBeTruthy()
+    expect(screen.queryByTitle('new')).toBeNull()
+    cleanup()
+    renderAt('/alerts/new', routes)
+    expect(screen.getByTitle('New')).toBeTruthy()
+  })
+
+  it('leaves a composition named install or new alone', () => {
+    renderAt('/compositions/demo/install', routes)
+    expect(screen.getByTitle('install')).toBeTruthy()
+    expect(screen.queryByTitle('Install')).toBeNull()
+    cleanup()
+    renderAt('/compositions/demo/new', routes)
+    expect(screen.getByTitle('new')).toBeTruthy()
+    expect(screen.queryByTitle('New')).toBeNull()
+  })
+
+  it('leaves a blueprint named new, a marketplace entry named install and an alert named new alone', () => {
+    renderAt('/blueprints/demo/new', routes)
+    expect(screen.getByTitle('new')).toBeTruthy()
+    cleanup()
+    renderAt('/marketplace/install', routes)
+    expect(screen.getByTitle('install')).toBeTruthy()
+    cleanup()
+    renderAt('/alerts/demo/new', routes)
+    expect(screen.getByTitle('new')).toBeTruthy()
+    expect(screen.queryByTitle('New')).toBeNull()
+  })
+})
+
+// The portal's pages whose last part is an action, and the Settings sections that are tabs, not nav entries. Matched on the WHOLE route
+// shape: a namespace or a blueprint that carries the same word is a name and stays as it is.
+describe('Breadcrumb — whole shapes the nav does not label', () => {
+  const routes = [route('/settings', 'Settings'), route('/blueprints', 'Blueprints'), route('/service-desk', 'Service desk'), route('/alerts', 'Alerts'), route('/compositions', 'Compositions')]
+  const words = () => [...document.querySelectorAll('[title]')].map((node) => node.getAttribute('title'))
+  const draw = (pathname: string, nav = routes) => {
+    cleanup()
+    renderAt(pathname, nav)
+
+    return words()
+  }
+
+  describe.each([
+    ['en', { access: 'Access', marketplace: 'Marketplace', new: 'New', onboard: 'Onboard', registries: 'Registries', users: 'Users' }],
+    ['it', { access: 'Accesso', marketplace: 'Marketplace', new: 'Crea', onboard: 'Onboarding', registries: 'Registry', users: 'Utenti' }],
+  ] as const)('in %s', (language, say) => {
+    afterEach(async () => { await i18n.changeLanguage('en') })
+    const as = async (pathname: string) => {
+      await i18n.changeLanguage(language)
+
+      return draw(pathname)
+    }
+
+    it('writes the action of /blueprints/onboard, /service-desk/new, /settings/users/new and /alerts/new', async () => {
+      expect(await as('/blueprints/onboard')).toEqual(['Blueprints', say.onboard])
+      expect(await as('/service-desk/new')).toEqual(['Service desk', say.new])
+      expect(await as('/settings/users/new')).toEqual(['Settings', say.users, say.new])
+      expect(await as('/alerts/new')).toEqual(['Alerts', say.new])
+    })
+
+    it('writes the sections of /settings/marketplace/registries/new and /settings/access, not their slugs', async () => {
+      expect(await as('/settings/marketplace/registries/new')).toEqual(['Settings', say.marketplace, say.registries, say.new])
+      expect(await as('/settings/access')).toEqual(['Settings', say.access])
+    })
+
+    it('leaves a namespace, a blueprint or a user named like those words alone', async () => {
+      expect(await as('/compositions/users/onboard')).toEqual(['Compositions', 'users', 'onboard'])
+      expect(await as('/blueprints/users/new')).toEqual(['Blueprints', 'users', 'new'])
+      expect(await as('/blueprints/onboard/new')).toEqual(['Blueprints', 'onboard', 'new'])
+      expect(await as('/settings/users/onboard')).toEqual(['Settings', say.users, 'onboard'])
+      expect(await as('/alerts/new/new')).toEqual(['Alerts', 'new', 'new'])
+    })
+  })
+
+  it('the nav\'s own label wins over the shape: a section the nav labels keeps its label', () => {
+    expect(draw('/settings/users/new', [...routes, route('/settings/users', 'Team members')])).toEqual(['Settings', 'Team members', 'New'])
+  })
+})
+
+// Every address a page of the portal declares (its `krateo.io/nav-path`), `{...}` standing for a name. A new page's address belongs here.
+const PAGE_ADDRESSES = `
+  /access-requests /agents /agents/{namespace}/{name} /agents/new /agents/policies /agents/policies/new /alerts /alerts/{namespace}/{name}
+  /alerts/new /audit /blueprint-builder /blueprints /blueprints/{namespace}/{name} /blueprints/{namespace}/{name}/new /blueprints/onboard
+  /clusters /clusters/{namespace}/{name} /clusters/register /compositions /compositions/{namespace}/{name} /controller-builder
+  /controller-builder/configure/{namespace}/{name} /dashboard /groups /groups/{id} /incidents /incidents/{namespace}/{name} /marketplace
+  /marketplace/{name} /marketplace/{name}/install /observability /observability/components/{name} /observability/traces/{traceId}
+  /portal-builder /resources/{namespace}/{group}/{version}/{plural}/{name} /reviews /reviews/proposals/{name} /reviews/runs/{name} /search
+  /service-desk /service-desk/{namespace}/{name} /service-desk/new /settings /settings/access/{username} /settings/access/{username}/change
+  /settings/marketplace/registries/new /settings/users/{username}/group /settings/users/{username}/password /settings/users/created/{username}
+  /settings/users/new
+`.trim().split(/\s+/)
+
+describe('Breadcrumb — no word of a page address is drawn as it is in the address', () => {
+  // The first-level pages the nav labels. `resources` is none of them: it has no page of its own.
+  const sections = [...new Set(PAGE_ADDRESSES.map((address) => address.split('/')[1]))].filter((section) => section !== 'resources')
+  const routes = sections.map((section) => route(`/${section}`, `The ${section} page`))
+
+  it('names every fixed word of every address, and leaves every name alone', () => {
+    const raw: string[] = []
+    let drawn = 0
+    for (const address of PAGE_ADDRESSES) {
+      const shape = address.split('/').filter(Boolean)
+      // A first-level page draws no breadcrumb.
+      if (shape.length < 2) { continue }
+      const parts = shape.map((part) => (part.startsWith('{') ? `the-${part.slice(1, -1).toLowerCase()}` : part))
+      const { container } = renderAt(`/${parts.join('/')}`, routes)
+      const crumbs = [...container.querySelectorAll(`.${styles.breadcrumbItem}`)].map((crumb) => crumb.getAttribute('title'))
+      expect(crumbs).toHaveLength(parts.length)
+      shape.forEach((part, at) => {
+        if (part.startsWith('{')) {
+          expect(crumbs[at]).toBe(parts[at])
+        } else if (crumbs[at] === part) {
+          raw.push(`${address}: ${part}`)
+        }
+      })
+      drawn += 1
+      cleanup()
+    }
+    expect(drawn).toBe(31)
+    expect(raw).toEqual([])
   })
 })

@@ -1,0 +1,111 @@
+{
+ "chat-active-incidents-deepseek-v4.1-flash-1017-none": [
+  {
+   "text": "I'll check the cluster for Incident resources.",
+   "tool_calls": [
+    {
+     "name": "k8s_get_resources",
+     "arguments": "{\"resource_type\":\"incidents.observability.krateo.io\",\"all_namespaces\":true,\"output\":\"custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,TRIGGER:.spec.trigger,STATE:.status.state,ROOTCAUSE:.status.rootCause.statement\"}"
+    }
+   ]
+  },
+  {
+   "text": "Yes, two incidents are still open, both in `krateo-system`.\n\n- **`sre-telemetry-pipeline-stalled-20261216-134607`** (Open) — fired on a partial cluster-bootstrap window before the DaemonSet collector started shipping container logs. The analysis says log ingestion is healthy now and the alert should clear on the next window.\n- **`sre-pod-unschedulable-20261217-135323`** (Open) — no root cause recorded yet; this one is the newest and hasn't been analysed.\n\nEverything else in the list is Resolved or Closed — one of them, `sre-alert-provider-stalled-20261216-134606`, is Resolved (startup ordering race, both components healthy now).\n\nWant me to open either open incident's page so its analysis and fix plan are on screen?",
+   "tool_calls": [
+    {
+     "name": "suggestFollowups",
+     "arguments": "{\"suggestions\":[\"Open the unschedulable pod incident\",\"Open the telemetry pipeline incident\",\"Show all incidents on /incidents\"]}"
+    }
+   ]
+  },
+  {
+   "text": "Two incidents are open in `krateo-system`; the rest are Resolved or Closed.",
+   "tool_calls": []
+  }
+ ],
+ "chat-list-incidents-deepseek-v4.1-flash-1017-none": [
+  {
+   "text": "I'll list the incidents across the cluster.",
+   "tool_calls": [
+    {
+     "name": "k8s_get_resources",
+     "arguments": "{\"resource_type\":\"incidents.observability.krateo.io\",\"all_namespaces\":true,\"output\":\"custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,STATE:.status.state,TRIGGER:.spec.trigger,CREATED:.metadata.creationTimestamp\"}"
+    }
+   ]
+  },
+  {
+   "text": "There are 22 incidents, all in `krateo-system`, all triggered by alerts. Only one is still open.\n\n**Open (1)**\n- `sre-pod-unschedulable-20261217-135323` — opened 2026-12-17 13:53 UTC, the latest of seven `pod-unschedulable` incidents that day.\n\n**Resolved (2)**\n- `sre-alert-provider-stalled-20261216-134606`\n- `sre-telemetry-pipeline-stalled-20261216-134607`\n\n**Closed (19)** — grouped by cause:\n- `pod-unschedulable`: 6 (`…102816`, `…110421`, `…122508`, `…131623`, `…091603`, `…095209`)\n- `krateo-composition-observe-failure`: 2\n- `krateo-definition-not-ready`: 2\n- `certificate-expiry-warning`: 2\n- `probe-failing`: 2\n- `alert-provider-stalled`: 2\n- `telemetry-pipeline-stalled`: 2\n- `app-panic`: 1\n\nThe recurring `pod-unschedulable` pattern — seven firings in about five hours, one still open — is worth looking at as a single problem rather than seven.",
+   "tool_calls": [
+    {
+     "name": "navigate",
+     "arguments": "{\"route\":\"/incidents\"}"
+    }
+   ]
+  },
+  {
+   "text": "I'm asking the portal to open the incidents list so you can see them on screen.",
+   "tool_calls": [
+    {
+     "name": "suggestFollowups",
+     "arguments": "{\"suggestions\":[\"Analyse the open pod-unschedulable incident\",\"Why do pod-unschedulable alerts keep firing?\",\"Show me the resolved telemetry incidents\"]}"
+    }
+   ]
+  },
+  {
+   "text": "The incidents list is on its way; the open `sre-pod-unschedulable-20261217-135323` is the one to start from.",
+   "tool_calls": []
+  }
+ ],
+ "chat-firing-alerts-qwen3.8-27b-none": [
+  {
+   "text": "",
+   "tool_calls": [
+    {
+     "name": "k8s_get_resources",
+     "arguments": "{\"all_namespaces\": true, \"output\": \"wide\", \"resource_type\": \"alert\"}"
+    }
+   ]
+  },
+  {
+   "text": "Two alerts are firing right now, both in `krateo-system`:\n\n- **sre-pod-unschedulable** — firing for ~4 minutes (threshold: 1 in 15m)\n- **sre-probe-failing** — firing for ~78 minutes (threshold: 6 in 15m)\n\nEverything else is OK. You can open the alerts page to see their details, and either one would hand off to the incident agent for a root-cause analysis.",
+   "tool_calls": [
+    {
+     "name": "navigate",
+     "arguments": "{\"route\": \"/alerts\"}"
+    },
+    {
+     "name": "suggestFollowups",
+     "arguments": "{\"suggestions\": [\"Analyze the sre-probe-failing alert\", \"Analyze the sre-pod-unschedulable alert\"]}"
+    }
+   ]
+  },
+  {
+   "text": "I've asked the portal to open the alerts page for you.",
+   "tool_calls": []
+  }
+ ],
+ "chat-top-error-service-qwen3.8-27b-none": [
+  {
+   "text": "",
+   "tool_calls": [
+    {
+     "name": "krateo_system__NS__clickstack_agent",
+     "arguments": "{\"request\": \"Which service logged the most errors in the last hour? Query the ClickStack otel_logs table for error-level log entries in the last 1 hour, grouped by service name, and report the service with the highest count along with the top few services and their error counts.\"}"
+    }
+   ]
+  },
+  {
+   "text": "**`snowplow` logged the most errors in the last hour: 489.**\n\nTop services by error count:\n\n1. snowplow — 489\n2. krateo-observability — 75\n3. clickhouse-operator — 60\n4. krateo-agent-gateway — 30\n5. krateo-clickstack-mongodb — 30\n\nWorth noting: all 489 snowplow errors are the same message — **\"api call response failure\"** from `work_origin = \"prewarm-engine-boot\"`, targeting a REST action in namespace `krateo-builders`, in a tight burst around 13:55:32. That pattern suggests one retrying caller failing against an endpoint that wasn't up yet during prewarm boot, rather than 489 distinct problems.\n\nWant me to break the snowplow errors down by REST action/endpoint to pin the exact failing call?",
+   "tool_calls": [
+    {
+     "name": "suggestFollowups",
+     "arguments": "{\"suggestions\": [\"Break down the snowplow errors by endpoint\", \"Show the exact failing RESTAction in krateo-builders\", \"Is this a known prewarm-boot flake or a real failure?\"]}"
+    }
+   ]
+  },
+  {
+   "text": "The follow-up chips are on screen if you want to go deeper.",
+   "tool_calls": []
+  }
+ ]
+}

@@ -65,7 +65,7 @@ const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
-    initialValues: { instances: 3, name: 'orders-db', namespace: 'team-payments', storage: { resources: { limits: { cpu: '500m', memory: '512Mi' }, requests: { cpu: '500m', memory: '1Gi' } }, size: '20Gi' } },
+    initialValues: { instances: 3, name: 'orders-db', namespace: 'team-payments', storage: { resources: { requests: { cpu: '500m', memory: '1Gi' } }, size: '20Gi' } },
     layout: 'vertical',
     reviewBeforeSubmit: true,
     stringSchema,

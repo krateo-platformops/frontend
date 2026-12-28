@@ -92,9 +92,15 @@ describe('Timeline widget', () => {
     expect(title?.className).toMatch(/title/)
   })
 
-  it('says in place that a dangling resourceRefId names nothing (X4)', () => {
+  it('tells the stylesheet how many characters the longest title has, so the title column is never narrower than its text', () => {
+    const container = renderTimeline({ items: [{ content: 'a', title: 'step 1' }, { content: 'b', title: '14:02:11.250' }, { content: 'c' }] })
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--krateo-timeline-title-chars')).toBe('12')
+  })
+
+  it('says in place, in plain words, that a dangling ref names nothing (X4)', () => {
     const container = renderTimeline({ items: [{ content: 'Release notes', resourceRefId: 'missing-ref' }] })
-    expect(container.textContent).toContain('missing-ref')
+    expect(container.textContent).toContain('This part of the page can’t be shown')
+    expect(container.textContent).not.toContain('missing-ref')
   })
 
   it('renders a denied child as nothing, never as an error (X2)', () => {

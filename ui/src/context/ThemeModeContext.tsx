@@ -1,10 +1,22 @@
 import { ConfigProvider } from 'antd'
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { antdLocaleOf, useLocale } from '../i18n/locale'
-import { cssVariables, getAntdTheme, type ThemeMode } from '../theme/tokens'
+import { getAntdTheme, type ThemeSeeds } from '../theme/themeSeeds'
+import { cssVariables, type ThemeMode } from '../theme/tokens'
 
 const STORAGE_KEY = 'krateo-theme-mode'
+// Whether the saved Theme fixed the mode the last time it was read. Remembered so the switches are decided from the first render of the next page load:
+// a switch is not drawn and then taken away when the Theme arrives.
+const LOCK_KEY = 'krateo-theme-mode-locked'
+
+const getInitialLocked = (): boolean => {
+  try {
+    return localStorage.getItem(LOCK_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
 
 const getInitialMode = (): ThemeMode => {
   // Storage can throw on access (blocked by policy, a sandboxed frame, a private window): the
@@ -20,8 +32,11 @@ const getInitialMode = (): ThemeMode => {
 
 interface ThemeModeContextValue {
   mode: ThemeMode
-  /** The tenant Theme's primary colour; undefined = the default brand. Set by the Theme widget. */
-  setPrimary: (primary: string | undefined) => void
+  /** True when the saved platform Theme fixes the mode: a switch to the other mode is put back at once, so no switch is drawn. Set by the Theme widget. */
+  modeLocked: boolean
+  setModeLocked: (locked: boolean) => void
+  /** The values a saved platform Theme offers the antd theme (primary, page, card, border, text, font); undefined = the default brand. Set by the Theme widget. */
+  setThemeSeeds: (seeds: ThemeSeeds | undefined) => void
   setMode: (mode: ThemeMode) => void
   toggle: () => void
 }
@@ -50,7 +65,14 @@ export const useThemeModeOrLight = (): ThemeMode => useContext(ThemeModeContext)
  */
 export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
   const [mode, setMode] = useState<ThemeMode>(getInitialMode)
-  const [primary, setPrimary] = useState<string | undefined>(undefined)
+  const [modeLocked, setModeLockedState] = useState<boolean>(getInitialLocked)
+  const setModeLocked = useCallback((locked: boolean) => {
+    setModeLockedState(locked)
+    try { localStorage.setItem(LOCK_KEY, String(locked)) } catch { /* storage denied: not remembered */ }
+  }, [])
+  const [seeds, setThemeSeeds] = useState<ThemeSeeds | undefined>(undefined)
+  // One theme object per (mode, saved values): a fresh one on every render would re-render every antd component under it.
+  const antdTheme = useMemo(() => getAntdTheme(mode, seeds), [mode, seeds])
   // antd's own text (a Table's empty state, a DatePicker's placeholder and month names) follows the
   // portal's locale: the pack is chosen by the same value the catalog and dayjs follow (i18n/locale.ts).
   const locale = useLocale()
@@ -69,14 +91,16 @@ export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
 
   const value: ThemeModeContextValue = {
     mode,
+    modeLocked,
     setMode,
-    setPrimary,
+    setModeLocked,
+    setThemeSeeds,
     toggle: () => setMode((current) => (current === 'dark' ? 'light' : 'dark')),
   }
 
   return (
     <ThemeModeContext.Provider value={value}>
-      <ConfigProvider locale={antdLocaleOf(locale)} theme={getAntdTheme(mode, primary)}>
+      <ConfigProvider locale={antdLocaleOf(locale)} theme={antdTheme}>
         {children}
       </ConfigProvider>
     </ThemeModeContext.Provider>

@@ -6,7 +6,7 @@ import { fas } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { App as AntdApp, Spin } from 'antd'
+import { Spin } from 'antd'
 import { useEffect, useState } from 'react'
 import { createBrowserRouter } from 'react-router'
 // The DOM build of the provider hands the router React's `flushSync`, which the landing redirect uses (components/Shell/NavRoutesPrefetch).
@@ -17,12 +17,14 @@ import '../index.css'
 import './widgets/load'
 
 import styles from './App.module.css'
-import { useLicenceFavicon } from './components/Agentiko/favicon'
+import { useLicenceFavicon, useSavedFavicon } from './components/Agentiko/favicon'
 import { onPreviewApplied } from './components/Agentiko/previewApplied'
 import FiltersProvider from './components/FiltesProvider/FiltersProvider'
+import ToastHost from './components/ToastHost/ToastHost'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
 import { useRoutesContext } from './context/RoutesContext'
 import { ROUTER_ROUTES, RoutesProvider } from './context/RoutesProvider'
+import { onPersonChange } from './utils/signInSession'
 
 library.add(fab, fas, far)
 
@@ -36,12 +38,17 @@ const queryClient = new QueryClient({
   },
 })
 
+// What was fetched as one person must not be shown to the next one who signs in on this browser (utils/signInSession.ts).
+onPersonChange(() => { queryClient.clear() })
+
 export const AppInitializer: React.FC = () => {
   const { isLoading: isRoutesLoading } = useRoutesContext()
   const { config, isLoading: isConfigLoading } = useConfigContext()
 
   // Agentiko's icon in the tab when the agent is licensed, Krateo's otherwise (index.html's default).
   useLicenceFavicon(config?.api)
+  // A logo or symbol saved in Settings has the last word on the tab icon.
+  useSavedFavicon(config)
 
   // A preview apply changes what the sandbox SERVES without changing the URL the rendered pane
   // FETCHES, so the widget cache has to be told or the pane keeps answering from it. Subscribed
@@ -70,11 +77,11 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ConfigProvider>
         <RoutesProvider>
-          <AntdApp className={styles.app}>
+          <ToastHost className={styles.app}>
             <FiltersProvider>
               <AppInitializer />
             </FiltersProvider>
-          </AntdApp>
+          </ToastHost>
         </RoutesProvider>
         <ReactQueryDevtools initialIsOpen={false} />
       </ConfigProvider>

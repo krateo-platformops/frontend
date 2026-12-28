@@ -1,6 +1,7 @@
 import { Collapse as AntdCollapse, Tag, Typography } from 'antd'
 import type { CollapseProps } from 'antd'
 
+import { useOwnState } from '../../components/ChildReport'
 import RefChild from '../../components/RefChild'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
@@ -53,8 +54,11 @@ export const cappedBody = (panel: Pick<Panel, 'cap' | 'dataSource' | 'footer'>):
  */
 const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<CollapseWidgetData>) => {
   const { t } = useTranslation()
-  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, headerVariant, itemTemplate, items = [], size } = widgetData
+  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, headerVariant, hideWhenEmpty, itemTemplate, items = [], size } = widgetData
   const asLink = headerVariant === 'link'
+  // `hideWhenEmpty`: no panel has a body (no child widget, no rows of its own) -> nothing is drawn, and a container that asks is told.
+  const nothing = items.length === 0 || (!!hideWhenEmpty && items.every((panel) => !panel.resourceRefId && !(panel.dataSource?.length)))
+  useOwnState(nothing ? 'empty' : undefined)
 
   const body = (panel: Panel, key: string) => {
     if (panel.resourceRefId) {
@@ -100,7 +104,7 @@ const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widget
   // No panel, nothing drawn: not an empty bordered box. A widget whose data says "nothing to show"
   // (a section with no source in view, no Namespace picked) answers with no items, and a parent's `gap`
   // would otherwise open a space around an empty frame, as it did for an empty Flex.
-  if (!items.length) { return null }
+  if (nothing) { return null }
 
   const panels: CollapseProps['items'] = items.map((panel, index) => ({
     children: body(panel, panelKey(panel, index)),

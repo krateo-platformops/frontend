@@ -3,10 +3,13 @@
  * A visitor who is not signed in gets their browser's language: `navigator.languages` matched by
  * primary subtag, else English. A signed-in shell is the account's decision, whatever the browser says.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BrowserLocale, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY } from './browserLocale'
+import { BrowserLocale, LanguageSwitchHere, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY } from './browserLocale'
 import enCatalog from './en.json'
 import itCatalog from './it.json'
 import { getLocale, setLocale } from './locale'
@@ -113,6 +116,52 @@ describe('the visitor\'s own choice (the language switch on sign-in and public p
     fireEvent.click(await screen.findByText('Italiano'))
     await vi.waitFor(() => { expect(getLocale()).toBe('it') })
     expect(localStorage.getItem(VISITOR_LOCALE_KEY)).toBe('it')
+  })
+})
+
+describe('where the language switch sits', () => {
+  // A CSS module is not laid out in jsdom, so what is checked is the rule itself: the switch is placed against the page's top corner and
+  // scrolls away with it. `fixed` kept it on screen, over whatever the visitor scrolled under it.
+  // vitest runs from the ui folder, where the source tree starts at src/.
+  const rule = readFileSync(resolve(process.cwd(), 'src/i18n/browserLocale.module.css'), 'utf8')
+  it('is positioned against the page, not the viewport', () => {
+    expect(rule).toMatch(/position:\s*absolute/)
+    expect(rule).not.toMatch(/position:\s*(fixed|sticky)/)
+  })
+  it('keeps its top-corner offsets and stays above the card', () => {
+    expect(rule).toMatch(/inset-block-start:/)
+    expect(rule).toMatch(/inset-inline-end:/)
+    expect(rule).toMatch(/z-index:/)
+  })
+})
+
+describe('a page that scrolls itself draws the switch inside its scroll container', () => {
+  const css = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8')
+  const Scroller = () => <main data-testid='scroller'><LanguageSwitchHere /><p>content</p></main>
+
+  it('BrowserLocale draws none of its own, and the page has one, first in its container (so a keyboard reaches it before the form)', () => {
+    browserSays(['en-GB'])
+    render(<BrowserLocale pageDrawsSwitch><Scroller /></BrowserLocale>)
+    expect(screen.getAllByRole('combobox', { name: 'Language' })).toHaveLength(1)
+    const scroller = screen.getByTestId('scroller')
+    expect(scroller.firstElementChild?.contains(screen.getByRole('combobox', { name: 'Language' }))).toBe(true)
+  })
+
+  it('without the flag BrowserLocale draws it, and the page draws nothing more', () => {
+    browserSays(['en-GB'])
+    render(<BrowserLocale><Scroller /></BrowserLocale>)
+    expect(screen.getAllByRole('combobox', { name: 'Language' })).toHaveLength(1)
+    expect(screen.getByTestId('scroller').querySelector('[role=combobox]')).toBeNull()
+  })
+
+  it('outside BrowserLocale the placement draws nothing', () => {
+    render(<Scroller />)
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('the containers that hold it are positioned, so the switch is placed in them', () => {
+    expect(css('src/public/PublicPage.module.css').replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(/\.page\s*\{[^}]*position:\s*relative/)
+    expect(css('src/pages/Login/Login.module.css').replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(/\.login\s*\{[^}]*position:\s*relative/)
   })
 })
 

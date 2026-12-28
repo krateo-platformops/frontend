@@ -40,3 +40,27 @@ export const useFormResultPhase = (): ResultPhase => useSyncExternalStore(subscr
 
 /** True while any Form on the page shows its Result. */
 export const useAnyFormResult = (): boolean => useFormResultPhase() !== 'none'
+
+/**
+ * Is a Form on this page standing down because it is NOT OFFERED (a checkbox's `withoutLinkResult`: with nothing to link the tick to,
+ * a sentence takes the form's place)? Different from a Result after a submit: nobody started anything, so a wizard's trail above it
+ * (a Steps with `hideWhenFormNotOffered`) has no step to show. Keyed by form id like the Result, cleared when the Form unmounts.
+ */
+const notOffered = new Set<string>()
+const notOfferedListeners = new Set<() => void>()
+
+export const setFormNotOffered = (formId: string, isNotOffered: boolean) => {
+  if (isNotOffered === notOffered.has(formId)) { return }
+  if (isNotOffered) {
+    notOffered.add(formId)
+  } else {
+    notOffered.delete(formId)
+  }
+  notOfferedListeners.forEach((listener) => { listener() })
+}
+
+const subscribeNotOffered = (listener: () => void) => {
+  notOfferedListeners.add(listener)
+  return () => { notOfferedListeners.delete(listener) }
+}
+export const useAnyFormNotOffered = (): boolean => useSyncExternalStore(subscribeNotOffered, () => notOffered.size > 0, () => false)

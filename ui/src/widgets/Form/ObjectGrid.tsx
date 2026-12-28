@@ -19,7 +19,7 @@ const startsWith = (path: ReadonlyArray<string | number>, prefix: FieldPath): bo
   prefix.every((key, index) => path[index] === key)
 
 /**
- * What is wrong in the grid's cells, one line each, under the grid: "Row 3: Host must match …". The
+ * What is wrong in the grid's cells, one line each, under the grid: "Row 3: Host: Check the format of this value.". The
  * cells draw their error as a red border; the sentence lives here, once, where the eye is after
  * the grid, and not squeezed under a cell a third of the grid wide.
  */

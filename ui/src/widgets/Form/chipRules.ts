@@ -29,7 +29,7 @@ export const chipValue = (item: JSONSchema4, text: string): string | number => {
 
 /**
  * What is wrong with one chip: the value, then the sentence the same constraint gives a scalar field
- * of that schema ("10.12.0.0: Pod CIDRs must match ^…"), or undefined when it is fine. `label` is the
+ * of that schema ("10.12.0.0: Check the format of this value."), or undefined when it is fine. `label` is the
  * list's. A number item's text that is not a number is the one case a scalar field cannot have.
  */
 export const chipProblem = (label: string, item: JSONSchema4, entry: unknown): string | undefined => {

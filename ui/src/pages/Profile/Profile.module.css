@@ -6,6 +6,10 @@
   align-items: center;
   display: flex;
   justify-content: center;
+
+  /* Where the columns do not sit side by side the picture is against the name, beside it on a phone and above it on a tablet: a gap on both sides. */
+  padding-block-end: var(--spacing-md);
+  padding-inline-end: var(--spacing-md);
 }
 
 .fullname {

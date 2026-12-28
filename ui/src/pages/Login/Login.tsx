@@ -1,27 +1,33 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Result, Skeleton } from 'antd'
+import { Alert, Button, Result, Skeleton } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
+import { LanguageSwitchHere } from '../../i18n/browserLocale'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
+import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
   credentialUrlFailureOf,
-  LOGIN_FAILURE_TITLE,
+  failureTitleOf,
   LOGIN_NO_ANSWER,
   loginFailureCauseOf,
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { clearSignedInNote } from '../../utils/signedInNote'
-import { clearSignedOut } from '../../utils/signedOutMark'
+import { clearSignedOut, peekSignedOutHere, takeSignedOutHere } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
+import { strategyLabel } from '../../utils/strategyLabel'
+import { parseRetryAfter } from '../../widgets/Form/postOutcome'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
@@ -78,6 +84,9 @@ const Login = () => {
   // A counter, not the previous alert's: the alert is cleared on every submit.
   const [alert, setAlert] = useState<LoginFormAlert | null>(null)
   const attempts = useRef(0)
+  // After a sign-out authn could not confirm: this device is signed out, the others may not be. Said once, on the page the sign-out sent this tab to.
+  const [signedOutHere] = useState(peekSignedOutHere)
+  useEffect(() => { takeSignedOutHere() }, [])
   const showAlert = useCallback((method: AuthModeType, cause: LoginFailureCause, retype = false) => {
     attempts.current += 1
     setAlert({
@@ -85,7 +94,8 @@ const Login = () => {
       method,
       retype,
       text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
-      title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
+      title: retype ? t(WRONG_CREDENTIALS.title) : failureTitleOf(cause),
+      warning: !retype && cause.reason === 'SessionEnded',
     })
   }, [t])
 
@@ -93,7 +103,10 @@ const Login = () => {
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
   // lands on home rather than inheriting a stale pre-expiry route through the /auth callback.
   useEffect(() => {
-    try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
+      localStorage.removeItem(SESSION_RESUME_NEXT_FOR_KEY)
+    } catch { /* ignore */ }
   }, [])
 
   // Where to land after a successful login: the session-resume flow parks the pre-expiry
@@ -104,7 +117,7 @@ const Login = () => {
   // Config-driven branding. The logo and its alt fall back to the bundled ones; the rest is absent
   // unless an install sets it.
   const branding = config?.login
-  const { installationName, logoAlt, logoSrc } = brandOf(branding)
+  const { installationName, logoAlt, logoSrc, ownName } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
@@ -131,6 +144,7 @@ const Login = () => {
   const {
     data: methods,
     error: isMethodsError,
+    isFetching: isMethodsFetching,
     isLoading: isMethodLoading,
     refetch: refetchMethods,
   } = useQuery({
@@ -151,7 +165,7 @@ const Login = () => {
        * it fails as the no-answer case below, and the person chooses whether to sign in again. The body is
        * read inside the limit, since an answer that stalls mid-body is no answer.
        */
-      const { body: answer, ok, status } = await withLimit(async (signal) => {
+      const { body: answer, ok, retryAfter, status } = await withLimit(async (signal) => {
         const response = await fetch(credentials.url, {
           headers: {
             Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
@@ -160,19 +174,20 @@ const Login = () => {
           signal,
         })
         const text: unknown = await response.json().catch(() => null)
-        return { body: text, ok: response.ok, status: response.status }
+        return { body: text, ok: response.ok, retryAfter: parseRetryAfter(response.headers.get('Retry-After')), status: response.status }
       })
 
       if (ok) {
         // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
         if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
-        localStorage.setItem('K_user', JSON.stringify(answer))
+        const anotherPerson = writeSignIn(answer)
         clearSignedOut()
         // A sign-in the page did not begin by itself: an earlier note of whose session an automatic one opened is no longer true.
         clearSignedInNote()
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
-        void navigate(nextPath)
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(nextPath, anotherPerson, (to) => { void navigate(to) })
       } else {
         // This used to show `Login error (${status}: ${statusText})` and nothing else, which made a
         // misconfigured cluster and a mistyped password look identical: someone whose LDAP server
@@ -184,7 +199,7 @@ const Login = () => {
         // The body is read defensively because a proxy between us and authn may answer with
         // something that is not a Kubernetes Status at all; the classifier takes `unknown` and
         // never throws, so a failed parse still produces the right advice from the status code.
-        const cause = loginFailureCauseOf(status, answer, 'password')
+        const cause = loginFailureCauseOf(status, answer, 'password', { retryAfter })
         /*
          * Shown inline, above the button of the form that was submitted. It used to be a toast: away
          * from the fields it was about, and gone after a few seconds. authn's reason goes with it,
@@ -192,7 +207,15 @@ const Login = () => {
          * starts from "it didn't work". A refused password gets the retype copy and an emptied,
          * focused password field; every other cause keeps its classified copy.
          */
-        showAlert(credentials.method, cause, cause.action === 'retype')
+        /*
+         * A sign-in method that cannot confirm a second factor (authn#255) names the providers that can, from /strategies: the
+         * people who read it are the ones who typed a password here, and the buttons for those providers are on this same page.
+         */
+        const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyLabel(el.graphics))
+        const shown = cause.action === 'method-not-allowed' && offered.length > 0
+          ? { ...cause, text: t('app.auth.method-not-allowed.with', { names: offered.join(` ${t('app.auth.method-not-allowed.or')} `) }) }
+          : cause
+        showAlert(credentials.method, shown, cause.action === 'retype')
       }
     },
   })
@@ -268,18 +291,24 @@ const Login = () => {
           />}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
           subTitle={pageFailure.text}
-          title={LOGIN_FAILURE_TITLE[pageFailure.action]}
+          title={failureTitleOf(pageFailure)}
         />
       )
     }
 
     if (methods) {
       if (methods.length === 0) {
+        /*
+         * authn answers an empty list while the identity provider is down (it leaves out the provider whose discovery
+         * fails), so this is not always the last word: the page that sat here for good after a restart of the provider
+         * or of authn had no way to read again. Retry reads the methods again, like the failure above; nothing waits on a timer.
+         */
         return (
           <Result
+            extra={<Button loading={isMethodsFetching} onClick={() => { void refetchMethods() }}>{t('app.common.action.retry')}</Button>}
             status='warning'
-            subTitle={t('app.auth.login.no-methods.subtitle')}
-            title={t('app.auth.login.no-methods.title')}
+            subTitle={t('app.auth.login.no-way-in.text')}
+            title={t('app.auth.login.no-way-in.title')}
           />
         )
       }
@@ -293,7 +322,7 @@ const Login = () => {
         />
       )
     }
-  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, refetchMethods, methods, alert, isLoginLoading, onFormSubmit, t])
+  }, [isMethodLoading, isMethodsFetching, pageFailure, location.pathname, location.search, resetLogin, refetchMethods, methods, alert, isLoginLoading, onFormSubmit, t])
 
   /*
    * One card, form first (2026-11 redesign). The brand gradient is a 64px band at the top of the
@@ -304,12 +333,16 @@ const Login = () => {
    */
   return (
     <div className={styles.login}>
+      <LanguageSwitchHere />
       <main className={styles.card}>
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>
           <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
-          <InstallationLine installationName={installationName} />
+          <InstallationLine installationName={installationName} ownName={ownName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
+          {signedOutHere && (
+            <Alert className={styles.note} description={t('app.auth.signed-out-here.body')} message={t('app.auth.signed-out-here.title')} role='status' showIcon type='info' />
+          )}
           {content}
           {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}
           {slow && <p className={styles.waiting} role='status'>{t('app.auth.login.slow')}</p>}
@@ -322,7 +355,7 @@ const Login = () => {
             // not move when the link appears.
             <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>
               {requestAccountShown
-                ? tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })
+                ? tRich('app.auth.login.need-account', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-an-account')}</a> })
                 : null}
             </p>
           )}

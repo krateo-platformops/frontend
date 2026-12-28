@@ -2,7 +2,7 @@ import { Button, Modal } from 'antd'
 import { useEffect } from 'react'
 import { useBlocker } from 'react-router'
 
-import { useTranslation } from '../../i18n'
+import { type AppMessageKey, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 import { closeLeaveRequest, dirtyEntries, openLeaveRequest, registerLeaveHost, useLeaveRequest } from '../../utils/leaveGuard'
 
@@ -43,6 +43,8 @@ const LeaveGuard = () => {
   let title = t('app.widgets.form.leave.title')
   if (name) { title = t(verb === 'update' ? 'app.widgets.form.leave.title-update' : 'app.widgets.form.leave.title-create', { name }) }
   if (resetting) { title = t('app.widgets.form.reset-ask.title') }
+  let body: AppMessageKey = offersDraft ? 'app.widgets.form.leave.body-draft' : 'app.widgets.form.leave.body'
+  if (resetting) { body = 'app.widgets.form.reset-ask.body' }
 
   const keepEditing = () => {
     closeLeaveRequest()
@@ -75,7 +77,7 @@ const LeaveGuard = () => {
       width={420}
       zIndex={LAYER.LEAVE}
     >
-      {t(resetting ? 'app.widgets.form.reset-ask.body' : (offersDraft ? 'app.widgets.form.leave.body-draft' : 'app.widgets.form.leave.body'), { count: changed })}
+      {t(body, { count: changed })}
     </Modal>
   )
 }

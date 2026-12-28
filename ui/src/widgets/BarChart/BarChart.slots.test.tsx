@@ -24,7 +24,7 @@ vi.mock('../../hooks/useMeasuredWidth', () => ({ useMeasuredWidth: () => ({ ref:
 type Row = Record<string, unknown>
 type StyleFn = (row: Row) => unknown
 interface Drawn {
-  annotations?: { data: Row[]; encode: Record<string, unknown>; labels?: { text: () => string }[]; style: Record<string, unknown>; type: string }[]
+  annotations?: { data: Row[]; encode: Record<string, unknown>; labels?: { text: () => string }[]; style: Record<string, unknown>; type: string; zIndex?: number }[]
   data: Row[]
   interaction?: { tooltip: { filter: (item: { value?: unknown }) => boolean } }
   style: Record<string, StyleFn>
@@ -93,6 +93,11 @@ describe('BarChart slotField', () => {
     expect(band.labels ?? []).toEqual([])
     const label = marks.find((mark) => mark.type === 'text')!
     expect([label.style.text, label.data.map((row) => row.x)]).toEqual(['so far', [at(25)]])
+  })
+
+  it('"so far" is drawn above the bars, so a taller bar beside the narrow one cannot cover its first letters', () => {
+    const label = (drawDays().annotations ?? []).find((mark) => mark.type === 'text')!
+    expect(label.zIndex ?? 0).toBeGreaterThan(0)
   })
 
   it('on hover: the band is its days with no value under it; the bars still filling end "so far"', () => {

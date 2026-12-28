@@ -39,6 +39,7 @@ Everything configurable, grounded in [`helm/frontend/values.yaml`](../helm/front
 | `config.*` | see below | Rendered verbatim into the `config.json` the SPA boots from. |
 | `previewSandbox.*` | `enabled: false` | The portal-builder live-preview sandbox (below). |
 | `login.*` | *(unset)* | Login-screen branding, rendered as the `login` object of `config.json` (below). |
+| `agentikoNotice.*` | *(unset)* | A plain-text notice above the Agentiko chat's message box, one text per language (below). |
 
 The pod template carries a `checksum/configmap` annotation, so config changes roll the
 Deployment.
@@ -63,9 +64,9 @@ defaults:
 | `PROVENANCE_ENABLED` | `""` | Provenance for gated portal writes (on unless `"false"`). Where snowplow's `/capabilities` lists `call.provenance`, each write carries an `X-Krateo-Provenance` header and snowplow records it; otherwise one best-effort `AuditRecord` CR is POSTed per write, which needs the AuditRecord CRD. `"false"` turns both off. |
 | `PREVIEW_SANDBOX_NAMESPACE` | `""` | The namespace draft widget CRs are applied into for live preview. **Do not set by hand when `previewSandbox.enabled`** — the chart then forces it to `previewSandbox.namespace` so config and provisioning cannot drift. |
 | `USER_LOCALE` | `/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system` | The portal's `user-locale` RESTAction, read **as the signed-in person** at sign-in: their own language (`en` or `it`, kept in a key of their per-person ConfigMap) and the Platform's default (ConfigMap `portal-language`). The shell's first paint waits for the answer, so there is no flash of another language and nothing cached in the browser. Order: the person's choice, else the Platform's default, else English. Empty, or a failed read (a portal that predates it), means English and a disabled language item in the account menu; a failed read is logged. No schema default (see `NO_DEFAULT`). |
-| `TENANT_CREDIT` | `/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system` | The portal's `tenant-trial` RESTAction (the dashboard's trial card reads it too), the one source of the tenant's LLM credit. The Agentiko rail reads it through snowplow `/call` (the answer is the RESTAction; the filter's output is its `.status`, a flat body is refused) when it opens and after a failed turn. While the credit is suspended `.status.credit` holds `{state, reason, allowanceUsd, suspendedUntil}`: the rail shows why and until when above the chat input and holds Send (the draft is kept). It never reads a failed turn's error text. `""` = no read, the rail says nothing about credit. |
+| `TENANT_CREDIT` | `/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-dashboard` | The dashboard-page chart's `tenant-trial` RESTAction (the dashboard's trial card reads it too), the one source of the tenant's AI credit. It lives in the namespace that chart installs its page objects into (its `namespace` value, `krateo-dashboard` by default): an installation that installed the dashboard pages in another namespace sets this to it. An answer "not found" leaves the rail usable and says nothing. The Agentiko rail reads it through snowplow `/call` (the answer is the RESTAction; the filter's output is its `.status`, a flat body is refused) when it opens and after a failed turn. While the credit is suspended `.status.credit` holds `{state, reason, allowanceUsd, suspendedUntil}`: the rail shows why and until when above the chat input and holds Send (the draft is kept). It never reads a failed turn's error text. `""` = no read, the rail says nothing about credit. |
 | `LICENCE_ACCESS` | `/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=agentiko-licence-access&namespace=krateo-system` | The portal's `agentiko-licence-access` RESTAction, read through snowplow `/call` **as the signed-in person** when the locked Agentiko rail opens. Its `.status` is `{allowed, evaluated}`: the person's own SelfSubjectAccessReview for patching the frontend config ConfigMap that carries `AGENTIKO_AVAILABLE` (the licence switch). "Activate licence" is hidden only on a definite no (`evaluated: true`, `allowed: false`), and "Ask your administrator" stays; an unset key, a failed read, or a review that could not be made shows it. No schema default (see `NO_DEFAULT`). |
-| `STEP_UP_GATED_ACTIONS` | `/call?resource=configmaps&apiVersion=v1&name=krateo-gated-actions&namespace=krateo-system` | The platform's list of **gated actions**: the writes that need a stronger sign-in than the session has (ConfigMap `krateo-system/krateo-gated-actions`, key `actions.json`, rendered by the installer; entries are `{capability, acr, match: {group, resource, verbs, apiVersions?, namespaces?}, label?}`). The portal reads it through snowplow `/call` **as the signed-in person**. Before sending a write that matches an entry, and when it holds no valid step-up credential for the entry's `acr`, it asks the person to verify (a redirect to their sign-in provider and back, authn's `stepUpAuthCodeURL`), then reopens the same confirmation: one click sends the write with the step-up credential, which is held in memory only. A list that is absent, unreadable or malformed gates nothing (logged once in the console); an entry that does not validate is dropped on its own. Where the cluster itself refuses a write with `403` and a message carrying `krateo:step-up-required acr=… capability=…;` (after the apiserver's admission prefix), the portal enters the same flow. `""` = no read, nothing gated by the portal. Unset: the default path. No schema default (see `NO_DEFAULT`). |
+| `STEP_UP_GATED_ACTIONS` | `/call?resource=configmaps&apiVersion=v1&name=krateo-gated-actions&namespace=krateo-system` | The platform's list of **gated actions**: the writes that need a stronger sign-in than the session has (ConfigMap `krateo-system/krateo-gated-actions`, key `actions.json`, rendered by the installer; entries are `{capability, acr, match: {group, resource, verbs, apiVersions?, namespaces?}, label?, labelKey?}`; `labelKey` names the catalog message for `label`, so each person reads the action's name in their own language, and `label` is what shows where the catalog has no entry). The portal reads it through snowplow `/call` **as the signed-in person**. Before sending a write that matches an entry, and when it holds no valid step-up credential for the entry's `acr`, it asks the person to verify (a redirect to their sign-in provider and back, authn's `stepUpAuthCodeURL`), then reopens the same confirmation: one click sends the write with the step-up credential, which is held in memory only. A list that is absent, unreadable or malformed gates nothing (logged once in the console); an entry that does not validate is dropped on its own. Where the cluster itself refuses a write with `403` and a message carrying `krateo:step-up-required acr=… capability=…;` (after the apiserver's admission prefix), the portal enters the same flow. `""` = no read, nothing gated by the portal. Unset: the default path. No schema default (see `NO_DEFAULT`). |
 | `BUILDERS_NAMESPACE` | `krateo-system` | The namespace the Builder CRs (Portal, Blueprint, Controller Builders) live in. The frontend lists them as the signed-in user (snowplow `/list?category=builders`), so that user needs `get`/`list` on `builders.builders.templates.krateo.io` there. Empty, or a failed read, means no builder opens and the builder routes say why; there is no bundled fallback. No schema default (see `NO_DEFAULT`). |
 | `PUBLIC_POST_PATHS` | *(unset)* | Comma-separated same-origin path prefixes a page may `POST` JSON to with **no credential**, e.g. `/request-access/api/v1/`: a Form's `fieldChecks` and `submitPost`, on a **public page** (`/public/<slug>`, `/public/<namespace>/<slug>`) and inside the signed-in shell alike (no token is sent there either). Prefix match by whole path segments, after `..` is resolved; absolute and protocol-relative URLs, and paths with whitespace, are always refused. Not a snowplow `/call` write. Unset or empty, no page can POST anywhere this way. Passes through as an extra `config` key; no `values.yaml` entry and no schema default (see `NO_DEFAULT`). |
 | `SERVICE_ACTIONS` | *(unset)* | The services a widget's `service` action (`actions.service[]`) may **change with the person's token**, by the name the action gives: a JSON object, as a string (config values are strings), `{"<service>": {"prefix": "/identity/v1/groups", "acr": "<level>", "maxAgeSeconds": 300, "audience": "<audience>"}}`. `prefix` is required: the one same-origin path prefix every request of the service goes under (no query, fragment, dot segments or whitespace); the check runs on the address the browser would really request, and it must be exactly the address that was built. `acr` and `maxAgeSeconds` come **together** (the second factor the service asks for, and the oldest verification it accepts, measured from the step-up token's `auth_time`); `audience` needs both: the person's verified step-up token is exchanged at the sign-in service (`POST <AUTHN_API_BASE_URL>/exchange`, body `{"audience": …}`) for a token made for that audience, which is the only token sent, for that one request, never stored. Without `audience` the session's token is sent. An entry that is partial, has an unknown field or a bad prefix is **invalid**: it is not used, the browser console says which entry and why, its actions are drawn disabled, and nothing falls back to the session's token. Separate from `PUBLIC_POST_PATHS` (whose requests carry no token): a public page can never use this. A service that is not listed: its actions are drawn disabled ("Changes to this aren’t set up on this installation."). Off when unset: typed in `values.schema.json` (a string), a commented example in `values.yaml`, no schema default (see `NO_DEFAULT`/`OPTIONAL` in `scripts/gen-config-schema.py`). The sign-in service must allow the audience (`audienceExchange.audiences`). |
@@ -130,7 +131,7 @@ carries exactly the keys that are set.
 | Key | Effect when set | Schema |
 |---|---|---|
 | `installationName` | The heading's second line reads "to Krateo PlatformOps · `<name>`". | string, non-empty |
-| `requestAccountUrl` | Shows "Request access", linked here. Set it whenever the public request-access page is installed (the installer sets it with the public-pages chart); empty or unset hides the link. | an absolute `https://` URL, or a same-origin path starting with `/` (not `//` or `/\`) |
+| `requestAccountUrl` | Shows "Request an account", linked here. Set it whenever the public request-access page is installed (the installer sets it with the public-pages chart); empty or unset hides the link. | an absolute `https://` URL, or a same-origin path starting with `/` (not `//` or `/\`) |
 | `logoUrl` / `logoAlt` | The login-panel logo and its alt text, in place of the bundled Krateo logo. | string, non-empty |
 | `headline` / `subtitle` | Marketing copy. | string, non-empty |
 | `highlights` | Short lines of copy. | up to 5 strings, each 1–120 characters |
@@ -139,6 +140,28 @@ The block is typed by `scripts/gen-config-schema.py` (`LOGIN`), so the `values-s
 also catches a default added by hand; `scripts/test_chart_login.py` (the `chart-render` job) renders
 the chart and checks the result. **The installer's `componentValues` schemas are closed**: an install
 can set `login` only once the installer declares it under `componentValues['frontend']`.
+
+### The Agentiko chat notice (`.Values.agentikoNotice`)
+
+The top-level `agentikoNotice` value is rendered as the `agentikoNotice` object of `config.json`, and the SPA reads it as
+`config.agentikoNotice`. It draws one plain-text notice above the Agentiko chat's message box, for an install that wants to say
+something to everyone who types there (for example, that the chat is a trial). Off when unset: the block is absent from
+`values.yaml` and has no schema default, so an install that sets nothing gets no `agentikoNotice` object, and the chat is unchanged.
+
+| Key | Effect when set | Schema |
+|---|---|---|
+| `en` / `it` | The text in that language. | string, 1 to 240 characters, plain text (it is drawn as text, never as markup) |
+
+Which text a person sees: their own language, else the platform's default language when it is known, else English, else the first
+language present. A further language is refused by the schema, as an unknown key is in `login`. The notice is under the credit
+notice when both are shown, and the two together take at most a quarter of the chat's height, scrolling inside that if they need more.
+
+**`config.json` is served before sign-in, so the text is readable by anyone who can load the portal.** Put nothing in it that
+is not meant for them.
+
+The block is typed by `scripts/gen-config-schema.py` (`AGENTIKO_NOTICE`); `scripts/test_chart_agentiko_notice.py` renders the chart and
+checks the result. **The installer's `componentValues` schemas are closed**: an install can set `agentikoNotice` only once the installer
+declares it under `componentValues['frontend']`.
 
 ## Container/nginx wiring
 
@@ -171,6 +194,32 @@ is retired. Each A2A location dials the kagent-ui Service on port 8080 with
 SSE-friendly settings, passing the caller's `Authorization` header through untouched
 (`ui/nginx.conf`). It is used only when `agentgateway.enabled` is off — with the gateway on,
 the browser calls the gateway directly and nginx is not involved.
+
+### Compression
+
+The portal's own files (the shell, the scripts and styles under `/assets/`, svg and json) go out gzipped to a browser that
+sends `Accept-Encoding: gzip`: about a third of the bytes (the program of the first page is about 10.7 MB plain). The compressed
+copies (`name.gz`) are made once when the image is built (`ui/scripts/compress-static.sh`) and served by nginx's `gzip_static`;
+a file that has no copy beside it (the `config.json` the chart mounts) is compressed on the fly when it is above 1 KiB. Images and
+fonts are not touched. Compression is switched on **only** in the two static locations (`/assets/` and `/`): the agents' proxies
+(`/agentiko/`, `/autopilot/` and their sessions) and anything else stay as the upstream sent them, so an event stream is never
+buffered or re-encoded. Headers, `Cache-Control` and the validators (`ETag`, `If-None-Match` answered with 304) are the same
+with and without compression; `Vary: Accept-Encoding` tells a cache that both forms exist. `ui/scripts/test-nginx.sh` asks the real
+server for all of this.
+
+### The access line
+
+The image's nginx writes one JSON line per request on its standard output, with seven fields: `time` (ISO 8601), `method`, `path`,
+`status`, `bytes`, `duration` (seconds) and `upstream_status` (what the proxied server answered; empty where nothing was proxied).
+The path is cut by a fixed rule and never carries a query: a proxied route keeps its fixed prefix (`/agentiko/`, `/autopilot/`); a
+file that ships with the program (`/assets/…`, `/config/…`) keeps its full path when every part of it is a plain file name; anything
+else is a page, known or not, and keeps its first part only (`/settings`, `/compositions`; `/` stays `/`, and a file at the root such
+as the icon is one part). The first part ends at the first `/`, `?` or `%`, so an encoded or a doubled slash adds nothing to it, and
+a path that climbs out of `/assets/` with `..` is a page. It is not nginx's `$uri`, which reads `/index.html` for every page once the
+shell is served. A proxy that cannot reach the agents shows as a `502` (or `504`) on `/agentiko/` or `/autopilot/`, with
+`upstream_status` `502` where a connection was made and refused, and empty where the name did not resolve. The error log keeps
+the level `crit` and above; the lines it would write below that repeat the request as it was sent, and what a request came to is in its access line.
+`ui/scripts/test-nginx.sh` checks all of this on the real nginx, in CI.
 
 ### Security headers and framing (`.Values.frameAncestors`)
 

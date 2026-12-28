@@ -106,7 +106,7 @@ const toReview = async () => {
 }
 
 /** a field by the id antd gives it: its path */
-const field = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLElement
+const field = (container: HTMLElement, id: string) => container.querySelector(`[id$="__${id}"]`) as HTMLElement
 
 const group = (container: HTMLElement, id: string) => container.querySelector(`[data-review-group="${id}"]`) as HTMLElement
 
@@ -260,7 +260,7 @@ describe('while it is sent', () => {
     expect(container.querySelector('form')).not.toBeNull()
     const primary = container.querySelector<HTMLButtonElement>('button[type="submit"]')
     expect(primary?.classList.contains('ant-btn-loading')).toBe(true)
-    expect(container.querySelector<HTMLInputElement>('input#name')?.disabled).toBe(true)
+    expect(container.querySelector<HTMLInputElement>('input[id$="_name"]')?.disabled).toBe(true)
   })
 })
 

@@ -78,7 +78,7 @@ const widgetData = (variant: 'schema' | 'stringSchema', extra: Partial<FormWidge
 const renderForm = (data: FormWidgetData) =>
   render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
 
-const input = (container: HTMLElement, id: string) => container.querySelector(`input#${id}`) as HTMLInputElement
+const input = (container: HTMLElement, id: string) => container.querySelector(`input[id$="__${id}"]`) as HTMLInputElement
 
 describe.each(['schema', 'stringSchema'] as const)('Form secret fields — via %s', (variant) => {
   it('renders format: password AND writeOnly: true as masked inputs', () => {

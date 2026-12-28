@@ -40,7 +40,7 @@ const widgetData: FormWidgetData = {
 describe('a fieldInputs entry without spellCheck or autoCapitalize', () => {
   it('sets neither on a text Input or a TextArea', () => {
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData} />)
-    const input = container.querySelector('input#username') as HTMLInputElement
+    const input = container.querySelector('input[id$="__username"]') as HTMLInputElement
     const area = container.querySelector('textarea') as HTMLTextAreaElement
     for (const control of [input, area]) {
       expect(control.hasAttribute('spellcheck')).toBe(false)

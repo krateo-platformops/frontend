@@ -1,6 +1,9 @@
 import { Space } from 'antd'
+import { type ReactNode, useMemo } from 'react'
 
 import { FragmentExtrasProvider } from '../src/context/PageRootContext'
+import { createPostRefusal } from '../src/transport/allowlistedPost'
+import { useWidgetTransport, WidgetTransportProvider } from '../src/transport/widgetTransport'
 import Form from '../src/widgets/Form/Form'
 
 import type { Fixtures } from './harness'
@@ -37,6 +40,15 @@ const ref = (id: string, resource: string) => ({
   verb: 'GET',
 })
 
+// A Form says it cannot be sent when its path is not on the install's allowlist: the fixture lists the path its forms post to, and keeps the
+// harness's own transport for everything else.
+const Allowlisted = ({ children }: { children: ReactNode }) => {
+  const inherited = useWidgetTransport()
+  const transport = useMemo(() => ({ ...inherited, postRefusal: createPostRefusal(['/fixture']) }), [inherited])
+
+  return <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
+}
+
 const base = { stringSchema: JSON.stringify({ properties: { email: { type: 'string' } }, type: 'object' }) }
 
 const form = (testId: string, widgetData: object, refs: ReturnType<typeof ref>[]) => (
@@ -49,12 +61,14 @@ const formResultItems = (params: URLSearchParams) => {
   const text = TEXT[params.get('lang') === 'it' ? 'it' : 'en']
   const submitPost = (result: object) => ({ path: '/fixture', requiresExtras: { keys: ['s'], result }, responses: [] })
   return (
-    <FragmentExtrasProvider value={{}}>
-      <Space orientation='vertical' size='large' style={{ width: '100%' }}>
-        {form('ok', { ...base, submitPost: submitPost({ items: [{ resourceRefId: 'ok-note' }, { resourceRefId: 'ok-button' }], status: 'success', subtitle: text.okSub, title: text.okTitle }) }, [ref('ok-note', 'paragraphs'), ref('ok-button', 'buttons')])}
-        {form('error', { ...base, submitPost: submitPost({ items: [{ resourceRefId: 'error-form' }], status: 'error', subtitle: text.errorSub, title: text.errorTitle }) }, [ref('error-form', 'forms')])}
-      </Space>
-    </FragmentExtrasProvider>
+    <Allowlisted>
+      <FragmentExtrasProvider value={{}}>
+        <Space orientation='vertical' size='large' style={{ width: '100%' }}>
+          {form('ok', { ...base, submitPost: submitPost({ items: [{ resourceRefId: 'ok-note' }, { resourceRefId: 'ok-button' }], status: 'success', subtitle: text.okSub, title: text.okTitle }) }, [ref('ok-note', 'paragraphs'), ref('ok-button', 'buttons')])}
+          {form('error', { ...base, submitPost: submitPost({ items: [{ resourceRefId: 'error-form' }], status: 'error', subtitle: text.errorSub, title: text.errorTitle }) }, [ref('error-form', 'forms')])}
+        </Space>
+      </FragmentExtrasProvider>
+    </Allowlisted>
   )
 }
 

@@ -4,8 +4,8 @@
  * (Collapse) was cut off at the rail's edge, and even at the default 384 px the flex row squeezed
  * every control below its 26 px. When the header would overflow, the pill now gives up its word and
  * keeps its dot: the word stays in the pill's accessible name and its title, and every control stays
- * whole and at full size. At rest there is no pill at all (it is for exceptions: streaming, offline,
- * out of credit), and with room for it a streaming one shows its word. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
+ * whole and at full size. At rest there is no pill at all (it is for exceptions: streaming, offline;
+ * out of credit has none, the notice above the chat input says it), and with room for it a streaming one shows its word. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
  * ellipsises and carries its full text in its title.
  *
  * Measured in a real browser, because the defect is layout, which jsdom does not do.

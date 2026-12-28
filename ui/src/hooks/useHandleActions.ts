@@ -1,14 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 
-import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
+import { usePageParams } from '../context/PageParamsContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
-import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { formSubmitInteraction, startFormSubmit, type InteractionHeld } from '../otel/interactions'
+import { showTimeoutNotice } from '../stepup/timeoutNotice'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
 import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
@@ -21,13 +23,17 @@ import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
+import { asJsonPatch, type ChangedRuntime, refusedAsChanged, shownAsChanged, startChangedWrite } from './actionChangedWrite'
+import { conflictStep, outcomeOf } from './actionConflict'
 import type { EventData } from './actionEvents'
 import { handExtrasToPage } from './actionExtras'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, reportEventTimeout } from './actionFailure'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, unconfirmedFailure, unsentFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
-import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
-import { thrownNotice } from './actionThrown'
+import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
+import { schedulePostWriteRevalidation } from './actionRevalidate'
+import type { ActionRuntime } from './actionRuntime'
+import { decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
+import { isUnsentRefusal, thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -35,10 +41,11 @@ import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPa
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
-import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
+import { buildConfirmModalProps, CONFIRM_TIMEOUT_MS, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
 import { idleWhileConfirming } from './idleWhileConfirming'
 import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
+import { firstLook, recheckBeforeSend } from './readFirst'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice, refusalToast } from './refusalToast'
 import { refOfTarget, refuseUnbuildableTarget, withRowTarget } from './rowTarget'
@@ -53,24 +60,8 @@ import { typedNameOf } from './typedName'
 import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
 
-/**
- * How long a blast-radius confirm may sit unanswered before it DENIES.
- *
- * Deliberately the same five minutes as the Agentiko approval governor
- * (`components/Agentiko/approval.ts`), and deliberately duplicated rather than imported: this
- * hook gates every portal write, human or agent, and must not take a dependency on the
- * Agentiko component tree to do it. If one moves, move the other.
- */
-const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
-
-/**
- * Background re-invalidation delays (ms) after a successful mutating rest action.
- * snowplow can read the just-written object through an informer/watch-cache that
- * lags the write, so the single immediate refetch can land on pre-write state.
- * These staggered background refetches converge the UI without a manual refresh;
- * the spread covers both fast and slow (loaded-node) propagation.
- */
-export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
+// The post-write revalidation moved to ./actionRevalidate (max-lines); the delays are re-exported for their importer.
+export { POST_WRITE_REVALIDATE_DELAYS_MS } from './actionRevalidate'
 
 // fetchWithTimeout and parseJsonResponse moved to ./actionFetch (max-lines); re-exported for their importers.
 export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
@@ -80,60 +71,8 @@ export { buildPayload, buildPayloadDetailed, templateBodyOf, templateJqInput } f
 // The three pure URL helpers moved to ./actionUrls, for the same reason; same re-export.
 export { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 
-/** Per-invocation data for an action (the widget instance it fires from). */
-export interface ActionRuntime {
-  resourcesRefs: ResourcesRefs
-  /**
-   * X2 — ids the RBAC filter removed from `resourcesRefs.items`, exactly as
-   * `WidgetProps.deniedRefIds` carries them for rendering. Without it this path cannot tell a
-   * DENIED ref from a TYPO'D one: the filter has already made them byte-identical, both simply
-   * absent. WidgetRenderer got the distinction; the action path did not, so every denial was
-   * reported as a broken widget definition — blaming the author for the viewer's permissions.
-   */
-  deniedRefIds?: string[]
-  customPayload?: Record<string, unknown>
-  // The firing control is `danger` (Button, rowAction): its confirmation dialog's OK goes danger too.
-  triggerDanger?: boolean
-  /**
-   * The submitting form's SECRET fields (`format: password` / `writeOnly`), as paths into
-   * `customPayload`. They are never sent to `/jq` — see buildPayload and utils/secretJq.ts.
-   */
-  secretPaths?: readonly SecretPath[]
-  widget?: Widget
-  /** W0-3 origin tag: who initiated the write. Absent = a hand-clicked control ({actor:'human'});
-   * the Agentiko bridge sets actor:'agent' + the session/prompt context it holds. */
-  origin?: WriteOrigin
-  /**
-   * X5 — the SLO interaction this dispatch IS, and the templated route it happened on. Set only by
-   * the Form widget (`krateo.form.submit`); absent everywhere else, and absent when no templated
-   * route resolved, in which case nothing is measured rather than measured under a wrong route.
-   *
-   * THE SPAN IS STARTED HERE AND NOT BY THE CALLER, because the contract's boundary is "after
-   * validation AND after confirm": the caller cannot see the end of the HITL gate, and a gate the
-   * user can leave open for five minutes would dominate every p95 it entered.
-   */
-  interaction?: FormSubmitInteraction
-  /**
-   * Set only by the Form widget: handed the causes of a write refused with a 422 Invalid that carries
-   * `details.causes`, it answers whether it took the refusal over (showing it on its fields). When it
-   * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
-   * refusal is anything else, the single error notification is today's, unchanged.
-   */
-  onRefused?: (causes: RefusalCause[], message?: string) => boolean
-  /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
-  onFailed?: (failure: ActionFailure) => boolean
-  /**
-   * Set only by the Form, for a submit: called once the write is accepted, before the host closes or
-   * the page moves on, so the Form can stop treating what it holds as unsaved (leaving is then not asked about).
-   */
-  onSucceeded?: () => void
-  /**
-   * Set only when a widget REOPENS an action after a step-up the cluster itself asked for (a 403 the portal's
-   * list did not foresee): the level whose credential this one request must carry even though the list does
-   * not name the write. Absent everywhere else.
-   */
-  stepUpAcr?: string
-}
+// ActionRuntime moved to ./actionRuntime (max-lines); re-exported for its importers.
+export type { ActionRuntime } from './actionRuntime'
 
 /**
  * Everything the dispatcher needs from the outside, injected by the hook. Pulling
@@ -230,15 +169,22 @@ const runRest = async (
   // W3-2: `ops` routes the whole submit through the set fabric — N DISTINCT writes
   // (each entry resolves its own ref + builds its own payload) as ONE gated set.
   // Checked FIRST so ops×fanOutPath surfaces as runRestOps' mutual-exclusion error.
+  // `readFirst`: read what the action depends on BEFORE anything is built (hooks/readFirst.ts). A read that fails, or a `mustHold` that
+  // does not hold, sends nothing and says so; the answers (`.read.<name>`) feed everything built below, and are read again before the send.
+  const looked = await firstLook(action, customPayload ?? {}, ctx)
+  if (looked === null) { return }
+  const { read } = looked
+  const readExtra: Record<string, unknown> = read === undefined ? {} : { read }
+
   if (action.ops) {
-    await runRestOps(action, runtime, ctx)
+    await runRestOps(action, runtime, ctx, read)
 
     return
   }
 
   // W3-1: `fanOutPath` routes the whole submit through the set fabric instead.
   if (action.fanOutPath) {
-    await runRestFanOut(action, resourceRef, runtime, ctx)
+    await runRestFanOut(action, resourceRef, runtime, ctx, read)
 
     return
   }
@@ -251,7 +197,6 @@ const runRest = async (
     ctx.notification.error({
       description: t('app.common.actions.both-navigate'),
       message: t('app.common.actions.warning-title'),
-      placement: 'bottomLeft',
     })
     ctx.setLoading(false)
 
@@ -260,13 +205,18 @@ const runRest = async (
 
   // Build the request body BEFORE the gate so the blast-radius diff shows the real create /
   // update body the write will send (not the pre-override ref payload).
-  const { payload: builtPayload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths)
+  // One moment for `{now}` / `{unix}` in every build of this action: the body built again before the send is then the same body.
+  const stampedAt = new Date()
+  const { payload: builtPayload, secretTargets } = await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths, { at: stampedAt, read })
   // A17: an object the agent created is identifiable as such. Stamped HERE — before the gate —
   // so the label appears in the blast-radius diff the human confirms, rather than being added to
   // the body afterwards. No-op for human-originated writes and for every verb but POST.
   const payload = stampAgentCreated(builtPayload, verb, runtime.origin) as typeof builtPayload
   // What the success / error / redirect templates read as `.json` (buildPayload.ts templateBodyOf).
   const templateBody = templateBodyOf(payload, customPayload, runtime.secretPaths)
+  // A Form that edits an object sends only what the person changed, as a JSON patch that tests each field first (actionChangedWrite.ts).
+  const { sent: sentPlan, stop } = startChangedWrite(action, verb, runtime, secretPaths, ctx)
+  if (stop) { return }
 
   // W0-2 HITL gate. Every MUTATING verb (POST/PUT/PATCH/DELETE) is ALWAYS gated — the human
   // must confirm the structured BlastRadius (verb+gvr+cluster/ns+object-count+diff) — regardless
@@ -288,23 +238,21 @@ const runRest = async (
   const writeTarget = (path: string) => (action.target ? path : resolveWriteTarget(path, verb, payload, !!customPayload))
   const updatedUrl = writeTarget(url)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
-  let radius: BlastRadius | undefined
-  if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path: writeTarget(resourceRef.path), payload, verb })
-    if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
-      ctx.setLoading(false)
-
-      return
-    }
-  } else if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation, runtime.triggerDanger))) {
-    ctx.setLoading(false)
-
-    return
-  }
+  const gated = await gateWrite(ctx, action, runtime, gate, { headers, path: writeTarget(resourceRef.path), payload, personalChoice, secretTargets, shown: shownAsChanged(sentPlan, payload), verb })
+  if (gated === null) { return }
 
   // STEP-UP, after the confirm and before anything is sent: a gated write with no valid credential is not sent.
   const sendWith = await stepUpBeforeSend(ctx, gate, action, runtime)
   if (!sendWith) { return }
+
+  // `readFirst`, the last look: read again, build again, and send only what the person confirmed (hooks/readFirst.ts).
+  const requestOf = (body: typeof builtPayload) => {
+    const stamped = stampAgentCreated(body, verb, runtime.origin) as typeof builtPayload
+
+    return { path: action.target ? url : resolveWriteTarget(url, verb, stamped, !!customPayload), payload: stamped }
+  }
+  const rebuilt = async (again: Record<string, unknown>) => requestOf((await buildPayloadDetailed(action, resourceRef.payload, customPayload, ctx.resolveJq, runtime.secretPaths, { at: stampedAt, read: again })).payload)
+  if (action.readFirst && read !== undefined && !(await recheckBeforeSend(action.readFirst, customPayload ?? {}, ctx, rebuilt, requestOf(builtPayload)))) { return }
 
   // X5 — THE INTERACTION STARTS HERE: validation has passed, the gate (if any) has been confirmed,
   // and from this point on every millisecond is the portal's. A declined confirm returned above
@@ -317,8 +265,8 @@ const runRest = async (
   // it resolves (hooks/provenance.ts beginWriteProvenance). requestedAt is the browser clock at the
   // confirmation. Only a gated write (radius set) has provenance; a declined confirm returned above.
   const requestedAt = new Date().toISOString()
-  const provenance: WriteProvenance | undefined = radius
-    ? await beginWriteProvenance(ctx, runtime.origin, radius, { confirmed: !personalChoice, requestedAt })
+  const provenance: WriteProvenance | undefined = gated.radius
+    ? await beginWriteProvenance(ctx, runtime.origin, gated.radius, { confirmed: !personalChoice, requestedAt })
     : undefined
 
   let resourceUid: string | null = null
@@ -367,17 +315,27 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    const waited = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
-    // A jq `errorMessage` that cannot be evaluated says nothing of its own: the timeout's sentence stands.
-    const note = errorMessage?.startsWith('${')
-      ? (await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), undefined)) || undefined
-      : errorMessage || undefined
+    // What is said when the event does not come: the action's own `errorMessage` when it has one, else the words
+    // for "accepted, not confirmed", with the real time limit in them.
+    const timeoutText = t('app.widgets.form.failure.event.what', { seconds: eventTimeoutSeconds })
+    let description = timeoutText
+    if (errorMessage) {
+      description = errorMessage.startsWith('${')
+        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), timeoutText)
+        : errorMessage
+    }
 
     const timeoutId = setTimeout(() => {
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        reportEventTimeout({ detached, note, reason: onEventNavigateTo.eventReason, seconds: eventTimeoutSeconds, waited }, runtime.onFailed, (description) => { ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' }) })
+        // The write went through; only its confirmation did not come. In the form, still open where it was sent from, it
+        // is said there, beside the values. Anywhere else (the form was left, or the action is not a form's) it is a
+        // notice that stays until it is closed, because the person has gone on and nothing else will tell them.
+        const stillThere = !detached && (typeof window === 'undefined' || window.location.pathname === startPath)
+        if (!(stillThere && runtime.onFailed?.(unconfirmedFailure(eventTimeoutSeconds, description === timeoutText ? undefined : description)))) {
+          ctx.notification.warning({ description, duration: 0, message: t('app.widgets.form.failure.event.title') })
+        }
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.
@@ -399,7 +357,7 @@ const runRest = async (
     // as "resolve it, or else give it back". Now that a malformed expression throws, an unguarded
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), t('app.common.actions.waiting-redirect'))
+      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), t('app.common.actions.waiting-redirect'))
       : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
@@ -425,7 +383,7 @@ const runRest = async (
           // if it starts with ${ resolve via the JQ endpoint, otherwise use the legacy method
           if (onEventNavigateTo.url.startsWith('${')) {
             // An address that could not be worked out is no address: nothing is navigated to (the notice below says so).
-            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), undefined)
+            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, event: eventData }, secrets)), undefined)
           }
 
           if (customPayload) {
@@ -440,7 +398,6 @@ const runRest = async (
           ctx.notification.error({
             description: t('app.common.actions.redirect.undefined-route'),
             message: t('app.common.actions.redirect.error-title'),
-            placement: 'bottomLeft',
           })
           held.span?.failed('the awaited event resolved no redirect target')
 
@@ -451,12 +408,12 @@ const runRest = async (
         let successDescription = defaultSuccess
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
-            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), defaultSuccess)
+            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, event: eventData }, secrets)), defaultSuccess)
             : successMessage
         }
 
         ctx.message.destroy()
-        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title'), placement: 'bottomLeft' })
+        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title') })
         // X5: the outcome is on screen, so the interaction ends HERE — before the detach check
         // below, which decides only whether to also REDIRECT. The toast is raised app-wide whether
         // or not the widget is still mounted, so this is never an abandonment: what ended the span
@@ -476,7 +433,7 @@ const runRest = async (
   const headersObject = getHeadersObject(headers)
   if (!headersObject) {
     ctx.message.destroy()
-    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title') })
     held.span?.failed('the action\'s headers are not in the key: value format')
 
     return
@@ -489,8 +446,9 @@ const runRest = async (
     // default it the way the set fabric does. One the chart declares (json-patch, strategic-merge…)
     // wins unchanged — matched case-insensitively, so it is never sent twice.
     ...(shouldSendPayload && !declaresContentType(headersObject) ? { 'Content-Type': contentTypeOf(verb) } : {}),
-    // A widget's own headers never assert provenance: that header is the portal's, sent once.
-    ...withoutProvenanceHeader(headersObject),
+    // A widget's own headers never assert provenance: that header is the portal's, sent once. A patch of only what changed is a JSON patch
+    // whatever type the action declared; a target that refuses it answers 415, which is shown.
+    ...withoutProvenanceHeader(sentPlan ? asJsonPatch(headersObject) : headersObject),
     Accept: 'application/json',
     // The step-up credential rides ONLY on a request that matched a gated entry; every other request keeps the session's.
     Authorization: `Bearer ${sendWith.credential?.token ?? ctx.getAccessToken()}`,
@@ -500,8 +458,8 @@ const runRest = async (
 
   // W0-3 provenance (record path): settled only AFTER the write resolves — success, HTTP failure,
   // or network throw. On the header path settling is a no-op: snowplow recorded the write.
-  const res = await fetchWithTimeout(updatedUrl, {
-    body: shouldSendPayload ? JSON.stringify(payload) : undefined,
+  let res = await fetchWithTimeout(updatedUrl, {
+    body: shouldSendPayload ? JSON.stringify(sentPlan ? sentPlan.ops : payload) : undefined,
     headers: requestHeaders,
     method: verb,
   }).catch((error: unknown) => {
@@ -521,9 +479,25 @@ const runRest = async (
   // W0-3: ONE audit record per resolved gated write — success AND failure both land here,
   // carrying the radius the human confirmed. Fire-and-forget inside recordProvenance (void,
   // never awaited): it can never block, delay, or fail the primary write.
-  provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
+  provenance?.settle(outcomeOf({ jsonResponse, res }, secrets, scrub))
 
-  const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets))
+  // A patch refused as invalid is somebody else's change when a field the person changed is no longer what the form opened with.
+  if (sentPlan && res.status === 422 && await refusedAsChanged(sentPlan, runtime, ctx, { token: sendWith.credential?.token ?? ctx.getAccessToken(), url: updatedUrl })) {
+    return held.span?.failed('a field the person changed was changed by somebody else')
+  }
+
+  const evaluateWith = (expression: string, extra: Record<string, unknown>) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, { ...readExtra, ...extra }, secrets))
+
+  // A 409 on a write that carries a resourceVersion and asked for `onConflict`: read again, compare, send once more (actionConflict.ts).
+  // The repeat is a write too: what the action reads first is read again and checked right before it, by the same check as before the first send.
+  const beforeRepeat = action.readFirst && read !== undefined ? () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, rebuilt, requestOf(builtPayload)) : undefined
+  const again = await conflictStep({ action, beforeRepeat, ctx, evaluate: evaluateWith, payload, radius: gated.radius, requestedAt, runtime, scrub, secrets, status: res.status }, { headers: requestHeaders, method: verb, token: sendWith.credential?.token ?? ctx.getAccessToken(), url: updatedUrl }, !personalChoice)
+  // The check said why and nothing was sent a second time: the first refusal is not shown as if the write had been tried again.
+  if (again?.kind === 'withheld') { return held.span?.failed('the repeat was not sent: what the action reads first no longer holds') }
+  // eslint-disable-next-line require-atomic-updates -- the first answer is replaced by the repeat's, on purpose
+  if (again?.kind === 'sent') { ({ jsonResponse, res } = again.sent) }
+  // When the repeat was not made because something the page showed had changed, `.shown` and `.current` reach the extras.
+  const evaluate = (expression: string) => evaluateWith(expression, again?.kind === 'stopped' ? { current: again.current, shown: again.shown } : {})
 
   if (!res.ok) {
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
@@ -536,13 +510,13 @@ const runRest = async (
 
       return
     }
-    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
+    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage || (again?.kind === 'stopped' ? t('app.common.actions.conflict-changed') : undefined), evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
-    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers))) { return held.span?.failed('the write was refused') }
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, radius && { namespace: radius.namespace, resource: radius.gvr.resource, verb: radius.verb }), placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, gated.radius && { namespace: gated.radius.namespace, resource: gated.radius.gvr.resource, verb: gated.radius.verb }, action.errorDetails) })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -576,12 +550,8 @@ const runRest = async (
     const resourceName = jsonResponse.metadata?.name ?? payload?.metadata?.name
     const resourceNamespace = jsonResponse.metadata?.namespace ?? payload?.metadata?.namespace
     const defaultDescription = t('app.common.actions.written.description', { name: String(resourceName), namespace: String(resourceNamespace), verb: actionName })
-    let description = defaultDescription
-    if (successMessage) {
-      description = successMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), defaultDescription)
-        : successMessage
-    }
+    const written = successMessage?.startsWith('${') ? await displayText(() => evaluate(successMessage), defaultDescription) : successMessage
+    const description = written || defaultDescription
 
     // The notification title (antd `message`) MUST be present — a successful k8s write returns the
     // OBJECT (no `.message` field), so `jsonResponse.message` is usually undefined, and antd renders
@@ -602,7 +572,6 @@ const runRest = async (
         }),
         description,
         message: successTitle,
-        placement: 'bottomLeft',
       })
     }
     // X5: the outcome is rendered — the span ends OK here. Everything after it (cache
@@ -620,7 +589,7 @@ const runRest = async (
 
     // The write is made: an address that could not be worked out is not navigated to, and the person is told.
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), undefined)
+      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(templateBody, secretTargets, jsonResponse, readExtra, secrets)), undefined)
       : onSuccessNavigateTo
     if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx, isMutatingVerb(verb)) }
 
@@ -635,20 +604,8 @@ const runRest = async (
     return
   }
 
-  // Read-after-write coherence: snowplow may read the just-written object through an
-  // informer/watch-cache that lags the write by a few hundred ms, so the immediate
-  // invalidate above can refetch PRE-write state and the UI looks unchanged until a
-  // manual refresh (e.g. a range chip that PATCHes its ConfigMap but doesn't flip to
-  // selected). Schedule a couple of background re-invalidations to converge the UI
-  // once the write has propagated — no skeleton flash (data already exists, so these
-  // refetch in the background). Cleared if the widget unmounts first. Skipped for
-  // event-driven actions: they navigate on their awaited event, not on a refetch.
-  if (!onEventNavigateTo) {
-    for (const ms of POST_WRITE_REVALIDATE_DELAYS_MS) {
-      const timer = setTimeout(() => { void ctx.invalidateQueries() }, ms)
-      ctx.registerCleanup(() => clearTimeout(timer))
-    }
-  }
+  // Skipped for event-driven actions: they navigate on their awaited event, not on a refetch.
+  if (!onEventNavigateTo) { schedulePostWriteRevalidation(ctx) }
 }
 
 /**
@@ -669,6 +626,7 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   const held: InteractionHeld = {}
   if (displaysLoading) { ctx.setLoading(true) }
 
+  if (action.type === 'dismiss') { return runDismiss(ctx) }
   if (action.type === 'navigate' || action.type === 'copy') {
     await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
     ctx.setLoading(false)
@@ -698,7 +656,7 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   if (action.type === 'rest' && ctx.writes === false) {
     ctx.setLoading(false)
     ctx.message.destroy()
-    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
 
     return
   }
@@ -725,7 +683,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
     if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
-    ctx.notification.error({ ...thrownNotice(error), placement: 'bottomLeft' })
+    // A write refused before anything was sent (a secret field it would have needed on the server, or no name for its object): a Form says so in the form, and it stays there.
+    if (isUnsentRefusal(error) && runtime.onFailed?.(unsentFailure(error))) { return }
+    ctx.notification.error({ ...thrownNotice(error) })
   } finally {
     ctx.setLoading(false)
   }
@@ -737,7 +697,8 @@ export const useHandleAction = () => {
   // token getter is the same `getAccessToken` this hook used to import; anonymous, there is no
   // session, writes are refused in dispatchAction, and the getter only throws.
   const { onUnauthorized, service, session, writes } = useWidgetTransport()
-  const pageParams = useParams()
+  // The PAGE's params, also in a drawer or a dialog: those are mounted beside the page, where useParams() is empty.
+  const pageParams = usePageParams()
   const getAccessToken = session?.getAccessToken ?? noSession
   const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
@@ -798,6 +759,7 @@ export const useHandleAction = () => {
           authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
           base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line, typed),
           host: modal,
+          onSessionEnded: session?.sessionEnded,
           request: verify,
           returnTo: `${window.location.pathname}${window.location.search}`,
           timeoutMs: CONFIRM_TIMEOUT_MS,
@@ -814,6 +776,8 @@ export const useHandleAction = () => {
         (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
+        // Said, and held until closed: the dialog is gone and nothing was sent (the person's click on OK is what sends).
+        () => { showTimeoutNotice('confirm') },
       ).then(resolve)
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',
@@ -872,13 +836,15 @@ export const useHandleAction = () => {
     // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).
     stepUpAcr?: string,
     // The Form's: the write was accepted (ActionRuntime.onSucceeded).
-    onSucceeded?: () => void
+    onSucceeded?: () => void,
+    // The Form's, when it edits an object: what it was opened with (ActionRuntime.changed).
+    changed?: ChangedRuntime
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
+    await dispatchAction(action, { changed, customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
   }
 
   /**
@@ -893,7 +859,7 @@ export const useHandleAction = () => {
   const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> => {
     // A write-set is writes; on a transport that makes none it is refused unsent, like a scalar `rest`.
     if (!writes || !session) {
-      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
       return null
     }
     return runRestSet(ops, buildCtx(), origin, options)

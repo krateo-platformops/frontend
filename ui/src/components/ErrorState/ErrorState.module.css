@@ -31,7 +31,24 @@
   font-family: var(--krateo-font-mono);
   font-size: var(--krateo-text-label-sm);
   margin: 0 auto;
-  max-width: 560px;
-  overflow-wrap: anywhere;
+  max-width: 100%;
   text-align: center;
+}
+
+/* A part of the line stays whole (a date, an address, a name); a long one, the groups, may break inside. */
+.part {
+  white-space: nowrap;
+}
+
+.longPart {
+  overflow-wrap: anywhere;
+}
+
+/* The line to copy by hand, when the browser would not copy it: a short box beside the button. */
+.copyFailed {
+  max-width: min(420px, 80vw);
+}
+
+.copyFailed p {
+  margin: 0 0 var(--krateo-space-2);
 }

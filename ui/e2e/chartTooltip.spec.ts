@@ -52,7 +52,7 @@ for (const [name, kind, resource, data] of [['line', 'LineChart', 'linecharts', 
  * Resolves when the element has come to rest: every animation and transition on it has finished and its box is the
  * same on two frames in a row. G2 slides its tooltip to its place, so a read before then sees it on its way.
  */
-const settled = (element: Locator) => element.evaluate(async (node) => {
+const settled = (element: Locator, timeout?: number) => element.evaluate(async (node) => {
   await Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)))
   let last = ''
   for (;;) {
@@ -62,7 +62,7 @@ const settled = (element: Locator) => element.evaluate(async (node) => {
     // eslint-disable-next-line no-await-in-loop -- one frame per look
     await new Promise((resolve) => { requestAnimationFrame(resolve) })
   }
-})
+}, undefined, timeout === undefined ? undefined : { timeout })
 
 /**
  * Resolves when a canvas holds a picture and the same picture on two frames in a row: a chart that has been
@@ -173,20 +173,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-/** Hovers the right-most point of a chart, as a quick pointer arrives, and says where the tooltip came to rest, in the viewport. */
+/**
+ * Hovers the right-most point of a chart, as a quick pointer arrives, and says where the tooltip came to rest, in the viewport.
+ * The arrival and the reading are ONE step that may be repeated: a chart that redraws (G2 re-fits after a resize, and a redraw takes
+ * the tooltip away) between the pointer's arrival and the reading only leads to a new arrival. What the step reads is returned as it
+ * is, once: a tooltip that is there and cut off is a result, not a reason to try again.
+ */
 const hoverRightMost = async (page: Page, name: string) => {
   const canvas = page.locator('.ant-card').filter({ hasText: `API ${name}` }).locator('canvas')
     .first()
-  const box = (await canvas.boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, Math.max(2, box.y - 40))
-  await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
-  const tooltip = page.locator('.g2-tooltip').first()
-  await expect(tooltip).toBeVisible()
-  await settled(tooltip)
-  return tooltip.evaluate((element) => {
-    const rect = element.getBoundingClientRect()
-    return { inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, rect: JSON.stringify(rect.toJSON()) }
-  })
+  const reading: { value?: { inside: boolean; rect: string } } = {}
+  await expect(async () => {
+    const box = (await canvas.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, Math.max(2, box.y - 40))
+    await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
+    const tooltip = page.locator('.g2-tooltip').first()
+    await expect(tooltip).toBeVisible({ timeout: 2000 })
+    await settled(tooltip, 2000)
+    reading.value = await tooltip.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      return { inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, rect: JSON.stringify(rect.toJSON()) }
+    }, undefined, { timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+  return reading.value!
 }
 
 test.describe('after the page scrolls and the window resizes', () => {

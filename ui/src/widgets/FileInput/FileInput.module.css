@@ -1,0 +1,81 @@
+/* A file field: the file's summary, its preview under it, at the left edge whatever the preview's width (a wide logo and a small symbol
+   used to differ: one wrapped, the other sat at the right), the buttons under them, the reason under that. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.top {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-smd) var(--spacing-md);
+}
+
+.info {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.summary {
+  color: var(--krateo-color-text-default);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.none,
+.hint {
+  color: var(--krateo-color-text-secondary);
+}
+
+.preview {
+  align-items: center;
+  background: var(--krateo-color-background-surface);
+  border-radius: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+
+  /* One height whatever the image's ratio (a wide logo and a square symbol side by side keep their buttons in line): the image's 48px and the padding above and below it. */
+  height: calc(48px + 2 * var(--spacing-smd));
+  justify-content: center;
+  max-width: 100%;
+  padding: var(--spacing-smd) var(--spacing-md);
+}
+
+.preview img {
+  display: block;
+  max-height: 48px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.input {
+  display: none;
+}
+
+.refused {
+  color: var(--krateo-color-status-error-text, #cf1322);
+}
+
+.faint {
+  color: var(--krateo-color-status-warning-text, #ad6800);
+}
+
+.dragging {
+  outline: 2px dashed var(--krateo-color-action-primary-fill, #7c3aed);
+  outline-offset: 4px;
+}

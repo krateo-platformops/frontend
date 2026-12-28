@@ -14,23 +14,34 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { parseFragment } from '../../context/pageFragment'
-import { type AppRoute, createRoute } from '../../context/RoutesContext'
+import { type AppRoute, createRoute, type DeniedRoute } from '../../context/RoutesContext'
 import { prefetchPage } from '../../hooks/prefetchPage'
 import { buildExtrasParam } from '../../hooks/useWidgetQuery'
+import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import type { WidgetTransport } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
 import { carryScopeParams } from '../../utils/navigation'
 import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
+import { partitionRefs } from '../RefChild/partitionRefs'
 
-/** The routes and the landing a NAV answer declares; null when it declares no route (or is not an answer). */
-export const navModelOf = (menu: Widget, namespace: string | undefined): { landing: string | undefined; routes: AppRoute[] } | null => {
-  if (typeof menu.status === 'string' || !menu.status) { return null }
-  const { resourcesRefs, widgetData } = menu.status
+/**
+ * The routes, the landing and the refused pages a NAV answer declares; null when it declares no route (or is not an answer).
+ *
+ * THE ONE PLACE BOTH EARLY READERS (the prefetch at mount, NavRoutesFromMenu) BUILD THE MODEL, AS THE MENU DOES: the answer's
+ * `*Key` siblings are resolved first (the Menu's widget has them resolved by WidgetRenderer), so a route's title is the page's name
+ * in the viewer's language and not the English literal; and the refusals are read as WidgetRenderer reads them, so the landing and
+ * the refused pages are the Menu's own. Whoever writes the routes last writes the same thing.
+ */
+export const navModelOf = (menu: Widget, namespace: string | undefined): { denied: DeniedRoute[]; landing: string | undefined; routes: AppRoute[] } | null => {
+  const keyed = resolveWidgetKeys(menu, 'Menu @ nav')
+  if (typeof keyed.status === 'string' || !keyed.status) { return null }
+  const { resourcesRefs, widgetData } = keyed.status
+  const { deniedRefIds, failedRefs } = partitionRefs(resourcesRefs)
   // As WidgetRenderer hands the Menu its refs: only the allowed ones.
   const allowedRefs = { ...resourcesRefs, items: resourcesRefs?.items?.filter(({ allowed }) => allowed) ?? [] }
   const items = ((widgetData as { items?: InlineNavItem[] } | undefined)?.items ?? [])
-  const { landing, routes } = buildNavModel(items, allowedRefs, namespace)
-  return routes.length === 0 ? null : { landing, routes }
+  const { denied, landing, routes } = buildNavModel(items, allowedRefs, namespace, deniedRefIds, failedRefs)
+  return routes.length === 0 ? null : { denied, landing, routes }
 }
 
 /** The shell's route objects for the menu's routes: what `registerRoutes` takes. */

@@ -317,10 +317,13 @@ describe('WidgetRenderer — hard error → WidgetError (red cross), not the cal
       isPending: false,
       timedOut: false,
     })
-    const { queryByText } = renderWidget()
+    const { getByText, queryByText } = renderWidget()
 
     // Previously only `res.statusText` reached the UI — a generic "Internal Server Error" — and
-    // the response body was discarded, so the actual cause was never visible to anyone.
+    // the response body was discarded, so the actual cause was never visible to anyone. It is
+    // for whoever wrote the page, so it waits under "Details", closed.
+    expect(queryByText(/jq: error: null has no keys/)).toBeNull()
+    fireEvent.click(getByText('Details'))
     expect(queryByText(/jq: error: null has no keys/)).not.toBeNull()
   })
 

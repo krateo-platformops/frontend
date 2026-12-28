@@ -71,7 +71,7 @@ export type LoginFlow = 'password' | 'redirect'
  * authn's own guidance for it is "Ask for access". Folding it into `escalate` told that person the
  * platform could not check their credentials and to retry shortly — wrong on both counts.
  */
-export type LoginFailureAction = 'escalate' | 'policy-refused' | 'request-access' | 'restart' | 'retype'
+export type LoginFailureAction = 'escalate' | 'method-not-allowed' | 'policy-refused' | 'request-access' | 'restart' | 'retype' | 'second-factor'
 
 /**
  * The heading for each action, shared by the callback page's <Result> and both pages'
@@ -88,10 +88,12 @@ export type LoginFailureAction = 'escalate' | 'policy-refused' | 'request-access
 export const LOGIN_FAILURE_TITLE: Record<LoginFailureAction, string> = {
   // Getters, so the text is read when it is shown, in the locale then in force, not once at import.
   get escalate() { return t('app.auth.login-failure.title.escalate') },
+  get 'method-not-allowed'() { return t('app.auth.method-not-allowed.title') },
   get 'policy-refused'() { return t('app.auth.login-failure.title.policy-refused') },
   get 'request-access'() { return t('app.auth.login-failure.title.request-access') },
   get restart() { return t('app.auth.login-failure.title.restart') },
   get retype() { return t('app.auth.login-failure.title.retype') },
+  get 'second-factor'() { return t('app.auth.second-factor.title') },
 }
 
 export interface LoginFailureCause {
@@ -101,7 +103,12 @@ export interface LoginFailureCause {
   reason: string | null
   /** What to show the person. Never authn's own `message`: see below. */
   text: string
+  /** A heading of its own, in place of the one the action has (`failureTitleOf`). */
+  title?: string
 }
+
+/** The heading of a failure: its own when it has one, else the action's. */
+export const failureTitleOf = (cause: Pick<LoginFailureCause, 'action' | 'title'>): string => cause.title ?? LOGIN_FAILURE_TITLE[cause.action]
 
 /*
  * The causes authn documents for the login routes.
@@ -468,6 +475,21 @@ const ACCOUNT_REFUSED: AppMessageKey = 'app.auth.login-failure.account-refused'
  * refusal until an administrator enables it, so the copy says so and offers no retry.
  */
 const USER_DISABLED: AppMessageKey = 'app.auth.login-failure.user-disabled'
+/*
+ * 403 AccountBlocked (authn, next release) — the account is blocked, at every sign-in and every step-up exchange. Like
+ * UserDisabled: the credential may be right, retrying returns the same refusal, so the copy offers no retry and no other
+ * sign-in method (the page offers only Sign out). Read by its cause and its status: any other 403 stays as it was.
+ */
+const ACCOUNT_BLOCKED: AppMessageKey = 'app.auth.login-failure.account-blocked'
+/*
+ * 401 SessionEnded (authn, next release; snowplow#1934 sends it on resource requests too, see authFailureCause.ts) — the
+ * sign-in was ended on the server, also in the middle of signing in. It is a `restart`: the one thing to do is to sign in
+ * again, by the person's own click on "Start the sign-in again". Nothing here retries by itself, and nothing loops.
+ */
+const SESSION_ENDED: AppMessageKey = 'app.auth.login-failure.session-ended'
+const SESSION_ENDED_TITLE: AppMessageKey = 'app.auth.session-ended.title'
+const SESSION_ENDED_AGAIN: AppMessageKey = 'app.auth.session-ended.sign-in-again'
+const RETRY_AFTER: AppMessageKey = 'app.common.actions.service.retry-after'
 const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
 const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
 const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
@@ -502,9 +524,22 @@ export const loginFailureCauseOf = (
   status: number,
   body: unknown,
   flow: LoginFlow,
+  signIn?: { retryAfter?: number },
 ): LoginFailureCause => {
   const reason = causeOf(body)
 
+  /*
+   * authn#255, a second factor at sign-in. Both are 403, and both are checked BEFORE the status fall-through, which on the
+   * password form reads a 403 as "retype". Neither says anything about the account: SecondFactorRequired is one more step, and
+   * SignInMethodNotAllowed is the way this person signed in, which cannot prove a factor. The page names the way forward (the
+   * strategy with `extensions.secondFactorAuthCodeURL`); nothing here, or there, suggests an account is locked.
+   */
+  if (status === 403 && reason === 'SecondFactorRequired') {
+    return { action: 'second-factor', reason, text: t('app.auth.second-factor.text') }
+  }
+  if (status === 403 && reason === 'SignInMethodNotAllowed') {
+    return { action: 'method-not-allowed', reason, text: t('app.auth.method-not-allowed.none') }
+  }
   // Before the status fall-through: on the password form a 403 reads as "retype".
   if (status === 403 && reason === 'CredentialRefused') {
     const code = policyCodeOf(body)
@@ -513,6 +548,23 @@ export const loginFailureCauseOf = (
   }
   if (status === 403 && reason === 'UserDisabled') {
     return { action: 'escalate', reason, text: t(USER_DISABLED) }
+  }
+  if (status === 403 && reason === 'AccountBlocked') {
+    return { action: 'escalate', reason, text: t(ACCOUNT_BLOCKED) }
+  }
+  if (status === 401 && reason === 'SessionEnded') {
+    // A SIGN-IN (the caller says so with `signIn`) that began in the second or two after a sign-out ended everything. One sentence: the wait
+    // authn names (its own number, never one of ours) or, with none, to sign in again. The title says what happened. The way on is the
+    // person's own click, from the beginning. Any other caller (a step-up, the dialog) keeps its sentence.
+    if (signIn) {
+      return {
+        action: 'restart',
+        reason,
+        text: signIn.retryAfter === undefined ? t(SESSION_ENDED_AGAIN) : t(RETRY_AFTER, { seconds: signIn.retryAfter }),
+        title: t(SESSION_ENDED_TITLE),
+      }
+    }
+    return { action: 'restart', reason, text: t(SESSION_ENDED) }
   }
   if (reason !== null && RESTART_REASONS.has(reason)) {
     return { action: 'restart', reason, text: t(RESTART) }
@@ -598,6 +650,19 @@ const IDP_TRANSIENT_ERRORS = new Set([
 ])
 
 /*
+ * The provider answered that the PERSON has to do something: sign in again (`login_required`, its own session ended between two rounds,
+ * as it can between the first sign-in and the second factor), choose or confirm something (`interaction_required`, `consent_required`,
+ * `account_selection_required`). Nothing is wrong with the sign-in method and nobody has to be told, so these are a start again, with a
+ * sentence of their own: "declined" would be wrong, the person declined nothing.
+ */
+const IDP_NEEDS_THE_PERSON = new Set([
+  'account_selection_required',
+  'consent_required',
+  'interaction_required',
+  'login_required',
+])
+
+/*
  * An `error` value is shown in "(cause)" only when it is shaped like an OAuth error code. The value
  * comes from the URL, and the URL is anyone's to write: a link to /auth?error=... must not be able
  * to put a sentence on this origin. RFC 6749's own codes are all lowercase-and-underscore.
@@ -606,6 +671,8 @@ const ERROR_CODE_SHAPE = /^[a-z_]{1,40}$/
 
 const NO_SIGN_IN: AppMessageKey = 'app.auth.login-failure.no-sign-in'
 const DECLINED: AppMessageKey = 'app.auth.login-failure.declined'
+const NEEDS_ANOTHER_STEP: AppMessageKey = 'app.auth.login-failure.needs-another-step'
+const PAGE_EXPIRED: AppMessageKey = 'app.auth.login-failure.page-expired'
 const IDP_BUSY: AppMessageKey = 'app.auth.login-failure.idp-busy'
 const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
 
@@ -620,13 +687,28 @@ const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
  * An unrecognised `error` is read like an unrecognised refusal on the redirect flow: escalate, no
  * promise that a retry helps.
  */
-export const callbackFailureOf = (error: string | null): LoginFailureCause => {
+/** The trip the browser was on when the provider answered: the sign-in, its second round, or the sign-out round trip (`prompt=none`, where `login_required` is the normal answer). */
+export type CallbackTrip = 'second-round' | 'sign-in' | 'sign-out'
+
+/**
+ * `description` is the provider's `error_description`. It is compared with ONE fixed word and never shown, never echoed and never kept:
+ * the URL is anyone's to write. authn answers a sign-in page left open too long with `temporarily_unavailable` and the description
+ * `authentication_expired`; that is an expired page, not a busy provider.
+ */
+export const callbackFailureOf = (error: string | null, options: { description?: string | null; trip?: CallbackTrip } = {}): LoginFailureCause => {
   if (error === null || error === '') {
     return { action: 'restart', reason: null, text: t(NO_SIGN_IN) }
   }
   const reason = ERROR_CODE_SHAPE.test(error) ? error : null
   if (error === 'access_denied') {
     return { action: 'restart', reason, text: t(DECLINED) }
+  }
+  if (error === 'temporarily_unavailable' && options.description === 'authentication_expired') {
+    return { action: 'restart', reason, text: t(PAGE_EXPIRED) }
+  }
+  // Decided by the trip, not by the code alone: on the sign-out trip `login_required` means "no session at the provider", which is fine.
+  if (IDP_NEEDS_THE_PERSON.has(error) && options.trip !== 'sign-out') {
+    return { action: 'restart', reason, text: t(NEEDS_ANOTHER_STEP) }
   }
   if (IDP_TRANSIENT_ERRORS.has(error)) {
     return { action: 'restart', reason, text: t(IDP_BUSY) }

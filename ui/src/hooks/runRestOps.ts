@@ -16,6 +16,9 @@
  * IGNORED here — the entries carry everything (the dispatcher still requires the
  * top-level id to resolve; charts point it at the first op's ref).
  *
+ * `.json` of an entry is the SUBMITTED values; for an action with none (a Button has no form) it is the action's own `payload`, so an entry's `fanOutPath` names an array there.
+ * An empty array adds no write; a missing or non-array one is a config error and dispatches nothing.
+ *
  * Sibling of runRestFanOut (useHandleActions.ts hosts the scalar run* handlers; the
  * set fabric modules live apart only for the max-lines budget — call-time-only
  * references, so the import cycle is inert under ESM).
@@ -27,17 +30,23 @@ import type { WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 import { getResourceRef } from '../utils/utils'
 
-import { reopenableOf } from './actionStepUp'
+import { fromFormFlag, reopenableOf } from './actionStepUp'
+import type { AwaitStep } from './awaitStep'
 import { writeTargetName } from './callPath'
+import { recheckBeforeSend, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { buildPayloadDetailed, interpolateRedirectUrl, templateBodyOf, updateNameNamespace } from './useHandleActions'
 
+/** What the person confirmed, to be compared with what is built again right before the send: the requests themselves, in order. */
+const comparable = (ops: readonly WriteOp[] | null): unknown => ops?.map(({ path, payload, verb }) => ({ path, payload, verb })) ?? null
+
 export const runRestOps = async (
   action: WidgetAction & { type: 'rest' },
   runtime: ActionRuntime,
-  ctx: ActionContext
+  ctx: ActionContext,
+  read?: ReadAnswers
 ): Promise<void> => {
   const { fanOutPath, onEventNavigateTo, onSuccessNavigateTo, ops = [] } = action
   // Where the person is when the write starts: the success redirect is skipped if they have moved on by then (successRedirect.ts).
@@ -48,41 +57,84 @@ export const runRestOps = async (
 
   const fail = (description: string): void => {
     ctx.message.destroy()
-    ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    ctx.notification.error({ description, message: t('app.common.actions.error-title') })
     ctx.setLoading(false)
+  }
+
+  // `when-failed` keeps its own sentence: a `when` is evaluated by a request that can fail for other reasons.
+  // The author's mistake, not the person's: they read that the button is not set up and that nothing changed; the technical sentence goes to the console.
+  const failNotSetUp = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.not-set-up'))
+  }
+  // A list the person left empty is theirs, not the author's: a plain sentence, and the technical one with the field's name in the console.
+  const failNothingChosen = (technical: string): void => {
+    console.error(`[rest action ${action.id}] ${technical}`)
+    fail(t('app.common.actions.fan-out.nothing-chosen'))
   }
 
   // `ops` composes N distinct payload templates; `fanOutPath` expands ONE template over
   // an array — combining them has no defined per-op values shape. Config error.
   if (fanOutPath) {
-    fail(t('app.common.actions.ops.exclusive-fan-out'))
+    failNotSetUp(t('app.common.actions.ops.exclusive-fan-out'))
 
     return
   }
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail(t('app.common.actions.ops.no-event-navigate'))
+    failNotSetUp(t('app.common.actions.ops.no-event-navigate'))
 
     return
   }
   if (ops.length === 0) {
-    fail(t('app.common.actions.ops.empty'))
+    failNotSetUp(t('app.common.actions.ops.empty'))
+
+    return
+  }
+  // Each entry is a write (resourceRefId) or a wait (await), exactly one of the two: said before anything is read, asked or sent.
+  if (ops.some((op) => Number(Boolean(op.resourceRefId)) + Number(Boolean(op.await)) !== 1)) {
+    fail(t('app.common.actions.ops.entry-wrong'))
 
     return
   }
 
+  // An entry with `when` joins the set only where its expression is true for the submitted values (`.json`): one submit
+  // can choose between sets of writes. Decided before anything is built or sent; an expression that cannot be
+  // evaluated dispatches NOTHING, like any other config error.
+  const liveOps: typeof ops = []
+  for (const op of ops) {
+    if (!op.when) {
+      liveOps.push(op)
+      continue
+    }
+    let verdict: unknown
+    try {
+      // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
+      verdict = await ctx.resolveJq(op.when, read === undefined ? { json: customPayload ?? {} } : { json: customPayload ?? {}, read })
+    } catch {
+      fail(t('app.common.actions.ops.when-failed', { id: op.resourceRefId }))
+
+      return
+    }
+    if (verdict === true) { liveOps.push(op) }
+  }
+
   // Resolve + validate EVERY entry's ref BEFORE building anything: a config error anywhere
   // in the list dispatches NOTHING (and spends no jq round-trips on a doomed set).
-  const targets: { path: string; payloadBase: object; verb: WriteOp['verb'] }[] = []
-  for (const op of ops) {
-    const ref = getResourceRef(op.resourceRefId, runtime.resourcesRefs)
+  const targets: ({ path: string; payloadBase: object; verb: WriteOp['verb'] } | null)[] = []
+  for (const op of liveOps) {
+    if (op.await) {
+      targets.push(null)
+      continue
+    }
+    const ref = op.resourceRefId ? getResourceRef(op.resourceRefId, runtime.resourcesRefs) : undefined
     if (!ref) {
-      fail(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
+      failNotSetUp(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
 
       return
     }
     if (!isMutatingVerb(ref.verb)) {
-      fail(t('app.common.actions.ops.not-mutating', { id: op.resourceRefId, verb: ref.verb }))
+      failNotSetUp(t('app.common.actions.ops.not-mutating', { id: op.resourceRefId, verb: ref.verb }))
 
       return
     }
@@ -92,42 +144,59 @@ export const runRestOps = async (
   // One WriteOp per entry, and per element of an entry's `fanOutPath` (one write for each, in the array's
   // order): the entry's OWN payload/payloadToOverride (not the action's) build via the existing buildPayload
   // against the SAME submitted values (customPayload), the element standing in for the array field.
-  const writeOps: WriteOp[] = []
-  for (const [index, op] of ops.entries()) {
-    const { path: refPath, payloadBase, verb } = targets[index]
-    const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
-    const field = op.fanOutPath
-    const held: unknown = field ? customPayload?.[field] : undefined
-    if (field && !Array.isArray(held)) {
-      fail(t('app.common.actions.fan-out.empty-field', { field }))
+  // Built from the answers of `readFirst` (none without it); built again right before the send, with the same `at`, to be compared.
+  const buildWriteOps = async (again: ReadAnswers | undefined, at: Date): Promise<WriteOp[] | null> => {
+    const writeOps: WriteOp[] = []
+    for (const [index, op] of liveOps.entries()) {
+      const target = targets[index]
+      if (target === null) {
+        // A wait goes right after the last write made before it. With none before it (an empty fan-out) nothing was sent that could be waited for: it is passed over.
+        const lastWrite = writeOps.at(-1)
+        if (lastWrite) { writeOps[writeOps.length - 1] = { ...lastWrite, waitAfter: [...(lastWrite.waitAfter ?? []), { before: again, json: customPayload ?? action.payload ?? {}, spec: op.await as AwaitStep['spec'] }] } }
+        continue
+      }
+      const { path: refPath, payloadBase, verb } = target
+      const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
+      const field = op.fanOutPath
+      // The values an element is read from: what was submitted, or, for an action with no form (a Button), the action's own `payload`.
+      const source = customPayload ?? action.payload
+      const held: unknown = field ? source?.[field] : undefined
+      if (field && !Array.isArray(held)) {
+        failNothingChosen(t('app.common.actions.fan-out.empty-field', { field }))
 
-      return
+        return null
+      }
+      // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
+      const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...source, [field]: element })) : [source]
+      // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
+      const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
+      for (const [position, values] of valueSets.entries()) {
+        // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
+        const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, values, ctx.resolveJq, opSecretPaths, { at, ...(field ? { index: position } : {}), read: again })
+        const name = writeTargetName(verb, payload?.metadata?.name)
+        const namespace = payload?.metadata?.namespace
+        const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
+        // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
+        const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras || op.errorDetails)
+          ? { errorDetails: op.errorDetails, errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
+          : undefined
+        writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(op.okStatuses?.length ? { okStatuses: op.okStatuses.map(Number) } : {}), ...(secrets ? { secretValues: secrets } : {}) })
+      }
     }
-    // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
-    const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...customPayload, [field]: element })) : [customPayload]
-    // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
-    const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
-    for (const values of valueSets) {
-      // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
-      const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, values, ctx.resolveJq, opSecretPaths)
-      const name = writeTargetName(verb, payload?.metadata?.name)
-      const namespace = payload?.metadata?.namespace
-      const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
-      // What this op says if it is the one that fails: its own messages, and what its `${…}` read as `.json`.
-      const onError = (op.errorMessage || op.errorMessageCases?.length || op.onErrorSetExtras)
-        ? { errorMessage: op.errorMessage, errorMessageCases: op.errorMessageCases, json: templateBodyOf(payload, values, runtime.secretPaths) as Record<string, unknown>, onErrorSetExtras: op.onErrorSetExtras, secretTargets }
-        : undefined
-      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(secrets ? { secretValues: secrets } : {}) })
-    }
+    return writeOps
   }
+  const stampedAt = new Date()
+  const writeOps = await buildWriteOps(read, stampedAt)
+  if (writeOps === null) { return }
+
   if (writeOps.length === 0) {
-    fail(t('app.common.actions.ops.empty'))
+    failNotSetUp(t('app.common.actions.ops.empty'))
 
     return
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildWriteOps(again, stampedAt)), comparable(writeOps)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

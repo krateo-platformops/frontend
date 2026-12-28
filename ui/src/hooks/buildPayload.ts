@@ -11,12 +11,20 @@ import { omitSecretPaths, redactSecretValues, stripSecretMaterial, templateSafeR
 import { planOverride, referencedSecretFields, runOverridePlan, secretFieldLabel, SecretExpressionError } from '../utils/secretJq'
 import type { Payload, RestApiResponse } from '../utils/types'
 
+import { assertTargetGiven } from './missingValue'
+
 /**
  * `unknown`, not `string`: /jq returns whatever the expression evaluated to. A whole-object result
  * is a feature — a `payloadToOverride` with `name: spec` sets a map, which three charts rely on.
  */
 /** In an override's literal value: replaced by the moment the action is fired (an ISO 8601 UTC timestamp). */
 export const NOW_TOKEN = '{now}'
+/**
+ * In an override's literal value: replaced by the same moment as whole unix seconds, for a name the click makes unique
+ * (`<incident>-apply-{unix}`). A value a widgetDataTemplate computed with jq's `now` is the moment snowplow resolved the widget,
+ * and that answer is stored until an object behind it changes: two clicks would send the same name.
+ */
+export const UNIX_TOKEN = '{unix}'
 
 type ResolveJq = (expression: string, values: Record<string, unknown>) => Promise<unknown>
 
@@ -29,7 +37,10 @@ export const buildPayloadDetailed = async (
   resourcePayload: object,
   customPayload: Record<string, unknown> | undefined,
   resolveJq: ResolveJq,
-  secretPaths: readonly SecretPath[] = []
+  secretPaths: readonly SecretPath[] = [],
+  // `read`: the answers of the action's `readFirst` (`.read.<name>`, next to `.json`). `index`: for a fan-out write, the element's place (`.index`). `at`: the moment `{now}` and `{unix}` stand for,
+  // so a body built a second time (right before sending) is the same body as the one the person confirmed.
+  options: { at?: Date; index?: number; read?: Record<string, unknown> } = {}
 ): Promise<{ payload: Payload; secretTargets: string[] }> => {
   const { payload, payloadToOverride } = action
   const secretTargets: string[] = []
@@ -46,12 +57,19 @@ export const buildPayloadDetailed = async (
     if (typeof own === 'string' && own.length > 0) { set(finalPayload, ['metadata', key], own) }
   }
 
-  // `{now}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
-  // built (a rendered widget is cached, so a time in it would be the same on every click). It needs no
-  // form, so it is applied whether or not there are submitted values.
-  const stampedAt = new Date().toISOString()
+  // `{now}` and `{unix}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
+  // built (a rendered widget is cached, so a time in it would be the same on every click). Both name the SAME instant, so a
+  // name and a reference built from them in one send agree. It needs no form, so it is applied whether or not there are submitted values.
+  const stampedAt = options.at ?? new Date()
+  const stampedIso = stampedAt.toISOString()
+  const stampedUnix = String(Math.floor(stampedAt.getTime() / 1000))
+  const stamp = (text: string) => text
+    .split(NOW_TOKEN)
+    .join(stampedIso)
+    .split(UNIX_TOKEN)
+    .join(stampedUnix)
   const stamped = (payloadToOverride ?? []).map(({ name, value }) => (
-    typeof value === 'string' && !value.startsWith('${') && value.includes(NOW_TOKEN) ? { name, value: value.split(NOW_TOKEN).join(stampedAt) } : { name, value }
+    typeof value === 'string' && !value.startsWith('${') && (value.includes(NOW_TOKEN) || value.includes(UNIX_TOKEN)) ? { name, value: stamp(value) } : { name, value }
   ))
   for (const [index, entry] of stamped.entries()) {
     if (entry.value !== payloadToOverride?.[index].value) { set(finalPayload, entry.name, entry.value) }
@@ -66,11 +84,13 @@ export const buildPayloadDetailed = async (
       if (typeof value !== 'string' || !value.startsWith('${')) {
         return null
       }
-      const plan = planOverride(name, value, customPayload, secretPaths)
+      const plan = planOverride(name, value, customPayload, secretPaths, { index: options.index, read: options.read })
       // A secret never becomes identity: metadata is the object's name (the /call URL, the toast,
       // the audit record, every list that shows it), its labels and annotations.
       if (plan.mode === 'local' && plan.touchesSecret && toPath(name)[0] === 'metadata') {
-        throw new SecretExpressionError(name, referencedSecretFields(value, secretPaths).map(secretFieldLabel), 'would put into the object\'s metadata')
+        // The whole form names no field, so it is every secret field of the form that would be put there.
+        const named = referencedSecretFields(value, secretPaths)
+        throw new SecretExpressionError(name, (named.length > 0 ? named : secretPaths).map(secretFieldLabel), 'would put into the object\'s metadata')
       }
       return { expression: value, plan }
     })
@@ -89,7 +109,8 @@ export const buildPayloadDetailed = async (
     const resolvedOverrides = await Promise.all(overridePromises)
 
     // 4. the interpolated values replace the original values
-    for (const { name, resolvedValue } of resolvedOverrides) {
+    for (const [index, { name, resolvedValue }] of resolvedOverrides.entries()) {
+      if (plans[index]) { assertTargetGiven(name, resolvedValue) }
       set(finalPayload, name, resolvedValue)
     }
   }

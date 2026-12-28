@@ -1,4 +1,5 @@
 import { Select } from 'antd'
+import { useId } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
@@ -21,11 +22,13 @@ const meta = (item: OutlineItem, changed: number): { err: boolean; text: string 
  */
 export const JumpTo = ({ changed, current, onSelect, outline }: { changed: ReadonlyMap<string, number>; current: string; onSelect: (id: string) => void; outline: Outline }): React.ReactNode => {
   useTranslation()
+  // Its own: two forms on one page (a drawer form over a page form) each show this select.
+  const labelId = useId()
   return (
     <div className={styles.jump} data-form-jump>
-      <span id='form-jump-label'>{t('app.widgets.form.jump-to')}</span>
+      <span id={labelId}>{t('app.widgets.form.jump-to')}</span>
       <Select
-        aria-labelledby='form-jump-label'
+        aria-labelledby={labelId}
         onChange={onSelect}
         options={outline.items.map((item) => {
           const said = meta(item, changed.get(item.id) ?? 0)

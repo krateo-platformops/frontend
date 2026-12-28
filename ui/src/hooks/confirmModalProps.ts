@@ -11,6 +11,7 @@ import { createElement, Fragment, type ReactElement } from 'react'
 
 import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
+import { OK_REASON_ID, okReasonLine, okReasonOf } from '../components/BlastRadius/okReason'
 import TypedNameConfirm from '../components/BlastRadius/TypedNameConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
 import { t } from '../i18n'
@@ -20,6 +21,16 @@ import type { RestActionConfirmation } from '../types/Widget'
 
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { type TypedName, typedNameMatches } from './typedName'
+
+/**
+ * How long a blast-radius confirm may sit unanswered before it DENIES.
+ *
+ * Deliberately the same five minutes as the Agentiko approval governor
+ * (`components/Agentiko/approval.ts`), and deliberately duplicated rather than imported: this
+ * hook gates every portal write, human or agent, and must not take a dependency on the
+ * Agentiko component tree to do it. If one moves, move the other.
+ */
+export const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 
 /**
  * The blast-radius confirm modal's z-index. It MUST sit above the Agentiko preview
@@ -121,6 +132,13 @@ export const buildConfirmModalProps = (
     onConfirm = () => (typedNameMatches(typed) ? onOk() : Promise.reject(new Error('typed name does not match')))
   }
 
+  // `okDisabledReason`: OK stays locked and says why (its tooltip; and, when the reason is drawn in the window, the button points at that line for a screen reader).
+  const lockedBecause = okReasonOf(confirmation)
+  if (lockedBecause) {
+    okButtonProps = { ...okButtonProps, disabled: true, title: lockedBecause, ...(okReasonLine(confirmation) ? { 'aria-describedby': OK_REASON_ID } : {}) }
+    onConfirm = () => Promise.reject(new Error('the confirmation is locked'))
+  }
+
   return {
     cancelButtonProps: dismissButtonProps,
     cancelText: t('app.common.action.cancel'),
@@ -158,6 +176,8 @@ export const confirmWithTimeout = (
   open: (onOk: () => void, onCancel: () => void) => DismissableModal,
   timeoutMs: number,
   onSettled?: () => void,
+  /** Called when the silence ended the dialog (not on Cancel, not on OK): the caller says so, so the person is not left with a form and no word. */
+  onTimeout?: () => void,
 ): Promise<boolean> => new Promise<boolean>((resolve) => {
   let timer: ReturnType<typeof setTimeout> | undefined
   // `settled` rather than relying on clearTimeout alone: `open` may invoke its callback
@@ -184,6 +204,7 @@ export const confirmWithTimeout = (
     timer = setTimeout(() => {
       instance.destroy()
       settle(false)
+      onTimeout?.()
     }, timeoutMs)
   }
 })

@@ -8,10 +8,10 @@ import { useNavigate } from 'react-router'
 
 import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { useSignOut } from '../../hooks/useSignOut'
 import { useTranslation } from '../../i18n'
 import { nowMs } from '../../utils/clock'
 import { formatAgo } from '../../utils/dateFormat'
-import { signOut } from '../../utils/logout'
 import { carryScopeParams } from '../../utils/navigation'
 
 import styles from './CommandPalette.module.css'
@@ -58,6 +58,7 @@ const shortcutHint = isMac ? '⌘K' : 'Ctrl K'
  */
 const CommandPalette = () => {
   const { t, tRich } = useTranslation()
+  const { signOut } = useSignOut()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
@@ -206,9 +207,9 @@ const CommandPalette = () => {
     <>
       {/* WCAG 2.5.3: the accessible name STARTS with the text the button shows (the placeholder), then names
           the shortcut, so a voice user saying what they see reaches it. */}
-      <button aria-label={t('app.shell.search.trigger-aria', { label: t('app.shell.search.placeholder'), shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
+      <button aria-label={t('app.shell.search.trigger-aria', { label: t('app.shell.palette.input-placeholder'), shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
         <FontAwesomeIcon className={styles.triggerIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>
-        <span className={styles.triggerLabel}>{t('app.shell.search.placeholder')}</span>
+        <span className={styles.triggerLabel}>{t('app.shell.palette.input-placeholder')}</span>
         <kbd className={styles.kbd}>{shortcutHint}</kbd>
       </button>
 
@@ -243,10 +244,15 @@ const CommandPalette = () => {
           <div aria-label={t('app.shell.search.results-aria')} className={styles.results} ref={listRef} role='listbox'>
             {SECTION_ORDER.map((kind) => {
               const section = rows.filter((row) => row.kind === kind)
-              if (section.length === 0) { return null }
+              // Typed text that matches pages or resources but no action says so under the Actions heading, where the person
+              // looks for it. Actions are the shell's own, held here, so this needs no search to have finished. When nothing at all
+              // matches, the one line below the list says so for pages and actions together.
+              const noActionHere = kind === 'action' && query && section.length === 0 && rows.some((row) => row.kind !== 'seeAll')
+              if (section.length === 0 && !noActionHere) { return null }
               return (
                 <div aria-labelledby={`palette-${kind}`} key={kind} role='group'>
                   <div className={styles.sectionLabel} id={`palette-${kind}`}>{t(SECTION_KEY[kind])}</div>
+                  {noActionHere ? <div className={styles.noMatches}>{t('app.shell.palette.no-action-here', { term: query })}</div> : null}
                   {section.map((row) => renderRow(row))}
                 </div>
               )

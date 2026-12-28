@@ -19,6 +19,7 @@ import type * as ReactRouter from 'react-router'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setLocale } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 
 vi.stubGlobal('matchMedia', (query: string) => ({
@@ -107,6 +108,16 @@ describe('Listy rowVariant: statistic', () => {
     expect(document.querySelectorAll('.ant-card .ant-statistic')).toHaveLength(3)
     expect(within(tile('Open incidents')).getByText('47')).toBeTruthy()
     expect(within(tile('Open incidents')).getByText('from 9 alerts')).toBeTruthy()
+  })
+
+  it('writes a figure with the viewer\'s own group mark: 1.495 in Italian, never "1,495" (one and a half)', async () => {
+    await setLocale('it')
+    renderStrip(template, [{ label: 'Errors', value: '1495' }])
+    expect(within(tile('Errors')).getByText('1.495')).toBeTruthy()
+    cleanup()
+    await setLocale('en')
+    renderStrip(template, [{ label: 'Errors', value: '1495' }])
+    expect(within(tile('Errors')).getByText('1,495')).toBeTruthy()
   })
 
   it('tints a tile only when its colour resolves; the others stay neutral', () => {
@@ -200,6 +211,12 @@ describe('Listy rowVariant: statistic, the title', () => {
     const phone = sheet.slice(sheet.indexOf('@media (width <= 480px)'))
     expect(phone).toMatch(/\.statList :global\(\.ant-list-items\)\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s)
     expect(phone).toMatch(/\.statList :global\(\.ant-list-item\):last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1 \/ -1;/s)
+  })
+
+  it('tiles in an antd grid of two columns on a phone: an odd last tile across the row, not half of it', () => {
+    // The audit page's strip has a `grid` (xs: 2), so it is Row and Col, not the strip above; its fifth tile stood alone beside an empty half.
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(sheet).toMatch(/@media \(width < 576px\)\s*\{\s*\.statGrid :global\(\.ant-row\) > \[style\*='width: 50%'\]:last-child:nth-child\(odd\)\s*\{[^}]*max-width:\s*100% !important;[^}]*width:\s*100% !important;/s)
   })
 
   it('reads at a glance: body size, bold, the text colour (not antd\'s 13px muted label)', () => {

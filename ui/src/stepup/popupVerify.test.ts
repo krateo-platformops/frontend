@@ -6,6 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { __resetSessionResume, registerSessionResumeSurface, SESSION_RESUME_EVENT } from '../utils/sessionResume'
+
 import { openVerifyPopup, type PopupDeps, resetPopupForTests, STEP_UP_MESSAGE, STEP_UP_POPUP_NAME } from './popupVerify'
 import { clearStepUpCredentials, credentialStatus } from './stepUpCredential'
 import type { StepUpOffer } from './stepUpFlow'
@@ -85,6 +87,22 @@ describe('the code step in a popup', () => {
     vi.stubGlobal('fetch', vi.fn(() => json(200, { accessToken: stepUpToken('admin@example.com') })))
     message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
     expect(await session?.done).toEqual({ kind: 'verified' })
+  })
+
+  it('SecondFactorRequired at the exchange is the second factor to confirm: and from a window that was itself that round it is the second factor not reported, nothing held', async () => {
+    const popup = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'SecondFactorRequired' }] }, kind: 'Status' })))
+    const first = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))
+    await sent(popup)
+    message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
+    expect(await first?.done).toEqual({ kind: 'failed', reason: 'second-factor' })
+
+    resetPopupForTests()
+    const again = fakePopup()
+    const round = openVerifyPopup(offer, 'gold', AUTHN, depsFor(again), false, true)
+    await sent(again)
+    message({ data: { code: 'c', state: stateOf(again), type: STEP_UP_MESSAGE } })
+    expect(await round?.done).toEqual({ kind: 'failed', reason: 'second-factor-refused' })
   })
 
   it('a Stale answer to the code of a window that was itself the redo is the administrator\'s: not configured, nothing held', async () => {
@@ -252,6 +270,35 @@ describe('the code step in a popup', () => {
     await sent(downPopup)
     message({ data: { code: 'c', state: stateOf(downPopup), type: STEP_UP_MESSAGE } })
     expect(await down?.done).toEqual({ kind: 'failed', reason: 'unreachable' })
+  })
+
+  it('a blocked account and an ended sign-in are told apart from "refused": no Verify again for either, and the ended sign-in is only named', async () => {
+    const blocked = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'AccountBlocked' }] }, kind: 'Status' })))
+    const blockedSession = openVerifyPopup(offer, 'gold', AUTHN, depsFor(blocked))
+    await sent(blocked)
+    message({ data: { code: 'c', state: stateOf(blocked), type: STEP_UP_MESSAGE } })
+    expect(await blockedSession?.done).toEqual({ kind: 'failed', reason: 'blocked' })
+
+    resetPopupForTests()
+    const raised: unknown[] = []
+    const listener = (event: Event) => { raised.push((event as CustomEvent).detail) }
+    window.addEventListener(SESSION_RESUME_EVENT, listener)
+    const unregister = registerSessionResumeSurface()
+    try {
+      const ended = fakePopup()
+      vi.stubGlobal('fetch', vi.fn(() => json(401, { details: { causes: [{ reason: 'SessionEnded' }] }, kind: 'Status' })))
+      const endedSession = openVerifyPopup(offer, 'gold', AUTHN, depsFor(ended))
+      await sent(ended)
+      message({ data: { code: 'c', state: stateOf(ended), type: STEP_UP_MESSAGE } })
+      expect(await endedSession?.done).toEqual({ kind: 'failed', reason: 'session-ended' })
+      // Named, not acted on: the transport in context decides what happens (stepup/verifyConfirm), so nothing is raised from here.
+      expect(raised).toEqual([])
+    } finally {
+      window.removeEventListener(SESSION_RESUME_EVENT, listener)
+      unregister()
+      __resetSessionResume()
+    }
   })
 
   it('a callback that carries no code (the provider refused) ends as refused, without an exchange', async () => {

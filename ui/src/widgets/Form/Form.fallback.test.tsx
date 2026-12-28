@@ -120,8 +120,8 @@ describe('Form — an options source that is down', () => {
   it('a closed field with fallback: manual takes a typed value, and submits it', async () => {
     renderForm()
     await waitFor(() => { expect(note('Region')).toBe('Couldn’t load the choices for region: the list answered 500. You can type one instead.Retry') })
-    fireEvent.change(document.querySelector('input#region') as HTMLInputElement, { target: { value: 'eu-custom' } })
-    fireEvent.change(document.querySelector('input#port') as HTMLInputElement, { target: { value: '8443' } })
+    fireEvent.change(document.querySelector('input[id$="__region"]') as HTMLInputElement, { target: { value: 'eu-custom' } })
+    fireEvent.change(document.querySelector('input[id$="__port"]') as HTMLInputElement, { target: { value: '8443' } })
     submit()
     await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
     expect(handleAction.mock.calls[0][2]).toMatchObject({ port: 8443, region: 'eu-custom' })
@@ -131,13 +131,13 @@ describe('Form — an options source that is down', () => {
     answers = { ports: [], regions: [] }
     renderForm()
     await waitFor(() => { expect(note('Region')).toContain('No options are available right now. You can type the value.') })
-    expect(document.querySelector('input#region')?.closest('.ant-select')).toBeNull()
+    expect(document.querySelector('input[id$="__region"]')?.closest('.ant-select')).toBeNull()
   })
 
   it('once the source is back, a typed value not in its list is flagged', async () => {
     renderForm()
     await waitFor(() => { expect(note('Region')).toContain('You can type one instead') })
-    fireEvent.change(document.querySelector('input#region') as HTMLInputElement, { target: { value: 'eu-custom' } })
+    fireEvent.change(document.querySelector('input[id$="__region"]') as HTMLInputElement, { target: { value: 'eu-custom' } })
     answers = { regions: [{ label: 'Europe', value: 'eu' }] }
     fireEvent.click(within(fieldItem('Region')).getByText('Retry'))
     expect(await screen.findByText('Region: eu-custom is not among the available options')).toBeTruthy()

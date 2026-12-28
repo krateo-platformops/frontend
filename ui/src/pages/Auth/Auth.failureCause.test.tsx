@@ -163,6 +163,28 @@ describe('Auth callback failures', () => {
     expect(screen.getByRole('link', { name: /return to the login page/i })).toBeTruthy()
   })
 
+  it('an ended sign-in (401 SessionEnded) is said once, by the page, and offers to start the sign-in again', async () => {
+    installFetchMock(401, statusBody('SessionEnded'))
+    renderCallback()
+
+    await waitFor(() => expect(screen.getByText('Please sign in again.', { exact: false })).toBeTruthy())
+    expect(screen.getByText('You’ve just been signed out')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
+    expect(catchError).not.toHaveBeenCalled()
+  })
+
+  it('a blocked account (403 AccountBlocked) is said once, by the page, with only Sign out and no retry', async () => {
+    installFetchMock(403, statusBody('AccountBlocked'))
+    renderCallback()
+
+    await waitFor(() => expect(screen.getByText('This account is blocked. Please contact your administrator.', { exact: false })).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /return to the login page|start the sign-in again/i })).toBeNull()
+    expect(catchError).not.toHaveBeenCalled()
+    // in the frame of the other sign-in results (the centred tile page), not a bare Result
+    expect(screen.getByTestId('sign-in-result')).toBeTruthy()
+  })
+
   it('a person outside allowedGroups is told to ask for access, under its own title — not "Sign-in unavailable"', async () => {
     // The reported defect, end to end: authn 0.36.0 answered /oidc/login with 403 GroupNotAllowed
     // and this page titled it "Sign-in unavailable" with copy saying the credentials could not be
@@ -286,7 +308,7 @@ describe('Auth callback failures', () => {
     renderCallback('/auth?error=access_denied&error_description=User%20cancelled&state=the-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/cancelled or declined at your identity provider/i)).toBeTruthy()
+    expect(screen.getByText(/canceled or declined at your identity provider/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(document.body.textContent).not.toMatch(/sign-in unavailable|platform/i)
@@ -327,9 +349,9 @@ describe('Auth callback failures', () => {
     expect(screen.getByText(/start the sign-in again in a moment/i)).toBeTruthy()
   })
 
-  it('/auth opened with no code and no error stops spinning and says there is nothing to finish', async () => {
+  it('/auth opened with a state and no code (a trip that came back empty) stops spinning and says there is nothing to finish', async () => {
     installFetchMock(200, '{}')
-    renderCallback('/auth')
+    renderCallback('/auth?state=the-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText(/no sign-in to finish here/i)).toBeTruthy())
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
@@ -346,7 +368,7 @@ describe('Auth callback failures', () => {
     renderRefused('/auth?code=the-code&state=some-other-state&kind=oidc')
 
     await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+    expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /start the sign-in again/i })).toBeTruthy()
     expect(screen.queryByText(/authentication in progress/i)).toBeNull()
     expect(localStorage.getItem('KrateoSL')).toBeNull()
@@ -367,7 +389,7 @@ describe('Auth callback failures', () => {
     const exchanged = (fetchMock: ReturnType<typeof install>) => fetchMock.mock.calls.some(([input]) => toUrl(input).includes(path))
     const expectRefused = async (fetchMock: ReturnType<typeof install>) => {
       await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-      expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+      expect(screen.getByText(/wasn’t started in this browser/i)).toBeTruthy()
       expect(catchError).not.toHaveBeenCalled()
       expect(localStorage.getItem('KrateoSL')).toBeNull()
       expect(localStorage.getItem('KrateoSLV')).toBeNull()

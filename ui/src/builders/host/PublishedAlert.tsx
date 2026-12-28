@@ -12,7 +12,7 @@ import { Link } from 'react-router'
 
 import { offerableRoutes } from '../../context/routePath'
 import { RoutesContext } from '../../context/RoutesContext'
-import { t } from '../../i18n'
+import { useTranslation } from '../../i18n'
 import Steps from '../../widgets/Steps/Steps'
 
 import { nextStepAfterMerge } from './nextStep'
@@ -26,6 +26,8 @@ export interface PublishedAnswer {
 }
 
 export const PublishedAlert = ({ delays, draftKind, onClose, published }: { delays?: { first: number; max: number }; draftKind: string; onClose: () => void; published: PublishedAnswer }) => {
+  // BuilderHost draws this, not WidgetRenderer: subscribe, so a language change redraws it in place.
+  const { t } = useTranslation()
   // `useContext`, not a throwing hook: a builder mounts bare in tests, and then names no next step.
   const routes = useContext(RoutesContext)
   const menuRoutes = routes ? offerableRoutes(routes.menuRoutes, routes.deniedRoutes) : undefined

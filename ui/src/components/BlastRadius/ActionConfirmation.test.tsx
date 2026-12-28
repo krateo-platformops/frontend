@@ -96,6 +96,23 @@ describe('buildConfirmModalProps — with the action\'s confirmation', () => {
     expect(within(facts).getByText('compositiondefinitions.core.krateo.io/v1alpha1')).toBeTruthy()
   })
 
+  it('draws an item whose address is not a link as its name only (javascript:, data:, protocol-relative)', () => {
+    const items = [
+      // eslint-disable-next-line no-script-url -- the refused address under test
+      { href: 'javascript:alert(1)', label: 'js-item' }, { href: 'data:text/html,x', label: 'data-item' }, { href: '//evil.example/x', label: 'host-item' },
+      { href: 'https://example.com/ok', label: 'web-item' }, { href: '/blueprints/ok', label: 'route-item' },
+    ]
+    renderContent(buildConfirmModalProps(deleteRadius, noop, noop, { ...uninstall, alert: { items, message: 'm', type: 'warning' } }).content)
+    const alert = screen.getByRole('alert')
+
+    for (const name of ['js-item', 'data-item', 'host-item']) {
+      expect(within(alert).getByText(name)).toBeTruthy()
+      expect(within(alert).queryByRole('link', { name })).toBeNull()
+    }
+    expect(within(alert).getByRole('link', { name: 'web-item' }).getAttribute('rel')).toBe('noopener noreferrer')
+    expect(within(alert).getByRole('link', { name: 'route-item' }).getAttribute('href')).toBe('/blueprints/ok')
+  })
+
   it('leaves the Alert out when the confirmation has none', () => {
     const { alert: _alert, ...plain } = uninstall
     renderContent(buildConfirmModalProps(deleteRadius, noop, noop, plain).content)

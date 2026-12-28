@@ -8,14 +8,11 @@ import { InsideTabs, publishOpenTab } from '../../context/openTab'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
+import { tabNamesOf } from './tabNames'
 import styles from './Tabs.module.css'
 import type { Tabs as WidgetType } from './Tabs.type'
 
 export type TabsWidgetData = WidgetType['spec']['widgetData']
-
-/** What a `?tab=` can name a tab by, lower-cased: its stable key, its label (as the viewer reads it) and its resource. */
-const namesOf = ({ key, label, resourceRefId }: TabsWidgetData['items'][number]): string[] =>
-  [key, label, resourceRefId].map((name) => (name ?? '').trim().toLowerCase()).filter(Boolean)
 
 const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
   const { t } = useTranslation()
@@ -58,7 +55,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     const param = new URLSearchParams(window.location.search).get('tab')
     const requested = param?.trim().toLowerCase()
     if (!requested) { return undefined }
-    const index = items.findIndex((item) => namesOf(item).includes(requested))
+    const index = items.findIndex((item) => tabNamesOf(item).includes(requested))
     return index >= 0 ? `${uid}-${index}` : undefined
   }, [items, uid])
 
@@ -74,7 +71,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     const index = tabItems.findIndex((item) => item.key === key)
     const named = items[index]
     // The controls above the tabs hear which one is open (context/openTab), with no request made.
-    if (!inside) { publishOpenTab(uid, named ? namesOf(named) : null) }
+    if (!inside) { publishOpenTab(uid, named ? tabNamesOf(named) : null) }
     // The tab's stable key when it has one: the address then reads the same in every language.
     const name = (named?.key ?? '').trim() || (named?.label ?? '').trim()
     if (!name) { return }
@@ -106,7 +103,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
 
   // The tab open at first: the one the address names, else the first. Cleared when the tabs go.
   const firstOpen = defaultActiveKey ? items[Number(defaultActiveKey.slice(defaultActiveKey.lastIndexOf('-') + 1))] : items[0]
-  const firstNames = firstOpen ? namesOf(firstOpen).join('\u0000') : ''
+  const firstNames = firstOpen ? tabNamesOf(firstOpen).join('\u0000') : ''
   useEffect(() => {
     if (inside) { return undefined }
     publishOpenTab(uid, firstNames ? firstNames.split('\u0000') : null)

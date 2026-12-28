@@ -3,6 +3,7 @@ import { Alert, Collapse } from 'antd'
 import { t, useTranslation } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
+import { fieldDomId } from './fieldDomId'
 import styles from './Form.module.css'
 import type { Refusal } from './refusal'
 
@@ -15,7 +16,7 @@ export const MAX_LINKS = 5
  * "Save refused", with no count, and says what the apiserver said (its sentence, else its first cause) before any "Also refused":
  * that label is only for a cause ADDITIONAL to one already shown.
  */
-export const RefusalAlert = ({ onJump, refusal }: { onJump: (path: FieldPath) => void; refusal: Refusal }): React.ReactNode => {
+export const RefusalAlert = ({ formId, onJump, refusal }: { formId: string; onJump: (path: FieldPath) => void; refusal: Refusal }): React.ReactNode => {
   useTranslation()
   const { fields, message } = refusal
   // "Also refused" is for what comes AFTER something already said: a marked field, or the apiserver's own
@@ -38,7 +39,7 @@ export const RefusalAlert = ({ onJump, refusal }: { onJump: (path: FieldPath) =>
             {shown.map(({ label, path }) => (
               <li key={path.join('.')}>
                 <a
-                  href={`#${path.join('_')}`}
+                  href={`#${fieldDomId(formId, path)}`}
                   onClick={(event) => { event.preventDefault(); onJump(path) }}
                 >
                   {label}

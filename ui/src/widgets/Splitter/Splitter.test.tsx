@@ -63,7 +63,8 @@ describe('Splitter widget', () => {
   it('says so in the panel when its ref does not resolve', () => {
     renderSplitter({ items: [{ resourceRefId: 'left' }, { resourceRefId: 'missing' }] })
     expect(screen.getAllByTestId('child')).toHaveLength(1)
-    expect(screen.getByText(/missing/)).toBeTruthy()
+    expect(screen.getByText('This part of the page can’t be shown')).toBeTruthy()
+    expect(screen.queryByText(/missing|resourceRefId/)).toBeNull()
   })
 
   it('drops a panel whose ref the caller may not read, leaving no trace', () => {

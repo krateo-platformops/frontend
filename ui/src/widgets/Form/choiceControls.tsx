@@ -19,12 +19,20 @@ export interface Choice { label: string; value: string | number }
 /**
  * The values of a closed choice drawn as a segmented control, or undefined when it is a Select:
  * 2 to 4 values AND every label at most 16 characters. An `enum` holding anything but strings and
- * numbers is not one the control can hold. A `oneOf` of `{const, title}` is an author's own
- * presentation of the choice (labelledOptions.ts) and keeps its Select.
+ * numbers is not one the control can hold. A `oneOf` of `{const, title}` (labelledOptions.ts) is
+ * segments too when its options carry no description (those are the radio cards) and none is
+ * disabled, grouped or warned about, which a segment cannot say. Its labels, as shown in the
+ * language in force, are held to 16 characters: a language with a longer word gets the Select, and the value and payload are the same either way.
  */
 export const segmentsOf = (node: JSONSchema4): Choice[] | undefined => {
+  const labelled = labelledOptionsOf(node)
+  if (labelled) {
+    if (labelled.length < SEGMENTS_MIN || labelled.length > SEGMENTS_MAX) { return undefined }
+    if (labelled.some((option) => option.description || option.disabled || option.group || option.warning)) { return undefined }
+    return labelled.every((option) => option.label.length <= SEGMENT_LABEL_MAX) ? labelled.map(({ label, value }) => ({ label, value })) : undefined
+  }
   const values = node.enum
-  if (!Array.isArray(values) || labelledOptionsOf(node)) { return undefined }
+  if (!Array.isArray(values)) { return undefined }
   if (values.length < SEGMENTS_MIN || values.length > SEGMENTS_MAX) { return undefined }
   if (!values.every((value): value is string | number => typeof value === 'string' || typeof value === 'number')) { return undefined }
   const choices = values.map((value) => ({ label: String(value), value }))

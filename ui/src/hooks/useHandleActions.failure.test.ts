@@ -117,7 +117,8 @@ describe('everything but a Form submit is unchanged: it still toasts', () => {
     const ctx = await dispatch({ resourcesRefs: { items: [postRef] } })
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     const [[toast]] = vi.mocked(ctx.notification.error).mock.calls
-    expect(toast).toMatchObject({ placement: 'bottomLeft' })
+    // Where it appears is ToastHost's one setting, never the call's.
+    expect(toast).not.toHaveProperty('placement')
     // The status and its words sit behind the toast's Details (refusalToast.tsx); the element carries them as props.
     expect(JSON.stringify(toast.description)).toContain(`${code} - ${answer.reason}`)
   })
@@ -127,7 +128,7 @@ describe('everything but a Form submit is unchanged: it still toasts', () => {
     const ref = { ...postRef, path: '/call?resource=deployments&apiVersion=apps/v1&namespace=krateo-system', verb: 'PATCH' as const }
     const ctx = await dispatch({ resourcesRefs: { items: [ref] } })
     const [[toast]] = vi.mocked(ctx.notification.error).mock.calls
-    expect(JSON.stringify(toast.description)).toContain('You do not have permission to change deployments in krateo-system. Ask an admin for access.')
+    expect(JSON.stringify(toast.description)).toContain('You do not have permission to change deployments in krateo-system. Ask an administrator for access.')
   })
 
   it('a Button on a lost connection', async () => {

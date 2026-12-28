@@ -16,7 +16,7 @@ export interface Select {
      */
     widgetData: {
       /**
-       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and gives the count only when it is exact and more than none, so 15 minutes is never 0 hours; `{source:<field>|duration}` gives the finished length in the language of the viewer, in the largest of hours, minutes and seconds that holds it exactly, for a message that takes it as one argument) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
       publicSource?: {
         /**
@@ -131,6 +131,24 @@ export interface Select {
          */
         hintKey?: string
         /**
+         * a short note drawn under this option's group heading, in the normal font (the first option of a group that sets it supplies it). Without it the heading stands alone
+         */
+        groupNote?: string
+        /**
+         * the values for the placeholders of the message `groupNoteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupNoteKey`; if the message needs a value that is not here, `groupNote` is shown.
+         */
+        groupNoteParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `groupNote`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `groupNote` is shown, so keep writing it.
+         */
+        groupNoteKey?: string
+        /**
+         * this option stands for a whole class of things ("Platform"), not for one of a kind. In the multi-select panel it is drawn below the scrolling list, behind a line, always in view; in the closed control it is named by itself and the other picked values follow in `summaryWith`; and with such an option the master row shows no figure, since "all" is then more than the options listed
+         */
+        standalone?: boolean
+        /**
          * how many items carry this value (a facet count), shown beside the label and read as part of the option's accessible name ("Alert, 47"). When options carry counts, the multi-select panel's master row shows their sum instead of the number of options.
          */
         count?: number
@@ -229,6 +247,46 @@ export interface Select {
        * the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.
        */
       panelFooterKey?: string
+      /**
+       * how several picked values read in the closed control when one of them is `standalone`: `{standalone}` is that option's label and `{rest}` the others, as `summary` ("{standalone} and {rest}" reads "Platform and 2 tenants"; one other reads as its own label)
+       */
+      summaryWith?: string
+      /**
+       * the values for the placeholders of the message `summaryWithKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `summaryWithKey`; if the message needs a value that is not here, `summaryWith` is shown.
+       */
+      summaryWithParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `summaryWith`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summaryWith` is shown, so keep writing it.
+       */
+      summaryWithKey?: string
+      /**
+       * whether the multi-select panel draws its heading (the `label`) above the master row. Default true; false when the master row already says what the list is
+       */
+      panelHeading?: boolean
+      /**
+       * the text of the search field, with {count} replaced by the number of options ("Search {count} tenants"); used with `searchFrom`
+       */
+      searchPlaceholder?: string
+      /**
+       * the values for the placeholders of the message `searchPlaceholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `searchPlaceholderKey`; if the message needs a value that is not here, `searchPlaceholder` is shown.
+       */
+      searchPlaceholderParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the i18n message key for `searchPlaceholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `searchPlaceholder` is shown, so keep writing it.
+       */
+      searchPlaceholderKey?: string
+      /**
+       * from this many options the multi-select panel has a search field and says how many there are. Absent, no search
+       */
+      searchFrom?: number
+      /**
+       * how many items the top "all" row says it covers, drawn beside it. Absent, the figure is what it was: the sum of the options' counts when they carry counts, else the number of options. Set it when the options are not the things being counted (several rows can stand for one item). No figure is drawn beside a pinned `standalone` option
+       */
+      allCount?: number
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

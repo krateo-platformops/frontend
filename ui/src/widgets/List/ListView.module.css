@@ -17,16 +17,9 @@
   width: 10px;
 }
 
-/* Leading icon tile (catalog rows): soft-tint rounded square + colored glyph. */
+/* A row's icon tile (components/IconTile draws it): placement only here. */
 .tile {
-  align-items: center;
-  border-radius: var(--radius-md);
-  display: inline-flex;
   flex-shrink: 0;
-  font-size: var(--krateo-text-body);
-  height: 32px;
-  justify-content: center;
-  width: 32px;
 }
 
 /* Right-aligned reconcile-state text (relations rows): mono, color = row state
@@ -121,6 +114,13 @@
 .clickable a:not(.rowLink) {
   position: relative;
   z-index: 1;
+}
+
+/* The card's footer group (`.cardFootActions`, below) sits above the link's cover so its buttons and kebab take their own click, but its
+   box also holds the "Open ... →" cue, which is a hint and not a control: on its own the group caught the click meant for the cue and sent
+   it nowhere. The group lets a click through (`pointer-events: none`), and what in it is a control of its own takes it back. */
+.cardFootActions :is(button, input, select, textarea, [tabindex], a) {
+  pointer-events: auto;
 }
 
 /* A row's title and description, laid out as antd's Item.Meta does, in the type and spacing tokens (13px
@@ -521,12 +521,28 @@
 
 /* At-a-glance status glyph pinned top-right of the card (e.g. a blueprint's Ready condition).
    flex-shrink:0 + margin-left:auto keep it hugging the right edge as the title column flexes. */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .cardStatus {
   align-self: flex-start;
+  display: flex;
   flex-shrink: 0;
   font-size: var(--krateo-text-body);
   line-height: 1.5;
   margin-left: var(--spacing-sm, 8px);
+}
+
+.cardStatus:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* Meta line under the card name: category tag + version badge share one wrapping flex
@@ -549,11 +565,12 @@
   white-space: nowrap;
 }
 
-/* Version badge — bordered mono pill (mockup `.ver-badge`). It stays one line, and a value longer
-   than the card (the dashboard's "Blueprint install failures, ClickHouse disk below 20% free, …")
-   ends in an ellipsis, the whole of it in a tooltip, instead of running past the card and the panel:
-   it may shrink to the meta line (min-width: 0, max-width: 100%). A short value (a version) hugs its
-   text as before. */
+/* Version badge — bordered mono pill (mockup `.ver-badge`). A value longer than the card (the dashboard's
+   "Blueprint install failures, ClickHouse disk below 20% free, …", a service-desk card's "Bug · High
+   priority · #48213 · raised by …") wraps onto the next line inside the pill, whole, instead of being cut
+   at the card's edge: the pill may shrink to the meta line (min-width: 0, max-width: 100%) and a word
+   longer than the line breaks (overflow-wrap: anywhere). A short value (a version) hugs its text as
+   before. */
 .verBadge {
   border: 1px solid var(--border-color, rgb(230 237 243 / 16%));
   border-radius: var(--radius-sm);
@@ -563,9 +580,17 @@
   font-size: var(--krateo-text-label-sm);
   max-width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   padding: 0 var(--spacing-xsm);
-  white-space: nowrap;
+  white-space: normal;
+}
+
+/* The text inside the pill is not clipped (the tags' `.clipped` rule is): it flows with the pill. */
+.verBadge .clipped {
+  display: inline;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: inherit;
 }
 
 /* Category tag in a card: hug its content + left-align (a flex-column child would otherwise
@@ -575,16 +600,44 @@
   max-width: 100%;
 }
 
-/* 2-line clamped description body — grows to push the footer to the card bottom. */
+/* 2-line clamped description body. It is exactly its clamped height and never grows: a card stretched by the grid to its taller neighbour would
+   otherwise give this box more than two lines of room, and the lines after the ellipsis showed (half a line, then more text). The footer
+   (`margin-top: auto`) is what sits at the card's bottom. */
 .cardDesc {
   -webkit-box-orient: vertical;
   color: var(--gray-color);
   display: -webkit-box;
-  flex: 1;
+  flex: none;
   font-size: var(--krateo-text-body-sm);
   -webkit-line-clamp: 2;
   line-height: 1.5;
   overflow: hidden;
+}
+
+/* `descriptionNote` and `statusNote`: a second and a third, smaller line under the description (status first), in the secondary colour. The group takes the description's place (it grows to push the
+   footer down); the description keeps its two-line clamp inside it and the note, outside the clamp, is always whole. */
+.cardDescGroup {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--krateo-space-1);
+}
+
+.cardDescGroup .cardDesc {
+  flex: none;
+}
+
+.cardStatusNote {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cardDescNote {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.4;
 }
 
 /* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`.
@@ -618,6 +671,25 @@
   justify-content: flex-end;
   margin-left: auto;
   max-width: 100%;
+  pointer-events: none;
+}
+
+/* A footer button is never wider than its card: it may shrink below its words (`min-width: 0`), and only the words are cut, with an ellipsis, the full
+   words being its title. The icon keeps its size (`flex: none`): at 390 px a long name squashed it to a sliver. */
+.cardFootActions :global(.ant-btn) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cardFootActions :global(.ant-btn .ant-btn-icon) {
+  flex: none;
+}
+
+.cardActionWords {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Footer-left navigation cue ("Open incident →") on clickable cards — amber, in the body face at body-sm (a link is prose, not code),
@@ -713,6 +785,21 @@
   gap: var(--spacing-xs);
 }
 
+/* The arrow of a tile that leads somewhere: at rest in the muted ink, in the primary colour and a step right when the tile is hovered or focused. */
+.statGo {
+  color: var(--ant-color-text-description);
+  font-size: var(--krateo-text-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.statCard:hover .statGo,
+.statCard:focus-within .statGo {
+  color: var(--primary-color);
+  transform: translateX(2px);
+}
+
 /* A stat tile's title reads at a glance (portal review, Dashboard: "Open incidents" was hard to
    read): body size, bold, in the text colour, not antd's 13px muted label. The number stays the
    tile's strongest mark (31px); the caption below it stays muted. Only the Listy strip: the
@@ -752,6 +839,32 @@
 
 .statList .statCard {
   height: auto;
+}
+
+/* Statistic tiles inside an antd `grid` (Row and Col, not the strip above): the Row stretches its Cols to the tallest of the row, the Col is a
+   flex box so its item is stretched to that height too, and the card takes all of the item (the `height: 100%` of .statCard, which a stretched
+   flex item makes definite): every tile is as high as the tallest tile of its row and a missing caption never changes a row's height. */
+.statGrid :global(.ant-row) {
+  align-items: stretch;
+}
+
+.statGrid :global(.ant-col) {
+  display: flex;
+}
+
+.statGrid :global(.ant-col) > :global(.ant-list-item) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Phone, two columns (antd's `xs: 2`): an odd last tile takes the whole row, not half of it beside an empty half (no useless empty space). antd
+   gives each tile's wrapper its width as an inline style (`width: 50%`), so only !important beats it; the wrapper is told apart by that very style,
+   so a grid of any other phone width (a third, a quarter) is left as it is. */
+@media (width < 576px) {
+  .statGrid :global(.ant-row) > [style*='width: 50%']:last-child:nth-child(odd) {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
 }
 
 .statList .statCard :global(.ant-statistic) {
@@ -978,4 +1091,63 @@
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
   margin-top: var(--spacing-xs);
+}
+
+/* `subSecondaryPlacement: detail`: the end text (a date) sits on the title's line, and the row's text runs to its edge from the
+   second line on, so a long message is not squeezed into the width the date leaves. */
+.detailRow.detailRow {
+  display: block;
+}
+
+.detailRow > .meta {
+  max-width: 100%;
+  width: 100%;
+}
+
+.titleLine {
+  align-items: baseline;
+  display: flex;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.titleText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.titleLine > .extra {
+  flex: none;
+  font-weight: normal;
+  margin: 0;
+  width: auto;
+}
+
+/* The detail line: smaller than the message, after an arrow, and the message's own ink (never paler). */
+.detailLine {
+  align-items: flex-start;
+  display: flex;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-xs);
+  line-height: 1.5;
+  margin-top: var(--spacing-xs);
+}
+
+.detailArrow {
+  flex: none;
+  font-weight: 700;
+}
+
+.detailText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A message with a word that does not break (an address, a digest) wraps inside the row instead of running past its edge. */
+.detailRow .metaContent {
+  min-width: 0;
+}
+
+.detailRow .metaDescription {
+  overflow-wrap: anywhere;
 }

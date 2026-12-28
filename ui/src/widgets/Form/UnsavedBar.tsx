@@ -22,6 +22,7 @@ interface UnsavedBarProps {
   onDiscard: () => void
   submitDisabled: boolean
   submitDisabledReason?: string | undefined
+  submitRetry?: (() => void) | undefined
 }
 
 /**
@@ -31,7 +32,7 @@ interface UnsavedBarProps {
  * pinned to the bottom of the window (`.extra`). Whatever is counted is a value the person can see: a
  * secret is counted, never named (changeModel.ts).
  */
-export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, loading, onDiscard, submitDisabled, submitDisabledReason }: UnsavedBarProps): React.ReactNode => {
+export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, loading, onDiscard, submitDisabled, submitDisabledReason, submitRetry }: UnsavedBarProps): React.ReactNode => {
   useTranslation()
   if (changes.changed === 0) { return null }
   const names = changes.rows.filter((row) => row.changed).map((row) => row.field).join(', ')
@@ -47,7 +48,7 @@ export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, load
       </div>
       <Space>
         <Button disabled={disabled} htmlType='button' onClick={onDiscard}>{buttonConfig?.secondary?.label || t('app.widgets.form.unsaved-discard')}</Button>
-        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined}>
+        <ReasonNote reason={submitDisabled ? submitDisabledReason : undefined} retry={submitDisabled ? submitRetry : undefined}>
           <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' loading={loading} type='primary'>
             {primary?.label || t('app.widgets.form.save')}
           </Button>

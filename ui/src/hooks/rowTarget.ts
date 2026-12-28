@@ -61,7 +61,7 @@ export const targetFields = (action: WidgetAction | undefined): string[] => {
 /** Say that nothing was sent because the row does not name the object. */
 export const refuseUnbuildableTarget = (ctx: Pick<ActionContext, 'notification' | 'setLoading'>): undefined => {
   ctx.setLoading(false)
-  ctx.notification.error({ description: t('app.common.actions.target.unbuildable'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.target.unbuildable'), message: t('app.common.actions.error-title') })
 }
 
 /**

@@ -25,11 +25,12 @@ import { signInToAct, type WidgetTransport } from '../transport/widgetTransport'
 import type { WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { redactSecretValues, secretValuesOf } from '../utils/secretFields'
+import { SecretExpressionError } from '../utils/secretJq'
 import type { RestApiResponse } from '../utils/types'
 import { parseRetryAfter } from '../widgets/Form/postOutcome'
 
 import { handExtrasToPage } from './actionExtras'
-import { type FailureCause, httpFailure } from './actionFailure'
+import { type FailureCause, httpFailure, unsentFailure } from './actionFailure'
 import { parseJsonResponse } from './actionFetch'
 import { warnNextPageUnavailable } from './actionNavigate'
 import { reopenableOf, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
@@ -51,7 +52,7 @@ export const SERVICE_TIMEOUT_MS = 30_000
 const refuse = (ctx: ActionContext, description: string, title: string = t('app.common.actions.error-title')): void => {
   ctx.setLoading(false)
   ctx.message.destroy()
-  ctx.notification.error({ description, message: title, placement: 'bottomLeft' })
+  ctx.notification.error({ description, message: title })
 }
 
 /** The refusal's description: the sentence, the causes (links where the action says so), and the wait if one was asked. */
@@ -144,7 +145,7 @@ export const outcomeIsUnknown = (status: number, body: unknown): boolean => {
 const unknownOutcome = async (ctx: ActionContext, description: string): Promise<void> => {
   ctx.setLoading(false)
   ctx.message.destroy()
-  ctx.notification.warning({ description, message: t('app.common.actions.service.unknown-title'), placement: 'bottomLeft' })
+  ctx.notification.warning({ description, message: t('app.common.actions.service.unknown-title') })
   await ctx.invalidateQueries()
 }
 
@@ -183,7 +184,7 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
   if (ctx.writes === false || !ctx.service) {
     ctx.setLoading(false)
     ctx.message.destroy()
-    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title') })
 
     return
   }
@@ -274,7 +275,6 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
       ...(causes.length > 0 ? { duration: 0 } : {}),
       description: <RefusalBody causes={causes} ctx={ctx} retryAfter={retryAfter} sentence={sentence} />,
       message: t('app.common.actions.refused.title'),
-      placement: 'bottomLeft',
     })
 
     return
@@ -287,7 +287,7 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
   if (action.successMessage) {
     description = action.successMessage.startsWith('${') ? await displayText(() => evaluate(action.successMessage!), defaultDescription) : action.successMessage
   }
-  ctx.notification.success({ description, message: t('app.common.actions.success.title'), placement: 'bottomLeft' })
+  ctx.notification.success({ description, message: t('app.common.actions.success.title') })
   await handExtrasToPage(action.onSuccessSetExtras, evaluate, ctx.setActionExtras)
   // Afterwards the page rereads what it shows: there is no watch on a service.
   await ctx.invalidateQueries()
@@ -308,7 +308,9 @@ export const dispatchService = async (action: ServiceAction, runtime: ActionRunt
     await runService(action, runtime, ctx)
   } catch (error) {
     ctx.message.destroy()
-    ctx.notification.error({ ...thrownNotice(error), placement: 'bottomLeft' })
+    // A write refused before anything was sent (a secret field it would have needed on the server): a Form says so in the form.
+    if (error instanceof SecretExpressionError && runtime.onFailed?.(unsentFailure(error))) { return }
+    ctx.notification.error({ ...thrownNotice(error) })
   } finally {
     ctx.setLoading(false)
   }

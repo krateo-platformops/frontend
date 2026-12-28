@@ -45,7 +45,6 @@ describe('local evaluator — accepted shapes', () => {
 describe('local evaluator — denied shapes (anything else is not parsed)', () => {
   it.each([
     ['.json.password'], // not a ${} expression at all
-    ['${ .json }'], // the whole form
     ['${ . }'],
     ['${ .json.password + "x" }'],
     ['${ .json.password | @base64 }'],
@@ -60,7 +59,7 @@ describe('local evaluator — denied shapes (anything else is not parsed)', () =
     ['${ { (.json.k + "x"): .json.password } }'], // computed key that is not a plain path
     ['${ { (.json.k)?: .json.password } }'],
     ['${ { .json.k: .json.password } }'], // unparenthesised path key
-    ['${ { (.json): .json.password } }'],
+    ['${ { (.json): .json.password } }'], // the whole form is never a KEY
     ['${ { a: .json.password, b: "literal" } }'], // a literal value
     ['${ { a: .json.password, } }'], // trailing comma
     ['${ { "a,b": .json.password } }'], // comma in a quoted key
@@ -84,6 +83,57 @@ describe('local evaluator — denied shapes (anything else is not parsed)', () =
     expect(() => evaluateLocalExpression(missing, VALUES)).toThrow(/object keys must be strings/)
     const nonString = parseLocalExpression('${ { (.json.spec): .json.password } }')!
     expect(() => evaluateLocalExpression(nonString, VALUES)).toThrow(/object keys must be strings/)
+  })
+})
+
+describe('local evaluator — the whole form, and del()', () => {
+  const FORM = { __name__: 'site', __ns__: 'team', password: 's3cr3t!', spec: { size: 'm', token: 't' } }
+  it.each([
+    ['${ .json }', FORM],
+    ['${.json}', FORM],
+    ['${ .json | del(.__name__) }', { __ns__: 'team', password: 's3cr3t!', spec: { size: 'm', token: 't' } }],
+    ['${ .json | del(.__name__) | del(.__ns__) }', { password: 's3cr3t!', spec: { size: 'm', token: 't' } }],
+    ['${ .json|del(.spec.token) }', { __name__: 'site', __ns__: 'team', password: 's3cr3t!', spec: { size: 'm' } }],
+    ['${ .json | del(.missing) }', FORM],
+    ['${ .json | del(.missing.deeper) }', FORM],
+    ['${ .json.spec | del(.size) }', { token: 't' }],
+    ['${ { whole: .json, size: .json.spec.size } }', { size: 'm', whole: FORM }],
+  ])('%s → %j', (expression, expected) => {
+    const parsed = parseLocalExpression(expression)
+    expect(parsed).not.toBeNull()
+    expect(evaluateLocalExpression(parsed!, FORM)).toEqual(expected)
+  })
+
+  it('del() works on a copy: the form values are not changed', () => {
+    const values = { a: { b: 1 }, c: 2 }
+    evaluateLocalExpression(parseLocalExpression('${ .json | del(.a.b) | del(.c) }')!, values)
+    expect(values).toEqual({ a: { b: 1 }, c: 2 })
+  })
+
+  it('del() under a string is an error, as it is in jq', () => {
+    const parsed = parseLocalExpression('${ .json | del(.password.inner) }')!
+    expect(() => evaluateLocalExpression(parsed, FORM)).toThrow(/cannot index string/)
+  })
+
+  it.each([
+    ['${ .json | keys }'],
+    ['${ .json | tojson }'],
+    ['${ .json | del(.a) | keys }'],
+    ['${ .json | del(.a, .b) }'], // one path per del(), as the portal's forms write it
+    ['${ .json | del(.["a"]) }'],
+    ['${ .json | del(.a[0]) }'],
+    ['${ .json | del(.a?) }'],
+    ['${ .json | del(.a | .b) }'],
+    ['${ .json | del() }'],
+    ['${ .json | del(.) }'],
+    ['${ del(.a) }'],
+    ['${ .json[] }'],
+    ['${ .json + {a: 1} }'],
+    ['${ .json | walk(.) }'],
+    ['${ (.json | del(.a)) | walk(.) }'],
+    ['${ { spec: .json | del(.a) } }'], // del() only after a path, not inside an object value
+  ])('%s stays out of the grammar', (expression) => {
+    expect(parseLocalExpression(expression)).toBeNull()
   })
 })
 
@@ -150,8 +200,25 @@ describe('planOverride', () => {
     }
   })
 
-  it('reading the whole form while it holds a secret: refused', () => {
-    expect(() => planOverride('spec', '${ .json }', VALUES, secret)).toThrow(/reads the whole form/)
+  it('reading the whole form while it holds a secret: resolved in the browser (it was refused before), nothing for /jq', () => {
+    const plan = planOverride('spec', '${ .json }', VALUES, secret)
+    expect(plan).toEqual({ mode: 'local', touchesSecret: true, value: VALUES })
+  })
+
+  it('the whole form with del(): resolved locally, and still counts as holding the secret', () => {
+    const plan = planOverride('spec', '${ .json | del(.__secret_key__) | del(.__secret_value__) }', VALUES, secret)
+    const { __secret_key__: _k, __secret_value__: _v, ...rest } = VALUES
+    expect(plan).toEqual({ mode: 'local', touchesSecret: true, value: rest })
+  })
+
+  it('a whole-form expression outside the grammar is still refused while the form holds a secret', () => {
+    expect(() => planOverride('spec', '${ .json | keys }', VALUES, secret)).toThrow(/reads the whole form/)
+    expect(() => planOverride('spec', '${ .json | del(.a, .b) }', VALUES, secret)).toThrow(/reads the whole form/)
+    expect(() => planOverride('spec', '${ .json | walk(.) }', VALUES, secret)).toThrow(/reads the whole form/)
+  })
+
+  it('the whole form is never a computed key', () => {
+    expect(() => planOverride('x', '${ { (.json): .json.username } }', VALUES, secret)).toThrow(/reads the whole form/)
   })
 
   it('a local evaluation error is a refusal too', () => {

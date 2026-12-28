@@ -44,8 +44,8 @@
  * ── Delivery hardening (#256, snowplow 1.12.6 item 7) ────────────────────────
  * Snowplow now publishes a paced `refresh` frame on DELETE-semantics eviction, so
  * the browser half has to hold up its end. Four things follow, and they are all in
- * this file: a frame arriving inside the throttle window is DEFERRED rather than
- * dropped (the last change used to be lost); every refetch — event-driven or
+ * this file: a frame arriving while a read of that part runs is REMEMBERED (one more
+ * read when it ends) rather than dropped (the last change used to be lost); every refetch — event-driven or
  * re-validation — passes through ONE bounded queue, so no trigger can burst the
  * tab; a 401 re-authenticates instead of retrying to the 30 s ceiling forever; and
  * a reconnect re-validates the armed set, because frames published while we were
@@ -53,8 +53,11 @@
  */
 
 import type { Config } from '../context/ConfigContext'
+import type { AuthFailureCause } from '../utils/authFailureCause'
+import { isSessionEnding, onSessionEnding } from '../utils/sessionEnding'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
+import { refusalCauseOf } from './refusalCause'
 import { drainSseEvents, parseSseBlock } from './sseFrames'
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -110,8 +113,6 @@ export interface SubscribedCoords extends RefreshCoords {
 /** ≤512 widgets per connection, ≤16 KB decoded `sub` (snowplow returns 400 above either). */
 const MAX_WIDGETS = 512
 const MAX_SUB_BYTES = 16 * 1024
-/** Per-widget refetch throttle: a `refresh` means "data changed, refetch when convenient". */
-const REFRESH_THROTTLE_MS = 5000
 /** Coalesce the burst of arm/disarm calls a page navigation produces into one reconnect. */
 const RECONNECT_DEBOUNCE_MS = 200
 /** Capped exponential backoff between fetch-SSE reconnect attempts. */
@@ -314,12 +315,14 @@ export const __resetRefreshEntries = (): void => {
 // RefreshManager — one multiplexed /refreshes stream per tab
 // ────────────────────────────────────────────────────────────────────────────
 
-type Refetch = () => unknown
+/** What a widget hands over: react-query's `refetch`. The manager asks it NOT to cancel a read that is already running. */
+type Refetch = (options?: { cancelRefetch?: boolean }) => unknown
 
 /**
  * Holds the set of armed widgets, opens ONE fetch-SSE `/refreshes` stream for the
  * whole tab (rebuilt, debounced, when the armed set changes), and on each
- * `refresh` event refetches the matching widget(s) — throttled per widget.
+ * `refresh` event refetches the matching widget(s) at once: a report that comes while a
+ * read of that part runs leads to exactly one more read when it ends (see `again`).
  *
  * Exported (not just the singleton) so tests can drive a fresh instance with an
  * injected clock and feed refresh keys directly via `dispatchRefresh`.
@@ -334,7 +337,7 @@ export interface RefreshCredential {
   /** The bearer. Throws when no session is stored. */
   readonly getAccessToken: () => string
   /** The in-place session resume, raised on a 401. */
-  readonly resume: () => Promise<SessionResumeOutcome>
+  readonly resume: (cause?: AuthFailureCause) => Promise<SessionResumeOutcome>
 }
 
 export class RefreshManager {
@@ -342,15 +345,19 @@ export class RefreshManager {
   private readonly armed = new Map<string, { bodyOnly: boolean; coords: RefreshCoords; key: string }>()
   private readonly keyToWidgets = new Map<string, Set<string>>()
   private readonly refetchById = new Map<string, Refetch>()
-  /**
-   * Per-widget throttle window. `timer` runs for REFRESH_THROTTLE_MS after a leading-edge
-   * refetch; `pending` records that at least one frame arrived inside it. Replaces the old
-   * `lastRefetch` timestamp, which could only DROP a frame in the window — see scheduleRefetch.
-   */
-  private readonly throttle = new Map<string, { pending: boolean; timer: ReturnType<typeof setTimeout> | undefined }>()
+  /** Per widget: is a read of its query running right now, whoever started it. Read when a read of ours is about to start. */
+  private readonly isFetchingById = new Map<string, () => boolean>()
   /** FIFO of widgetIds waiting for a refetch slot, and the number currently in flight. */
   private readonly queue: string[] = []
   private inFlight = 0
+  /**
+   * Widgets with a read of OURS running, each under the token of that read. A report that arrives meanwhile never starts a
+   * second read (react-query would cancel the running one and start over: under constant reports a read longer than the
+   * window never finished, and the cancelled read held its slot as well). It is remembered in `again`, ONE per widget,
+   * whatever number of reports come, and answered by one more read when the running one ends.
+   */
+  private readonly running = new Map<string, symbol>()
+  private readonly again = new Map<string, boolean>()
   /** Widgets whose CURRENT refetch was triggered by a `refresh` frame — see wasRefetchEventTriggered. */
   private readonly eventTriggered = new Set<string>()
   /** Timers for a reconnect's staggered re-validation, so reset()/a newer reconnect can cancel them. */
@@ -395,10 +402,17 @@ export class RefreshManager {
    * to `refetch`. Returns a disarm fn (call on unmount). Re-arming the same
    * widgetId replaces its coords/key.
    */
-  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false): () => void {
+  arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false, isFetching?: () => boolean): () => void {
+    // A report remembered during a running read named the key the widget HAD. Under another key (a filter, a page) the widget
+    // reads its new data by itself; the old report must not start a read for it.
+    if (this.armed.get(widgetId)?.key !== refreshKey) {
+      this.again.delete(widgetId)
+    }
     this.removeFromKeyIndex(widgetId)
     this.armed.set(widgetId, { bodyOnly, coords, key: refreshKey })
     this.refetchById.set(widgetId, refetch)
+    this.isFetchingById.delete(widgetId)
+    if (isFetching) { this.isFetchingById.set(widgetId, isFetching) }
     let set = this.keyToWidgets.get(refreshKey)
     if (!set) {
       set = new Set()
@@ -412,8 +426,9 @@ export class RefreshManager {
   private disarm(widgetId: string): void {
     this.armed.delete(widgetId)
     this.refetchById.delete(widgetId)
-    this.clearThrottle(widgetId)
+    this.isFetchingById.delete(widgetId)
     this.eventTriggered.delete(widgetId)
+    this.again.delete(widgetId)
     // A queued refetch for an unmounted widget must not run: pump() re-checks refetchById, but
     // dropping it here keeps the queue from growing with dead ids on a page that churns widgets.
     const queued = this.queue.indexOf(widgetId)
@@ -422,12 +437,6 @@ export class RefreshManager {
     // Nothing armed, nothing to authorize: the session is not kept past the widgets that brought it.
     if (this.armed.size === 0) { this.credential = undefined }
     this.scheduleReconnect()
-  }
-
-  private clearThrottle(widgetId: string): void {
-    const state = this.throttle.get(widgetId)
-    if (state?.timer) { clearTimeout(state.timer) }
-    this.throttle.delete(widgetId)
   }
 
   /**
@@ -451,37 +460,7 @@ export class RefreshManager {
   dispatchRefresh(l1Key: string): void {
     const widgets = this.keyToWidgets.get(l1Key)
     if (!widgets) { return }
-    widgets.forEach((widgetId) => { this.scheduleRefetch(widgetId, true) })
-  }
-
-  /**
-   * Leading-edge refetch, then one TRAILING catch-up if more frames arrive inside the window.
-   *
-   * The previous shape compared a timestamp and RETURNED on a frame inside the window — the
-   * change that frame announced was simply lost, and since snowplow offers no replay it was lost
-   * permanently. That is the wrong trade for a signal that means "the data you are showing is
-   * out of date": suppressing the REFETCH is right, suppressing the FACT is not. Same coalescing
-   * shape as liveRefresh.ts:92-109 one file over, which had it right all along.
-   *
-   * `fromFrame` distinguishes an event-driven refetch from a reconnect re-validation; only the
-   * former makes a 404 a confirmed delete (see wasRefetchEventTriggered).
-   */
-  private scheduleRefetch(widgetId: string, fromFrame: boolean): void {
-    const state = this.throttle.get(widgetId)
-    if (state?.timer) {
-      state.pending = true
-      return
-    }
-    this.enqueueRefetch(widgetId, fromFrame)
-    const entry: { pending: boolean; timer: ReturnType<typeof setTimeout> | undefined } = { pending: false, timer: undefined }
-    entry.timer = setTimeout(() => {
-      entry.timer = undefined
-      this.throttle.delete(widgetId)
-      // Re-enter rather than refetching inline: the trailing catch-up opens its own window, so a
-      // continuously-changing object settles at one refetch per window instead of two per window.
-      if (entry.pending) { this.scheduleRefetch(widgetId, fromFrame) }
-    }, REFRESH_THROTTLE_MS)
-    this.throttle.set(widgetId, entry)
+    widgets.forEach((widgetId) => { this.enqueueRefetch(widgetId, true) })
   }
 
   /**
@@ -491,6 +470,11 @@ export class RefreshManager {
    * spreads a burst rather than limiting it.
    */
   private enqueueRefetch(widgetId: string, fromFrame: boolean): void {
+    if (this.running.has(widgetId)) {
+      // A read is running: remember that one more is owed (one, however many reports), keeping whether a report asked for it.
+      this.again.set(widgetId, fromFrame || this.again.get(widgetId) === true)
+      return
+    }
     if (fromFrame) { this.eventTriggered.add(widgetId) }
     if (!this.queue.includes(widgetId)) { this.queue.push(widgetId) }
     this.pump()
@@ -507,14 +491,27 @@ export class RefreshManager {
         continue
       }
       this.inFlight += 1
+      const token = Symbol(widgetId)
+      this.running.set(widgetId, token)
+      // A read of ANOTHER trigger is already running (a filter or page that changed, a write's re-read, a manual refresh): it may have
+      // started before the change this report is about. We join it (it is not cancelled) and owe ONE more read when it ends.
+      if (this.isFetchingById.get(widgetId)?.() === true) { this.again.set(widgetId, this.eventTriggered.has(widgetId)) }
       // Refetch returns `unknown` (react-query hands back a promise; a test may hand back
       // nothing), so normalize before settling. A rejection is the query's business, not ours —
       // we only need the slot back.
-      void Promise.resolve(refetch())
+      // `cancelRefetch: false`: should a read of another trigger be running, this one joins it instead of cancelling it.
+      void Promise.resolve(refetch({ cancelRefetch: false }))
         .catch(() => undefined)
         .finally(() => {
+          // A reset() while it ran has already cleared its books: nothing of this read is left to settle.
+          if (this.running.get(widgetId) !== token) { return }
+          this.running.delete(widgetId)
           this.inFlight -= 1
           this.eventTriggered.delete(widgetId)
+          // The report remembered during the read: one more read, at the END of the queue; dropped if the widget is gone.
+          const owed = this.again.get(widgetId)
+          this.again.delete(widgetId)
+          if (owed !== undefined && this.refetchById.has(widgetId)) { this.enqueueRefetch(widgetId, owed) }
           this.pump()
         })
     }
@@ -548,6 +545,8 @@ export class RefreshManager {
     this.controller = undefined
     this.clearRetryTimer()
     this.warnedTruncation = false
+    // This tab is ending the session (Sign out): the stream was closed by the click and is not opened again.
+    if (isSessionEnding()) { return }
 
     const coords = this.subCoords()
     if (coords.length === 0 || !this.baseUrl) { return }
@@ -681,6 +680,8 @@ export class RefreshManager {
       return
     }
     if (response.status === 401) {
+      // The end this tab itself began answers its own stream 401: no dialog, no retry.
+      if (isSessionEnding()) { return }
       // An expired token is not a transport fault, and treating it as one is why the gateway saw
       // 553 edge rejections in a single window: every attempt re-presents the SAME dead token,
       // fails, and backs off to the 30 s ceiling — forever, with no path back to a live stream.
@@ -698,7 +699,8 @@ export class RefreshManager {
       //
       // `logout` needs nothing: the session is gone, so getAccessToken() throws and connect()
       // returns early rather than opening a stream that would only 401 again.
-      void (this.credential?.resume() ?? Promise.resolve<SessionResumeOutcome>('logout')).then((outcome) => {
+      const { credential } = this
+      void (credential ? refusalCauseOf(response).then((cause) => credential.resume(cause)) : Promise.resolve<SessionResumeOutcome>('logout')).then((outcome) => {
         if (outcome === 'resumed') { this.scheduleReconnect() }
       }, () => undefined)
       return
@@ -790,7 +792,7 @@ export class RefreshManager {
     // granularity. Each widget takes an independent offset in [0, spread).
     ids.forEach((widgetId) => {
       this.revalidateTimers.push(setTimeout(() => {
-        this.scheduleRefetch(widgetId, false)
+        this.enqueueRefetch(widgetId, false)
       }, Math.round(Math.random() * spread)))
     })
   }
@@ -831,6 +833,15 @@ export class RefreshManager {
     }
   }
 
+  /** The click on Sign out: close the stream and every timer that would reopen it. `connect` then refuses to open another. */
+  stopForSessionEnd(): void {
+    this.controller?.abort()
+    this.controller = undefined
+    this.clearReconnectTimer()
+    this.clearRetryTimer()
+    this.clearRevalidateTimers()
+  }
+
   /** Test-only: tear down timers + the stream and forget all state. */
   reset(): void {
     this.controller?.abort()
@@ -838,15 +849,13 @@ export class RefreshManager {
     this.clearReconnectTimer()
     this.clearRetryTimer()
     this.clearRevalidateTimers()
-    this.throttle.forEach((state) => {
-      if (state.timer) { clearTimeout(state.timer) }
-    })
-    this.throttle.clear()
     this.armed.clear()
     this.keyToWidgets.clear()
     this.refetchById.clear()
     this.eventTriggered.clear()
     this.queue.length = 0
+    this.running.clear()
+    this.again.clear()
     this.inFlight = 0
     this.retryAttempt = 0
     this.revalidateOnConnect = false
@@ -857,6 +866,7 @@ export class RefreshManager {
 
 /** App-wide singleton: every widget arms against this one stream-per-tab. */
 export const refreshManager = new RefreshManager()
+onSessionEnding(() => { refreshManager.stopForSessionEnd() })
 
 /**
  * Whether the given widget currently has a live `/refreshes` subscription armed on

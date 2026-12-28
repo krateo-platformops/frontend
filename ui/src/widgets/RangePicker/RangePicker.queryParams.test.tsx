@@ -95,6 +95,17 @@ describe('RangePicker without them (unchanged)', () => {
     expect(Number(params.get('to'))).toBeGreaterThan(Number(params.get('from')))
   })
 
+  it('shows the dates only when the address says range=custom or says no range', () => {
+    const [from, to] = [String(dayjs('2026-12-01').startOf('day').unix()), String(dayjs('2026-12-15').endOf('day').unix())]
+    const shown = (query: string) => draw({}, `/?${query}`).inputs.map((input) => input.value)
+    expect(shown(`from=${from}&to=${to}`)).not.toEqual(['', ''])
+    expect(shown(`range=custom&from=${from}&to=${to}`)).not.toEqual(['', ''])
+    // A Select or a Segmented on the same page wrote a preset: its from and to are the old dates and must not be shown.
+    expect(shown(`range=24h&from=${from}&to=${to}`)).toEqual(['', ''])
+    cleanup()
+    expect(shown(`range=7d&from=${from}&to=${to}`)).toEqual(['', ''])
+  })
+
   it('names only one of the two: the picker stays on from / to', () => {
     const { inputs, search } = draw({ format: 'YYYY-MM-DD', queryParamFrom: 'costFrom' }, '/')
     pick(inputs, '2026-12-01', '2026-12-15')

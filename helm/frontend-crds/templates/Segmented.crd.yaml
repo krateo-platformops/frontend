@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -141,37 +141,37 @@ spec:
                       description: 'what the group of choices is, for a screen reader (eg: `Time range`): the segments name the options, not the question'
                       type: string
                     ariaLabelKey:
-                      description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+                      description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`.
                       type: string
                     ariaLabelParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown.'
+                      description: 'the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     block:
                       description: fill the container's width, the segments sharing it equally (antd Segmented `block`)
                       type: boolean
                     defaultValue:
-                      description: the choice shown while the URL has no `?<queryParam>=`. Choosing it removes the param, so the page's plain address stays its default. Unset, the first option
+                      description: the choice shown while the URL has no `?<queryParam>=`. Choosing it removes the param, so the page's plain address stays its default.
                       type: string
                     disabled:
                       description: disable every segment (antd Segmented `disabled`)
                       type: boolean
                     disabledOnTabs:
-                      description: 'the tab keys of the page''s Tabs widget on which this control is disabled: while the open tab is one of them (matched by its stable `key`, else its label, case-insensitive) the control is drawn disabled, and enabled on every other tab. Client-side: the open tab is read from the page, so switching tabs changes nothing in the data and refetches nothing. Use it for a control that sits above the Tabs and has no effect on some of them (a time range over a tab that shows the current state). Say why with `disabledOnTabsReason`.'
+                      description: 'the tab keys of the page''s Tabs widget on which this control is disabled: while the open tab is one of them (matched by its stable `key`, else its…'
                       items:
                         type: string
                       type: array
                     disabledOnTabsReason:
-                      description: why the control is disabled on a tab listed in `disabledOnTabs`, one plain sentence ("The range does not apply to Components"). Drawn on hover and focus beside the control while it is disabled that way.
+                      description: why the control is disabled on a tab listed in `disabledOnTabs`, one plain sentence ("The range does not apply to Components").
                       type: string
                     disabledOnTabsReasonKey:
-                      description: the i18n message key for `disabledOnTabsReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledOnTabsReason` is shown, so keep writing it.
+                      description: the i18n message key for `disabledOnTabsReason`, as `<area>.<widget>.<field>`.
                       type: string
                     disabledOnTabsReasonParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `disabledOnTabsReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledOnTabsReasonKey`; if the message needs a value that is not here, `disabledOnTabsReason` is shown.'
+                      description: 'the values for the placeholders of the message `disabledOnTabsReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {#…'
                       type: object
                     options:
                       description: the choices, in order (antd Segmented `options`)
@@ -184,26 +184,26 @@ spec:
                             description: 'a font awesome icon name drawn before the label (eg: `fa-table`)'
                             type: string
                           label:
-                            description: the text drawn in the segment. Unset, the value; set to an empty string with an `icon`, an icon-only segment (then give it a `tooltip`, which is also its accessible name)
+                            description: the text drawn in the segment.
                             type: string
                           labelKey:
-                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                             type: string
                           labelParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           tooltip:
                             description: a tooltip on the segment (antd option `tooltip`)
                             type: string
                           tooltipKey:
-                            description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+                            description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`.
                             type: string
                           tooltipParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
-                            description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.'
+                            description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                             type: object
                           value:
                             description: what is written to `?<queryParam>=`
@@ -214,10 +214,10 @@ spec:
                       minItems: 2
                       type: array
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -257,7 +257,7 @@ spec:
                       description: stack the segments vertically (antd Segmented `vertical`)
                       type: boolean
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -311,12 +311,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

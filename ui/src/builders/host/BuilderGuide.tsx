@@ -13,7 +13,7 @@
 import { Button, Card, Typography } from 'antd'
 import { useState } from 'react'
 
-import { t } from '../../i18n'
+import { useTranslation } from '../../i18n'
 import Steps from '../../widgets/Steps/Steps'
 import type { BuilderGuideSpec } from '../builderSpec'
 
@@ -43,6 +43,8 @@ const writeHidden = (builderName: string, hidden: boolean): void => {
 }
 
 export const BuilderGuide = ({ builderName, guide }: { builderName: string; guide?: BuilderGuideSpec }) => {
+  // BuilderHost draws this, not WidgetRenderer: subscribe, so a language change redraws it in place.
+  const { t } = useTranslation()
   const [hidden, setHidden] = useState(() => readHidden(builderName))
   if (!guide) {
     return null

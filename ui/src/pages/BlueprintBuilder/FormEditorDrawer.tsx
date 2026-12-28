@@ -30,11 +30,11 @@
 // eslint-disable-next-line no-restricted-imports -- a DrawerHeader + drawerCloseProps + LAYER drawer, as #86 §0.10 asks
 import { Alert, Button, Drawer, Input, Select, Space, type InputRef } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import SyntaxHighlighter from 'react-syntax-highlighter'
 
 import { VALUES_SCHEMA_PATH } from '../../components/Agentiko/blueprintDraft'
 import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
 import { PreviewFormSection } from '../../components/Agentiko/previewFormSection'
+import SyntaxHighlighter from '../../components/CodeHighlighter'
 import DismissButton from '../../components/DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import StatusPill from '../../components/StatusPill'

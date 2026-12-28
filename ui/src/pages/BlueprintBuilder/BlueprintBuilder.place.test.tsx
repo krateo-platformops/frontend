@@ -195,10 +195,10 @@ describe('BlueprintBuilder — placing (screen 5)', () => {
     const { provider } = await start('orders', { 'repositories.github.krateo.io': { status: 403 } })
     await placeRepository(provider)
     const template = provider.store.get()?.files['templates/repository.yaml'] ?? ''
-    expect(template).toContain('{{- /* Its CRD could not be read (snowplow answered 403), so spec is empty — fill it in. */}}')
+    expect(template).toContain('{{- /* Its CRD could not be read. You don’t have access, so spec is empty — fill it in. */}}')
     expect(template).toContain('\nspec: {}\n')
     expect(within(inspector()).getByTestId('placed-note').textContent)
-      .toContain('Its CRD could not be read (snowplow answered 403), so spec is empty — fill it in Chart files.')
+      .toContain('Its CRD could not be read. You don’t have access, so spec is empty — fill it in Chart files.')
   })
 
   it('9. a native Deployment: no read, the golden skeleton, and its readiness in its own words', async () => {

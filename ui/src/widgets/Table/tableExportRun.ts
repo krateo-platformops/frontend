@@ -20,13 +20,16 @@ import { anonymousFetch } from '../../public/anonymousTransport'
 import type { TransportFetch } from '../../transport/widgetTransport'
 
 import type { ExportFormat } from './tableExport'
+import { type Completeness, completenessOf, STAGE_OUTCOMES_HEADER } from './tableExportOutcomes'
 
 /** snowplow's marker that a csv/json export stopped at the row bound. */
 export const TRUNCATED_HEADER = 'x-export-truncated'
 
 export type ExportOutcome =
-  /** A file was produced. `truncated` means it holds the first 50,000 rows and no more. */
-  | { ok: true; truncated: boolean }
+  /** A file was produced. `truncated` means it holds the first 50,000 rows and no more; `incomplete` says part of the data could not be read (`failed`: the person chose to save it anyway) or may not be read by this person (`denied`). */
+  | { ok: true; truncated: boolean; incomplete?: 'denied' | 'failed' }
+  /** The person was asked about an incomplete file and said no: nothing was saved and nothing more is to be said. */
+  | { ok: false; cancelled: true; message: string }
   /** No file. `message` is snowplow's own, when it gave one. */
   | { ok: false; message: string }
   /** The token was refused; the session-resume modal has been raised and the caller shows nothing. */
@@ -41,6 +44,12 @@ export interface ExportTransport {
   fetch?: TransportFetch
   /** Called on a 401, mirroring the widget query's own handling. */
   onSessionExpired?: () => void
+  /**
+   * Asked when snowplow says part of the data could not be read, before the file is saved; true saves the file that was already fetched
+   * (no second request). Without it such a file is not saved. When snowplow later refuses such an export itself and takes a parameter
+   * for "export anyway", this is where the second request goes: the rest of the flow does not change.
+   */
+  confirmIncomplete?: () => Promise<boolean>
   /** Hands the file to the browser. Replaced in tests. */
   deliver?: (blob: Blob, filename: string) => void
 }
@@ -133,6 +142,11 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   if (blob.size === 0) {
     return { message: t('app.widgets.table.export-empty'), ok: false }
   }
+  // snowplow answers 200 with the rows it could read when a step failed or ran out of time (tableExportOutcomes.ts). Any other 2xx is not the answer it gives.
+  const completeness: Completeness = response.status === 200 ? completenessOf(response.headers.get(STAGE_OUTCOMES_HEADER)) : 'failed'
+  if (completeness === 'failed') {
+    if (!(await transport.confirmIncomplete?.())) { return { cancelled: true, message: '', ok: false } }
+  }
   deliver(blob, filename)
-  return { ok: true, truncated }
+  return completeness === 'complete' ? { ok: true, truncated } : { incomplete: completeness, ok: true, truncated }
 }

@@ -23,10 +23,10 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              description: APIVersion defines the versioned schema of this representation of an object.
               type: string
             kind:
-              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              description: Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to.
               type: string
             metadata:
               type: object
@@ -136,13 +136,13 @@ spec:
                     type: object
                   type: array
                 widgetData:
-                  description: The properties List renders. Where List wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
+                  description: The properties List renders.
                   properties:
                     actions:
                       description: the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by itemTemplate.rowActions.
                       properties:
                         copy:
-                          description: 'copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.'
+                          description: 'copy-to-clipboard actions: copy a value the page holds, with a toast that says so.'
                           items:
                             properties:
                               id:
@@ -152,15 +152,15 @@ spec:
                                 description: 'what the toast says once the text is copied. Unset: "Copied to the clipboard."'
                                 type: string
                               successMessageKey:
-                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               successMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               text:
-                                description: 'the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text.'
+                                description: the exact text to put on the clipboard (a manifest, a command, a URL, an id).
                                 type: string
                               type:
                                 description: type of copy action
@@ -170,6 +170,23 @@ spec:
                             required:
                               - id
                               - text
+                              - type
+                            type: object
+                          type: array
+                        dismiss:
+                          description: 'dismiss actions: close the drawer or dialog the button stands in, without writing anything.'
+                          items:
+                            properties:
+                              id:
+                                description: unique identifier for the action
+                                type: string
+                              type:
+                                description: type of dismiss action
+                                enum:
+                                  - dismiss
+                                type: string
+                            required:
+                              - id
                               - type
                             type: object
                           type: array
@@ -193,12 +210,19 @@ spec:
                                 description: the identifier of the route to navigate to
                                 type: string
                               pathValueKey:
-                                description: 'the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.'
+                                description: 'the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a…'
                                 type: string
                               queryKeys:
                                 additionalProperties:
                                   type: string
-                                description: 'query parameters added to the address when the person clicks: parameter name -> a message key of the catalog. Each value is the catalog text in the viewer''s language, URL-encoded. A key the catalog does not have adds nothing to the address (the key''s name is never shown as text). A parameter the `path` already carries keeps the `path`''s value. For an action that only names the words to hand on, such as a subject; not for data.'
+                                description: 'query parameters added to the address when the person clicks: parameter name -> a message key of the catalog.'
+                                type: object
+                              queryMessageValues:
+                                additionalProperties:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  type: object
+                                description: 'the values for the placeholders of the messages `queryKeys` names, by query parameter name: `{"body": {"name": "orders", "state": "failed"}}` fills…'
                                 type: object
                               requireConfirmation:
                                 description: whether user confirmation is required before navigating
@@ -224,7 +248,13 @@ spec:
                                 additionalProperties:
                                   description: the name of the row field (a column's valueKey) this extra takes its value from
                                   type: string
-                                description: 'request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widgets read and whose VALUES name the row field each takes its value from, e.g. `{"rowName": "name"}`. Only the fields named here are passed, never the whole row. They go into the request (`?extras=`) of EVERY widget inside the drawer or modal, not only the first (a Flex holding a Descriptions and a Form: each is read on its own), and win over the page''s own query and route extras there. Snowplow folds them into each widget''s template data at the TOP LEVEL, so a widgetDataTemplate or resourcesRefsTemplate reads `.<key>` (not `.extras.<key>`); a key the widget''s apiRef result already has WINS over the extra and silently shadows it, so choose distinctive keys (e.g. `rowNamespace`, `rowKind`, `rowName`). In an apiRef RESTAction the extras are read as `.<key>`, and in step filters also as `.extras.<key>`; a key that names a reserved dict key is refused with a 400. REQUIRED on the chart side: every widget in the drawer or modal that reads one of these keys must declare it in its `spec.keyExtras`; otherwise snowplow keys its cache without the row and can serve a cell stored for another row, or one stored with no extras, as an unprefilled answer. Without `extras`, or when fired from no row, the widget opens exactly as before.'
+                                description: request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table…
+                                type: object
+                              extrasValues:
+                                additionalProperties:
+                                  description: the text this extra takes, as the server wrote it
+                                  type: string
+                                description: 'request extras whose VALUES the server wrote: for a Button, Card or any widget that is not a row of a Table or List and so has no row to take values…'
                                 type: object
                               id:
                                 description: unique identifier for the drawer action
@@ -251,16 +281,22 @@ spec:
                                   - large
                                 type: string
                               title:
-                                description: title shown in the drawer header
+                                description: title shown in the drawer header.
                                 type: string
                               titleKey:
-                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
+                                type: string
+                              titleKeyField:
+                                description: 'optional, for a row action of a Table or List: the name of a field of the row that holds a catalog message KEY for the drawer title, so the title…'
                                 type: string
                               titleParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
+                              titleParamsField:
+                                description: 'optional, with `titleKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g.…'
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -283,7 +319,13 @@ spec:
                                 additionalProperties:
                                   description: the name of the row field (a column's valueKey) this extra takes its value from
                                   type: string
-                                description: 'request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widgets read and whose VALUES name the row field each takes its value from, e.g. `{"rowName": "name"}`. Only the fields named here are passed, never the whole row. They go into the request (`?extras=`) of EVERY widget inside the drawer or modal, not only the first (a Flex holding a Descriptions and a Form: each is read on its own), and win over the page''s own query and route extras there. Snowplow folds them into each widget''s template data at the TOP LEVEL, so a widgetDataTemplate or resourcesRefsTemplate reads `.<key>` (not `.extras.<key>`); a key the widget''s apiRef result already has WINS over the extra and silently shadows it, so choose distinctive keys (e.g. `rowNamespace`, `rowKind`, `rowName`). In an apiRef RESTAction the extras are read as `.<key>`, and in step filters also as `.extras.<key>`; a key that names a reserved dict key is refused with a 400. REQUIRED on the chart side: every widget in the drawer or modal that reads one of these keys must declare it in its `spec.keyExtras`; otherwise snowplow keys its cache without the row and can serve a cell stored for another row, or one stored with no extras, as an unprefilled answer. Without `extras`, or when fired from no row, the widget opens exactly as before.'
+                                description: request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table…
+                                type: object
+                              extrasValues:
+                                additionalProperties:
+                                  description: the text this extra takes, as the server wrote it
+                                  type: string
+                                description: 'request extras whose VALUES the server wrote: for a Button, Card or any widget that is not a row of a Table or List and so has no row to take values…'
                                 type: object
                               id:
                                 description: unique identifier for the modal action
@@ -304,7 +346,7 @@ spec:
                                 description: the identifier of the k8s custom resource that should be represented
                                 type: string
                               size:
-                                description: sets the Modal size, 'default' is 520px, 'large' is 80% of the screen width, 'fullscreen' is 100% of the screen width, 'custom' should be used with the 'customWidth' property
+                                description: sets the Modal size, 'default' is 520px, 'large' is 80% of the screen width, 'fullscreen' is 100% of the screen width, 'custom' should be used with…
                                 enum:
                                   - default
                                   - large
@@ -312,15 +354,15 @@ spec:
                                   - custom
                                 type: string
                               title:
-                                description: title shown in the modal header
+                                description: title shown in the modal header.
                                 type: string
                               titleKey:
-                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
                                 type: string
                               titleParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               type:
                                 description: type of modal action
@@ -338,13 +380,13 @@ spec:
                           items:
                             properties:
                               confirmAgentOnly:
-                                description: 'for a write to the person''s OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person''s own setting.'
+                                description: 'for a write to the person''s OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because…'
                                 type: boolean
                               confirmation:
-                                description: 'the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).'
+                                description: the words of the confirmation this action opens before it runs, written for the person deciding.
                                 properties:
                                   alert:
-                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint).
                                     properties:
                                       items:
                                         description: the objects the Alert is about, one line each under its text
@@ -360,27 +402,38 @@ spec:
                                               description: a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
                                               type: string
                                             tagKey:
-                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`.
                                               type: string
                                             tagParams:
                                               additionalProperties:
                                                 x-kubernetes-int-or-string: true
-                                              description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.'
+                                              description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                               type: object
+                                            tone:
+                                              description: 'the colour of this item''s tag, beside the tag''s own word: `success`, `warning`, `error` or `default` (no colour). Any other value reads as `default`.'
+                                              enum:
+                                                - success
+                                                - warning
+                                                - error
+                                                - default
+                                              type: string
                                           required:
                                             - label
                                           type: object
                                         type: array
+                                      itemsFrom:
+                                        description: 'the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one…'
+                                        type: string
                                       message:
                                         description: the Alert's text, e.g. "1 composition was created from it."
                                         type: string
                                       messageKey:
-                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
                                         type: string
                                       messageParams:
                                         additionalProperties:
                                           x-kubernetes-int-or-string: true
-                                        description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                        description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                         type: object
                                       type:
                                         description: 'the Alert''s type: warning (amber), info or error'
@@ -394,7 +447,7 @@ spec:
                                       - type
                                     type: object
                                   changes:
-                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes.
                                     items:
                                       properties:
                                         from:
@@ -404,12 +457,12 @@ spec:
                                           description: what the person calls the field, e.g. "Primary colour"
                                           type: string
                                         labelKey:
-                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                           type: string
                                         labelParams:
                                           additionalProperties:
                                             x-kubernetes-int-or-string: true
-                                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                           type: object
                                         name:
                                           description: 'the Form field''s name: the key the Form collects the value under'
@@ -422,41 +475,100 @@ spec:
                                         - name
                                       type: object
                                     type: array
+                                  fields:
+                                    description: at most eight answers of the submitting Form that this confirmation says in its own words, so a title or message can name what the person has just…
+                                    items:
+                                      properties:
+                                        as:
+                                          description: 'for a choice: `value` asks for the stored value (the const); absent, the option''s title in the viewer''s language'
+                                          enum:
+                                            - value
+                                          type: string
+                                        emptyKey:
+                                          description: the catalog key of the word for an optional field left empty; default `app.common.action-confirmation.no-value` ("none")
+                                          type: string
+                                        field:
+                                          description: 'the Form field whose answer fills it: the field''s whole name as one key, else its path (`group.name`); a leaf, never a group'
+                                          type: string
+                                        maxItems:
+                                          description: 'for a list: how many are named before `moreKey` says how many more (default 3)'
+                                          maximum: 10
+                                          minimum: 1
+                                          type: integer
+                                        maxLength:
+                                          description: 'for text: where it is cut with an ellipsis (default 80)'
+                                          maximum: 200
+                                          minimum: 1
+                                          type: integer
+                                        moreKey:
+                                          description: the catalog key of the message that names a list's rest, with `{head}` (also `{shown}`) and `{count}`; default…
+                                          type: string
+                                        param:
+                                          description: the placeholder name in the message, e.g. `who` for `{who}`
+                                          pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                                          type: string
+                                      required:
+                                        - field
+                                        - param
+                                      type: object
+                                    type: array
                                   message:
                                     description: one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
                                     type: string
                                   messageKey:
-                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
                                     type: string
                                   messageParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                    description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                    type: object
+                                  note:
+                                    description: 'a line of text below the alert (below the message when there is no alert), e.g. what holds for what the alert does not list. Absent or empty: no line.'
+                                    type: string
+                                  noteKey:
+                                    description: the i18n message key for `note`, as `<area>.<widget>.<field>`.
+                                    type: string
+                                  noteParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                    type: object
+                                  okDisabledReason:
+                                    description: why the OK button cannot be used now.
+                                    type: string
+                                  okDisabledReasonKey:
+                                    description: the i18n message key for `okDisabledReason`, as `<area>.<widget>.<field>`.
+                                    type: string
+                                  okDisabledReasonParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `okDisabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   okLabel:
                                     description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
                                     type: string
                                   okLabelKey:
-                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`.
                                     type: string
                                   okLabelParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.'
+                                    description: 'the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   title:
                                     description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
                                     type: string
                                   titleKey:
-                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
                                     type: string
                                   titleParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                    description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   typeToConfirm:
-                                    description: 'asks the person to type a name before the OK button is enabled, so a destructive action cannot be confirmed by habit. The dialog shows an input labelled with the name to type; OK stays disabled until the typed text equals `value` exactly (surrounding spaces are ignored, capitals count). The dialog''s own words come from the catalog, not from here. `value` may contain `${field}` placeholders, filled at click time from the row the action was fired on (Table and Listy rowActions) or from the submitting Form''s values, so one action serves every row; a field that holds a list is said the way a person would ("a, b and c", "a, b, c and 4 more", "none"), never as JSON; the same `${field}` placeholders work in this confirmation''s title, message, alert and OK label, and in the values of its `...Params`. If a placeholder in `value` cannot be filled, the action does not run and the person is told so: the gate is never dropped.'
+                                    description: asks the person to type a name before the OK button is enabled, so a destructive action cannot be confirmed by habit.
                                     properties:
                                       value:
                                         description: the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
@@ -469,11 +581,22 @@ spec:
                                   - okLabel
                                   - title
                                 type: object
+                              errorDetails:
+                                description: what the person can do about a refused write, shown under "Details" of the refusal toast ahead of the status and the server's own text, e.g. which…
+                                type: string
+                              errorDetailsKey:
+                                description: the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`.
+                                type: string
+                              errorDetailsParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                type: object
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
                                 type: string
                               errorMessageCases:
-                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.'
+                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its…'
                                 items:
                                   properties:
                                     fallback:
@@ -485,28 +608,28 @@ spec:
                                     params:
                                       additionalProperties:
                                         x-kubernetes-int-or-string: true
-                                      description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                      description: the values for the placeholders of the message `key` names.
                                       type: object
                                     status:
                                       description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
                                       type: string
                                     when:
-                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case…
                                       type: string
                                   required:
                                     - key
                                   type: object
                                 type: array
                               errorMessageKey:
-                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               errorMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                                description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               fanOutPath:
-                                description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action'
+                                description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by…'
                                 type: string
                               headers:
                                 description: 'array of headers as strings, format ''key: value'''
@@ -526,10 +649,29 @@ spec:
                                 required:
                                   - display
                                 type: object
+                              onConflict:
+                                description: 'what to do when the server refuses the write with 409 (the object changed since the page read it): read the object again, compare what the page…'
+                                properties:
+                                  reread:
+                                    description: '`id` of a `resourcesRefs` item with verb GET for the same object; its answer is the current object (`.current`).'
+                                    type: string
+                                  shown:
+                                    additionalProperties:
+                                      type: string
+                                    description: 'what the page showed of the object: a map of texts, filled like any other field of the widget (a `widgetDataTemplate` entry reading the object the…'
+                                    type: object
+                                  unchanged:
+                                    description: a `${…}` jq expression over `.shown`, `.current` (the object read again) and `.json` (the request body).
+                                    type: string
+                                required:
+                                  - reread
+                                  - shown
+                                  - unchanged
+                                type: object
                               onErrorSetExtras:
                                 additionalProperties:
                                   type: string
-                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` (each op carries its own) or `fanOutPath`'
+                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request…'
                                 maxProperties: 16
                                 type: object
                                 x-kubernetes-validations:
@@ -545,15 +687,15 @@ spec:
                                     description: message to display while waiting for the event
                                     type: string
                                   loadingMessageKey:
-                                    description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+                                    description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`.
                                     type: string
                                   loadingMessageParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown.'
+                                    description: 'the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   reloadRoutes:
-                                    description: Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
+                                    description: Re-fetch the route table before navigating.
                                     type: boolean
                                   timeout:
                                     default: 50
@@ -572,21 +714,210 @@ spec:
                               onSuccessSetExtras:
                                 additionalProperties:
                                   type: string
-                                description: 'extras the page''s other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page''s memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets'' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page''s RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form''s `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                description: 'extras the page''s other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as…'
                                 maxProperties: 16
                                 type: object
                                 x-kubernetes-validations:
                                   - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
                                     rule: '!(''slice'' in self || ''error'' in self)'
                               ops:
-                                description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
+                                description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN…'
                                 items:
                                   properties:
+                                    await:
+                                      description: 'an entry that writes nothing and WAITS: the set goes on to the next entry only when what this entry reads satisfies `until`.'
+                                      properties:
+                                        doneLabel:
+                                          description: the words beside an entry whose `state` is `done`. `doneLabelKey` names the catalog message for it.
+                                          type: string
+                                        doneLabelKey:
+                                          description: the i18n message key for `doneLabel`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        doneLabelParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `doneLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        entries:
+                                          description: a `${…}` jq expression over `.json`, `.read` and, for a wait over a list, `.gone`, `.left` and `.fresh` (the ids of a complete read that were not in…
+                                          type: string
+                                        expected:
+                                          description: 'for a wait over a list: a `${…}` jq expression over `.json` and `.before` that gives an array of ids (strings), the entries the set means to see go.'
+                                          type: string
+                                        keepOpenMessage:
+                                          description: 'what the person is told about leaving the page while it waits: nothing goes on by itself once the page is closed or reloaded.'
+                                          type: string
+                                        keepOpenMessageKey:
+                                          description: the i18n message key for `keepOpenMessage`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        keepOpenMessageParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `keepOpenMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        listed:
+                                          description: 'for a wait over a list: a `${…}` jq expression over `.json` and `.read` (one complete read) that gives an array of ids (strings), the entries that…'
+                                          type: string
+                                        message:
+                                          description: the sentence at the top of the waiting window, e.g. how many of the things being waited for are done.
+                                          type: string
+                                        messageKey:
+                                          description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        messageParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        newMessage:
+                                          description: the sentence of the window when a complete read of a wait over a list holds an entry that was not in the list the person confirmed (a new one, or…
+                                          type: string
+                                        newMessageKey:
+                                          description: the i18n message key for `newMessage`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        newMessageParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `newMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        note:
+                                          description: a line of text under the list while the window waits, e.g. what happens once the wait is over.
+                                          type: string
+                                        noteKey:
+                                          description: the i18n message key for `note`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        noteParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        otherLabel:
+                                          description: the words beside an entry whose `state` is `other` (listed, but not one of the things being waited for).
+                                          type: string
+                                        otherLabelKey:
+                                          description: the i18n message key for `otherLabel`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        otherLabelParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `otherLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        path:
+                                          description: 'the path of the GET: text, or a `${…}` jq expression over `.json` that gives it. It must begin with `/call?`, the one way the portal reads.'
+                                          type: string
+                                        progress:
+                                          description: 'the text of the progress bar the window shows when `entries` lists at least one: how far the wait is, e.g. "2 of 3 deleted".'
+                                          type: string
+                                        progressKey:
+                                          description: the i18n message key for `progress`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        progressParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `progressKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        refusedTitle:
+                                          description: 'the title of the window when a write AFTER this entry is refused: the window then says that write''s own `errorMessage` and lists `entries` as they…'
+                                          type: string
+                                        refusedTitleKey:
+                                          description: the i18n message key for `refusedTitle`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        refusedTitleParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `refusedTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        seen:
+                                          description: 'for a wait over a list: a `${…}` jq expression over `.json` and `.before` that gives an array of ids (strings), the entries that list held when the…'
+                                          type: string
+                                        stopLabel:
+                                          description: the label of the stop button, which has the focus while the window waits. `stopLabelKey` names the catalog message for it.
+                                          type: string
+                                        stopLabelKey:
+                                          description: the i18n message key for `stopLabel`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        stopLabelParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `stopLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        stoppedMessage:
+                                          description: 'the sentence the window says after a stop: what is still going on and that what was done is not undone.'
+                                          type: string
+                                        stoppedMessageKey:
+                                          description: the i18n message key for `stoppedMessage`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        stoppedMessageParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `stoppedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        stoppedNote:
+                                          description: a line of text under the list after a stop, e.g. what is still going on; with a count in its parameters a catalog message can be an ICU plural.
+                                          type: string
+                                        stoppedNoteKey:
+                                          description: the i18n message key for `stoppedNote`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        stoppedNoteParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `stoppedNoteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        stoppedTitle:
+                                          description: the title of the window after a stop. `stoppedTitleKey` names the catalog message for it.
+                                          type: string
+                                        stoppedTitleKey:
+                                          description: the i18n message key for `stoppedTitle`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        stoppedTitleParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `stoppedTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        title:
+                                          description: the title of the waiting window while it waits. Like `successMessage` it may be a `${…}` jq expression. `titleKey` names the catalog message for it.
+                                          type: string
+                                        titleKey:
+                                          description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        titleParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        until:
+                                          description: a `${…}` jq expression over `.json`, `.read` (this entry's answer) and, for a wait over a list, `.gone` and `.left` (the expected ids that are gone,…
+                                          type: string
+                                        waitingLabel:
+                                          description: the words beside an entry whose `state` is `waiting`; `{since}` in the catalog message is that entry's `since`, written by the browser in the…
+                                          type: string
+                                        waitingLabelKey:
+                                          description: the i18n message key for `waitingLabel`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        waitingLabelParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `waitingLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                      required:
+                                        - path
+                                      type: object
+                                    errorDetails:
+                                      description: what the person can do about it when THIS op is the one that fails, shown under "Details" of the toast ahead of the status and the server's own text.
+                                      type: string
+                                    errorDetailsKey:
+                                      description: the i18n message key for `errorDetails`, as `<area>.<widget>.<field>`.
+                                      type: string
+                                    errorDetailsParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `errorDetailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                      type: object
                                     errorMessage:
-                                      description: a message that will be displayed inside a toast when this op fails, in place of the set's own sentence (which counts what was applied). The first failing op's message is shown and the ops after it are not sent; the toast still says whether anything was applied before it. Say what already succeeded in the message when it matters (what the person has to do next).
+                                      description: a message that will be displayed inside a toast when this op fails, in place of the set's own sentence (which counts what was applied).
                                       type: string
                                     errorMessageCases:
-                                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change. On an op of an `ops` set: said when THIS op is the one that fails (the first failing op''s message is shown; the ops after it are not sent).'
+                                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its…'
                                       items:
                                         properties:
                                           fallback:
@@ -598,33 +929,39 @@ spec:
                                           params:
                                             additionalProperties:
                                               x-kubernetes-int-or-string: true
-                                            description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                            description: the values for the placeholders of the message `key` names.
                                             type: object
                                           status:
                                             description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
                                             type: string
                                           when:
-                                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case…
                                             type: string
                                         required:
                                           - key
                                         type: object
                                       type: array
                                     errorMessageKey:
-                                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`.
                                       type: string
                                     errorMessageParams:
                                       additionalProperties:
                                         x-kubernetes-int-or-string: true
-                                      description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                                      description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                       type: object
                                     fanOutPath:
-                                      description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
+                                      description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is…'
                                       type: string
+                                    okStatuses:
+                                      description: 'HTTP statuses that count as applied for this op: the set goes on to its next op and the outcome reports it as applied.'
+                                      items:
+                                        pattern: ^(402|40[4-79]|4(1[0-9]|2[0-8]|[3-9][0-9]))$
+                                        type: string
+                                      type: array
                                     onErrorSetExtras:
                                       additionalProperties:
                                         type: string
-                                      description: 'the same as the action''s `onErrorSetExtras`, for THIS op when it is the one that fails: key -> a `${…}` jq expression over the error body as `.response` (and the submitted values as `.json`), or plain text. A transport failure with no answer sets nothing.'
+                                      description: 'the same as the action''s `onErrorSetExtras`, for THIS op when it is the one that fails: key -> a `${…}` jq expression over the error body as…'
                                       maxProperties: 16
                                       type: object
                                       x-kubernetes-validations:
@@ -642,7 +979,7 @@ spec:
                                             description: name of the field to override
                                             type: string
                                           value:
-                                            description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
+                                            description: value to use for overriding the field. A `${…}` is a jq expression over the submitted values.
                                             type: string
                                         required:
                                           - name
@@ -650,10 +987,11 @@ spec:
                                         type: object
                                       type: array
                                     resourceRefId:
-                                      description: 'the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base'
+                                      description: 'the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base.'
                                       type: string
-                                  required:
-                                    - resourceRefId
+                                    when:
+                                      description: 'a `${...}` jq expression over the submitted values (`.json`): the entry joins the set only when it evaluates to true, so one submit can choose…'
+                                      type: string
                                   type: object
                                 type: array
                               payload:
@@ -668,13 +1006,61 @@ spec:
                                       description: name of the field to override
                                       type: string
                                     value:
-                                      description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
+                                      description: value to use for overriding the field. A `${…}` is a jq expression over the submitted values.
                                       type: string
                                   required:
                                     - name
                                     - value
                                   type: object
                                 type: array
+                              readFirst:
+                                description: reads what the action depends on right before it writes, and writes only if it still holds.
+                                properties:
+                                  mustHold:
+                                    description: checks, made in this order after the reads (and again after the second reads).
+                                    items:
+                                      properties:
+                                        message:
+                                          description: what the person is told when THIS check does not hold.
+                                          type: string
+                                        messageKey:
+                                          description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
+                                          type: string
+                                        messageParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                          type: object
+                                        that:
+                                          description: a `${…}` jq expression over `.json` (the submitted values), `.read` (the answers) and, for a fan-out, nothing else.
+                                          type: string
+                                      required:
+                                        - that
+                                      type: object
+                                    type: array
+                                  reads:
+                                    description: the GETs, made in this order; a `path` may read the answers of the entries before it as `.read.<name>`
+                                    items:
+                                      properties:
+                                        each:
+                                          description: 'name of an ARRAY field in the submitted values: one GET per element, in the array''s order, the element standing in for the field in `path`;…'
+                                          type: string
+                                        name:
+                                          description: 'the name the answer is read by: `.read.<name>`. Unique in the list.'
+                                          pattern: ^[a-z][A-Za-z0-9]*$
+                                          type: string
+                                        path:
+                                          description: 'the path of the GET: text, or a `${…}` jq expression over `.json` (the submitted values) and `.read` (the entries before this one) that gives it.'
+                                          type: string
+                                      required:
+                                        - name
+                                        - path
+                                      type: object
+                                    minItems: 1
+                                    type: array
+                                required:
+                                  - reads
+                                type: object
                               requireConfirmation:
                                 description: whether user confirmation is required before triggering the action
                                 type: boolean
@@ -685,15 +1071,15 @@ spec:
                                 description: a message that will be displayed inside a toast in case of success
                                 type: string
                               successMessageKey:
-                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               successMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               target:
-                                description: 'builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row''s own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action''s own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref''s verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller''s own permissions.'
+                                description: builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the…
                                 properties:
                                   apiVersion:
                                     description: the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
@@ -708,7 +1094,7 @@ spec:
                                     description: the object's plural resource name, e.g. `${resource}`
                                     type: string
                                   subresource:
-                                    description: 'optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow''s `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.'
+                                    description: 'optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its…'
                                     pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                     type: string
                                   verb:
@@ -730,18 +1116,18 @@ spec:
                                   - rest
                                 type: string
                               undo:
-                                description: 'makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.'
+                                description: makes the success toast carry an Undo button.
                                 properties:
                                   label:
                                     description: the Undo button's text. Absent, "Undo".
                                     type: string
                                   labelKey:
-                                    description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                    description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                     type: string
                                   labelParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                    description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   restore:
                                     description: the payload fields the undo puts back, each as it was before the action
@@ -762,18 +1148,18 @@ spec:
                                   - restore
                                 type: object
                               verify:
-                                description: 'makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.'
+                                description: makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes…
                                 type: string
                               verifyFailedMessage:
-                                description: 'what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.'
+                                description: 'what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect.'
                                 type: string
                               verifyFailedMessageKey:
-                                description: the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+                                description: the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               verifyFailedMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.'
+                                description: 'the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {#…'
                                 type: object
                             required:
                               - headers
@@ -782,31 +1168,31 @@ spec:
                             type: object
                           type: array
                         service:
-                          description: 'service actions: change something in a service that is not the Kubernetes API, with the person''s token. Fire one from a Button (`clickActionId`), a Form submit, a Dropdown item, or a Table or Listy row action (`rowActions[].actionId`). The browser sends the change to a service on the portal''s own address that the installation lists (config `SERVICE_ACTIONS`); the request goes only to that service''s path prefix, with the token in the `Authorization` header and no cookies. The body, confirmation, waiting state, messages, `errorMessageCases` and navigation are those of `rest`. Afterwards the page rereads what it shows. A public page can''t use this action. A connection that breaks after the request was sent means nobody knows whether it was done: the page says so and rereads, and never sends again by itself. One request per click.'
+                          description: 'service actions: change something in a service that is not the Kubernetes API, with the person''s token.'
                           items:
                             properties:
                               causeLinks:
-                                description: where a refusal's `details.causes[]` link to. A refusal can name what stands in the way, as the ordinary `{reason, field, message}` of a Kubernetes Status; for each cause whose `reason` has an entry here, the refusal shows it as a link to a page of the portal, with the cause's `message` as plain text beside it. A cause with no entry, or one that does not fit its entry, is shown as text. The action never guesses from the text.
+                                description: where a refusal's `details.causes[]` link to.
                                 items:
                                   properties:
                                     label:
-                                      description: 'the text the cause shows in place of its `field`, as a sentence of its own ("Declared by ${name} in ${namespace}"). Write the pieces as placeholders: `${reason}`, and each name in `parts` (or `${field}` when there is no `split`). They are filled from the cause as plain text, never as markup. If one cannot be filled (the `field` does not cut into `parts`, or a piece is empty) the cause is shown as it would be without a `label`: its `field`, else its `reason`. With a `label` the service''s own `message` is not repeated beside it. With `labelKey`, give `labelParams` the same placeholders (`{"name": "${name}"}`) for the catalog message''s arguments.'
+                                      description: the text the cause shows in place of its `field`, as a sentence of its own ("Declared by ${name} in ${namespace}").
                                       type: string
                                     labelKey:
-                                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                       type: string
                                     labelParams:
                                       additionalProperties:
                                         x-kubernetes-int-or-string: true
-                                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                       type: object
                                     parts:
-                                      description: the names of the pieces `field` is cut into, in order, for the placeholders of `path`. `field` must give exactly this many pieces, or the cause is shown as text.
+                                      description: the names of the pieces `field` is cut into, in order, for the placeholders of `path`.
                                       items:
                                         type: string
                                       type: array
                                     path:
-                                      description: 'the portal page the cause links to: an absolute path of this portal (`/…`, never `//`), with `${part}` placeholders filled from `field` as `parts` and `split` say, each encoded as ONE path segment. Without `split` the whole `field` is the one placeholder `${field}`, which is what a name alone, or a full name that starts with a slash, uses.'
+                                      description: 'the portal page the cause links to: an absolute path of this portal (`/…`, never `//`), with `${part}` placeholders filled from `field` as `parts`…'
                                       type: string
                                     reason:
                                       description: the `reason` of the cause this entry is for
@@ -820,10 +1206,10 @@ spec:
                                   type: object
                                 type: array
                               confirmation:
-                                description: 'the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).'
+                                description: the words of the confirmation this action opens before it runs, written for the person deciding.
                                 properties:
                                   alert:
-                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint).
                                     properties:
                                       items:
                                         description: the objects the Alert is about, one line each under its text
@@ -839,27 +1225,38 @@ spec:
                                               description: a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
                                               type: string
                                             tagKey:
-                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`.
                                               type: string
                                             tagParams:
                                               additionalProperties:
                                                 x-kubernetes-int-or-string: true
-                                              description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.'
+                                              description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                               type: object
+                                            tone:
+                                              description: 'the colour of this item''s tag, beside the tag''s own word: `success`, `warning`, `error` or `default` (no colour). Any other value reads as `default`.'
+                                              enum:
+                                                - success
+                                                - warning
+                                                - error
+                                                - default
+                                              type: string
                                           required:
                                             - label
                                           type: object
                                         type: array
+                                      itemsFrom:
+                                        description: 'the name of a field of the row this action fires from (a Table or List row action) whose value is a list: the Alert then names those objects, one…'
+                                        type: string
                                       message:
                                         description: the Alert's text, e.g. "1 composition was created from it."
                                         type: string
                                       messageKey:
-                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
                                         type: string
                                       messageParams:
                                         additionalProperties:
                                           x-kubernetes-int-or-string: true
-                                        description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                        description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                         type: object
                                       type:
                                         description: 'the Alert''s type: warning (amber), info or error'
@@ -873,7 +1270,7 @@ spec:
                                       - type
                                     type: object
                                   changes:
-                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes.
                                     items:
                                       properties:
                                         from:
@@ -883,12 +1280,12 @@ spec:
                                           description: what the person calls the field, e.g. "Primary colour"
                                           type: string
                                         labelKey:
-                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                           type: string
                                         labelParams:
                                           additionalProperties:
                                             x-kubernetes-int-or-string: true
-                                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                           type: object
                                         name:
                                           description: 'the Form field''s name: the key the Form collects the value under'
@@ -901,41 +1298,100 @@ spec:
                                         - name
                                       type: object
                                     type: array
+                                  fields:
+                                    description: at most eight answers of the submitting Form that this confirmation says in its own words, so a title or message can name what the person has just…
+                                    items:
+                                      properties:
+                                        as:
+                                          description: 'for a choice: `value` asks for the stored value (the const); absent, the option''s title in the viewer''s language'
+                                          enum:
+                                            - value
+                                          type: string
+                                        emptyKey:
+                                          description: the catalog key of the word for an optional field left empty; default `app.common.action-confirmation.no-value` ("none")
+                                          type: string
+                                        field:
+                                          description: 'the Form field whose answer fills it: the field''s whole name as one key, else its path (`group.name`); a leaf, never a group'
+                                          type: string
+                                        maxItems:
+                                          description: 'for a list: how many are named before `moreKey` says how many more (default 3)'
+                                          maximum: 10
+                                          minimum: 1
+                                          type: integer
+                                        maxLength:
+                                          description: 'for text: where it is cut with an ellipsis (default 80)'
+                                          maximum: 200
+                                          minimum: 1
+                                          type: integer
+                                        moreKey:
+                                          description: the catalog key of the message that names a list's rest, with `{head}` (also `{shown}`) and `{count}`; default…
+                                          type: string
+                                        param:
+                                          description: the placeholder name in the message, e.g. `who` for `{who}`
+                                          pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                                          type: string
+                                      required:
+                                        - field
+                                        - param
+                                      type: object
+                                    type: array
                                   message:
                                     description: one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
                                     type: string
                                   messageKey:
-                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`.
                                     type: string
                                   messageParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                    description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                    type: object
+                                  note:
+                                    description: 'a line of text below the alert (below the message when there is no alert), e.g. what holds for what the alert does not list. Absent or empty: no line.'
+                                    type: string
+                                  noteKey:
+                                    description: the i18n message key for `note`, as `<area>.<widget>.<field>`.
+                                    type: string
+                                  noteParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                                    type: object
+                                  okDisabledReason:
+                                    description: why the OK button cannot be used now.
+                                    type: string
+                                  okDisabledReasonKey:
+                                    description: the i18n message key for `okDisabledReason`, as `<area>.<widget>.<field>`.
+                                    type: string
+                                  okDisabledReasonParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `okDisabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   okLabel:
                                     description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
                                     type: string
                                   okLabelKey:
-                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`.
                                     type: string
                                   okLabelParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.'
+                                    description: 'the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   title:
                                     description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
                                     type: string
                                   titleKey:
-                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`.
                                     type: string
                                   titleParams:
                                     additionalProperties:
                                       x-kubernetes-int-or-string: true
-                                    description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                    description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                     type: object
                                   typeToConfirm:
-                                    description: 'asks the person to type a name before the OK button is enabled, so a destructive action cannot be confirmed by habit. The dialog shows an input labelled with the name to type; OK stays disabled until the typed text equals `value` exactly (surrounding spaces are ignored, capitals count). The dialog''s own words come from the catalog, not from here. `value` may contain `${field}` placeholders, filled at click time from the row the action was fired on (Table and Listy rowActions) or from the submitting Form''s values, so one action serves every row; a field that holds a list is said the way a person would ("a, b and c", "a, b, c and 4 more", "none"), never as JSON; the same `${field}` placeholders work in this confirmation''s title, message, alert and OK label, and in the values of its `...Params`. If a placeholder in `value` cannot be filled, the action does not run and the person is told so: the gate is never dropped.'
+                                    description: asks the person to type a name before the OK button is enabled, so a destructive action cannot be confirmed by habit.
                                     properties:
                                       value:
                                         description: the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
@@ -952,7 +1408,7 @@ spec:
                                 description: a message that will be displayed inside a toast in case of error
                                 type: string
                               errorMessageCases:
-                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change. For a `service` action the refusal is the service''s own answer: `.response.message` and `.response.details.causes[]` are available to `when` and to the params, and the service''s code is the start of the message (`in_use: …`), because `reason` can be shared by several codes.'
+                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its…'
                                 items:
                                   properties:
                                     fallback:
@@ -964,25 +1420,25 @@ spec:
                                     params:
                                       additionalProperties:
                                         x-kubernetes-int-or-string: true
-                                      description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                      description: the values for the placeholders of the message `key` names.
                                       type: object
                                     status:
                                       description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
                                       type: string
                                     when:
-                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case…
                                       type: string
                                   required:
                                     - key
                                   type: object
                                 type: array
                               errorMessageKey:
-                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               errorMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                                description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               id:
                                 description: unique identifier for the action
@@ -1007,26 +1463,26 @@ spec:
                               onErrorSetExtras:
                                 additionalProperties:
                                   type: string
-                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request…'
                                 maxProperties: 16
                                 type: object
                                 x-kubernetes-validations:
                                   - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
                                     rule: '!(''slice'' in self || ''error'' in self)'
                               onSuccessNavigateTo:
-                                description: url to navigate to after successful execution. A `${…}` jq expression over the answer (the object the service answered is `.response`), e.g. `/groups/${.response.id}`, for a change that creates something and answers its id.
+                                description: url to navigate to after successful execution.
                                 type: string
                               onSuccessSetExtras:
                                 additionalProperties:
                                   type: string
-                                description: 'extras the page''s other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page''s memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets'' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page''s RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form''s `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                description: 'extras the page''s other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as…'
                                 maxProperties: 16
                                 type: object
                                 x-kubernetes-validations:
                                   - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
                                     rule: '!(''slice'' in self || ''error'' in self)'
                               path:
-                                description: 'where the change goes, relative to the service''s path prefix, starting with `/`, e.g. `/groups/${id}/members`. Optional: without it the request goes to the prefix itself (no trailing slash is added: that is another address). A `${name}` placeholder takes a value from the row (a row action), the form''s values (a Form submit) or the page''s parameters, the row or form first and then the page, and is encoded as ONE path segment (a value that would become `.` or `..` is refused); text next to a placeholder is kept as written (`/resources/${namespace}/apps/v1/deployments/${name}`). A placeholder with no plain value (missing, empty, a list) sends nothing and tells the person: a change is never sent to a half-built address. The path is a template: a whole path computed by an expression is not accepted, because the check on where the person''s token may go has to see its fixed part. It carries no `?` or `#` (use `query`), and a `..` or an encoded dot is refused.'
+                                description: where the change goes, relative to the service's path prefix, starting with `/`, e.g. `/groups/${id}/members`.
                                 pattern: ^/([^/\\?#\s][^\\?#\s]*)?$
                                 type: string
                               payloadToOverride:
@@ -1037,7 +1493,7 @@ spec:
                                       description: name of the field to override
                                       type: string
                                     value:
-                                      description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
+                                      description: value to use for overriding the field. A `${…}` is a jq expression over the submitted values.
                                       type: string
                                   required:
                                     - name
@@ -1047,25 +1503,25 @@ spec:
                               query:
                                 additionalProperties:
                                   type: string
-                                description: 'the query parameters of the request: name -> text. Names are written as is. A value may carry `${name}` placeholders (the same three sources as `path`) and is encoded as ONE value, so a deletion can send the number a person confirmed (`{"people": "${people}"}` gives `DELETE …/{id}?people=5`). A value with no plain value means nothing is sent.'
+                                description: 'the query parameters of the request: name -> text. Names are written as is.'
                                 type: object
                               requireConfirmation:
                                 description: whether user confirmation is required before triggering the action
                                 type: boolean
                               service:
-                                description: 'the name of a service the installation lists in its configuration (config `SERVICE_ACTIONS`), never an address. A service that is not listed is not reachable: the action is drawn disabled, with a reason, and nothing is sent.'
+                                description: the name of a service the installation lists in its configuration (config `SERVICE_ACTIONS`), never an address.
                                 pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$
                                 type: string
                               successMessage:
                                 description: a message that will be displayed inside a toast in case of success
                                 type: string
                               successMessageKey:
-                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`.
                                 type: string
                               successMessageParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               type:
                                 description: type of action to execute
@@ -1093,15 +1549,15 @@ spec:
                       description: antd List footer (ReactNode in antd; string here)
                       type: string
                     footerKey:
-                      description: the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it.
+                      description: the i18n message key for `footer`, as `<area>.<widget>.<field>`.
                       type: string
                     footerNavigateTo:
-                      description: 'in-app route the footer opens (e.g. /incidents); when set the footer renders as a link. Not an antd prop: antd''s footer is a ReactNode, and a CR can only say where it goes.'
+                      description: in-app route the footer opens (e.g. /incidents); when set the footer renders as a link.
                       type: string
                     footerParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `footerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerKey`; if the message needs a value that is not here, `footer` is shown.'
+                      description: 'the values for the placeholders of the message `footerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     grid:
                       description: antd List grid layout (ListGridType); presence enables grid mode
@@ -1135,15 +1591,15 @@ spec:
                       description: antd List header (ReactNode in antd; string here)
                       type: string
                     headerKey:
-                      description: the i18n message key for `header`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `header` is shown, so keep writing it.
+                      description: the i18n message key for `header`, as `<area>.<widget>.<field>`.
                       type: string
                     headerParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
-                      description: 'the values for the placeholders of the message `headerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headerKey`; if the message needs a value that is not here, `header` is shown.'
+                      description: 'the values for the placeholders of the message `headerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
                     hideWhenEmpty:
-                      description: 'When there are no items, render nothing (null) instead of the antd Empty ''No data'' placeholder. Enables a server-driven conditional section: the RA emits items only when a condition holds (e.g. compositions count == 0), so the section appears/disappears with the data without any client-side logic.'
+                      description: When there are no items, render nothing (null) instead of the antd Empty 'No data' placeholder.
                       type: boolean
                     itemLayout:
                       description: antd List itemLayout
@@ -1176,10 +1632,10 @@ spec:
                               description: optional trailing {dot.path} label (e.g. the % text or 7/7)
                               type: string
                             labelKeyField:
-                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the bar''s label, so a count the data builds ("5 · 3 need attention") reads in the viewer''s language. Where the item''s field is a non-empty string the bar shows that message, filled from `labelParamsField`; `label` is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the label is its template, as before.'
+                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the bar''s label, so a count the data builds ("5 · 3 need attention")…'
                               type: string
                             labelParamsField:
-                              description: 'optional, with `labelKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                              description: 'optional, with `labelKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one,…'
                               type: string
                             percent:
                               description: '{dot.path} to a 0-100 number (e.g. {healthPercent})'
@@ -1195,24 +1651,24 @@ spec:
                               type: string
                           type: object
                         cardCta:
-                          description: card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
+                          description: card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text +…
                           type: string
                         cardCtaKey:
-                          description: the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it.
+                          description: the i18n message key for `cardCta`, as `<area>.<widget>.<field>`.
                           type: string
                         cardCtaKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s call-to-action cue (`cardCta`), so a cue that differs per row reads in the viewer''s language. Where the item''s field is a non-empty string the card shows that message, filled from `cardCtaParamsField`; the `cardCta` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the cue is `cardCta` (or the message `cardCtaKey` names), as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s call-to-action cue (`cardCta`), so a cue that differs per…'
                           type: string
                         cardCtaParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `cardCtaKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `cardCtaKey`; if the message needs a value that is not here, `cardCta` is shown.'
+                          description: 'the values for the placeholders of the message `cardCtaKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                         cardCtaParamsField:
-                          description: 'optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one,…'
                           type: string
                         cardInstalled:
-                          description: 'card rowVariant: a line above the card''s footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal''s, in the viewer''s language.'
+                          description: 'card rowVariant: a line above the card''s footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 ·…'
                           properties:
                             latest:
                               description: '{dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half'
@@ -1239,19 +1695,28 @@ spec:
                               type: string
                           type: object
                         description:
-                          description: 'longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
+                          description: longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description).
                           type: string
                         descriptionKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s card body line (`description`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `descriptionParamsField`; the `description` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s card body line (`description`), so words the data builds…'
+                          type: string
+                        descriptionNote:
+                          description: '{dot.path} to a second, smaller line under a card''s `description`, in the secondary colour (e.g. what a catalog tile creates, under its sentence);…'
+                          type: string
+                        descriptionNoteKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s second line (`descriptionNote`), so words the data builds…'
+                          type: string
+                        descriptionNoteParamsField:
+                          description: 'optional, with `descriptionNoteKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text…'
                           type: string
                         descriptionParamsField:
-                          description: 'optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of…'
                           type: string
                         ellipsis:
                           description: one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
                           type: boolean
                         extraTag:
-                          description: a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+                          description: a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags.
                           properties:
                             color:
                               description: the pill's colour, resolved per item like the row's own `color`.
@@ -1272,17 +1737,31 @@ spec:
                               description: '{dot.path} template for the pill''s words, resolved against the item (data, shown as delivered).'
                               type: string
                             textKeyField:
-                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the pill''s words, so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.'
+                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the pill''s words, so words the data builds read in the viewer''s…'
                               type: string
                             textParamsField:
-                              description: 'optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                              description: 'optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one,…'
                               type: string
+                          type: object
+                        fieldKeys:
+                          additionalProperties:
+                            properties:
+                              keyField:
+                                description: the name of a field of each item that holds the catalog message KEY for the field this entry is under.
+                                type: string
+                              paramsField:
+                                description: 'optional, with `keyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g.…'
+                                type: string
+                            required:
+                              - keyField
+                            type: object
+                          description: 'optional: which item field holds which catalog words, for what a row action reads from the item (a drawer''s title, a confirmation''s sentence).'
                           type: object
                         formats:
                           description: Per-field rendering applied after each {dot.path} resolves.
                           properties:
                             primaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4…'
                               enum:
                                 - text
                                 - age
@@ -1293,7 +1772,7 @@ spec:
                                 - relative
                               type: string
                             secondaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4…'
                               enum:
                                 - text
                                 - age
@@ -1304,7 +1783,7 @@ spec:
                                 - relative
                               type: string
                             subPrimaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4…'
                               enum:
                                 - text
                                 - age
@@ -1315,7 +1794,7 @@ spec:
                                 - relative
                               type: string
                             subSecondaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4…'
                               enum:
                                 - text
                                 - age
@@ -1330,7 +1809,7 @@ spec:
                           description: 'Deprecated, not read since 1.8.182: it fed the page header''s worst-child pill, which is gone. Kept so charts that still set it validate'
                           type: string
                         highlight:
-                          description: 'statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile''s border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight'
+                          description: 'statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile''s border in its `color` (in the text colour when it has…'
                           type: string
                         highlightSlots:
                           description: 'which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word in another slot is not marked.'
@@ -1343,13 +1822,13 @@ spec:
                             type: string
                           type: array
                         highlightTerm:
-                          description: 'a term to emphasise in the row''s text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page''s URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked.'
+                          description: 'a term to emphasise in the row''s text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn…'
                           type: string
                         icon:
                           description: '{dot.path} to an icon name, or a literal name, shown at the row leading edge.'
                           type: string
                         iconVariant:
-                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row''s color and on the height of the primary text''s first line: a check or a cross before a sentence)'
+                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the…'
                           enum:
                             - avatar
                             - tile
@@ -1357,39 +1836,39 @@ spec:
                             - inline
                           type: string
                         linkText:
-                          description: the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
+                          description: the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a…
                           type: string
                         linkTextKey:
-                          description: the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it.
+                          description: the i18n message key for `linkText`, as `<area>.<widget>.<field>`.
                           type: string
                         linkTextParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
-                          description: 'the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown.'
+                          description: 'the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                           type: object
                         linkTo:
-                          description: '{dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.'
+                          description: '{dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new…'
                           type: string
                         navigateTo:
                           description: per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route)
                           type: string
                         primaryText:
-                          description: '{dot.path} to the row''s main label. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile''s title always are).'
+                          description: '{dot.path} to the row''s main label.'
                           type: string
                         primaryTextKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s main label (`primaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s main label (`primaryText`), so words the data builds read…'
                           type: string
                         primaryTextParamsField:
-                          description: 'optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of…'
                           type: string
                         primaryTextStrong:
-                          description: 'named after antd Typography''s `strong`: false draws a default row''s primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type.'
+                          description: 'named after antd Typography''s `strong`: false draws a default row''s primary text at regular weight, for a row that is a sentence (a check or a cross…'
                           type: boolean
                         reserveActionSlot:
-                          description: when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from the labels the list draws, so it follows the viewer's language), so the right-hand text of every row ends at the same x. Unset or false, a row with no actions uses the full width, as before.
+                          description: when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from…
                           type: boolean
                         rowActions:
-                          description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click).
+                          description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from…
                           items:
                             properties:
                               actionId:
@@ -1399,55 +1878,61 @@ spec:
                                 description: render the menu item in a destructive (red) style
                                 type: boolean
                               disabledReason:
-                                description: why the action is disabled on a row where `disabledWhenKey` is "true", one plain sentence ("You need edit access to scale this"). Read as the control's description. Without it the control is disabled with no reason, so always set it.
+                                description: why the action is disabled on a row where `disabledWhenKey` is "true", one plain sentence ("You need edit access to scale this").
                                 type: string
                               disabledReasonKey:
-                                description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+                                description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`.
                                 type: string
                               disabledReasonKeyField:
-                                description: 'optional: the name of a field of the row that holds a catalog message KEY for that row''s reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer''s language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`.'
+                                description: 'optional: the name of a field of the row that holds a catalog message KEY for that row''s reason (e.g. `notReadyReasonKey`), so each row says its own…'
                                 type: string
                               disabledReasonParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
+                                description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               disabledReasonParamsField:
-                                description: 'optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell''s `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values.'
+                                description: 'optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of…'
                                 type: string
                               disabledWhenKey:
-                                description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.'
+                                description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string…'
                                 type: string
                               icon:
                                 description: optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's
                                 type: string
                               inline:
-                                description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.'
+                                description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage…'
                                 type: boolean
                               intent:
-                                description: 'optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.'
+                                description: 'optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and…'
                                 enum:
                                   - agentiko
                                 type: string
                               label:
-                                description: 'menu item label. On a card row (rowVariant: card) it may carry {path} placeholders resolved against the row''s data like the itemTemplate''s own slots (e.g. ''{actionLabel}''), so rows can name different verbs; a card action whose label resolves empty is not rendered on that row. A label without placeholders is shown as written, and so is every label outside the card rowVariant.'
+                                description: menu item label.
                                 type: string
                               labelKey:
-                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
+                                type: string
+                              labelKeyField:
+                                description: 'optional: the name of a field of the row that holds a catalog message KEY for this action''s words, so each row''s button says its own words in the…'
                                 type: string
                               labelParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
+                              labelParamsField:
+                                description: 'optional, with `labelKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one, e.g.…'
+                                type: string
                               type:
-                                description: 'the button''s emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.'
+                                description: 'the button''s emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons).'
                                 enum:
                                   - primary
                                   - default
                                 type: string
                               visibleWhenKey:
-                                description: 'optional: the valueKey of a field of the row''s data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it.'
+                                description: 'optional: the valueKey of a field of the row''s data that decides, row by row, whether this action is shown.'
                                 type: string
                             required:
                               - actionId
@@ -1455,13 +1940,13 @@ spec:
                             type: object
                           type: array
                         rowActionsDisplay:
-                          description: 'how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row''s end, default) | buttons (antd Buttons at the row''s end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant renders buttons, unless a chart writes menu: then the card draws the kebab (the same items, visibility and disabled reasons) at the end of its footer, after the cue.'
+                          description: 'how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row''s end, default) | buttons (antd Buttons at the row''s end, in declared…'
                           enum:
                             - menu
                             - buttons
                           type: string
                         rowVariant:
-                          description: 'row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item''s active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)'
+                          description: 'row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: status dot +…'
                           enum:
                             - default
                             - tree
@@ -1470,13 +1955,13 @@ spec:
                             - statistic
                           type: string
                         secondaryText:
-                          description: '{dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile''s value always is: give it `formats`).'
+                          description: '{dot.path} to the value shown opposite the primary text.'
                           type: string
                         secondaryTextAsTag:
                           description: render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
                           type: boolean
                         secondaryTextColor:
-                          description: 'the colour of `secondaryText` when it is a tag (a search hit''s type pill), chosen like `color` from the item. Absent: the pill takes the row''s `color`, as it always did. Set it to keep the pill neutral while the dot and a state pill carry the colour.'
+                          description: the colour of `secondaryText` when it is a tag (a search hit's type pill), chosen like `color` from the item.
                           properties:
                             default:
                               description: Colour used when the resolved value is absent from the map.
@@ -1491,13 +1976,13 @@ spec:
                               type: string
                           type: object
                         secondaryTextKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s value shown opposite it (`secondaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s value shown opposite it (`secondaryText`), so words the…'
                           type: string
                         secondaryTextParamsField:
-                          description: 'optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of…'
                           type: string
                         status:
-                          description: an at-a-glance status indicator (a Font Awesome glyph) rendered top-right of the `card` rowVariant. Each field is a {dot.path} resolved per item; the raw-value -> glyph/colour mapping is computed server-side (jq in the RESTAction), so the widget stays strongly typed. E.g. a blueprint's CompositionDefinition Ready condition resolved to {readyIcon}/{readyColor}/{readyReason}.
+                          description: an at-a-glance status indicator (a Font Awesome glyph) rendered top-right of the `card` rowVariant.
                           properties:
                             color:
                               description: '{dot.path} to the resolved palette colour (e.g. {readyColor})'
@@ -1509,26 +1994,35 @@ spec:
                               description: '{dot.path} tooltip text shown on hover (e.g. {readyReason})'
                               type: string
                             tooltipKeyField:
-                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer''s language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.'
+                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads…'
                               type: string
                             tooltipParamsField:
-                              description: 'optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                              description: 'optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one,…'
                               type: string
                           type: object
+                        statusNote:
+                          description: '{dot.path} to a short status sentence about the row (e.g. why a card is gray or red: an alert that is over and waits for a person), a line of its…'
+                          type: string
+                        statusNoteKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s status line (`statusNote`), so words the data builds read…'
+                          type: string
+                        statusNoteParamsField:
+                          description: 'optional, with `statusNoteKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of…'
+                          type: string
                         subPrimaryPlacement:
-                          description: 'where a default row draws `subPrimaryText`: `below` (under the title, in the row''s text block; what an unset field draws) or `inline` (on the title''s own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.'
+                          description: 'where a default row draws `subPrimaryText`: `below` (under the title, in the row''s text block; what an unset field draws) or `inline` (on the…'
                           enum:
                             - below
                             - inline
                           type: string
                         subPrimaryText:
-                          description: '{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).'
+                          description: '{dot.path} to the line beneath the primary text.'
                           type: string
                         subPrimaryTextKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the label (`subPrimaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the label (`subPrimaryText`), so words the…'
                           type: string
                         subPrimaryTextLinks:
-                          description: 'statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry''s `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it'
+                          description: 'statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them.'
                           items:
                             anyOf:
                               - required:
@@ -1537,24 +2031,24 @@ spec:
                                   - actionId
                             properties:
                               actionId:
-                                description: 'instead of going somewhere, run one of this widget''s `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`'
+                                description: instead of going somewhere, run one of this widget's `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item…
                                 type: string
                               href:
                                 description: 'the link''s destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`'
                                 type: string
                               label:
-                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer''s text replaces the label, and the message is a fixed sentence, not a template'
+                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item.'
                                 type: string
                               labelKey:
-                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
                                 type: string
                               labelParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
-                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                                 type: object
                               token:
-                                description: the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+                                description: the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`.
                                 type: string
                             required:
                               - label
@@ -1565,25 +2059,26 @@ spec:
                           description: render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
                           type: boolean
                         subPrimaryTextParamsField:
-                          description: 'optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text…'
                           type: string
                         subSecondaryPlacement:
-                          description: 'where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row''s text block; the tag, the link and the actions stay at the end).'
+                          description: 'where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws), `left` (under `subPrimaryText`,…'
                           enum:
                             - left
                             - right
+                            - detail
                           type: string
                         subSecondaryText:
-                          description: '{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
+                          description: '{dot.path} to the line beneath the secondary text.'
                           type: string
                         subSecondaryTextKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the value (`subSecondaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subSecondaryTextParamsField`; the `subSecondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the value (`subSecondaryText`), so words the…'
                           type: string
                         subSecondaryTextParamsField:
-                          description: 'optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text…'
                           type: string
                         tileDividers:
-                          description: 'statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none'
+                          description: 'statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant:…'
                           type: boolean
                         tileSize:
                           description: 'statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead'
@@ -1598,19 +2093,19 @@ spec:
                             - eyebrow
                           type: string
                         tileVariant:
-                          description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card'
+                          description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a…'
                           enum:
                             - outlined
                             - borderless
                           type: string
                         trailingText:
-                          description: '{dot.path} to a short note at the row''s end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.'
+                          description: '{dot.path} to a short note at the row''s end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot).'
                           type: string
                         trailingTextKeyField:
-                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s trailing note (`trailingText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.'
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s trailing note (`trailingText`), so words the data builds…'
                           type: string
                         trailingTextParamsField:
-                          description: 'optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          description: 'optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of…'
                           type: string
                       type: object
                     loading:
@@ -1620,7 +2115,7 @@ spec:
                       description: max items kept when streaming (Krateo extension, default 200)
                       type: integer
                     pagination:
-                      description: 'antd List pagination (serializable subset); presence enables client-side paging of the delivered dataSource (e.g. the ~400-card Marketplace grid). Server-side facet/search filters (?extras) shrink the array BEFORE it reaches the widget, so paging composes with them: antd clamps the current page into the filtered range, and a single-page result hides the pager entirely (exception-only chrome). Absent = antd default (no pagination).'
+                      description: antd List pagination (serializable subset); presence enables client-side paging of the delivered dataSource (e.g. the ~400-card Marketplace grid).
                       properties:
                         pageSize:
                           description: antd pagination.pageSize — items per page
@@ -1639,10 +2134,10 @@ spec:
                       description: Filters prefix (Krateo extension)
                       type: string
                     publicSource:
-                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:
                         fill:
-                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath`…'
                           items:
                             properties:
                               forPath:
@@ -1679,7 +2174,7 @@ spec:
                       description: optional SSE subscription topic (Krateo extension)
                       type: string
                     visibleWhenSource:
-                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while…
                       properties:
                         equals:
                           description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
@@ -1730,12 +2225,12 @@ spec:
                     type: string
                   type: array
                 keyExtras:
-                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on. Only declared keys partition the widget cache cell. Absent/empty = the widget does not vary by any request extra (chrome/layout default).'
+                  description: 'F6 (snowplow#130): the request-extras keys (route params / URL query folded into ?extras=) whose values this widget''s resolution depends on.'
                   items:
                     type: string
                   type: array
                 freshness:
-                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only). Absent/false = no badge ever (the default; healthy widgets stay unmarked).'
+                  description: 'Opt-in staleness indicator: when true the widget shows the stale/refreshing dot overlay (exception states only).'
                   type: boolean
               required:
                 - widgetData

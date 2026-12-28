@@ -87,6 +87,20 @@ data:
 {{- if $login }},
     "login": {{ toJson $login }}
 {{- end }}
+{{- /* The Agentiko chat notice (ui/src/context/ConfigContext.tsx `agentikoNotice`): one plain text per language, en and it. Off when unset:
+       config.json carries an "agentikoNotice" object only when values set at least one of them, and only the languages that are set and
+       non-empty. The schema types the keys and gives them no default (scripts/gen-config-schema.py, AGENTIKO_NOTICE). config.json is served
+       before sign-in, so what is set here is readable by anyone who can load the portal. */ -}}
+{{- $notice := dict -}}
+{{- range $k := list "en" "it" -}}
+{{- $v := get ($.Values.agentikoNotice | default dict) $k -}}
+{{- if $v -}}
+{{- $_ := set $notice $k $v -}}
+{{- end -}}
+{{- end -}}
+{{- if $notice }},
+    "agentikoNotice": {{ toJson $notice }}
+{{- end }}
     }
 ---
 apiVersion: v1

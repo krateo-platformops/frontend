@@ -5,6 +5,7 @@ import { DataLink } from '../../components/AppLink/AppLink'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { PageLoopNotice, usePageNoticeSlot } from '../../context/PageLoopNoticeContext'
 import { useTranslation } from '../../i18n'
 import { literalOf } from '../../i18n/resolveKeys'
 import type { WidgetProps } from '../../types/Widget'
@@ -62,6 +63,8 @@ const subtitleWithLinks = (text: string, links: readonly SubtitleLink[] | undefi
  */
 const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWidgetData>) => {
   useTranslation()
+  // The page's one warning about parts that stopped (context/PageLoopNoticeContext) is said under the title, by the first header on the page.
+  const holdsPageNotice = usePageNoticeSlot()
   const { counter, counterLabel, items, note, progress, subtitle, subtitleLinks, tags, tagsPlacement, title } = widgetData
 
   /*
@@ -102,7 +105,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
   const defaultPlace = tagsPlacement === 'below' ? 'belowSubtitle' : 'title'
   const pillsAt = (place: 'belowSubtitle' | 'belowTitle' | 'title') => (tags ?? []).flatMap((tag, index) => (
     (tag.placement ?? defaultPlace) === place
-      ? [<StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />]
+      ? [<StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={withTimeTokens(tag.label)} stateLabel={literalOf(tag, 'label')} />]
       : []
   ))
   const titlePills = pillsAt('title')
@@ -156,6 +159,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
           </Flex>
         )}
       </Flex>
+      {holdsPageNotice && <PageLoopNotice />}
     </div>
   )
 }

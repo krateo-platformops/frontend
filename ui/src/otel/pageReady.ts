@@ -31,6 +31,7 @@ import { ATTR_HTTP_ROUTE } from '@opentelemetry/semantic-conventions'
 
 import {
   ATTR_ABANDONED,
+  ATTR_APP_VERSION,
   ATTR_NAVIGATION_TYPE,
   ATTR_PAGE_INCOMPLETE,
   ATTR_PAGE_WIDGETS,
@@ -69,14 +70,19 @@ const countsAttributes = ({ errored, widgets }: WidgetCounts) => {
 }
 
 /**
+ * `loadAttributes` is passed for a hard load only (otel/loadTimings.ts) and read when the span ends; an in-app navigation passes none.
  * Starts the span for a navigation to the templated `route`. `startedAt` is the epoch ms it dates from: `performance.timeOrigin`
  * for a hard load, now for an in-app one. The caller ends it exactly once; later ends are ignored (first end wins).
  */
-export const startPageReady = ({ navigation, route, startedAt }: { navigation: NavigationType; route: string; startedAt: number }): PageReadySpan => {
+export const startPageReady = ({ loadAttributes, navigation, route, startedAt }: { loadAttributes?: () => Record<string, boolean | number>; navigation: NavigationType; route: string; startedAt: number }): PageReadySpan => {
   // A ROOT span, its own trace, on a hard load and an in-app navigation alike: never the child of whatever span happens
   // to be active when the route resolves (snowplow's RUM ingest drops a child whose parent is not on its allowlist).
   const span = trace.getTracer('krateo-frontend').startSpan(SPAN_NAMES.pageReady, {
-    attributes: { [ATTR_HTTP_ROUTE]: route, [ATTR_NAVIGATION_TYPE]: navigation },
+    attributes: {
+      [ATTR_HTTP_ROUTE]: route,
+      [ATTR_NAVIGATION_TYPE]: navigation,
+      ...(typeof __APP_VERSION__ === 'string' && __APP_VERSION__ !== '' ? { [ATTR_APP_VERSION]: __APP_VERSION__ } : {}),
+    },
     root: true,
     startTime: startedAt,
   })
@@ -89,15 +95,15 @@ export const startPageReady = ({ navigation, route, startedAt }: { navigation: N
 
   return {
     abandoned: (counts) => end(() => {
-      span.setAttributes({ ...countsAttributes(counts), [ATTR_ABANDONED]: true })
+      span.setAttributes({ ...countsAttributes(counts), ...loadAttributes?.(), [ATTR_ABANDONED]: true })
       span.end()
     }),
     incomplete: (counts) => end(() => {
-      span.setAttributes({ ...countsAttributes(counts), [ATTR_PAGE_INCOMPLETE]: true })
+      span.setAttributes({ ...countsAttributes(counts), ...loadAttributes?.(), [ATTR_PAGE_INCOMPLETE]: true })
       span.end(startedAt + PAGE_READY_CAP_MS)
     }),
     ready: (counts) => end(() => {
-      span.setAttributes(countsAttributes(counts))
+      span.setAttributes({ ...countsAttributes(counts), ...loadAttributes?.() })
       span.end()
     }),
   }

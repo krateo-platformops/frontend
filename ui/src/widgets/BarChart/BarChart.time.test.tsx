@@ -83,7 +83,8 @@ describe('BarChart on a time axis', () => {
   it('without xTimeUnit the server’s labels pass through, with nothing of a time axis', () => {
     const drawn = draw({ data: [{ x: 'Mon 14:00', y: 1 }], xTimeUnit: undefined })
     expect(drawn.data).toEqual([{ x: 'Mon 14:00', y: 1 }])
-    expect([drawn.axis.x.labelFormatter, drawn.tooltip]).toEqual([undefined, undefined])
-    expect(Object.keys(columnProps.at(-1)!)).not.toContain('tooltip')
+    // No time axis: no label formatter and no tooltip title; the tooltip is G2's own, with the y value in the viewer's language.
+    expect(drawn.axis.x.labelFormatter).toBeUndefined()
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
   })
 })

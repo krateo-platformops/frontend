@@ -87,7 +87,7 @@ const Modal = () => {
     >
       <ModalProvider>
         <WidgetExtrasProvider extras={extras}>
-          <WidgetRenderer key={'modal'} widgetEndpoint={widgetEndpoint} />
+          <WidgetRenderer alone key={'modal'} widgetEndpoint={widgetEndpoint} />
         </WidgetExtrasProvider>
       </ModalProvider>
     </AntDModal>

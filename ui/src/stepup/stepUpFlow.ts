@@ -22,6 +22,7 @@ import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
 import { holdCredential, STEP_UP_GROUP, stepUpClaimsOf } from './stepUpCredential'
 import { showStepUpNotice, type StepUpNotice } from './stepUpNotice'
 import {
+  type AfterReturn,
   type PendingAction,
   type PendingStepUp,
   requestResume,
@@ -30,6 +31,7 @@ import {
   STEP_UP_STATE_PREFIX,
   takePending,
 } from './stepUpPending'
+import { writeVerifiedNote } from './verifiedNote'
 
 /** How the person signed in, from the login response kept as `K_user`. Null for a session that predates it. */
 export const sessionStrategy = (): { kind: string; name?: string } | null => {
@@ -88,14 +90,14 @@ export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Om
  */
 export const startStepUp = async (
   offer: Extract<StepUpOffer, { ok: true }>,
-  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean },
+  trip: { acr: string; action: PendingAction | null; after?: AfterReturn; returnTo: string; redone?: boolean; secondRound?: boolean },
   assign: (url: string) => void = (url) => { window.location.assign(url) },
 ): Promise<boolean> => {
   const verifier = newCodeVerifier()
   const challenge = await codeChallengeOf(verifier)
   if (challenge === null) { return false }
   const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
-  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), returnTo: trip.returnTo, state, verifier })
+  savePending({ acr: trip.acr, action: trip.action, ...(trip.after && !trip.action ? { after: trip.after } : {}), at: Date.now(), ...(trip.redone ? { redone: true } : {}), ...(trip.secondRound ? { secondRound: true } : {}), returnTo: trip.returnTo, state, verifier })
   assign(socialLoginURL(offer.authCodeURL, state, challenge))
   return true
 }
@@ -107,6 +109,8 @@ const noticeForExchangeFailure = (
   retry: NonNullable<StepUpNotice['retry']>,
 ): Omit<StepUpNotice, 'id'> => {
   const first = authFailureCauseOf(body, { origin: 'step-up-exchange' })
+  // The same cause as at sign-in, and not the account's: one more round with the same step-up address (`retry` carries the trip, now marked).
+  if (first.reason === AUTH_FAILURE_REASONS.secondFactorRequired) { return { kind: 'second-factor', retry: { ...retry, secondRound: true } } }
   // InsufficientAssurance after the trip is the account's limit, not a prompt to repeat: it is offered once,
   // so this is already the answer to a trip that was made.
   const cause = first.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? accountCannotReachLevel(first.reason) : first
@@ -126,7 +130,7 @@ const noticeForExchangeFailure = (
 }
 
 /** Why a code could not be turned into a held credential. */
-export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale'
+export type ExchangeFailure = 'unreachable' | 'refused' | 'blocked' | 'session-ended' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
 
 export type ExchangeResult =
   | { ok: true }
@@ -138,13 +142,15 @@ export type ExchangeResult =
  * here, hold the credential (in memory only). Shared by the redirect return and the popup, so both refuse and
  * compare the same way. Never throws, never sends the gated request.
  */
-export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, sessionUsername, verifier }: {
+export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, secondRound, sessionUsername, verifier }: {
   acr: string
   authnBase: string
   code: string
   offer: Extract<StepUpOffer, { ok: true }>
   /** This exchange answers a verification that was itself the redo of a Stale one. */
   redone?: boolean
+  /** This exchange answers the one more round a SecondFactorRequired earned. */
+  secondRound?: boolean
   retry?: NonNullable<StepUpNotice['retry']>
   sessionUsername: string
   verifier: string | null
@@ -166,11 +172,25 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
 
   if (!response.ok) {
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
+    // Two causes that no second verification can change, said once and never offered again: the account is blocked (403
+    // AccountBlocked), or the sign-in itself was ended (401 SessionEnded). This module only names them: what happens next is
+    // the caller's, and through the transport in context (a signed-in page raises its sign-in surface, a public page only
+    // shows the notice), because the session resume must not be reachable from here. Nothing is retried by itself.
+    const refusal = loginFailureCauseOf(response.status, body, 'redirect').reason
+    if (response.status === 403 && refusal === 'AccountBlocked') { return { notice, ok: false, reason: 'blocked' } }
+    if (response.status === 401 && refusal === 'SessionEnded') { return { notice, ok: false, reason: 'session-ended' } }
     // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not
     // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
     // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
     if (notice.kind === 'stale' && redone) { return { notice: { kind: 'not-configured' }, ok: false, reason: 'not-configured' } }
-    const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' ? notice.kind : 'refused'
+    // The second factor asked for AGAIN straight after its one more round: the sign-in service did not report a second factor, so the person is told to try once more and then to ask the administrator.
+    // Never another round by itself; the button starts from the beginning (a trip not marked as a round).
+    if (notice.kind === 'second-factor' && secondRound) {
+      const { retry: marked } = notice
+      const fresh = { acr: marked?.acr ?? acr, action: marked?.action ?? null, returnTo: marked?.returnTo ?? '/' }
+      return { notice: { kind: 'second-factor-refused', retry: fresh }, ok: false, reason: 'second-factor-refused' }
+    }
+    const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' || notice.kind === 'second-factor' ? notice.kind : 'refused'
     return { notice, ok: false, reason }
   }
 
@@ -192,6 +212,8 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
 export interface StepUpReturn {
   returnTo: string
   notice?: Omit<StepUpNotice, 'id'>
+  /** Verified, and nothing reopens: what the page says above its content (stepup/verifiedNote.ts). */
+  back?: AfterReturn
 }
 
 const NOT_USED: Omit<StepUpNotice, 'id'> = { kind: 'not-used' }
@@ -222,14 +244,15 @@ export const handleStepUpReturn = async (
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
   const exchanged = await exchangeStepUpCode({
-    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, after: pending.after, returnTo }, secondRound: pending.secondRound, sessionUsername, verifier: pending.verifier,
   })
   if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
-  return { returnTo }
+  return { returnTo, ...(!pending.action && pending.after ? { back: pending.after } : {}) }
 }
 
 /** Apply a return: show its notice, if any. The caller navigates to `returnTo`. */
 export const announceStepUpReturn = (result: StepUpReturn): void => {
   if (result.notice) { showStepUpNotice(result.notice) }
+  if (result.back) { writeVerifiedNote(result.back) }
 }

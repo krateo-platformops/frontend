@@ -45,3 +45,8 @@
 .freshnessOverlay > * {
   pointer-events: auto;
 }
+
+/* The read-loop guard's warning (LoopStoppedNote): at the normal distance from what is above it. */
+.loopStopped {
+  margin-top: var(--spacing-md);
+}

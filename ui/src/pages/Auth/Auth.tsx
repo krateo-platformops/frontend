@@ -5,6 +5,7 @@ import { Button, Result, Space, Spin, Typography } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
+import { isResumeState, RESUME_MESSAGE, RESUME_WINDOW_NAME, type ResumeMessage } from '../../components/SessionResume/resumeWindow'
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
 import { useTranslation } from '../../i18n'
@@ -13,29 +14,39 @@ import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { isRedirectTripState, STEP_UP_STATE_PREFIX } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
+import { startAgainTarget, takeCarriedNext } from '../../utils/carriedNext'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
+import { landAfterSignIn } from '../../utils/landAfterSignIn'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CALLBACK_NO_ANSWER,
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
   callbackFailureOf,
+  failureTitleOf,
   LOGIN_FAILURE_TITLE,
   loginFailureCauseOf,
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
-import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { resolveNextPath } from '../../utils/nextPath'
 import { hasValidSession } from '../../utils/portalSession'
+import { isSignOutState } from '../../utils/providerSignOut'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut, wasSignedOut } from '../../utils/signedOutMark'
-import { SignInTimedOut, useSlowAnswer, withLimit } from '../../utils/signInLimit'
+import { SignInTimedOut, useSlowAnswer } from '../../utils/signInLimit'
+import { writeSignIn } from '../../utils/signInSession'
+import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
+import { strategyLabel } from '../../utils/strategyLabel'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
+
+import ProviderSignOutReturn from './ProviderSignOutReturn'
+import SignInResult from './SignInResult'
 
 /*
  * What the failed callback offers. A restart's link IS the remedy.
@@ -50,10 +61,14 @@ const callbackExtra = (
   labels: { back: string; signOut: string },
   onSignOut: () => void,
 ) => {
-  if (failure?.action === 'restart') { return <StartSignInAgain /> }
-  if (failure?.action === 'policy-refused') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
+  if (failure?.action === 'restart') { return <StartSignInAgain button to={startAgainTarget()} /> }
+  // A blocked account is refused like a policy refusal: no retry and no other sign-in method, only Sign out.
+  if (failure?.action === 'policy-refused' || failure?.reason === 'AccountBlocked') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
   return <Link to='/login'>{labels.back}</Link>
 }
+
+/** The failures whose whole message is the page: a red toast beside them would read as blame for something that is only the next step. */
+const PAGE_SAYS_IT: ReadonlySet<LoginFailureCause['action']> = new Set(['method-not-allowed', 'restart', 'second-factor'])
 
 /**
  * The one strategy a return that this browser did not start can begin a fresh sign-in with: exactly one of
@@ -91,9 +106,18 @@ const SocialAuthCallback = () => {
   const state = searchParams.get('state')
   const kind = searchParams.get('kind')
   const idpError = searchParams.get('error')
+  // Compared with one fixed word in callbackFailureOf, never shown.
+  const idpDescription = searchParams.get('error_description')
   // An empty `?code=` is no code: there is nothing to exchange, and sending it would only earn
   // authn's MissingAuthorizationCode for a fault that is not the install's.
   const hasCode = code !== null && code !== ''
+  /*
+   * Nothing at all from the provider — no code, no error, no state — is nobody's failed sign-in: the address was opened, not returned to
+   * (the button after setting a password through the link in an account e-mail, a bookmark). An error, or a state with no code (a real
+   * trip that came back empty), is a callback and keeps the page below.
+   */
+  const bare = !hasCode && (idpError === null || idpError === '') && (state === null || state === '')
+  const nextParam = searchParams.get('next')
   /*
    * Set once this callback's fate is decided — exchanged, or refused below. The main effect below
    * re-runs whenever its dependencies change — a /strategies refetch that returns a changed list is
@@ -103,6 +127,10 @@ const SocialAuthCallback = () => {
    */
   const decided = useRef(false)
   const exchangedMethod = useRef<AuthModeType | null>(null)
+  // This return answers the SECOND round of a sign-in that asked for a second factor: refused again, it is not "one more step" twice.
+  const secondRoundReturn = useRef(false)
+  // The return is from the REPEAT of the second round: a second factor asked for yet again is then the end of the road, not one more step.
+  const secondRoundRepeated = useRef(false)
 
   /*
    * The code leaves the address BEFORE anything else happens: it stays neither in the history nor in a
@@ -115,6 +143,13 @@ const SocialAuthCallback = () => {
     const query = rest.toString()
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query === '' ? '' : `?${query}`}${window.location.hash}`)
   }, [hasCode])
+
+  // The bare address goes to the sign-in page, replacing this one so Back does not come back here, with a `next` that the sanitizer accepts. Nothing stored is spent: no attempt of this browser ended here.
+  useEffect(() => {
+    if (!bare) { return }
+    const resume = resolveNextPath(nextParam)
+    void navigate(resume === '/' ? '/login' : `/login?next=${encodeURIComponent(resume)}`, { replace: true })
+  }, [bare, navigate, nextParam])
 
   /*
    * A callback with no `?code=` — the IdP sent back `?error=` (a cancelled consent, a refused
@@ -134,11 +169,13 @@ const SocialAuthCallback = () => {
    */
   useEffect(() => {
     if (hasCode) { return }
-    takeSocialLoginState()
+    if (bare) { return }
+    // The trip this answer ends: the second round of a sign-in is told from the sign-in itself by what was recorded when it started.
+    const { secondRound } = takeSocialLoginAttempt()
     takeSocialLoginVerifier()
-    setFailure(callbackFailureOf(idpError))
+    setFailure(callbackFailureOf(idpError, { description: idpDescription, trip: secondRound ? 'second-round' : 'sign-in' }))
     setShowError(true)
-  }, [hasCode, idpError])
+  }, [bare, hasCode, idpDescription, idpError])
 
   const { config } = useConfigContext()
 
@@ -172,47 +209,16 @@ const SocialAuthCallback = () => {
        * only fail, and which attempt to make next is the person's to choose. Without an answer in time the page
        * shows the restart it has for an unfinished sign-in, whose link starts again from the login page.
        */
-      let answer: { ok: boolean; parsed: unknown; status: number }
+      let answer: { ok: boolean; parsed: unknown; retryAfter: number | undefined; status: number }
       try {
-        answer = await withLimit(async (signal) => {
-          const response = await fetch(`${config!.api.AUTHN_API_BASE_URL}${body.url}?name=${encodeURIComponent(body.name)}`, {
-            headers: {
-              'X-Auth-Code': body.code,
-              /*
-               * Sent IFF the authorization request carried a challenge — SocialLogin stashes the
-               * verifier only in that case. authn forwards this to the token endpoint as
-               * `code_verifier`; it holds nothing itself, which is why the verifier has to make the
-               * round trip through the browser that started the flow. That is also the whole protection:
-               * a code intercepted from the redirect is useless without a verifier that never left this
-               * browser, and authn WILL redeem any code posted to it with its own client secret.
-               */
-              ...(body.codeVerifier === undefined ? {} : { 'X-Code-Verifier': body.codeVerifier }),
-            },
-            method: 'GET',
-            signal,
-          })
-
-          /*
-           * Read the body ONCE, as `unknown`, and only then decide what it is. It used to be parsed as
-           * AuthResponseType unconditionally — a cast that is a lie on the failure path, where authn
-           * sends a Kubernetes Status, not a token — and the failure branch then ignored it entirely
-           * and printed `Login error (${status}: ${statusText})`. That is verbatim the defect
-           * loginFailureCause exists to remove, left in place on this path because before authn 0.35.0
-           * these routes answered 417/500 with no cause and there was nothing to classify.
-           *
-           * `.catch(() => null)` because a proxy between us and authn may answer with something that is
-           * not JSON at all; the classifier takes `unknown` and never throws, so a failed parse still
-           * produces the right advice from the status code.
-           */
-          const parsed: unknown = await response.json().catch(() => null)
-          return { ok: response.ok, parsed, status: response.status }
-        })
+        // One call for every caller that holds a code (utils/socialExchange.ts): limited, read once, never retried.
+        answer = await exchangeAuthorizationCode(config!.api.AUTHN_API_BASE_URL, body)
       } catch (thrown) {
         // Only the limit is the no-answer case here; any other rejection keeps the path it always had.
         if (thrown instanceof SignInTimedOut) { setFailure(CALLBACK_NO_ANSWER) }
         throw thrown
       }
-      const { ok, parsed, status } = answer
+      const { ok, parsed, retryAfter, status } = answer
 
       if (ok) {
         return parsed as AuthResponseType
@@ -223,7 +229,19 @@ const SocialAuthCallback = () => {
        * an unrecognised 4xx — including every cause authn adds after this file — from telling the
        * person to check credentials on a page that has no password field.
        */
-      const cause = loginFailureCauseOf(status, parsed, 'redirect')
+      const classified = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
+      /*
+       * A second factor asked for AGAIN, right after the FIRST second round, is one more step, once: the person may just have set up a code app,
+       * which that round cannot count as a proof, and the page cannot know it, so it says only what to do with the next code. The Continue goes
+       * to the same address, marked as the repeat. Asked for yet again after THAT, the sign-in service did not report a second factor: the person is
+       * told to try once more and then to ask the administrator; the way on is to start the sign-in again. Never a word about the account.
+       */
+      let cause: LoginFailureCause = classified
+      if (classified.reason === 'SecondFactorRequired' && secondRoundReturn.current) {
+        cause = secondRoundRepeated.current
+          ? { action: 'restart', reason: classified.reason, text: t('app.auth.second-factor.refused-code-once') }
+          : { action: 'second-factor', reason: classified.reason, text: t('app.auth.second-factor.after-set-up') }
+      }
       setFailure(cause)
       /*
        * The notification says what the <Result> says: its title, then the classified text with
@@ -236,10 +254,11 @@ const SocialAuthCallback = () => {
        * whole message. A red error toast beside it reads as blame, and the callback's own restarts
        * (no code, a state mismatch) never raised one; this path now matches them.
        */
-      if (cause.action !== 'restart') {
+      // A blocked account is the page's whole message too: its card says it once, with only Sign out beside it.
+      if (!PAGE_SAYS_IT.has(cause.action) && cause.reason !== 'AccountBlocked') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
           status,
         }, 'notification')
       }
@@ -280,7 +299,7 @@ const SocialAuthCallback = () => {
       const userData = await socialsAuthentication(request).catch(() => undefined)
 
       if (userData) {
-        localStorage.setItem('K_user', JSON.stringify(userData))
+        const anotherPerson = writeSignIn(userData)
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
         if (saysWhoIsSignedIn) {
@@ -289,16 +308,16 @@ const SocialAuthCallback = () => {
           clearSignedInNote()
         }
         // What logout needs to end the provider's session too (utils/logout.ts).
-        rememberIdpLogout(methodData.extensions)
+        rememberIdpLogout(methodData.extensions, methodData.name)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
         // fetch reads the fresh token (mirrors SessionResumeModal / getAccessToken's contract).
         invalidateAccessTokenCache()
         // If this OIDC round-trip was a mid-session re-auth (the SessionResume modal stashed the
         // pre-expiry route), land the user back where they were; otherwise home. Consume-once +
         // open-redirect-sanitized.
-        const stashedNext = localStorage.getItem(SESSION_RESUME_NEXT_KEY)
-        localStorage.removeItem(SESSION_RESUME_NEXT_KEY)
-        void navigate(resolveNextPath(stashedNext))
+        const stashedNext = takeCarriedNext(userData.user?.username)
+        // The last line: for another person this is a full load, which ends the page.
+        landAfterSignIn(resolveNextPath(stashedNext), anotherPerson, (to) => { void navigate(to) })
       }
     }
 
@@ -337,7 +356,9 @@ const SocialAuthCallback = () => {
       } else if (hold === 'session') {
         setSessionKept(true)
       } else {
-        const { automatic: startedByThisPage, state: sentState } = takeSocialLoginAttempt()
+        const { automatic: startedByThisPage, secondRound, secondRoundAgain, state: sentState } = takeSocialLoginAttempt()
+        secondRoundReturn.current = secondRound
+        secondRoundRepeated.current = secondRoundAgain
         /*
          * Taken HERE, beside the state, and on every path — including the mismatch path below that
          * never reaches the exchange. One login, one verifier: a verifier left behind stays valid and
@@ -416,7 +437,7 @@ const SocialAuthCallback = () => {
       if (cause.action !== 'restart') {
         catchError({
           description: cause.text,
-          message: LOGIN_FAILURE_TITLE[cause.action],
+          message: failureTitleOf(cause),
         }, 'notification')
       }
     }
@@ -431,13 +452,93 @@ const SocialAuthCallback = () => {
 
   if (sessionKept) {
     return (
-      <Result
-        extra={<Link to='/'>{t('app.auth.callback.session-open.back')}</Link>}
-        status='info'
+      <SignInResult
+        actions={<Button href='/' onClick={(event) => { event.preventDefault(); void navigate('/') }} type='primary'>{t('app.auth.callback.session-open.back')}</Button>}
+        icon='user-check'
+        kind='info'
         subTitle={t('app.auth.callback.session-open.text')}
         title={t('app.auth.callback.session-open.title', { hasName: openName === null ? 'no' : 'yes', name: openName ?? '' })}
       />
     )
+  }
+
+  // The refused sign-in stored nothing, so say which provider this was before leaving through it.
+  const leaveRefusedSignIn = () => {
+    rememberIdpLogout(exchangedMethod.current?.extensions, exchangedMethod.current?.name)
+    void signOut('/login')
+  }
+
+  // The sign-in outcomes with a page of their own (the tile, the title, one sentence, the way on).
+  if (showError && failure !== null) {
+    // A blocked account: the same frame as the others, with its one way on, Sign out. Nothing here retries.
+    if (failure.reason === 'AccountBlocked') {
+      return (
+        <SignInResult
+          actions={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
+          icon='user-lock'
+          kind='warning'
+          subTitle={failure.text}
+          title={failureTitleOf(failure)}
+        />
+      )
+    }
+    const second = exchangedMethod.current?.extensions?.secondFactorAuthCodeURL
+    if (failure.action === 'second-factor' && second && exchangedMethod.current) {
+      const method = exchangedMethod.current
+      return (
+        <SignInResult
+          actions={(
+            <Button
+              onClick={() => {
+                void startSocialSignIn({ address: second, authnBase: config!.api.AUTHN_API_BASE_URL, kind: method.kind, ...(secondRoundReturn.current ? { repeat: true } : {}), secondRound: true })
+                  .then((started) => { if (!started) { setFailure(CALLBACK_STATE_MISMATCH) } })
+              }}
+              type='primary'
+            >
+              {t('app.auth.second-factor.continue')}
+            </Button>
+          )}
+          icon='mobile-screen-button'
+          kind='info'
+          subTitle={failure.text}
+          title={failureTitleOf(failure)}
+        />
+      )
+    }
+    if (failure.action === 'method-not-allowed') {
+      const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL && el.extensions.authCodeURL)
+      const names = offered.map((el) => strategyLabel(el.graphics))
+      return (
+        <SignInResult
+          actions={offered.length === 0
+            ? <Button href='/login' onClick={(event) => { event.preventDefault(); void navigate('/login') }} type='primary'>{t('app.auth.callback.return-to-login')}</Button>
+            : offered.map((el, index) => (
+              <Button
+                key={`${el.kind}-${el.name}`}
+                onClick={() => { void startSocialSignIn({ address: el.extensions!.authCodeURL, authnBase: config!.api.AUTHN_API_BASE_URL, kind: el.kind }) }}
+                type={offered.length === 1 ? 'primary' : 'default'}
+              >
+                {t('app.auth.method-not-allowed.sign-in-with', { name: names[index] })}
+              </Button>
+            ))}
+          icon='key'
+          kind='warning'
+          subTitle={offered.length === 0 ? failure.text : t('app.auth.method-not-allowed.with', { names: names.join(` ${t('app.auth.method-not-allowed.or')} `) })}
+          title={failureTitleOf(failure)}
+        />
+      )
+    }
+    if (failure.action === 'restart' || failure.action === 'second-factor') {
+      return (
+        <SignInResult
+          actions={<StartSignInAgain button to={startAgainTarget()} />}
+          icon={failure.reason === 'SecondFactorRequired' ? 'clock-rotate-left' : 'link-slash'}
+          kind='warning'
+          subTitle={failure.action === 'second-factor' ? t('app.auth.second-factor.refused-code-once') : failure.text}
+          title={failure.title ?? LOGIN_FAILURE_TITLE.restart}
+        />
+      )
+    }
   }
 
   return (
@@ -449,18 +550,14 @@ const SocialAuthCallback = () => {
            * page" would describe the navigation rather than the action, and this is the one failure
            * on this page where the person can finish the job themselves.
            */
-          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, () => {
-            // The refused sign-in stored nothing, so say which provider this was before leaving through it.
-            rememberIdpLogout(exchangedMethod.current?.extensions)
-            void signOut('/login')
-          })}
+          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only
            * so the page can never render an empty subtitle if a future path forgets to.
            */
           subTitle={failure?.text ?? t('app.auth.callback.generic-problem')}
-          title={failure === null ? t('app.auth.login-failure.title.retype') : LOGIN_FAILURE_TITLE[failure.action]}
+          title={failure === null ? t('app.auth.login-failure.title.retype') : failureTitleOf(failure)}
         />
       )
       : (
@@ -524,11 +621,11 @@ const sameOriginOpener = (): Window | null => {
 }
 
 /**
- * The step-up code step finished in a POPUP the portal opened: hand the code to the portal window and close. This
- * page never exchanges the code (the verifier is in the opener's memory), and posts to this exact origin, never `*`.
+ * A code step finished in a POPUP the portal opened (the step-up verification, or the session dialog's sign-in): hand the code to the portal
+ * window and close. This page never exchanges the code (the verifier is in the opener's memory), and posts to this exact origin, never `*`.
  * A window that was named for it but lost its opener says so instead of loading the portal inside itself.
  */
-const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
+const PopupReturn = ({ opener, orphanKey, type }: { opener: Window | null; orphanKey: 'app.shell.session-resume.window.orphan' | 'app.stepup.dialog.orphan'; type: typeof STEP_UP_MESSAGE | typeof RESUME_MESSAGE }) => {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const sent = useRef(false)
@@ -537,29 +634,37 @@ const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
     if (sent.current || opener === null) { return }
     sent.current = true
     const code = searchParams.get('code')
-    const message: StepUpMessage = {
+    const message: StepUpMessage | ResumeMessage = {
       state: searchParams.get('state') ?? '',
-      type: STEP_UP_MESSAGE,
+      type,
       ...(code ? { code } : { error: searchParams.get('error') ?? 'no-code' }),
     }
     opener.postMessage(message, window.location.origin)
     window.close()
-  }, [opener, searchParams])
+  }, [opener, searchParams, type])
 
   return (
     <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', padding: spacing.lg, width: '100%' }}>
-      <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
+      <Typography.Text>{opener === null ? t(orphanKey) : t('app.auth.callback.in-progress')}</Typography.Text>
     </Space>
   )
 }
 
 const Auth = () => {
   const [searchParams] = useSearchParams()
+  // The return of the sign-out trip through the provider: it finishes that trip and signs nobody in.
+  if (isSignOutState(searchParams.get('state'))) { return <ProviderSignOutReturn /> }
+  // The session dialog's sign-in window: it forwards the code to the portal window that opened it. A tab that carries this state without that
+  // window (a copied link, a reload after the window lost its opener) is an ordinary return, which refuses a state this browser did not record.
+  if (isResumeState(searchParams.get('state'))) {
+    const resumeOpener = sameOriginOpener()
+    return resumeOpener !== null || window.name === RESUME_WINDOW_NAME ? <PopupReturn opener={resumeOpener} orphanKey='app.shell.session-resume.window.orphan' type={RESUME_MESSAGE} /> : <SocialAuthCallback />
+  }
   if (!isStepUpState(searchParams.get('state'))) { return <SocialAuthCallback /> }
   // Opened by the portal for the code step, with the portal window still there: that window finishes it.
   // A tab that made its own redirect trip with this state is that trip's return, whoever opened the tab.
   const opener = sameOriginOpener()
-  if (!isRedirectTripState(searchParams.get('state')) && (opener !== null || window.name === STEP_UP_POPUP_NAME)) { return <StepUpPopupReturn opener={opener} /> }
+  if (!isRedirectTripState(searchParams.get('state')) && (opener !== null || window.name === STEP_UP_POPUP_NAME)) { return <PopupReturn opener={opener} orphanKey='app.stepup.dialog.orphan' type={STEP_UP_MESSAGE} /> }
   return <StepUpReturnPage />
 }
 

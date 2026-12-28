@@ -16,6 +16,7 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
+import { hardLoadAttributes } from './loadTimings'
 import { PAGE_READY_CAP_MS, startPageReady, type PageReadySpan, type WidgetCounts } from './pageReady'
 
 /** Every widget read the portal makes is cached under this key's prefix (`useWidgetQuery`). */
@@ -50,7 +51,7 @@ export const usePageReadySpan = (route: string | null, pathname: string): void =
     const hard = !hardReported && pathname === landing
     if (hard) { hardReported = true }
     const startedAt = hard ? performance.timeOrigin : Date.now()
-    const current = startPageReady({ navigation: hard ? 'hard' : 'in-app', route, startedAt })
+    const current = startPageReady({ loadAttributes: hard ? hardLoadAttributes : undefined, navigation: hard ? 'hard' : 'in-app', route, startedAt })
     span.current = current
     // The cap counts from the start: a hard load dated from `timeOrigin` has already spent some of it.
     const cap = setTimeout(() => {

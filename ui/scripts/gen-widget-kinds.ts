@@ -36,7 +36,12 @@ import { basename, join } from 'node:path'
 import { glob } from 'glob'
 import yaml from 'js-yaml'
 
+import { ALLOWED_RESOURCES_DESCRIPTION } from './containment'
+import { shortenDescription } from './shorten-descriptions'
+
 const CRD_GLOB = join(process.cwd(), '..', 'helm', 'frontend-crds', 'templates', '*.crd.yaml')
+/** The widgets' own schema files: the CRDs carry their descriptions cut short, to keep the chart small. */
+const SCHEMA_GLOB = join(process.cwd(), 'src', 'widgets', '**', '*.schema.json')
 const OUTPUT = join(process.cwd(), 'src', 'pages', 'PageBuilder', 'widgetKinds.generated.ts')
 
 interface Schema {
@@ -101,6 +106,46 @@ const widgetDataOf = (doc: CrdDoc): Schema | undefined => {
   return root?.properties?.spec?.properties?.widgetData
 }
 
+/**
+ * Put back, on the CRD's own tree, each description the CRD chart carries cut short: the builder reads
+ * them as field help and to find the named slots. A node is restored only where the schema file's text
+ * at the same place shortens to what the CRD says, so nothing else is taken from the schema file.
+ */
+const withFullDescriptions = (node: unknown, source: unknown): unknown => {
+  if (Array.isArray(node)) {
+    const from: unknown[] = Array.isArray(source) ? source : []
+    return node.map((entry, index) => withFullDescriptions(entry, from[index]))
+  }
+  if (!node || typeof node !== 'object') {
+    return node
+  }
+  const from = (source && typeof source === 'object' ? source : {}) as Record<string, unknown>
+  return Object.fromEntries(Object.entries(node).map(([key, value]) => {
+    const full = from[key]
+    if (key === 'description' && typeof value === 'string' && typeof full === 'string') {
+      return [key, shortenDescription(full) === value ? full : value]
+    }
+    return [key, withFullDescriptions(value, full)]
+  }))
+}
+
+/** The widgetData schema of every schema file, by the kind it declares. */
+const sourceSchemas = async (): Promise<Map<string, unknown>> => {
+  const files = await glob(SCHEMA_GLOB)
+  const schemas = await Promise.all(files.map(async (file) => JSON.parse(await fs.readFile(file, 'utf8')) as {
+    properties?: { kind?: { default?: string }; spec?: Schema }
+  }))
+  return new Map(schemas.map(({ properties }) => {
+    const widgetData = properties?.spec?.properties?.widgetData
+    // gen-crds writes its own text on this one property, whatever the schema file says
+    const allowed = widgetData?.properties?.allowedResources
+    if (allowed) {
+      allowed.description = ALLOWED_RESOURCES_DESCRIPTION
+    }
+    return [properties?.kind?.default ?? '', widgetData]
+  }))
+}
+
 const build = async (): Promise<string> => {
   const files = (await glob(CRD_GLOB)).sort()
   if (!files.length) {
@@ -114,11 +159,12 @@ const build = async (): Promise<string> => {
     file,
   })))
 
+  const originals = await sourceSchemas()
   const entries: string[] = []
   for (const { doc, file } of sources) {
     const kind = doc.spec?.names?.kind ?? basename(file).replace('.crd.yaml', '')
     const plural = doc.spec?.names?.plural
-    const widgetData = widgetDataOf(doc)
+    const widgetData = withFullDescriptions(widgetDataOf(doc), originals.get(kind)) as Schema | undefined
     if (!plural || !widgetData) {
       // Refused rather than guessed: a plural derived from the kind is wrong for a good number of
       // them, and a kind with no widgetData schema is not something this builder can author.

@@ -67,6 +67,18 @@ describe('secondaryColor', () => {
   })
 })
 
+describe('secondaryVariant: note', () => {
+  it('is the same second line, but not in the monospace of the default one', () => {
+    const { container } = renderTable(data({ ...string, secondaryText: 'Billed only once the price list includes it.', secondaryVariant: 'note' }))
+    const line = container.querySelector('[class*="lineSecondary"]') as HTMLElement
+    expect(line.textContent).toBe('Billed only once the price list includes it.')
+    expect(line.className).toMatch(/lineNote/)
+    cleanup()
+    const plain = renderTable(data({ ...string, secondaryText: 'required' }))
+    expect((plain.container.querySelector('[class*="lineSecondary"]') as HTMLElement).className).not.toMatch(/lineNote/)
+  })
+})
+
 describe('secondaryVariant: tag', () => {
   it('draws the second text as a Tag beside the value, in the colour named', () => {
     const { container } = renderTable(data({ ...string, secondaryColor: 'orange', secondaryText: 'changed', secondaryVariant: 'tag' }))

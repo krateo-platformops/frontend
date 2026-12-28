@@ -1,6 +1,7 @@
 // T2 opt-out: antd's Grid exposes no component tokens to theme; spacing is the `gutter` prop below
 import { Col as AntdColumn, Row as AntdRow } from 'antd'
 
+import { HideWhenEmptyFrame, useHideWhenEmpty } from '../../components/ChildReport'
 import RefChild, { refChildState } from '../../components/RefChild'
 import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
@@ -22,7 +23,7 @@ const justifyContentMap: Record<
 
 const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<RowWidgetData>) => {
   const { t } = useTranslation()
-  const { alignment, items } = widgetData
+  const { alignment, hideWhenEmpty, items } = widgetData
 
   // X8 — layout maths runs on the children that SURVIVE, not the ones declared. A denied ref
   // drops its whole column below, so counting it left dead grid space: four items with one
@@ -38,7 +39,9 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
   // for a Form child a refetch wipes the user's dirty state.
   const visibleItems = items
     .map((item, index) => ({ index, item }))
-    .filter(({ item }) => refChildState(item.resourceRefId, resourcesRefs, deniedRefIds, failedRefs) !== 'denied')
+    .filter(({ item }) => !['denied', 'repeat'].includes(refChildState(item.resourceRefId, resourcesRefs, deniedRefIds, failedRefs)))
+
+  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, visibleItems.length)
 
   // A Row with nothing to show is not there. It rendered an empty `<div>` all the same, and inside a
   // vertical Flex that is one more gap on the page. A Row whose `items` a template resolves to `[]`
@@ -51,49 +54,53 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
   const defaultSize = Math.floor(24 / visibleItems.length) || 24
 
   return (
-    <div className={styles.row}>
-      <AntdRow
+    <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>
+      <div className={styles.row}>
+        <AntdRow
         // Default to 'stretch' so columns fill the row height and sibling cards stay
         // equal-height when one wraps to an extra line (e.g. the dashboard stat cards
         // once the Agentiko rail narrows the content). Matches the `.ant-row > div > *
         // { height: 100% }` rule in Row.module.css; an explicit `alignment` still wins.
-        align={alignment ?? 'stretch'}
-        gutter={[spacing.md, spacing.md]}
-        key={uid}
-        wrap
-      >
-        {visibleItems
-          .map(({ index, item: { alignment, lg, md, resourceRefId, size, sm, xl, xs, xxl } }) => {
-            return (
+          align={alignment ?? 'stretch'}
+          gutter={[spacing.md, spacing.md]}
+          key={uid}
+          wrap
+        >
+          {visibleItems
+            .map(({ index, item: { alignment, lg, md, resourceRefId, size, skeleton, sm, xl, xs, xxl } }) => {
+              return (
               // `size` is the base span; the optional xs/sm/md/lg/xl/xxl overrides let a row reflow
               // responsively (e.g. when the Agentiko rail narrows the content column).
-              <AntdColumn
-                key={`${uid}-col-${index}`}
-                lg={lg}
-                md={md}
-                sm={sm}
-                span={size ?? defaultSize}
-                style={{
-                  display: alignment ? 'flex' : undefined,
-                  justifyContent: alignment ? justifyContentMap[alignment] : undefined,
-                }}
-                xl={xl}
-                xs={xs}
-                xxl={xxl}
-              >
-                <RefChild
-                  deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-                  key={`${uid}-${index}`}
-                  label={t('app.widgets.noun.column')}
-                  resourceRefId={resourceRefId}
-                  resourcesRefs={resourcesRefs}
-                />
-              </AntdColumn>
-            )
-          })
-        }
-      </AntdRow>
-    </div>
+                <AntdColumn
+                  key={`${uid}-col-${index}`}
+                  lg={lg}
+                  md={md}
+                  sm={sm}
+                  span={size ?? defaultSize}
+                  style={{
+                    display: alignment ? 'flex' : undefined,
+                    justifyContent: alignment ? justifyContentMap[alignment] : undefined,
+                  }}
+                  xl={xl}
+                  xs={xs}
+                  xxl={xxl}
+                >
+                  <RefChild
+                    deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+                    key={`${uid}-${index}`}
+                    label={t('app.widgets.noun.column')}
+                    registry={hideWhenEmpty ? registry : undefined}
+                    resourceRefId={resourceRefId}
+                    resourcesRefs={resourcesRefs}
+                    skeleton={skeleton}
+                  />
+                </AntdColumn>
+              )
+            })
+          }
+        </AntdRow>
+      </div>
+    </HideWhenEmptyFrame>
   )
 }
 

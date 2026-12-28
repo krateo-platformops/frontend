@@ -617,7 +617,7 @@ describe('T9 — Preview renders the controller through controller-render-draft'
 
     snowplow.set(404)
     await preview()
-    await waitFor(() => expect(screen.getByText(/^controller-render-draft RESTAction responded 404 — this portal cannot preview a controller without its controller-render-draft RESTAction \(portal#277\)/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/^controller-render-draft RESTAction responded 404 — this portal cannot preview a controller without its controller-render-draft RESTAction/)).toBeTruthy())
     expect(publishButton().disabled).toBe(true)
   }, 120_000)
 })

@@ -21,7 +21,7 @@ const rail = () => render(<AgentikoLockedRail onClose={vi.fn()} open sheet={fals
 describe('AgentikoLockedRail', () => {
   it('offers both Activate licence and Ask your administrator, and says the rest of the portal stays available', () => {
     rail()
-    expect(screen.getByRole('link', { name: 'Activate licence' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activate license' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ask your administrator' }).getAttribute('aria-expanded')).toBe('false')
     expect(document.body.textContent).toContain('The rest of the portal is open source and stays fully available.')
   })
@@ -43,7 +43,7 @@ describe('who is shown Activate licence', () => {
     harness.endpoint = '/call?resource=restactions&name=agentiko-licence-access'
     reply({ status: { allowed: false, evaluated: true } })
     rail()
-    await waitFor(() => { expect(screen.queryByRole('link', { name: 'Activate licence' })).toBeNull() })
+    await waitFor(() => { expect(screen.queryByRole('link', { name: 'Activate license' })).toBeNull() })
     expect(screen.getByTestId('agentiko-admin-only').textContent).toContain('Only a platform administrator')
     expect(screen.getByTestId('agentiko-ask-admin')).toBeTruthy()
   })
@@ -53,7 +53,7 @@ describe('who is shown Activate licence', () => {
     reply({ status: { allowed: true, evaluated: true } })
     rail()
     await waitFor(() => { expect(harness.fetch).toHaveBeenCalled() })
-    expect(screen.getByRole('link', { name: 'Activate licence' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activate license' })).toBeTruthy()
   })
 
   it('a review that could not be made, a failed read and no endpoint all keep the button', async () => {
@@ -61,17 +61,17 @@ describe('who is shown Activate licence', () => {
     reply({ status: { allowed: false, evaluated: false } })
     const first = rail()
     await waitFor(() => { expect(harness.fetch).toHaveBeenCalledTimes(1) })
-    expect(screen.getByRole('link', { name: 'Activate licence' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activate license' })).toBeTruthy()
     first.unmount()
     reply({}, false)
     const second = rail()
     await waitFor(() => { expect(harness.fetch).toHaveBeenCalledTimes(2) })
-    expect(screen.getByRole('link', { name: 'Activate licence' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activate license' })).toBeTruthy()
     second.unmount()
     harness.endpoint = undefined
     harness.fetch.mockClear()
     rail()
     expect(harness.fetch).not.toHaveBeenCalled()
-    expect(screen.getByRole('link', { name: 'Activate licence' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activate license' })).toBeTruthy()
   })
 })

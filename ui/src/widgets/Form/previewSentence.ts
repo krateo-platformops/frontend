@@ -1,6 +1,6 @@
 import { IntlMessageFormat } from 'intl-messageformat'
 
-import { DEFAULT_LOCALE, i18n, type Locale } from '../../i18n'
+import { DEFAULT_LOCALE, i18n, ICU_FORMATS, type Locale } from '../../i18n'
 
 /** What a value that is not there yet reads as, in place of "undefined" or an empty gap. */
 export const PREVIEW_PLACEHOLDER = '…'
@@ -112,13 +112,13 @@ export const previewSentence = ({ catalogKey, locale, sentence, values, whenComp
   const message = sourceOf(catalogKey, sentence, locale)
   if (!message) { return undefined }
   try {
-    const ast = new IntlMessageFormat(message, locale).getAst() as unknown as Element[]
+    const ast = new IntlMessageFormat(message, locale, ICU_FORMATS).getAst() as unknown as Element[]
     if (JSON.stringify(ast).includes(`"type":${TAG}`)) { return undefined }
     const held = previewArguments(values, locale)
     // A marker no value can hold stands for a missing one while the sentence is built, so a missing value in the
     // branch the message chooses (not in one it skips) is known: with `whenComplete` the sentence then waits.
     const marker = '\u0000missing\u0000'
-    const built = new IntlMessageFormat(filled(ast, held, marker) as never, locale).format(held) as string
+    const built = new IntlMessageFormat(filled(ast, held, marker) as never, locale, ICU_FORMATS as never).format(held) as string
     if (whenComplete && built.includes(marker)) { return undefined }
     const text = built.split(marker).join(PREVIEW_PLACEHOLDER)
     return text.trim() === '' ? undefined : text

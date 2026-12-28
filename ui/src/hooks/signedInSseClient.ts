@@ -20,7 +20,7 @@ import { createSseClient } from './sseClient'
 const client = createSseClient({
   getAccessToken: () => getAccessToken(),
   onAccessTokenInvalidated: (listener) => onAccessTokenInvalidated(listener),
-  resume: () => raiseSessionExpired(),
+  resume: (cause) => raiseSessionExpired(cause),
 })
 
 export const { subscribeSse } = client

@@ -63,6 +63,11 @@ describe('the two actionable outcomes DO offer the form', () => {
     expect(shown.description).not.toMatch(/expired/i)
   })
 
+  it('an ended sign-in (SessionEnded) says so, offers the form, and is neither expired nor revoked', () => {
+    const shown = authFailurePresentation({ action: 'reauthenticate', reason: AUTH_FAILURE_REASONS.sessionEnded })
+    expect(shown).toEqual({ description: 'Your sign-in was ended. Please sign in again.', showAuthForm: true, title: 'Sign-in ended' })
+  })
+
   it('an expired-token reason keeps the "Session expired" wording', () => {
     const shown = authFailurePresentation({ action: 'reauthenticate', reason: AUTH_FAILURE_REASONS.tokenExpired })
     expect(shown.title).toBe('Session expired')

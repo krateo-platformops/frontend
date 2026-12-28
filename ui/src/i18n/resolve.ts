@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, i18n, type Locale } from './i18n'
+import { DEFAULT_LOCALE, i18n, takeFormatError, type Locale } from './i18n'
 import { getLocale } from './locale'
 import { RESERVED_PARAM_NAMES } from './reservedParams'
 
@@ -11,6 +11,13 @@ export interface ResolveOptions {
   params?: MessageParams
   /** Locale override; defaults to the one in force. */
   locale?: Locale
+  /**
+   * The catalog was written for one exact English sentence: when the English catalog's text for the key differs
+   * from `literal` (the text on the cluster has moved on), `literal` is shown in every language, instead of a
+   * translation of a sentence nobody reads any more. Whitespace is not a difference. With no literal, or no English
+   * entry to compare with, nothing changes.
+   */
+  verifyLiteral?: boolean
   /** Names the widget in the console warning, e.g. `Card @ name=x&namespace=y`. */
   source?: string
 }
@@ -23,6 +30,10 @@ export const resetMissingKeyWarnings = (): void => {
   warned.clear()
   reservedWarned.clear()
 }
+
+/** A text with its whitespace runs folded: line wrapping in a CRD or a YAML file is not a change of words. */
+/** Whitespace and the typographic apostrophe fold, so a catalog text written with ’ equals the stored text written with '. */
+const squash = (text: string): string => text.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 
@@ -64,9 +75,22 @@ const argumentsOf = (template: string): string[] => [...new Set([...template.mat
  * entry is returned as written: the long-standing behaviour.
  */
 const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined, judge: boolean): string | undefined => {
+  takeFormatError()
   const text = format(locale, key, params)
+  // The formatter swallows a failure (a text where a number or a date belongs) and answers the raw pattern: never shown, whatever the argument.
+  const failure = takeFormatError()
+  const entry: unknown = i18n.getResource(locale, 'translation', key)
+  if (failure && argumentsOf(typeof entry === 'string' ? entry : '').every((name) => params?.[name] !== undefined)) {
+    const tag = `${source ?? 'unknown widget'}|${key}|format`
+    if (!warned.has(tag)) {
+      warned.add(tag)
+
+      console.warn(`i18n: "${key}" in ${source ?? 'an unnamed widget'} could not be formatted with ${params ? Object.keys(params).map((name) => `{${name}}`).join(', ') : 'no params'} (${failure.message}); showing the next step of the fallback order.`)
+    }
+    return undefined
+  }
   if (!judge) { return text }
-  const template: unknown = i18n.getResource(locale, 'translation', key)
+  const template = entry
   if (typeof template !== 'string' || text !== template) { return text }
   const missing = argumentsOf(template).filter((name) => params?.[name] === undefined)
   if (missing.length === 0) { return text }
@@ -101,6 +125,11 @@ export const resolveMessage = (key: string, options: ResolveOptions = {}): strin
   const params = safeParams(options.params, key)
   const locale = options.locale ?? getLocale()
   const judge = params !== undefined || typeof literal === 'string'
+
+  if (options.verifyLiteral === true && typeof literal === 'string') {
+    const written: unknown = i18n.getResource(DEFAULT_LOCALE, 'translation', key)
+    if (typeof written === 'string' && squash(written) !== squash(literal)) { return literal }
+  }
 
   if (has(locale, key)) {
     const text = fill(locale, key, params, source, judge)

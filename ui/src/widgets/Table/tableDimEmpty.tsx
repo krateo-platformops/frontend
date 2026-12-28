@@ -38,5 +38,12 @@ export const dimmedIfEmpty = (node: ReactNode, cell: Cell | undefined): ReactNod
   cellHasNoValue(cell) ? <span className={styles.dimmed}>{node}</span> : node
 )
 
+/** A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched. */
+export const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: (value: unknown, row: Row) => ReactNode): ((value: unknown, row: Row) => ReactNode) => (
+  dimEmpty
+    ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
+    : render
+)
+
 /** The header's node, muted where the whole column is empty. */
 export const dimmedHeader = (node: ReactNode): ReactNode => <span className={styles.dimmedHeader}>{node}</span>

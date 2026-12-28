@@ -6,18 +6,21 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
+import { keyedFields } from '../widgets/List/itemTemplate'
 
 import { withQueryKeys } from './actionQueryKeys'
 import { interpolateRedirectUrl } from './actionUrls'
+import { fillRowText } from './confirmationRow'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
 export { runCopy } from './actionCopy'
+export { runDismiss } from './actionDismiss'
 
 /** One sentence and no navigation: the destination a row names is missing or is not one the app follows. */
 const refuseRowDestination = (ctx: ActionContext, description: string): void => {
   ctx.setLoading(false)
   ctx.message.destroy()
-  ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description, message: t('app.common.actions.error-title') })
 }
 
 /**
@@ -36,7 +39,7 @@ const runNavigateToRowValue = async (key: string, action: WidgetAction & { type:
 /** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
 export const refuseJqNavigate = (ctx: ActionContext): void => {
   ctx.message.destroy()
-  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title') })
 }
 
 /**
@@ -47,8 +50,8 @@ export const warnNextPageUnavailable = (ctx: ActionContext, wrote = true): void 
   ctx.message.destroy()
   // A read saved nothing: it does not say "Saved".
   ctx.notification.warning(wrote
-    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' }
-    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title'), placement: 'bottomLeft' })
+    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title') }
+    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title') })
 }
 
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
@@ -60,7 +63,6 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
     ctx.notification.error({
       description: t('app.common.actions.navigate.no-path'),
       message: t('app.common.actions.error-title'),
-      placement: 'bottomLeft',
     })
 
     return
@@ -81,7 +83,7 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
 
-  updatedUrl = withQueryKeys(updatedUrl, action.queryKeys)
+  updatedUrl = withQueryKeys(updatedUrl, action.queryKeys, action.queryMessageValues)
 
   if (!action.requireConfirmation || await ctx.confirm()) {
     await ctx.navigate(updatedUrl)
@@ -100,16 +102,64 @@ export const rowExtras = (mapping: Readonly<Record<string, string>> | undefined,
   return Object.keys(picked).length > 0 ? picked : undefined
 }
 
+/**
+ * The title of a drawer or dialog opened from a row, with the row's values in it: `${field}` placeholders (the same as a
+ * confirmation's) filled from the row the action was fired for. Written once for every row, a title such as "Delete secrets
+ * · ${name}" names the row that was clicked. A placeholder the row has no value for is left out together with the
+ * separator that led to it, so the title reads without it and never shows an empty or raw placeholder.
+ */
+export const titleFromRow = (title: string | undefined, row: unknown): string | undefined => {
+  if (!title || !title.includes('${')) { return title }
+  const { missing, text } = fillRowText(title, row)
+  if (!missing) { return text }
+  // Only the missing placeholders go: fill each one on its own, and tidy what is left around the gap.
+  const kept = title.replace(/\s*[·|:,–—-]?\s*\$\{([^}]+)\}/g, (whole, path: string) => (fillRowText(`\${${path}}`, row).missing ? '' : whole))
+  return fillRowText(kept, row).text.replace(/^[\s·|:,–—-]+|[\s·|:,–—-]+$/g, '').replace(/\s{2,}/g, ' ')
+}
+
+/** Most values a widget may hand the one it opens, and the longest of them (the same bounds a write's `setExtras` keeps). */
+const MAX_EXTRAS_VALUES = 16
+const MAX_EXTRAS_VALUE_LENGTH = 512
+
+/**
+ * The extras whose values the SERVER wrote (`extrasValues`): taken as the text they are, no row involved, so a Button or a
+ * Card can open a form for the object it shows. A value that is not a non-empty string is left out; at most 16 are kept,
+ * each cut at 512 characters. Undefined when none is left, so the widget opens exactly as it always did.
+ */
+export const writtenExtras = (values: Readonly<Record<string, unknown>> | undefined): Record<string, string> | undefined => {
+  if (!values) { return undefined }
+  const kept = Object.entries(values)
+    .flatMap(([key, value]) => (typeof value === 'string' && value !== '' ? [[key, value.slice(0, MAX_EXTRAS_VALUE_LENGTH)] as const] : []))
+    .slice(0, MAX_EXTRAS_VALUES)
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined
+}
+
+/** What an opened drawer or modal is handed: the row's fields, then the server-written values over them. */
+const openedExtras = (action: { extras?: Readonly<Record<string, string>>; extrasValues?: Readonly<Record<string, unknown>> }, row: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+  const merged = { ...rowExtras(action.extras, row), ...writtenExtras(action.extrasValues) }
+  return Object.keys(merged).length > 0 ? merged : undefined
+}
+
+/**
+ * A drawer's title in the row's own words: `titleKeyField` names the row field holding the catalog key, `titleParamsField` the one holding its ICU values
+ * (an object or the JSON text of one), as a Listy item's `primaryTextKeyField` / `primaryTextParamsField` do. Where the row has no such field, or the catalog
+ * has no entry for the key, the `title` counts as it always did.
+ */
+const drawerTitle = (action: { title?: string; titleKeyField?: string; titleParamsField?: string }, row: unknown): string | undefined => {
+  const written = titleFromRow(action.title, row)
+  return keyedFields(action.titleKeyField, action.titleParamsField, row, written ?? '') || written
+}
+
 export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
-  const extras = rowExtras(action.extras, runtime?.customPayload)
-  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  const extras = openedExtras(action, runtime?.customPayload)
+  ctx.openDrawer({ size: action.size, title: drawerTitle(action, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
-  const extras = rowExtras(action.extras, runtime?.customPayload)
-  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  const extras = openedExtras(action, runtime?.customPayload)
+  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
 export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): void => {
@@ -131,7 +181,6 @@ export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, c
       ? t('app.common.actions.denied.description', { action: action.id })
       : t('app.common.actions.missing-ref', { id: refId ?? '' }),
     message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
-    placement: 'bottomLeft',
   })
   // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
   // returns here, before the try/finally that owns setLoading(false).

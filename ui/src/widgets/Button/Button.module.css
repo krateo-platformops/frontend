@@ -31,4 +31,51 @@
    button and the button keeps the place it had in its row. */
 .noted {
   display: inline-block;
+  max-width: 100%;
+}
+
+/* A button is never wider than the room it is in: a long label wraps onto a second line and the button grows in height, the icon staying at
+   the front. antd keeps a button on one line at a fixed height; here the fixed height is a floor, so a short label draws exactly as before.
+   (In a row of flex items the button may shrink down to its longest word, no further: a short label keeps its whole width.) */
+.holder {
+  max-width: 100%;
+  min-width: min-content;
+}
+
+.fit:global(.ant-btn) {
+  height: auto;
+  max-width: 100%;
+  min-height: 32px;
+  overflow-wrap: break-word;
+  padding-block: var(--spacing-xs);
+  white-space: normal;
+}
+
+.fit:global(.ant-btn-sm) {
+  line-height: 19px;
+  min-height: 21px;
+  padding-block: 0;
+}
+
+.fit:global(.ant-btn-lg) {
+  min-height: 32px;
+}
+
+.fit:global(.ant-btn) :global(.ant-btn-icon) {
+  flex-shrink: 0;
+}
+
+/* An entry of the header's "…" menu that is locked: the button, and under it the reason as text (the row menu's reason look, one
+   caption-size line under the label), so the entry reads as one block on a phone as well. */
+.menuEntry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--krateo-space-1);
+  max-width: 36ch;
+  min-width: 0;
+}
+
+.menuEntryReason {
+  color: var(--krateo-color-text-secondary);
+  padding-inline: var(--krateo-space-3);
 }

@@ -20,6 +20,8 @@ type AuthMethodsProps = {
   headingLevel?: 2 | 3
   /** The account signing back in; every credential form then shows it read-only (LoginForm). */
   fixedUsername?: string
+  /** What a social/OIDC button does instead of leaving the page (the session dialog signs in in a window). Called from the click. */
+  onSocialSignIn?: (method: AuthModeType) => void
 }
 
 /**
@@ -50,7 +52,7 @@ const credentialHeading = (method: AuthModeType, t: ReturnType<typeof useTransla
     : strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')
 )
 
-const AuthMethods = ({ alert, fixedUsername, headingLevel = 2, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
+const AuthMethods = ({ alert, fixedUsername, headingLevel = 2, isLoading, methods, onCredentialSubmit, onSocialSignIn }: AuthMethodsProps) => {
   const { t } = useTranslation()
   // The first credential form takes the cursor (#652); a social method before it has no field to fill.
   const firstCredentialIndex = methods.findIndex(({ kind }) => isCredentialKind(kind))
@@ -82,7 +84,7 @@ const AuthMethods = ({ alert, fixedUsername, headingLevel = 2, isLoading, method
           )
         }
 
-        return <SocialLogin key={`login_${index}`} method={method} />
+        return <SocialLogin key={`login_${index}`} method={method} onStart={onSocialSignIn} />
       })}
     </>
   )

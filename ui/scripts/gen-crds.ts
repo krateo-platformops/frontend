@@ -8,7 +8,8 @@ import chalk from 'chalk'
 import { glob } from 'glob'
 import yaml from 'js-yaml'
 
-import { containmentFor, HOLDS_NOTHING } from './containment'
+import { ALLOWED_RESOURCES_DESCRIPTION, HOLDS_NOTHING, containmentFor } from './containment'
+import { shortenSchema } from './shorten-descriptions'
 
 const asyncExec = promisify(exec)
 
@@ -230,7 +231,7 @@ async function normalizeAllowedResources(crdPath: string): Promise<boolean> {
   }
   const before = JSON.stringify(wd.properties.allowedResources ?? null)
   wd.properties.allowedResources = {
-    description: 'the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.',
+    description: ALLOWED_RESOURCES_DESCRIPTION,
     items: { type: 'string' },
     type: 'array',
   }
@@ -243,7 +244,7 @@ async function normalizeAllowedResources(crdPath: string): Promise<boolean> {
  * Every retired widget plural we know of. They are in the vocabulary so that the enum refuses typos
  * and not history: a live CR naming one must stay writable.
  *
- * Read from the CRDs on krateo-demo-alpitour, an older portal generation, on 2026-11-05: every
+ * Read from the CRDs on an older installation (an older portal generation), on 2026-11-05: every
  * widget plural there that the current 44 do not have. Three of the ten (`navmenuitems`, `pages`,
  * `panels`) were also seen live in `allowedResources`; the other seven are listed because they are
  * known to have existed, which costs a few enum values and keeps a cluster we cannot reach writable.
@@ -309,6 +310,18 @@ async function injectContainment(expectedKinds: number): Promise<number> {
     touched += 1
   }
   return touched
+}
+
+/** LAST, so that it covers what the injections above write too (scripts/shorten-descriptions.ts says why). */
+async function shortenDescriptions(): Promise<void> {
+  const files = await glob('*.crd.yaml', { absolute: true, cwd: OUTPUT_DIR })
+  for (const file of files) {
+    // eslint-disable-next-line no-await-in-loop
+    const doc = yaml.load(await fs.readFile(file, 'utf8')) as { spec?: { versions?: Array<{ schema?: { openAPIV3Schema?: unknown } }> } }
+    doc.spec?.versions?.forEach((version) => shortenSchema(version.schema?.openAPIV3Schema))
+    // eslint-disable-next-line no-await-in-loop
+    await fs.writeFile(file, yaml.dump(doc, { lineWidth: -1, noRefs: true }))
+  }
 }
 
 async function runKrateoctl(schemaPath: string) {
@@ -392,6 +405,7 @@ async function main() {
   // set that silently stops refusing typos.
   const enumsWritten = await injectContainment(schemaFiles.length)
   console.log(`\n🔤 allowedResources enums written into ${enumsWritten} container CRD(s)`)
+  await shortenDescriptions()
 
   console.log('\n📊 Summary:')
   console.log(`Total schemas: ${schemaFiles.length}`)

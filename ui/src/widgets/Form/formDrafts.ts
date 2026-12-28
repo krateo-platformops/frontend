@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 
 import { getLocale, t } from '../../i18n'
+import { mayWritePersonalData } from '../../utils/signInSession'
 
 import { nameIn } from './sections'
 
@@ -44,6 +45,7 @@ export const readDraft = (owner: string | undefined): StoredDraft => {
 
 /** Keeps the draft; false when the browser's storage refused it. */
 export const writeDraft = (owner: string, values: Record<string, unknown>, now: number): boolean => {
+  if (!mayWritePersonalData()) { return false }
   try {
     localStorage.setItem(`${DRAFT_STORAGE_PREFIX}${owner}`, JSON.stringify(values))
     localStorage.setItem(`${DRAFT_TIME_PREFIX}${owner}`, String(now))
@@ -54,6 +56,8 @@ export const writeDraft = (owner: string, values: Record<string, unknown>, now: 
 }
 
 export const removeDraft = (owner: string): void => {
+  // A tab that belongs to the earlier person must not delete the draft the new person kept under the same name.
+  if (!mayWritePersonalData()) { return }
   try {
     localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${owner}`)
     localStorage.removeItem(`${DRAFT_TIME_PREFIX}${owner}`)

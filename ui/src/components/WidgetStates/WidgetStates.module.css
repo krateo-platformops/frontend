@@ -76,3 +76,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* "Details" under a widget error: the technical text for whoever wrote the page, closed until asked for. */
+.details {
+  margin: 0 auto;
+  max-width: 640px;
+  text-align: left;
+}
+
+.technical {
+  margin: 0 0 var(--spacing-sm);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

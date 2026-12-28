@@ -201,3 +201,16 @@
   color: var(--krateo-color-text-link-hover);
   text-decoration: underline;
 }
+
+/* A trail that is hidden (hideWhenFormNotOffered) leaves nothing, except on a phone, where the page keeps a strip above its first card for the
+   visitor's language choice (the page has no gutter there, and the choice lies over whatever is at the top): the strip stays as high as it needs. */
+.trailGone {
+  display: none;
+}
+
+@media (width <= 480px) {
+  .trailGone {
+    display: block;
+    min-block-size: var(--spacing-lg);
+  }
+}
