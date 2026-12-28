@@ -12,6 +12,7 @@
 import { isValidElement, type ReactNode } from 'react'
 import { default as ReactMarkdown, defaultUrlTransform, type Components, type Options } from 'react-markdown'
 
+import { portalRoute } from '../Agentiko/portalRoute'
 import { AppPathLink, isAppPath } from '../AppLink/AppLink'
 
 /** A raster picture inlined in the text. SVG is refused: it can carry script and external references. */
@@ -48,9 +49,23 @@ const textOf = (node: ReactNode): string => {
   return ''
 }
 
+/**
+ * The path (with query and hash) of an absolute http(s) address whose origin is EXACTLY this app's and that names one of its pages
+ * (portalRoute: not the agents' proxies, the build assets or the API). Anything else (another host, our host as a prefix or as the
+ * user name of another address, another port or scheme, an address that is already a path) is not ours and gets undefined.
+ */
+export const ownOriginPath = (href: string | undefined, origin: string = window.location.origin): string | undefined => {
+  if (!hostOf(href)) { return undefined }
+  const path = portalRoute(href as string, origin)
+  return path !== null && isAppPath(path) ? path : undefined
+}
+
 /** A link from the text: a page of this app in the same tab, anything else in a new tab, the real host shown when the words claim another. */
 export const SafeLink = ({ children, href }: { children?: ReactNode; href?: string }) => {
   if (isAppPath(href)) { return <AppPathLink href={href}>{children}</AppPathLink> }
+  // A page of this app written as a full address is still a page of this app.
+  const own = ownOriginPath(href)
+  if (own) { return <AppPathLink href={own}>{children}</AppPathLink> }
   const shown = addressIn(textOf(children))
   const real = hostOf(href)
   return (
