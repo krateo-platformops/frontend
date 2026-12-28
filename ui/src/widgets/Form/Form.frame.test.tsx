@@ -122,8 +122,14 @@ describe('the frame', () => {
   })
 
   it('does not make up Name and location for a schema with no name or namespace', () => {
+    open({ schema: { properties: { a: { properties: { x: { type: 'string' } }, type: 'object' }, b: { properties: { y: { type: 'string' } }, type: 'object' }, c: { properties: { z: { type: 'string' } }, type: 'object' } }, type: 'object' } })
+    expect(cards().map((card) => card.dataset.formSection)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('keeps two small sections compact: no outline, no cards (sections.ts isFramed)', () => {
     open({ schema: { properties: { a: { properties: { x: { type: 'string' } }, type: 'object' }, b: { properties: { y: { type: 'string' } }, type: 'object' } }, type: 'object' } })
-    expect(cards().map((card) => card.dataset.formSection)).toEqual(['a', 'b'])
+    expect(document.querySelector('nav')).toBeNull()
+    expect(cards()).toHaveLength(0)
   })
 
   it('leaves a form with fewer than two sections flat: no outline, no cards', () => {

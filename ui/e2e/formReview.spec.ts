@@ -133,10 +133,10 @@ for (const scheme of ['light', 'dark'] as const) {
         await shot(page, `review-${scheme}-${width}`)
 
         // Defaults can be hidden, and come back.
-        await page.getByText('Your values', { exact: true }).click()
+        await page.getByText('Hide defaults', { exact: true }).click()
         await expect(storage.getByText('Resources · limits')).toHaveCount(0)
         await shot(page, `review-hidden-defaults-${scheme}-${width}`)
-        await page.getByText('All', { exact: true }).click()
+        await page.getByText('Show defaults', { exact: true }).click()
 
         // Edit: back at that section, focus on its first field; change a value and review again.
         await page.getByRole('button', { name: 'Edit Storage and resources' }).click()

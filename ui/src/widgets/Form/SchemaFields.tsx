@@ -2,7 +2,6 @@ import { PlusOutlined } from '@ant-design/icons'
 import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Switch } from 'antd'
 import type { FormItemProps } from 'antd'
 import type { FormListProps } from 'antd/es/form'
-import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
 import { cloneElement, isValidElement, useContext, useMemo, useRef } from 'react'
 
@@ -36,59 +35,19 @@ import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textareaOf, textInputFor } from './presentationControls'
+import { isReadOnlyScalar, readOnlyItem } from './readOnlyField'
 import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
-import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor, startedBy } from './schemaRules'
+import { fieldLabel, FORMAT_TRIGGERS, hasFormatChecks, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor, startedBy } from './schemaRules'
 import { SecretListInput } from './SecretListInput'
 import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
+import { filterSuggestion, suggestionOptions } from './suggestionOptions'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
-import type { SuggestionGroup } from './utils'
-import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups, suggestionSearchText } from './utils'
+import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups } from './utils'
 import { yamlRule } from './YamlValueInput'
-
-/**
- * Turns normalised suggestion groups into antd options.
- *
- * Two things the plain `{ label, value }` pair cannot carry, both of which the catalogue needs:
- *
- * - The SECOND LINE. A suggestion is only useful if the reader can tell what it is without
- *   already knowing — a metric name alone ("k8s.pod.memory.working_set") says less than the
- *   same name over its unit. So `label` is a ReactNode, name over muted description.
- * - The SEARCH TEXT. Because `label` is a node, antd's `optionFilterProp` has nothing to match
- *   on, and matching `value` alone would make the description unsearchable. `title` carries the
- *   flattened label+value+description that `filterSuggestion` matches — and, being the native
- *   `title` attribute, it doubles as the hover tooltip for an entry the row has to truncate.
- *
- * A single ungrouped bucket stays flat (no optgroup heading for a list that has only one).
- */
-const suggestionOptions = (groups: SuggestionGroup[]): DefaultOptionType[] => {
-  const optionFor = (entry: SuggestionGroup['entries'][number]): DefaultOptionType => ({
-    label: (
-      <span className={styles.optionLabel}>
-        <span className={styles.optionMain}>{entry.label ?? entry.value}</span>
-        {entry.description ? <span className={styles.optionDesc}>{entry.description}</span> : null}
-      </span>
-    ),
-    title: suggestionSearchText(entry),
-    value: entry.value,
-  })
-
-  if (groups.length === 1 && !groups[0].group) {
-    return groups[0].entries.map(optionFor)
-  }
-
-  return groups.map((bucket) => ({
-    label: bucket.group ?? 'Other',
-    options: bucket.entries.map(optionFor),
-  }))
-}
-
-/** Substring match over a suggestion's flattened search text (see `suggestionOptions`). */
-const filterSuggestion = (input: string, option?: DefaultOptionType): boolean =>
-  typeof option?.title === 'string' && option.title.includes(input.trim().toLowerCase())
 
 /** What the frame changes about a control: a short choice is segments, and an optional one can be cleared. */
 interface ControlOptions { allowClear?: boolean; framed?: boolean }
@@ -368,6 +327,7 @@ const GridList = ({ columns, fieldKey, group, isRequired, listPath, name, node }
         name={[row, key]}
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         rules={fieldRules(key, child, requiredKeys.has(key), [...listPath, row, key], undefined, registry)}
+        validateTrigger={hasFormatChecks(child) ? FORMAT_TRIGGERS : undefined}
         valuePropName={child.type === 'boolean' ? 'checked' : undefined}
       >
         {isValidElement(control) ? cloneElement(control as React.ReactElement<Record<string, unknown>>, { 'aria-label': `${fieldLabel(key, child)} ${row + 1}` }) : control}
@@ -506,9 +466,9 @@ interface SchemaFieldsProps {
  */
 /** The rules a field's schema implies, plus a closed option field's "must be listed". */
 const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry, root?: SchemaRoot | null) => {
-  const rules = rulesFor(key, node, isRequired && !group) ?? []
+  const rules = rulesFor(key, node, isRequired && !group, fieldPath) ?? []
   if (isRequired && group) {
-    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group, groupDefaultsOf(root, group)))
+    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group, groupDefaultsOf(root, group), 'onChange'))
   }
   if (getFieldOptionsSpec(node)?.closed) {
     rules.push(closedOptionRule(fieldLabel(key, node), fieldPath, registry))
@@ -577,6 +537,8 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     )
   }
 
+  if (isReadOnlyScalar(node)) { return readOnlyItem(key, node, path, marks) }
+
   if (getCheckboxSpec(node)) {
     return checkboxItem(key, node, path, isRequired, group, marks, groupDefaultsOf(root, group))
   }
@@ -598,6 +560,8 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     labelCol: { span: 24 },
     name: path,
     rules,
+    // A field with a format check is also checked when it is left (rulesFor).
+    validateTrigger: hasFormatChecks(node) ? FORMAT_TRIGGERS : undefined,
     valuePropName: node.type === 'boolean' ? 'checked' : undefined,
     wrapperCol: { span: 24 },
   }

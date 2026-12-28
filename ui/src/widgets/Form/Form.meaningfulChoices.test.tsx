@@ -104,7 +104,11 @@ describe('Form: choices that carry meaning', () => {
   })
 
   it('leaves a plain enum to the segmented control / Select of its own rule', () => {
-    renderForm(widgetData(schemaWith({ enum: ['a', 'b'], title: 'Capability preset', type: 'string' })))
+    // Two groups besides name and the loose fields: four sections, so the form is framed, which is where segments are drawn (sections.ts isFramed).
+    const framed = schemaWith({ enum: ['a', 'b'], title: 'Capability preset', type: 'string' }) as { properties: Record<string, unknown> }
+    framed.properties.limits = { properties: { cpu: { type: 'string' } }, type: 'object' }
+    framed.properties.network = { properties: { port: { type: 'string' } }, type: 'object' }
+    renderForm(widgetData(framed))
     expect(document.querySelector('.ant-segmented')).not.toBeNull()
   })
 

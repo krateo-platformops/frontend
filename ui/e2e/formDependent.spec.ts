@@ -32,6 +32,8 @@ const stringSchema = JSON.stringify({
     namespace: { type: 'string', title: 'Target namespace' },
     serviceType: { type: 'string', title: 'Service type', enum: ['ClusterIP', 'NodePort'] },
     nodePort: { type: 'integer', title: 'Node port', minimum: 30000, maximum: 32767 },
+    // A third section: the form is framed (sections.ts isFramed), with its segments and every field in view.
+    details: { type: 'object', title: 'Details', properties: { note: { type: 'string', title: 'Note' } } },
   },
 })
 /* eslint-enable sort-keys/sort-keys-fix */

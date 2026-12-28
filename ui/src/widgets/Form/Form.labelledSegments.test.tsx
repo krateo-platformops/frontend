@@ -59,9 +59,10 @@ afterEach(async () => {
 })
 
 /* eslint-disable sort-keys/sort-keys-fix */
+// Three sections (Name and location, General, Details): framed (sections.ts isFramed), where a short choice is segments.
 const field = (options: object[], extra: object = {}) => JSON.stringify({
   type: 'object',
-  properties: { kind: { type: 'string', title: 'Share with', enum: options.map((option) => (option as { const: string }).const), oneOf: options, ...extra }, name: { type: 'string', title: 'Name' } },
+  properties: { kind: { type: 'string', title: 'Share with', enum: options.map((option) => (option as { const: string }).const), oneOf: options, ...extra }, name: { type: 'string', title: 'Name' }, details: { type: 'object', title: 'Details', properties: { note: { type: 'string', title: 'Note' } } } },
   required: ['kind', 'name'],
 })
 /* eslint-enable sort-keys/sort-keys-fix */
@@ -86,7 +87,7 @@ describe('Form: labelled options as segments', () => {
     fireEvent.click(within(kindItem()).getByText('Group'))
     fireEvent.submit(document.querySelector('form') as HTMLFormElement)
     await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
-    expect(handleAction.mock.calls[0][2]).toEqual({ kind: 'group', name: 'ada' })
+    expect(handleAction.mock.calls[0][2]).toMatchObject({ kind: 'group', name: 'ada' })
   })
 
   it('keeps the Select for five options, the cards for described ones, and the Select for a label of 17 characters', () => {
@@ -127,7 +128,7 @@ describe('Form: labelled options as segments', () => {
     const english = await drawnIn('en')
     const italian = await drawnIn('it')
     expect([english.control, italian.control]).toEqual(['segments', 'select'])
-    expect(english.payload).toEqual({ kind: 'group', name: 'ada' })
+    expect(english.payload).toMatchObject({ kind: 'group', name: 'ada' })
     expect(italian.payload).toEqual(english.payload)
   })
 })

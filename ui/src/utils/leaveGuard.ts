@@ -31,11 +31,14 @@ export interface LeaveRequest {
   /** "Keep editing". */
   cancel: () => void
   entries: readonly LeaveEntry[]
+  /** The question is about EMPTYING the form (its Reset), not leaving it: the same harm, asked in its own words. */
+  reset?: boolean
   /** Go on with the leaving that was asked for. */
   proceed: () => void
 }
 
 const entries = new Set<LeaveEntry>()
+let hosts = 0
 let pending: LeaveRequest | null = null
 const listeners = new Set<() => void>()
 const notify = () => {
@@ -66,6 +69,23 @@ export const closeLeaveRequest = (): void => {
  * A door that is about to lose a scope's changes asks here. True: the question is on screen and
  * `proceed` runs only if the person says leave. False: nothing is held, go on.
  */
+/** The dialog host (components/LeaveGuard) says it is mounted, so a question asked now will be seen. Returns the way to say it is gone. */
+export const registerLeaveHost = (): (() => void) => {
+  hosts += 1
+  return () => { hosts -= 1 }
+}
+
+/**
+ * A form's Reset on a changed form asks first, as leaving does: losing input silently is the same harm whether the person leaves or
+ * empties the form. False when nothing is held, or no host is mounted to ask (the reset then goes on as it always did).
+ */
+export const askToReset = (scope: LeaveScope, proceed: () => void): boolean => {
+  const held = dirtyEntries(scope)
+  if (held.length === 0 || hosts === 0) { return false }
+  openLeaveRequest({ cancel: () => undefined, entries: held, proceed, reset: true })
+  return true
+}
+
 export const askToLeave = (scope: LeaveScope, proceed: () => void): boolean => {
   const held = dirtyEntries(scope)
   if (held.length === 0) { return false }

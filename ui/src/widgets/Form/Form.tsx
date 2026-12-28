@@ -1,6 +1,4 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Form as AntdForm, Result, Spin, Typography } from 'antd'
+import { Alert, Form as AntdForm, Result, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -43,6 +41,7 @@ import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { submittedValues } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
+import { isFramedSchema } from './outlineModel'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { nothingToReset } from './resetGuard'
@@ -57,7 +56,6 @@ import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
 import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
-import { formSections } from './sections'
 import { seedsAnUpdate } from './seedValues'
 import { useSourcePicks, useUntickOnTextChange } from './sourcePicks'
 import { SourceUnavailable } from './SourceUnavailable'
@@ -209,8 +207,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   useUntickOnTextChange(form, checkboxes ?? [], sourcePicksState)
   // A checkbox's `withoutLinkResult`: with no link to draw (decided once the source was read) this Result stands in place of the form.
   const shownResult = formResult ?? resultWithoutLink(checkboxes, sourcePicksState, !sourcePending) ?? null
-  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
-  const submitFailure = useSubmitFailure(uid)
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
   const refused = useRefusal({ applyErrors: attention.applyErrors, busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
@@ -303,7 +299,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   useCheckOpenValues(form, { edited, sync: attention.sync, values: effectiveInitialValues })
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
@@ -316,6 +312,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   )
   const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
+  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline, and the wait is over.
+  const submitFailure = useSubmitFailure(uid, () => { setAwaitingEvent(false) })
   const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
@@ -424,7 +422,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // values and switch to the in-place Review step instead of submitting. Otherwise submit.
   const onFinish = (registered: Record<string, unknown>) => {
     // Only the button knew the data, the pristine form or the typed confirmation held the submit: Enter in a field or `form.submit()` reached this without it.
-    if (submitHeld) { return }
+    // On the edit step of a reviewBeforeSubmit form it only opens the Review, which writes nothing: its own gate holds it (`reviewBlocked`).
+    if (reviewBeforeSubmit && reviewValues === null ? reviewBlocked : submitHeld) { return }
     // The registered fields lack a list's hiddenFields (they ride with a row without being drawn): put them back from the store.
     const formValues = submittedValues(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)
     if (reviewBeforeSubmit && reviewValues === null) {
@@ -510,22 +509,13 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
         onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
+        saveDisabled={submitBlocked || awaitingEvent}
         secondaryActions={secondaryButtons}
-        submitDisabled={submitBlocked || awaitingEvent} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry}
+        submitDisabled={(reviewBeforeSubmit ? reviewBlocked : submitBlocked) || awaitingEvent} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry}
       />,
       footerSlot,
     )
     : null
-
-  // The Review stays on screen while it is sent: only its primary button goes busy.
-  if (isActionLoading && !reviewing) {
-    return (
-      <div className={styles.loading}>
-        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
-        {drawerFooter}
-      </div>
-    )
-  }
 
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
@@ -534,10 +524,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
   const sendReview = () => {
-    if (reviewValues) { void onSubmit(reviewValues) }
+    if (reviewValues && !submitBlocked) { void onSubmit(reviewValues) }
   }
   const reviewButtons = (
-    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
+    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} submitDisabled={submitBlocked} />
   )
 
   // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
@@ -548,14 +538,14 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}<CooldownStatus remaining={cooldown.remaining} /></>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
-      disabled={posting || undefined}
+      disabled={busy || undefined}
       extraEndpoints={extraEndpoints}
       form={formId}
-      loading={isActionLoading || posting}
+      loading={busy}
       nothingToReset={nothingToReset({ hasItems: (items?.length ?? 0) > 0, hide: propertiesToHide ?? [], properties: jsonSchema?.properties })}
       onDraft={drafts.save}
       secondaryActions={secondaryButtons}
-      submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason}
+      submitDisabled={reviewBeforeSubmit ? reviewBlocked : submitBlocked} submitDisabledReason={submitDisabledReason}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
       submitRetry={sourceUnavailable ? undefined : submitRetry}
     />
@@ -567,7 +557,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const heading = typeof title === 'string' ? title.trim() : ''
   const eyebrow = reviewSubject && reviewSubject !== heading ? t(reviewVerb === 'update' ? 'app.widgets.form.eyebrow-edit' : 'app.widgets.form.eyebrow-new', { label: reviewSubject }) : undefined
   const subtitle = typeof jsonSchema?.description === 'string' && jsonSchema.description.trim() ? jsonSchema.description : undefined
-  const framed = !!jsonSchema?.properties && formSections(jsonSchema.properties, propertiesToHide ?? [], []).length > 1
+  const framed = !!jsonSchema?.properties && isFramedSchema(jsonSchema.properties, propertiesToHide ?? [], [])
   if (framed && !inBrandFrame && !reviewing && (heading || eyebrow || subtitle)) {
     frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
   }
@@ -602,8 +592,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
         <FormIdContext.Provider value={formId}>
           <AntdForm
-            // While a `submitPost` is in flight the fields keep their values and cannot change.
-            disabled={posting || disabled}
+            // While the submit is in flight the form stays on screen, its fields holding what is being sent.
+            disabled={busy || disabled}
             form={form}
             id={formId}
             initialValues={effectiveInitialValues}
@@ -670,6 +660,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       {submitDanger && activeConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={activeConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 
       {reviewing && insideDrawer && reviewChanges ? <ChangeReview model={reviewChanges} /> : null}
+      {/* A form whose data disables the send (submitDisabled) says why on the Review too, where the
+          disabled button is: the notices above the fields are not shown while it reviews. */}
+      {reviewing && !insideDrawer && reviewValues && review && submitDisabledByData === true
+        ? <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
+        : null}
       {reviewing && !insideDrawer && reviewValues && review
         ? (
           <ReviewStep

@@ -36,6 +36,8 @@ const accountSchema = JSON.stringify({
       title: 'Account',
       type: 'object',
     },
+    // A third section, optional: the form is framed (sections.ts isFramed), with its section navigator.
+    notes: { properties: { text: { title: 'Notes', type: 'string' } }, title: 'Notes', type: 'object' },
     storage: {
       properties: { size: { title: 'Storage size', type: 'string' } },
       required: ['size'],

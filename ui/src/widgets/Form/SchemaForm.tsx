@@ -15,7 +15,7 @@ import { FormOutline } from './FormOutline'
 import { ChangeRowsContext, FramedContext, FrameSummaryContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { JumpTo } from './JumpTo'
 import { RequiredIfUsedTag } from './OptionalFold'
-import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
+import { buildOutline, isFramedSchema, requiredFields, sectionFieldCounts } from './outlineModel'
 import { SchemaFields, useSchemaRoot } from './SchemaFields'
 import { SchemaRootContext } from './schemaRoot'
 import { formSections, GENERAL_SECTION, hasConditionalRequired, LOCATION_SECTION, locationKeys, locationText } from './sections'
@@ -38,7 +38,7 @@ const sectionDescription = (id: string, properties: Record<string, JSONSchema4>,
  * "Name and location" (the root's name and namespace), "General" (its other loose fields) and one
  * per top-level object (sections.ts); a section the schema does not give rise to is not made up.
  * Every section is mounted and visible, so every value and rule is in the form at all times.
- * A form with fewer than two sections has no frame: its fields render flat.
+ * A form below the frame's threshold (sections.ts isFramed) has no frame: its fields render flat, the name and namespace first.
  *
  * "Show keys" adds the schema key, in mono, to every field's header; it is off by default.
  */
@@ -79,11 +79,13 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const { insideDrawer } = useDrawerContext()
   const changeRows = useContext(ChangeRowsContext)
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
+  // Framed or compact (sections.ts isFramed): one answer for this form's menu and cards and for its header (Form.tsx).
+  const framed = isFramedSchema(properties, hide, hiddenGroups)
 
   const cards = useRef(new Map<string, HTMLElement>())
   const sectionIds = sections.map((section) => section.id).join('\n')
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || sections.length < 2) { return undefined }
+    if (typeof IntersectionObserver === 'undefined' || !framed) { return undefined }
     const inView = new Set<string>()
     const observer = new IntersectionObserver((entries) => {
       for (const { isIntersecting, target } of entries) {
@@ -118,16 +120,15 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   useEffect(() => {
     if (!request) { return }
     const card = cards.current.get(request.section)
-    if (card && sections.length > 1) {
+    if (card && framed) {
       setChosen(request.section)
       card.scrollIntoView?.({ block: 'start' })
     }
-    focusFirstField(sections.length > 1 && card ? card : fieldsRoot.current)
+    focusFirstField(framed && card ? card : fieldsRoot.current)
     // only a NEW request acts; the sections list is rebuilt on every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedNonce])
 
-  const framed = sections.length > 1
   const hidden = hiddenPaths(schema, watched ?? form.getFieldsValue(true))
   const required = framed ? requiredFields({ hidden, hide, schema, values: watched ?? form.getFieldsValue(true) }) : []
   // The action bar says which required fields are still empty; a form with no frame says nothing.
@@ -151,8 +152,10 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   }, [allRequiredFilled, changed])
 
   if (!framed) {
-    // A container of its own, so short fields pair only where the form is wide enough (Form.module.css .secFields)
-    return <div className={styles.secFields}><SchemaFields hide={hide} schema={schema} /></div>
+    // A container of its own, so short fields pair only where the form is wide enough (Form.module.css .secFields).
+    // Compact, the name and the namespace come first, as they head "Name and location" when the form is framed.
+    const compact = located.length === 0 ? schema : { ...schema, properties: { ...Object.fromEntries(located.map((key) => [key, properties[key]])), ...Object.fromEntries(Object.entries(properties).filter(([key]) => !located.includes(key))) } }
+    return <div className={styles.secFields}><SchemaFields hide={hide} schema={compact} /></div>
   }
 
   const changedBySection = new Map<string, number>()

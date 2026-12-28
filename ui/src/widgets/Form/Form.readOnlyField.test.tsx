@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A property the schema marks `readOnly: true`: what the Form does with it today.
+ * A property the schema marks `readOnly: true`: read, not changed, and still sent (readOnlyField.tsx).
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,13 +57,12 @@ const widgetData = (): FormWidgetData => ({
   submitActionId: 'submit',
 })
 
-describe('Form: a readOnly field, as the Form is today', () => {
-  it('is drawn as an ordinary input, editable, and is submitted with its value: the schema keyword changes nothing', async () => {
-    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData()} />)
-    const input = screen.getByLabelText<HTMLInputElement>('Fixed')
-    expect(input.disabled).toBe(false)
-    expect(input.readOnly).toBe(false)
-    expect(input.value).toBe('locked-value')
+describe('Form: a readOnly field', () => {
+  it('is drawn as its value, with no control to change it, and is submitted with its value', async () => {
+    const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData()} />)
+    const shown = container.querySelector('[data-form-read-only]')
+    expect(shown?.textContent).toBe('locked-value')
+    expect(shown?.closest('.ant-form-item')?.querySelector('input')).toBeNull()
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
     await waitFor(() => { expect(handleAction).toHaveBeenCalled() })

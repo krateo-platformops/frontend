@@ -4,6 +4,7 @@ import { isEqual } from 'lodash'
 
 import { t } from '../../i18n'
 
+import type { FieldPath } from './fieldDependencies'
 import { PATTERN_MESSAGE_KEY, REQUIRED_MESSAGE_KEY } from './fieldKeys'
 import { humanizeKey } from './humanize'
 import { patternSentence } from './patternSentence'
@@ -51,8 +52,10 @@ export const startedBy = (value: unknown, defaults: unknown): boolean => {
  * object exists, so the field is owed once the object holds something and not before. Without
  * this, an optional object with a required field could not be left out of a form at all.
  */
-export const requiredInGroup = (message: string, group: Array<string | number>, defaults?: unknown): Rule =>
+export const requiredInGroup = (message: string, group: Array<string | number>, defaults?: unknown, validateTrigger?: string): Rule =>
   ({ getFieldValue }) => ({
+    // `onChange` in a field that is also checked when it is left: like `required`, a change asks (rulesFor).
+    ...(validateTrigger ? { validateTrigger } : {}),
     validator: (_rule, value: unknown) => (isEmpty(value) && startedBy(getFieldValue(group), defaults)
       ? Promise.reject(new Error(message))
       : Promise.resolve()),
@@ -121,6 +124,19 @@ const check = (message: string, ok: (value: unknown) => boolean): Rule => ({
   validator: (_rule, value: unknown) => (isEmpty(value) || ok(value) ? Promise.resolve() : Promise.reject(new Error(message))),
 })
 
+/** The events a field with a format check validates on (its Form.Item's `validateTrigger`). */
+export const FORMAT_TRIGGERS = ['onChange', 'onBlur']
+
+/**
+ * A format check that waits for the field to be left: a half-typed value is not yet wrong. Once its
+ * error shows, every change checks again, so the error goes the moment the value is right. The submit
+ * checks everything, whatever the trigger.
+ */
+const checkOnLeave = (rule: Rule, path: FieldPath): Rule => ({ getFieldError }) => ({
+  ...(rule as object),
+  validateTrigger: getFieldError(path).length > 0 ? FORMAT_TRIGGERS : 'onBlur',
+})
+
 /** One constraint a scalar value must meet: what is said when it does not, and whether it does. */
 export interface ScalarCheck { message: string; ok: (value: unknown) => boolean }
 
@@ -169,21 +185,32 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
   return out
 }
 
+/** Whether a node has a format check (a pattern, a length, a bound): its field validates on leaving too. */
+export const hasFormatChecks = (node: JSONSchema4): boolean => scalarChecks('', node).length > 0
+
 /**
  * The client-side rules a schema node implies — `required` plus the constraints the API server
  * would otherwise be the first to reject (`pattern`, string length, number bounds, item counts),
  * so the error lands beside the field before the confirm step. An empty value is left to
- * `required`: an optional field the user did not fill is not a constraint violation.
+ * `required`: an optional field the user did not fill is not a constraint violation. `leavePath`, the
+ * field's absolute path, makes the format checks wait for the field to be left (`checkOnLeave`).
  */
-export const rulesFor = (key: string, node: JSONSchema4, isRequired: boolean): Rule[] | undefined => {
+export const rulesFor = (key: string, node: JSONSchema4, isRequired: boolean, leavePath?: FieldPath): Rule[] | undefined => {
   const label = fieldLabel(key, node)
   const rules: Rule[] = []
 
   if (isRequired) {
-    rules.push({ message: requiredMessageFor(key, node), required: true })
+    const message = requiredMessageFor(key, node)
+    // With the field's path, only a change checks it: leaving an empty field on the way through the
+    // form is not a mistake yet. Said as a validator, because async-validator reads a `required` rule
+    // with any other key as a type check (a string's), which a boolean or a number then fails.
+    rules.push(leavePath
+      ? { message, required: true, validateTrigger: 'onChange', validator: (_rule, value: unknown) => (isEmpty(value) ? Promise.reject(new Error(message)) : Promise.resolve()) }
+      : { message, required: true })
   }
 
-  rules.push(...scalarChecks(label, node).map((each) => check(each.message, each.ok)))
+  // With the field's path, the format checks wait for the field to be left (checkOnLeave).
+  rules.push(...scalarChecks(label, node).map((each) => (leavePath ? checkOnLeave(check(each.message, each.ok), leavePath) : check(each.message, each.ok))))
 
   if (node.type === 'array') {
     rules.push(...itemCountRules(label, node))

@@ -24,11 +24,11 @@ const phoneRules = (file: string) => {
 // The rail's rules are the CONTAINER's (a phone is one case of a narrow form: Form.railContainer.test.ts).
 const railRules = (file: string) => {
   const css = readFileSync(join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-  const start = css.indexOf('@container rail (width < 540px)')
+  const start = css.indexOf('@container rail (width < 580px)')
   expect(start).toBeGreaterThan(-1)
   const block = css.slice(start, css.indexOf('@media', start))
   return (selector: string) => [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter((match) => match[1].split(',').map((part) => part.replace('@container rail (width < 540px)', '').trim()).includes(selector))
+    .filter((match) => match[1].split(',').map((part) => part.replace('@container rail (width < 580px)', '').trim()).includes(selector))
     .map((match) => match[2])
     .join('\n')
 }

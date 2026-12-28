@@ -12,6 +12,8 @@ interface SubmitGate {
   blockedByTyping: boolean
   /** the typed confirmation that applies now (its `when` holds), if any */
   confirmation: TypedConfirmation | undefined
+  /** the gate for "Review →" on a reviewBeforeSubmit form: `submitBlocked` without `submitDisabled` */
+  reviewBlocked: boolean
   setTyped: (text: string) => void
   submitBlocked: boolean
   submitDanger: boolean
@@ -51,6 +53,9 @@ interface Gate {
  * here, never a form value) is exactly the text, and makes the button danger-styled
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
+ *
+ * `reviewBlocked` is the gate for "Review →" on a reviewBeforeSubmit form: the same, minus
+ * `submitDisabled`, which only blocks the button that writes (the Review's).
  */
 export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, postCheck, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
@@ -77,11 +82,16 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
   useEffect(() => {
     if (blockedByData) { setTyped('') }
   }, [blockedByData])
+  // With reviewBeforeSubmit the edit step's primary only opens the Review, which writes nothing:
+  // `submitDisabled` from the data blocks the Review's own button, not the way to it, so the person
+  // can still check what they entered. Pristine and the confirmation being asked block both.
+  const reviewBlocked = submitPristine || typedBlocked(confirmation, typed)
   return {
     blockedByTyping,
     confirmation,
+    reviewBlocked,
     setTyped,
-    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
+    submitBlocked: submitPristine || blockedByData || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
     submitDisabledReason: unavailable ?? postUnavailable,
     // What holds the submit with nothing to say when it is forced anyway (a path or a service the page cannot use is refused in words by the submit itself).

@@ -19,10 +19,12 @@ interface ReviewButtonsProps {
   onSubmit: () => void
   /** the primary button's text */
   primaryLabel: React.ReactNode
+  /** the send is blocked (pristine, typed confirmation, or `submitDisabled` from the data) */
+  submitDisabled?: boolean
 }
 
 /** The action row under a form's Review: how many values it sets, then Back and the primary. */
-export const ReviewButtons = ({ busy, buttonConfig, counts, danger, onBack, onSubmit, primaryLabel }: ReviewButtonsProps) => {
+export const ReviewButtons = ({ busy, buttonConfig, counts, danger, onBack, onSubmit, primaryLabel, submitDisabled }: ReviewButtonsProps) => {
   useTranslation()
   return (
     <div className={styles.actionRow}>
@@ -37,6 +39,7 @@ export const ReviewButtons = ({ busy, buttonConfig, counts, danger, onBack, onSu
         </Button>
         <Button
           danger={danger || undefined}
+          disabled={submitDisabled || undefined}
           htmlType='button'
           loading={busy}
           onClick={onSubmit}

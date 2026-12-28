@@ -130,6 +130,28 @@ describe('SchemaFields — schema constraints in the form', () => {
     expect(onFinish).not.toHaveBeenCalled()
   })
 
+  it('checks a format when the field is left, not while it is typed, and clears the error as soon as it is right', async () => {
+    const { container } = renderInForm(vi.fn())
+    const name = container.querySelector('input#name') as HTMLInputElement
+    const message = 'Use lowercase letters, digits and dashes, like my-app.'
+    fireEvent.change(name, { target: { value: 'Not' } })
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(screen.queryByText(message)).toBeNull()
+    fireEvent.blur(name)
+    expect(await screen.findByText(message)).toBeTruthy()
+    fireEvent.change(name, { target: { value: 'not' } })
+    await waitFor(() => { expect(screen.queryByText(message)).toBeNull() })
+  })
+
+  it('does not call an empty required field wrong for being passed through', async () => {
+    const { container } = renderInForm(vi.fn())
+    const name = container.querySelector('input#name') as HTMLInputElement
+    fireEvent.focus(name)
+    fireEvent.blur(name)
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(screen.queryByText('Name is required')).toBeNull()
+  })
+
   it('says "Name is required", not the raw key', async () => {
     renderInForm(vi.fn())
     fireEvent.click(screen.getByText('submit'))

@@ -92,14 +92,14 @@ describe('Form submit guard', () => {
     expect(handleAction).not.toHaveBeenCalled()
   })
 
-  it('submitDisabled with review before submit: nothing is sent and the Review does not open', async () => {
+  it('submitDisabled with review before submit: nothing is sent; the Review opens, its send disabled', async () => {
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ reviewBeforeSubmit: true, submitDisabled: true })} />)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'x' } })
+    // The edit step's primary only opens the Review, which writes nothing (useSubmitGate.ts `reviewBlocked`).
     submitTheForm()
     await settle()
+    expect(screen.queryByText('Review →')).toBeNull()
     expect(handleAction).not.toHaveBeenCalled()
-    // Still on the editing step: its button still says Review.
-    expect(screen.getByText('Review →')).toBeTruthy()
   })
 
   it('submitDisabledWhenPristine: nothing is sent while pristine, and it sends once a field changed', async () => {
