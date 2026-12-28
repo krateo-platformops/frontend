@@ -694,3 +694,7 @@
 {"literal": "'/auth'", "reason": "on purpose: an address with neither code nor state goes to the sign-in page (1a2343b8f); the empty trip is the one with a state and no code"}
 {"literal": "'# Values'", "reason": "on purpose: a group's own values come before its nested groups (9376b87da), so no heading is written a second time"}
 {"literal": "'1 optional setting'", "reason": "on purpose: two sections are framed only above eight fields (sections.ts isFramed), so the displayingDependencies form gains six optional settings to keep its frame"}
+{"literal": "'Form: a readOnly field, as the Form is today'", "reason": "on purpose: a readOnly scalar is drawn as its value and still sent (readOnlyField.tsx, #1079), so the test that fixed the old behaviour asserts the new one"}
+{"literal": "'is drawn as an ordinary input, editable, and is submitted with its value: the schema keyword changes nothing'", "reason": "on purpose: a readOnly scalar is drawn as its value and still sent (readOnlyField.tsx, #1079), so the test that fixed the old behaviour asserts the new one"}
+{"literal": "'Fixed'", "reason": "on purpose: a readOnly scalar is drawn as its value and still sent (readOnlyField.tsx, #1079), so the test that fixed the old behaviour asserts the new one"}
+{"literal": "'submitDisabled with review before submit: nothing is sent and the Review does not open'", "reason": "on purpose: with reviewBeforeSubmit, submitDisabled blocks the Review's send, not the way to the Review (useSubmitGate.ts reviewBlocked, #1079)"}
