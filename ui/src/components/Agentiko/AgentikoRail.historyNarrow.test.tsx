@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setViewportWidth } from '../../test/viewportWidth'
 
 import { archiveThread, loadArchive, summarize } from './sessionHistoryStore'
+import type { AgentikoMessage } from './types'
 import type * as VoiceControl from './voice/VoiceControl'
 
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: {} } }) }))
@@ -32,7 +33,7 @@ const setOpen = vi.fn()
 
 const newThread = vi.fn()
 const switchToThread = vi.fn()
-const value = (open: boolean, licensed = true): ReturnType<typeof useAgentiko> => ({
+const value = (open: boolean, licensed = true, messages: AgentikoMessage[] = []): ReturnType<typeof useAgentiko> => ({
   approvePending: vi.fn(),
   attachOasDocument: vi.fn(),
   checking: false,
@@ -42,7 +43,7 @@ const value = (open: boolean, licensed = true): ReturnType<typeof useAgentiko> =
   denyPending: vi.fn(),
   enabled: true,
   licensed,
-  messages: [],
+  messages,
   newThread,
   oasAttachment: null,
   open,
@@ -71,9 +72,9 @@ afterEach(() => {
 const seed = () => {
   archiveThread({ contextId: undefined, messages: [{ createdAt: 1, id: 'u1', role: 'user', text: 'one' }], sessionId: 's-1', title: 'First question', updatedAt: 20 })
 }
-const openAt = (width: number) => {
+const openAt = (width: number, messages: AgentikoMessage[] = []) => {
   setViewportWidth(width)
-  vi.mocked(useAgentiko).mockReturnValue(value(true))
+  vi.mocked(useAgentiko).mockReturnValue(value(true, true, messages))
   seed()
   const view = render(<AgentikoRail />)
   fireEvent.click(screen.getByTestId('agentiko-history-toggle'))
@@ -104,7 +105,8 @@ describe('a panel with no room for the list beside the conversation', () => {
     expect(document.activeElement?.tagName).toBe('TEXTAREA')
   })
   it('New closes the list and shows the conversation', () => {
-    openAt(390)
+    // New is disabled in an empty thread, so the open one has a message.
+    openAt(390, [{ createdAt: 2, id: 'u2', role: 'user', text: 'open' }])
     fireEvent.click(screen.getByRole('button', { name: /^New/ }))
     expect(newThread).toHaveBeenCalled()
     expect(screen.getByTestId('agentiko-history-toggle').getAttribute('aria-pressed')).toBe('false')

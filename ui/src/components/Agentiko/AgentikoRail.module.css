@@ -340,6 +340,17 @@
   color: var(--dark-color);
 }
 
+/* New thread in an empty thread: aria-disabled, so it keeps its focus and its tooltip. */
+.apIc[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.apIc[aria-disabled='true']:hover {
+  border-color: transparent;
+  color: var(--gray-color);
+}
+
 /* Toggled-on state for a header icon button (currently just the history toggle) —
    mirrors the cyan "active" accent used for the current row in the history list below. */
 .apIcActive {
