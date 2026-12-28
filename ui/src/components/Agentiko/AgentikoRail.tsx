@@ -216,7 +216,11 @@ const AgentikoRail = () => {
   }, [open])
   // ⇧⌘O / Ctrl+Shift+O (keyboardShortcut.ts): a new thread with the cursor in the composer, so the
   // next question can be typed straight away. Only while the live rail is open.
+  // In an empty thread there is nothing to start over from: the button is disabled and the chord does
+  // nothing (it is still taken, so the browser's own binding does not fire instead).
+  const threadEmpty = messages.length === 0
   const newThreadFromHeader = () => {
+    if (threadEmpty) { return }
     newThread()
     if (stacked) { leaveHistory() }
   }
@@ -225,10 +229,11 @@ const AgentikoRail = () => {
     if (stacked) { leaveHistory() }
   }
   const newThreadFromKeyboard = useCallback(() => {
+    if (threadEmpty) { return }
     newThread()
     if (stacked) { setHistoryOpen(false) }
     textareaRef.current?.focus()
-  }, [newThread, stacked])
+  }, [newThread, stacked, threadEmpty])
   useNewThreadShortcut(licensed && open, newThreadFromKeyboard)
   // R2: the tablet sheet lies over the page, so while it is open everything outside it is inert
   // (utils/focus.ts, as the session-expired surface does). `collapse` hands focus to the header
@@ -464,7 +469,10 @@ const AgentikoRail = () => {
           >
             <HistoryIcon />
           </button>
+          {/* Nothing to leave in an empty thread. aria-disabled, not disabled: it stays focusable, so the
+              tooltip with its shortcut is still reachable. */}
           <button
+            aria-disabled={threadEmpty}
             aria-keyshortcuts={newThreadKeyShortcuts}
             aria-label={t('app.agentiko.rail.new-thread')}
             className={styles.apIc}
