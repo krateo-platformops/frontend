@@ -32,7 +32,7 @@ import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
 import type { ActionRuntime } from './actionRuntime'
-import { decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
+import { afterStepUp, decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { isUnsentRefusal, thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
@@ -501,7 +501,8 @@ const runRest = async (
 
   if (!res.ok) {
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
-    if (await stepUpOnRefusal(ctx, { body: jsonResponse, status: res.status }, sendWith.credential, action, runtime)) { return held.span?.failed('the platform asked for a step-up') }
+    const stepped = await stepUpOnRefusal(ctx, { body: jsonResponse, status: res.status }, sendWith.credential, action, runtime, { confirms: !personalChoice, method: verb, url: updatedUrl })
+    if (stepped) { return afterStepUp(stepped, held, () => runRest(action, resourceRef, url, { ...runtime, askedAgain: true }, ctx, held)) }
     await handExtrasToPage(onErrorSetExtras, evaluate, ctx.setActionExtras)
     // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
     if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {

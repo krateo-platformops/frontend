@@ -31,6 +31,22 @@ const held = new Map<string, StepUpCredential>()
 const ranOut = new Map<string, number>()
 
 /**
+ * The writes the platform has refused for lack of a step-up, by target, with the level it asked for. The list of gated writes does not name
+ * them, so this is how the next try of the same write is treated as gated. In memory only, like the credential, and dropped with it.
+ */
+const refused = new Map<string, { acr: string; capability?: string; username: string }>()
+
+export const rememberRefusedWrite = (target: string, acr: string, capability: string | undefined, username: string): void => {
+  refused.set(target, { acr, capability, username })
+}
+
+export const refusedWrite = (target: string, username: string | undefined): { acr: string; capability?: string } | undefined => {
+  const entry = refused.get(target)
+
+  return entry && entry.username === username ? entry : undefined
+}
+
+/**
  * Wired by the sign-in flow (the one module of this feature that may read the session getter), so nothing a
  * public page can render imports the getter through here. A new session credential (sign-in, in-place resume)
  * is a new person or a new session: nothing carries over.
@@ -42,6 +58,7 @@ export const dropOnSessionChange = (subscribe: (listener: () => void) => unknown
   subscribe(() => {
     held.clear()
     ranOut.clear()
+    refused.clear()
   })
 }
 
@@ -78,6 +95,7 @@ export const dropCredential = (acr: string, now: number = Date.now()): void => {
 export const clearStepUpCredentials = (): void => {
   held.clear()
   ranOut.clear()
+  refused.clear()
 }
 
 /** "HH:MM" in the viewer's zone, for the Verified line and the "ran out at" copy. */

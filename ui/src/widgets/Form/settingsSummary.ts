@@ -1,7 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import { t } from '../../i18n'
-import { isSecretArrayNode, isSecretSchemaNode, SECRET_MASK } from '../../utils/secretFields'
+import { isSecretArrayNode, isSecretBlockNode, isSecretSchemaNode, SECRET_MASK } from '../../utils/secretFields'
 
 import type { FieldPath } from './fieldDependencies'
 import type { OptionRegistry } from './fieldOptions'
@@ -46,7 +46,7 @@ const valueAt = (values: unknown, path: readonly (string | number)[]): unknown =
 const changedLeaf = (defaults: unknown, path: FieldPath, value: unknown): boolean =>
   defaultAt(defaults, path) !== undefined && hasValue(value) && !isDefaultAt(defaults, path, value)
 
-const isSecret = (node: JSONSchema4): boolean => isSecretSchemaNode(node) || isSecretArrayNode(node)
+const isSecret = (node: JSONSchema4): boolean => isSecretSchemaNode(node) || isSecretArrayNode(node) || isSecretBlockNode(node)
 
 /**
  * The paths of the settings changed from their defaults: a field with a default whose value now

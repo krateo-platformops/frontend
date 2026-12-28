@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { scaledTextRoles } from '../../theme/themeFontScale'
-import { deriveNeutrals, readableNav } from '../../theme/themeNeutrals'
-import { savedBeyondStock, usableThemeSeeds } from '../../theme/themeSeeds'
+import { deriveNeutrals, readableNav, selectedInk } from '../../theme/themeNeutrals'
+import { savedBeyondStock, seedsForMode, usableThemeSeeds } from '../../theme/themeSeeds'
 import { cssVariables, derivePrimary, KRATEO_SEMANTIC_DARK, KRATEO_SEMANTIC_LIGHT } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -30,6 +30,8 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
   const saved = useMemo(() => savedBeyondStock(mode, usableThemeSeeds(token)), [mode, token])
   // The mode the page is in NOW: the cleanup below runs during the commit of the next render, whose
   // mode may differ from the one the effect it cleans up was made for.
+  // The saved card as the sidebar tracks it: the raw value, as written, unless it is a colour of the other mode's side.
+  const card = seedsForMode(mode, usableThemeSeeds(token))?.colorBgContainer ? token?.colorBgContainer : undefined
   const modeRef = useRef(mode)
   modeRef.current = mode
 
@@ -88,9 +90,9 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
     if (custom?.sidebar) {
       set('--krateo-nav-gradient-start', custom.sidebar.bgGradientStart)
       set('--krateo-nav-gradient-end', custom.sidebar.bgGradientEnd)
-    } else if (token?.colorBgContainer) {
-      set('--krateo-nav-gradient-start', token.colorBgContainer)
-      set('--krateo-nav-gradient-end', token.colorBgContainer)
+    } else if (card) {
+      set('--krateo-nav-gradient-start', card)
+      set('--krateo-nav-gradient-end', card)
     }
     if (custom?.menu) {
       set('--menuitem-color', custom.menu.itemColor); set('--krateo-nav-item', custom.menu.itemColor)
@@ -101,13 +103,22 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
     // A sidebar the Theme painted (a gradient, or the card colour) is no longer the dark rail the menu's light text was made for. The menu
     // colours the Theme did not save are then the readable ones of our two sets for that sidebar; a saved one is never changed.
     const rail = (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-nav-background']
-    const paintedStart = custom?.sidebar?.bgGradientStart ?? (custom?.sidebar ? undefined : token?.colorBgContainer)
-    const paintedEnd = custom?.sidebar?.bgGradientEnd ?? (custom?.sidebar ? undefined : token?.colorBgContainer)
+    const paintedStart = custom?.sidebar?.bgGradientStart ?? (custom?.sidebar ? undefined : card)
+    const paintedEnd = custom?.sidebar?.bgGradientEnd ?? (custom?.sidebar ? undefined : card)
     if (paintedStart || paintedEnd) {
       const menu = custom?.menu
       const missing = (['item', 'hover', 'active'] as const).filter((role) => !({ active: menu?.itemSelectedColor, hover: menu?.itemHoverColor, item: menu?.itemColor }[role]))
       const filled = readableNav([paintedStart ?? rail, paintedEnd ?? rail], [...missing, 'group'])
       Object.entries(filled).forEach(([name, value]) => set(name, value))
+    }
+
+    // A saved background of the selected row without a saved text: the rail's light text is not readable on a light one. Its own
+    // variable, because `--krateo-nav-item-active` also inks the rest of the rail (the footer, a hovered row), which stays dark.
+    const menu = custom?.menu
+    if (menu?.itemSelectedBg && !menu.itemSelectedColor) {
+      set('--krateo-nav-item-selected', selectedInk(menu.itemSelectedBg, custom?.sidebar?.bgGradientStart ?? card ?? rail))
+    } else {
+      set('--krateo-nav-item-selected', menu?.itemSelectedColor)
     }
 
     // Undo exactly what was applied, then put the defaults back, so a value an admin removes (or the
@@ -118,7 +129,7 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
       applied.forEach((name) => { root.style.removeProperty(name) })
       cssVariables(modeRef.current)
     }
-  }, [mode, saved, custom, token?.colorBgContainer, setThemeSeeds])
+  }, [mode, saved, custom, card, setThemeSeeds])
 
   return null
 }

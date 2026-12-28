@@ -9,7 +9,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WIDGET_READ_DEADLINE_MS } from '../hooks/widgetRequest'
 import type { WidgetTransport } from '../transport/widgetTransport'
@@ -22,8 +22,12 @@ vi.mock('../context/ConfigContext', () => ({
 }))
 
 import { BrowserLocale } from './browserLocale'
+import { loadCatalog } from './i18n'
 import { getLocale, setLocale } from './locale'
 import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
+
+// The browser's language is fetched before the first paint in the app (startup.ts); the tests that start in Italian do the same.
+beforeAll(async () => { await loadCatalog('it') })
 
 library.add(fas)
 

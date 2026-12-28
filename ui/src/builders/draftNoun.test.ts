@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
+import { loadCatalog } from '../i18n/i18n'
 import { resolveMessage } from '../i18n/resolve'
 
 import { draftKindNames, draftKindPlugin } from './draftKinds'
 import { draftNoun, sentenceCase } from './draftNoun'
+
+// The browser's language is fetched before the first paint in the app (startup.ts); the tests that start in Italian do the same.
+beforeAll(async () => { await loadCatalog('it') })
 
 /**
  * The UI text names a draft kind through the catalog (`app.common.noun.<kind>.<form>`), so a language

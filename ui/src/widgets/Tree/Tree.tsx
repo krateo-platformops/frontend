@@ -1,9 +1,9 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Tree as AntdTree, type TreeDataNode } from 'antd'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { navigateOrExternal } from '../../utils/navigation'

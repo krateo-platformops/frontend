@@ -52,11 +52,14 @@ import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
 import { ConfigContext } from '../../context/ConfigContext'
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
 import { installAntdShims, installScrollShim, seededChart } from '../../pages/BlueprintBuilder/blueprintTestHarness'
+import { preloadBuilders } from '../../test/preloadBuilders'
 import { swapBuildersForTest } from '../builderRegistry'
 import { parseBuilder, type Builder } from '../builderSpec'
 
 import BuilderHost from './BuilderHost'
 import { builderRoutes } from './builderRoutes'
+
+beforeAll(preloadBuilders)
 
 const STUB_ROUTE = '/stub-builder/compose'
 

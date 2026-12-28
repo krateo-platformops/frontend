@@ -1,30 +1,46 @@
 import { Button, Modal } from 'antd'
-import { useEffect } from 'react'
-import { useBlocker } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useBlocker, useLocation } from 'react-router'
 
 import { type AppMessageKey, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 import { closeLeaveRequest, dirtyEntries, openLeaveRequest, registerLeaveHost, useLeaveRequest } from '../../utils/leaveGuard'
 
+/** The query parameters that say WHICH things a page is showing: the namespace menu (`ns`, `namespace`) and the project switcher (`projects`). */
+const SCOPE_PARAMS = ['namespace', 'ns', 'projects']
+
+const scopeOf = (search: string): string => {
+  const params = new URLSearchParams(search)
+  return JSON.stringify(SCOPE_PARAMS.map((key) => params.getAll(key)))
+}
+
 /**
  * The one dialog a form's unsaved changes are asked about (utils/leaveGuard.ts), mounted once in the
  * Shell. It also stops an in-app navigation (the Cancel button, a menu link, Back) while a page form
- * holds changes; a drawer's close asks through `askToLeave` and meets the same dialog. Navigation
- * that keeps the path (a filter in the query string) leaves the form where it is, so it is not asked.
+ * holds changes; a drawer's close asks through `askToLeave` and meets the same dialog. On the same path, a
+ * change of the namespace or project scope is asked about too: the form is read again for the other one. Any
+ * other parameter (a tab, a filter, a search, a page number) is not asked about.
  */
 const LeaveGuard = () => {
   const { t } = useTranslation()
   const request = useLeaveRequest()
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && dirtyEntries('page').length > 0)
+  // The question opens with the focus on the answer that loses nothing, whether a click or a key press asked it.
+  const keep = useRef<HTMLButtonElement>(null)
+  const { pathname } = useLocation()
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    (currentLocation.pathname !== nextLocation.pathname || scopeOf(currentLocation.search) !== scopeOf(nextLocation.search)) && dirtyEntries('page').length > 0)
 
   useEffect(() => {
     if (blocker.state !== 'blocked') { return }
+    const held = dirtyEntries('page')
+    // A draft is kept without the scope in its name: saved here, it would come back under the other one. So it is not offered.
+    const staysOnPath = blocker.location.pathname === pathname
     openLeaveRequest({
       cancel: () => { blocker.reset() },
-      entries: dirtyEntries('page'),
+      entries: staysOnPath ? held.map((entry) => ({ ...entry, saveDraft: undefined })) : held,
       proceed: () => { blocker.proceed() },
     })
-  }, [blocker])
+  }, [blocker, pathname])
 
   // The question belongs to the host that draws it: unmounted, it is not asked.
   useEffect(() => closeLeaveRequest, [])
@@ -61,12 +77,13 @@ const LeaveGuard = () => {
 
   return (
     <Modal
+      afterOpenChange={(open) => { if (open) { keep.current?.focus() } }}
       centered
       closable={false}
       footer={(
         <>
           <Button onClick={leave} type='text'>{t(resetting ? 'app.widgets.form.reset-ask.discard' : 'app.widgets.form.leave.discard')}</Button>
-          <Button onClick={keepEditing}>{t('app.widgets.form.leave.keep-editing')}</Button>
+          <Button autoFocus onClick={keepEditing} ref={keep}>{t('app.widgets.form.leave.keep-editing')}</Button>
           {offersDraft ? <Button onClick={saveAndLeave} type='primary'>{t('app.widgets.form.leave.save-draft')}</Button> : null}
         </>
       )}

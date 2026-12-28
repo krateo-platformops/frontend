@@ -9,7 +9,8 @@ string literal on a REMOVED line must reappear, unchanged, on an ADDED line of t
 often as it was removed). A literal that does not is reported, and the run fails.
 
 A change that alters agent-visible text ON PURPOSE may remove an expected literal only if scripts/test-literal-changes.allow
-names that exact literal and gives the reason; the run then reports it as allowed, not changed.
+names that exact literal and gives the reason; the run then reports it as allowed, not changed. An entry with "file"
+(the test file's path from the repository root) allows the literal in that file only; without it, in every test file.
 
 Usage: check-test-literals.py [base-ref]   (default origin/main; the diff is base...HEAD)
        check-test-literals.py --self-test  (a changed literal MUST be found, an unchanged one must not)
@@ -44,7 +45,8 @@ def allowed_literals():
                 assert len(entry.get('reason', '').strip()) >= 20, f'an allowed literal needs a reason: {line.strip()}'
                 # An entry names the literal as written, or by `literal_sha256` (the sha256 of that text) when the
                 # literal itself must not appear in this repository (see scripts/lint-no-personal-names.py).
-                found[entry.get('literal') or 'sha256:' + entry['literal_sha256']] = entry['reason']
+                text = entry.get('literal') or 'sha256:' + entry['literal_sha256']
+                found[(entry['file'], text) if entry.get('file') else text] = entry['reason']
     return found
 
 
@@ -73,7 +75,7 @@ def check(diff, allowed=None):
                 checked += 1
                 if pool[text] > 0:
                     pool[text] -= 1
-                elif text in allowed or 'sha256:' + hashlib.sha256(text.encode('utf8')).hexdigest() in allowed:
+                elif any(key in allowed or (name, key) in allowed for key in (text, 'sha256:' + hashlib.sha256(text.encode('utf8')).hexdigest())):
                     permitted += 1
                 else:
                     missing.append((name, text))
@@ -89,6 +91,10 @@ def self_test():
     assert check(changed, {"'other'": 'a reason that is long enough'})[3], 'an unrelated allowance hid a change'
     digest = 'sha256:' + hashlib.sha256(b"'one'").hexdigest()
     assert check(changed, {digest: 'a reason that is long enough'})[3] == [], 'a hashed allowance was not honoured'
+    here = {('x.test.ts', "'one'"): 'a reason that is long enough'}
+    assert check(changed, here)[3] == [], 'an allowance for this file was not honoured'
+    assert check(changed.replace('x.test.ts', 'y.test.ts'), here)[3], 'an allowance for one file allowed the literal in another'
+    assert check(changed, {('x.test.ts', digest): 'a reason that is long enough'})[3] == [], 'a hashed allowance for this file was not honoured'
     assert len(check(changed)[3]) == 1, 'a changed literal was NOT found — this check cannot see'
     assert check(ignored)[3] == [], 'a source file was read as a test file'
 

@@ -14,7 +14,8 @@ filler() { awk -v s="$1" -v n="$2" 'BEGIN { while (c < n) { print s; c += length
 { echo '.a { color: red; }'; filler '.b { margin: 0; }' 4000; } > "$W/app/assets/a.css"
 for f in f.woff2 i.svg p.png m.wasm w.mjs; do echo x > "$W/app/assets/$f"; done; echo x > "$W/app/favicon.ico"
 sh scripts/compress-static.sh "$W/app"
-{ echo '{ "api": {'; filler '"k": "a mounted value",' 1500; echo '"z": 1 } }'; } > "$W/app/config/config.json"
+{ echo '{ "api": { "SNOWPLOW_API_BASE_URL": "https://api.example.com:8443/snowplow",'; filler '"k": "a mounted value",' 1500; echo '"z": 1 } }'; } > "$W/app/config/config.json"
+echo 'js' > "$W/app/assets/tracing-abc123.js"   # the hashed module the shell's preload header names
 cp krateo-security-headers.inc "$W/headers.inc"
 # Present on disk on purpose: a hidden file must not be served even if one ever lands in the image.
 echo 'SECRET' > "$W/app/.env"; echo 'SECRET' > "$W/app/.git/config"
@@ -83,7 +84,7 @@ header_once() {
   if [ "$n" = 1 ] && [ "$got" = "$want" ]; then echo "[PASS] $path $name -> $got"; else echo "[FAIL] $path $name -> '$got' x$n, want '$want' x1"; bad=$((bad + 1)); fi
 }
 security() {
-  local base=$1 path=$2 csp=$3 xfo=$4 referrer=${5:-strict-origin-when-cross-origin}
+  local base=$1 path=$2 csp=$3 xfo=$4 referrer=${5:-strict-origin}
   header_once "$base" "$path" X-Content-Type-Options nosniff
   header_once "$base" "$path" Content-Security-Policy "$csp"
   if [ -n "$xfo" ]; then header_once "$base" "$path" X-Frame-Options "$xfo"; else
@@ -124,6 +125,30 @@ for _ in $(seq 1 40); do [ -n "$(docker port "$F" 8080/tcp 2>/dev/null)" ] && br
 FB="http://$(docker port "$F" 8080/tcp | head -1)"
 for _ in $(seq 1 60); do curl -s -o /dev/null "$FB/" && break; sleep 0.5; done
 for p in / /assets/index-abc.js /assets/missing.js; do security "$FB" "$p" 'frame-ancestors https://portal.example.com https://*.partner.example:8443' ''; done
+# WHAT THE SHELL TELLS THE BROWSER TO START ON (nginx.conf, the two maps): the second address to connect to, from the mounted
+# config.json, and the files the program asks for first. On every answer that is the shell, on no other answer.
+links() {  # base, path: the Link values, one per line
+  curl -s --max-time 30 -o /dev/null -D - "$1$2" | tr -d '\r' | awk 'BEGIN{FS=": "} tolower($1)=="link"{print substr($0, length($1)+3)}'
+}
+linked() {  # base, path, wanted value (all the Link headers, in order, one per line)
+  local got; got=$(links "$1" "$2")
+  if [ "$got" = "$3" ]; then echo "[PASS] $2 link -> $(printf %s "${got:-none}" | tr '\n' ' ')"; else echo "[FAIL] $2 link -> '${got:-none}', want '${3:-none}'"; bad=$((bad + 1)); fi
+}
+CONNECT='<https://api.example.com:8443>; rel=preconnect; crossorigin'
+FIRST='</config/config.json>; rel=preload; as=fetch; crossorigin, </config/brand.json>; rel=preload; as=fetch; crossorigin, </assets/tracing-abc123.js>; rel=modulepreload'
+for p in / /index.html /login /compositions/team-a/shop; do linked "$BASE" "$p" "$CONNECT
+$FIRST"; done
+for p in /config/config.json /assets/index-abc.js /assets/missing.js /.env /agentiko/; do linked "$BASE" "$p" ''; done
+# an address that is not a plain origin is never written into the header: no preconnect, the rest stays
+for odd in 'https://a.example;x' '/snowplow' 'https://a b.example' 'https://a.example>; rel=preload'; do
+  X=$(portal ''); EXTRA="$EXTRA $X"
+  printf '{ "api": { "SNOWPLOW_API_BASE_URL": "%s" } }\n' "$odd" > "$W/odd.json"; chmod a+r "$W/odd.json"; docker cp -q "$W/odd.json" "$X:/app/config/config.json"
+  docker start "$X" >/dev/null
+  for _ in $(seq 1 40); do [ -n "$(docker port "$X" 8080/tcp 2>/dev/null)" ] && break; sleep 0.25; done
+  XB="http://$(docker port "$X" 8080/tcp | head -1)"
+  for _ in $(seq 1 60); do curl -s -o /dev/null "$XB/" && break; sleep 0.5; done
+  linked "$XB" /login "$FIRST"
+done
 # An origin that could end the header value or add a directive stops the start, with the reason, and reaches no header.
 for odd in "https://a.example; script-src *" 'https://a.example"' "https://a.example/path" "javascript:alert(1)" "https://a.example
 https://b.example" "*"; do

@@ -77,6 +77,8 @@ const RETIRED_KEYS = new Set([
   'app.auth.login.need-access',
   'app.auth.login.request-account',
   'app.auth.second-factor.refused',
+  // The sign-in-again window says what the sign-in page says (app.auth.login.wrong-credentials.*): its own sentence is no longer read.
+  'app.shell.session-resume.wrong-credentials',
   // An answer with no sign-in method offers Retry under app.auth.login.no-way-in.*; the first wording of that page stays.
   'app.auth.login.no-methods.title',
   'app.auth.login.no-methods.subtitle',

@@ -15,6 +15,7 @@
  */
 import type { AllowlistedPost } from '../../transport/allowlistedPost'
 import { PublicPostRefused } from '../../transport/allowlistedPost'
+import { parseRetryAfter } from '../../utils/retryAfter'
 
 export interface PostWhen {
   status?: number[]
@@ -44,17 +45,6 @@ export const DEFAULT_TIMEOUT_MS = 10_000
 /** A dotted path into a JSON value; undefined where it leads nowhere. */
 export const valueAt = (body: unknown, dotted: string): unknown =>
   dotted.split('.').reduce<unknown>((at, key) => (at && typeof at === 'object' && !Array.isArray(at) ? (at as Record<string, unknown>)[key] : undefined), body)
-
-/**
- * Retry-After as whole seconds. Only the delay-seconds form, and only above zero: an HTTP-date, a
- * fraction, zero or garbage is "no Retry-After", and the message without a wait is shown.
- */
-export const parseRetryAfter = (header: string | null | undefined): number | undefined => {
-  const text = header?.trim()
-  if (!text || !/^\d+$/.test(text)) { return undefined }
-  const seconds = Number(text)
-  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined
-}
 
 /** "1 second", "30 seconds", "60 seconds"; above a minute, whole minutes rounded UP ("2 minutes"). */
 export const formatRetryAfter = (seconds: number): string => {

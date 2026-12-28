@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Result, Typography } from 'antd'
 import { createContext, useContext, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import RefChild from '../../components/RefChild'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 
 import { safeHref } from './checkboxField'

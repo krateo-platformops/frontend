@@ -11,7 +11,7 @@ import { omitSecretPaths, redactSecretValues, stripSecretMaterial, templateSafeR
 import { planOverride, referencedSecretFields, runOverridePlan, secretFieldLabel, SecretExpressionError } from '../utils/secretJq'
 import type { Payload, RestApiResponse } from '../utils/types'
 
-import { assertTargetGiven } from './missingValue'
+import { assertTargetsNamed } from './missingValue'
 
 /**
  * `unknown`, not `string`: /jq returns whatever the expression evaluated to. A whole-object result
@@ -109,10 +109,10 @@ export const buildPayloadDetailed = async (
     const resolvedOverrides = await Promise.all(overridePromises)
 
     // 4. the interpolated values replace the original values
-    for (const [index, { name, resolvedValue }] of resolvedOverrides.entries()) {
-      if (plans[index]) { assertTargetGiven(name, resolvedValue) }
+    for (const { name, resolvedValue } of resolvedOverrides) {
       set(finalPayload, name, resolvedValue)
     }
+    assertTargetsNamed(resolvedOverrides.filter((_, index) => plans[index]).map(({ name }) => name), finalPayload)
   }
 
   // 5. Drop empty-plain-object (`{}`) leaves. The schema-driven Form seeds `{}` for every

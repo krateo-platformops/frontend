@@ -146,7 +146,7 @@ describe('Form — autocomplete search', () => {
 describe('Form — a closed list known in full', () => {
   it('flags a value that is not in it, once the list arrives', async () => {
     renderForm(widgetData({ initialValues: { region: 'mars' } }))
-    expect(await screen.findByText('Region: mars is not among the available options')).toBeTruthy()
+    expect(await screen.findByText('Region: the chosen value is no longer available. Remove it or choose another.')).toBeTruthy()
   })
 })
 

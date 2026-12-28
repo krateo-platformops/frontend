@@ -76,6 +76,26 @@ const autopilotProxyTarget = process.env.VITE_AUTOPILOT_PROXY_TARGET
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // STABLE VENDOR FILES. Without this, every library that is used by the first page lands in the one entry file together with our
+        // own code, so each release changes that file's name and a returning visitor downloads all of it again (7 MB, nothing of it
+        // compressed on the wire before the nginx change). A library is only rebuilt into a vendor file's name when its own code
+        // changed, so the files below keep their address from one release to the next and the browser keeps them.
+        // A group is a `test` on the module's path; the first one that matches (highest `priority`) takes the module.
+        // NO group for the icon packs (@fortawesome): the full set is a file of its own, fetched on demand (src/icons/allIcons.ts), and a group would
+        // pull the whole pack's modules into the first page (measured: first load 7.7 -> 9.3 MB raw). Likewise no catch-all vendor group: it pulled
+        // G2 and g6, which only lazy pages use, into the first page (+0.8 MB).
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', priority: 50, test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@tanstack[\\/]query-core|@tanstack[\\/]react-query)[\\/]/ },
+            { name: 'vendor-antd', priority: 40, test: /node_modules[\\/](antd|@ant-design[\\/](icons|icons-svg|cssinjs|cssinjs-utils|colors|fast-color|react-slick)|@rc-component|rc-[^\\/]+)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   css: {
     preprocessorOptions: {
       scss: {

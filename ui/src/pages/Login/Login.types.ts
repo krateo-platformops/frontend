@@ -15,8 +15,8 @@ export type AuthResponseType = {
   groups: string[]
   /**
    * How the person signed in, in the terms of `GET /strategies` (authn 0.35.4+): `kind` and, for a
-   * strategy a CR configures, `name`. The login response is stored whole as `K_user`, so this is
-   * kept with the session; a step-up reads it to find the OIDC strategy the person came in by.
+   * strategy a CR configures, `name`. What of the response is kept as `K_user` is listed in
+   * utils/storedSignIn; this is kept with the session, a step-up reads it to find the OIDC strategy the person came in by.
    */
   strategy?: { kind: string; name?: string }
   data: {
@@ -45,6 +45,8 @@ export type AuthResponseType = {
       name: string
     }[]
   } | null
+  /** When the person signed in the time before (RFC 3339). */
+  previousLogin?: string
 }
 
 export type AuthModeType = {

@@ -52,6 +52,22 @@ describe('WidgetErrorBoundary', () => {
     expect(screen.queryByText(/legend expected an array/)).toBeNull()
   })
 
+  it('a part whose file could not be fetched has its own words and ONE button, Reload page', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const Missing = (): React.ReactElement => { throw new TypeError('Failed to fetch dynamically imported module: https://p/assets/A-1.js') }
+    window.sessionStorage.setItem('krateo:stale-chunk-reload:https://p/assets/A-1.js', '1')
+    render(<WidgetErrorBoundary><Missing /></WidgetErrorBoundary>)
+
+    expect(screen.getByText('This part of the page couldn’t be loaded')).toBeTruthy()
+    expect(screen.getByText('The rest of the page still works. Reload the page to try again.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /Reload page/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
+    expect(reload).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+
   it('contains the failure — siblings outside the boundary still render', () => {
     render(
       <div>

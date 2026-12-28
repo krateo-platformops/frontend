@@ -126,6 +126,7 @@ describe('ThemePreview contrastCheck', () => {
       <Form initialValues={initialValues}>
         <Form.Item name='token.colorText'><Input aria-label='text' /></Form.Item>
         <Form.Item name='token.colorBgContainer'><Input aria-label='card' /></Form.Item>
+        <Form.Item name='token.colorBgLayout'><Input aria-label='page' /></Form.Item>
         {preview(widgetData)}
       </Form>
     </ThemeModeProvider>
@@ -135,6 +136,20 @@ describe('ThemePreview contrastCheck', () => {
     const { getByTestId } = render(checked({ 'token.colorBgContainer': '#ffffff', 'token.colorText': '#000000' }))
     expect(getByTestId('theme-contrast').textContent).toContain('Text on card background: contrast 21.0 : 1, passes AA.')
     expect(getByTestId('theme-contrast').querySelector('.ant-alert')).toBeNull()
+  })
+
+  it('says, for each saved colour of the other side, that this mode does not use it', () => {
+    const { getByTestId } = render(checked({ 'token.colorBgLayout': '#0f161d', 'token.colorText': '#e8eef2' }))
+    const text = getByTestId('theme-contrast').textContent ?? ''
+    expect(text).toContain('Page background: Not used in light mode: this color is for the dark theme.')
+    expect(text).toContain('Text: Not used in light mode: this color is for the dark theme.')
+    expect(text).not.toContain('Card background: Not used')
+  })
+
+  it('says nothing about a ground this mode does not draw (a dark page while the portal is light)', () => {
+    const { getByTestId } = render(checked({ 'token.colorBgLayout': '#0f161d' }))
+    expect(getByTestId('theme-contrast').textContent).toContain('card background')
+    expect(getByTestId('theme-contrast').textContent).not.toContain('page background')
   })
 
   it('warns when the text is too close to the card, as the person types', async () => {

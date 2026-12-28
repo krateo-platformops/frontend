@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { registerLeaveEntry } from './leaveGuard'
 import { installStaleChunkReload, reloadOnceOnStaleChunk } from './staleChunkReload'
 
 const chunkError = (url = 'https://portal.example/assets/BarChart-JO6Ocl_E.js'): TypeError =>
@@ -24,6 +25,15 @@ describe('reloadOnceOnStaleChunk', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it('never reloads while a form holds unsaved changes, and reloads once they are gone', () => {
+    const forget = registerLeaveEntry({ changed: () => 3, name: () => 'x', scope: 'page', verb: () => 'create' } as never)
+    expect(reloadOnceOnStaleChunk(chunkError())).toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+    forget()
+    expect(reloadOnceOnStaleChunk(chunkError())).toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
   it('does not reload a second time in the same session for the same chunk', () => {
     reloadOnceOnStaleChunk(chunkError())
     expect(reloadOnceOnStaleChunk(chunkError())).toBe(false)
@@ -34,6 +44,13 @@ describe('reloadOnceOnStaleChunk', () => {
     reloadOnceOnStaleChunk(chunkError())
     reloadOnceOnStaleChunk(chunkError('https://portal.example/assets/BarChart-D37pPQuL.js'))
     expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads once when the style sheet of a lazily imported chunk is gone, as the bundler reports it', () => {
+    const styleError = () => new Error('Unable to preload CSS for https://portal.example/assets/planMove-BLSNHUwY.css')
+    expect(reloadOnceOnStaleChunk(styleError())).toBe(true)
+    expect(reloadOnceOnStaleChunk(styleError())).toBe(false)
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 
   it('never reloads for a non-chunk widget error', () => {

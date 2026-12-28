@@ -12,13 +12,13 @@
  */
 import { ExclamationCircleOutlined, LoginOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons'
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Tooltip } from 'antd'
 import { useContext } from 'react'
 
 import { failureKind } from '../../components/RefChild/FailedPart'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { t, useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { RefFailure } from '../../types/Widget'
 

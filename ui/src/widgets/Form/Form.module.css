@@ -276,7 +276,7 @@
 }
 
 .req {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 /* `requiredMark: optional` — antd's "(optional)" look (colorTextDescription, marginXXS), drawn
@@ -682,7 +682,7 @@
 }
 
 .secLeft {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 .secBody {
@@ -865,7 +865,7 @@
 
 .foldChipChanged {
   background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 /* A nested object in the frame: a small heading over its fields, not another rail and indent. */
@@ -1492,7 +1492,7 @@
 }
 
 .reviewFoldAction {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   font-size: var(--krateo-text-caption);
 }
 

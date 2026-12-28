@@ -16,6 +16,30 @@ export const hasControlCharacter = (text: string): boolean =>
   [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)
 
 /**
+ * THE PLATFORM'S SPACE. When the portal and the platform's services answer on ONE address, the services are reached under `/_krateo/`
+ * (snowplow at `/_krateo/snowplow/`), and the web server answers there before the portal's pages are asked. No page, link, redirect target,
+ * saved return, service-call path or public-POST path of the portal may name an address in it: a person's token must go to a service only
+ * through the transport made for it, and a page of ours must never be the way to a service's answer shown as a document.
+ *
+ * Judged on the address the SERVER will read: whole segments only (`/_krateo-docs` is an ordinary page), any case (stricter than the
+ * server's case-sensitive match, on purpose), and after ONE percent-decoding, which is what a web server does before it matches a location
+ * (`/%5Fkrateo/` reaches `/_krateo/`). A path that does not decode is refused: nothing can say where it would go.
+ */
+export const PLATFORM_PATH_PREFIX = '/_krateo'
+
+export const isPlatformPath = (path: string | undefined): boolean => {
+  if (!path) { return false }
+  let seen = path
+  try {
+    seen = decodeURIComponent(path)
+  } catch {
+    return true
+  }
+
+  return /^\/*_krateo(\/|$)/i.test(seen)
+}
+
+/**
  * THE ONE RULE for "a path of this app": what a link, a redirect target or a saved return may be so that it stays on this origin.
  * One leading `/` (not `//host`), no control character anywhere (the URL parser drops tabs and line breaks, so `/<tab>/host/x`
  * would become `//host/x`), and no backslash in the PATH part (`/\host` is read as `//host`; before the first `?` or `#`).
@@ -25,8 +49,9 @@ export const hasControlCharacter = (text: string): boolean =>
 export const isPathOfThisApp = (path: unknown): path is string => {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || hasControlCharacter(path)) { return false }
   const end = path.search(/[?#]/)
+  const pathPart = end === -1 ? path : path.slice(0, end)
 
-  return !(end === -1 ? path : path.slice(0, end)).includes('\\')
+  return !pathPart.includes('\\') && !isPlatformPath(pathPart)
 }
 
 /**
@@ -57,6 +82,7 @@ export const resolveSameOriginPath = (path: unknown, origin: string): { ok: true
     return { ok: false, reason: `"${path}" is not a valid path` }
   }
   if (resolved.origin !== origin) { return { ok: false, reason: `"${path}" resolves to another origin` } }
+  if (isPlatformPath(resolved.pathname)) { return { ok: false, reason: `"${path}" is in the platform's space (${PLATFORM_PATH_PREFIX}/), which no page of the portal may name` } }
 
   return { ok: true, url: resolved }
 }

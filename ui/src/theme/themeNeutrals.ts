@@ -159,3 +159,12 @@ export const readableNav = (ends: string[], missing: Array<'active' | 'group' | 
   })
   return out
 }
+
+/** The text of a selected menu row on a saved background that came without a text of its own: the readable one of the sidebar's two. */
+export const selectedInk = (background: string, rail: string): string | undefined => {
+  try {
+    return readableNav([opaqueOver(background, rail)], ['active'])['--krateo-nav-item-active']
+  } catch {
+    return undefined
+  }
+}

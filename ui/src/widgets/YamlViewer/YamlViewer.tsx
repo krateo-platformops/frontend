@@ -1,5 +1,4 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Empty, Result } from 'antd'
 import { dump } from 'js-yaml'
 import { useMemo, useState } from 'react'
@@ -8,6 +7,7 @@ import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 import SyntaxHighlighter from '../../components/CodeHighlighter'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { syntaxTheme } from '../../theme/syntaxTheme'
 import type { WidgetProps } from '../../types/Widget'
 

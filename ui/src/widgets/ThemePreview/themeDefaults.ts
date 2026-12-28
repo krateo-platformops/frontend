@@ -1,4 +1,6 @@
 import { sidebarNav } from '../../theme/sidebarNav'
+import { selectedInk } from '../../theme/themeNeutrals'
+import { usableInMode } from '../../theme/themeSeeds'
 import { color, colorDark, navRailBackground, textPx, typography, type ThemeMode } from '../../theme/tokens'
 
 /**
@@ -65,7 +67,8 @@ const isSet = (value: unknown): value is string | number => (typeof value === 's
  * The values a Form currently holds, over the defaults. A field that is empty, absent or not a usable
  * string/number (a cleared InputNumber is null) shows the default, as it will once saved empty.
  */
-export const resolveTheme = (values: Record<string, unknown> | undefined, mode: ThemeMode): { mode: ThemeMode; theme: ThemeValues } => {
+/** `asWritten` keeps every colour typed, whatever its side: the contrast check measures what the person typed. */
+export const resolveTheme = (values: Record<string, unknown> | undefined, mode: ThemeMode, asWritten = false): { brandInk: string; mode: ThemeMode; theme: ThemeValues } => {
   const pinned = values?.mode === 'dark' || values?.mode === 'light' ? values.mode : mode
   const base = themeDefaults(pinned)
   const theme = { ...base }
@@ -77,8 +80,15 @@ export const resolveTheme = (values: Record<string, unknown> | undefined, mode: 
       if (Number.isFinite(size) && size > 0) { theme.fontSize = size }
     } else {
       const text = typeof held === 'string' ? held.trim() : String(held)
+      // A page, card, border or text colour of the other mode's side is not used by the page, so the sample does not draw it either.
+      if (!asWritten && (key === 'colorBgContainer' || key === 'colorBgLayout' || key === 'colorBorder' || key === 'colorText') && !usableInMode(pinned, key, text)) { continue }
       Object.assign(theme, { [key]: text })
     }
   }
-  return { mode: pinned, theme }
+  const brandInk = theme.itemSelectedColor
+  // As the menu does (Theme.tsx): a saved selected background without a saved text gets the readable one.
+  if (isSet(values?.[THEME_FIELDS.itemSelectedBg]) && !isSet(values?.[THEME_FIELDS.itemSelectedColor])) {
+    theme.itemSelectedColor = selectedInk(theme.itemSelectedBg, theme.sidebarStart) ?? theme.itemSelectedColor
+  }
+  return { brandInk, mode: pinned, theme }
 }

@@ -77,7 +77,7 @@
   }
 
   & .link:hover {
-    color: var(--primary-color);
+    color: var(--krateo-color-text-brand, var(--primary-color));
   }
 }
 

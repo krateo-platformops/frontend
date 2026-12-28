@@ -7,6 +7,21 @@
   width: 100%;
 }
 
+/* A part whose file could not be fetched: as tall as what it says, at the top of where the part would have been. */
+.fileMissing {
+  background-color: var(--light-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-sm);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* A skeleton standing for a whole page starts where the page will: not in the middle of it. */
+.loadingAtTop {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .message {
   align-items: center;
   background-color: var(--light-color);

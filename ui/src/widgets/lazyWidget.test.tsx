@@ -125,7 +125,7 @@ describe('lazyWidget races and failures', () => {
     expect(calls).toBe(2)
   })
 
-  it('a failed load that a mount asked for is kept and thrown to the boundary', async () => {
+  it('a failed load that a mount asked for is thrown to the boundary, asked for once', async () => {
     let calls = 0
     const Lazy = lazyWidget<object>(() => {
       calls += 1
@@ -139,6 +139,52 @@ describe('lazyWidget races and failures', () => {
     render(<Boundary><Lazy /></Boundary>)
     expect(await visibleAfter('failed', 300)).toBeLessThan(300)
     expect(calls).toBe(1)
+  })
+
+  it('a failed load is not remembered: the next mount asks for the module again and draws it', async () => {
+    let calls = 0
+    const Lazy = lazyWidget<object>(() => {
+      calls += 1
+      return calls === 1 ? Promise.reject<{ default: ComponentType<object> }>(new TypeError('Failed to fetch dynamically imported module: u')) : loadReady(0)()
+    })
+    class Retrying extends Component<{ children: ReactNode }, { failed: boolean }> {
+      state = { failed: false }
+      static getDerivedStateFromError() { return { failed: true } }
+      render() { return this.state.failed ? <button onClick={() => { this.setState({ failed: false }) }} type='button'>failed</button> : this.props.children }
+    }
+    render(<Retrying><Lazy /></Retrying>)
+    await visibleAfter('failed', 300)
+    screen.getByText('failed').click()
+    expect(await visibleAfter('ready', 300)).toBeLessThan(300)
+    expect(calls).toBe(2)
+  })
+
+  it('a file the page is already reloading for leaves the skeleton up: no error card flashes before the reload', async () => {
+    // The stale-build listener stops the preload error when it reloads, and the bundler's import then answers nothing.
+    const Lazy = lazyWidget<object>(() => delay(5).then(() => undefined as unknown as { default: ComponentType<object> }))
+    let failed = false
+    class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+      state = { failed: false }
+      static getDerivedStateFromError() { return { failed: true } }
+      componentDidCatch() { failed = true }
+      render() { return this.state.failed ? <div>failed</div> : this.props.children }
+    }
+    render(<Boundary><Lazy /></Boundary>)
+    await delay(60)
+    expect(failed).toBe(false)
+    expect(document.querySelector('[data-widget-renderer]')).toBeTruthy()
+  })
+
+  it('a mount that joins a preload which then fails asks once more', async () => {
+    let calls = 0
+    const Lazy = lazyWidget<object>(() => {
+      calls += 1
+      return calls === 1 ? delay(20).then(() => { throw new TypeError('Failed to fetch dynamically imported module: u') }) : loadReady(0)()
+    })
+    Lazy.preload()
+    render(<Lazy />)
+    expect(await visibleAfter('ready', 400)).toBeLessThan(400)
+    expect(calls).toBe(2)
   })
 })
 

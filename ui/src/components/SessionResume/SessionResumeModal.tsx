@@ -31,17 +31,22 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { useTranslation } from '../../i18n'
 import AuthMethods from '../../pages/Login/AuthMethods'
-import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '../../pages/Login/Login.types'
+import type { AuthModeType, AuthResponseType, FormType, LoginFormAlert, LoginFormType } from '../../pages/Login/Login.types'
+import { loginFormAlertOf } from '../../pages/Login/loginFormAlert'
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { takeCarriedNext } from '../../utils/carriedNext'
+import { credentialRequestOf } from '../../utils/credentialRequest'
+import type { CredentialRequestResult } from '../../utils/credentialRequest'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import { dirtyEntries } from '../../utils/leaveGuard'
-import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
+import { credentialUrlFailureOf, LOGIN_NO_ANSWER, loginFailureCauseOf, REQUEST_NOT_BUILT, USERNAME_WITH_COLON } from '../../utils/loginFailureCause'
+import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { parseRetryAfter } from '../../utils/retryAfter'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
@@ -81,7 +86,8 @@ const SessionResumeModal = () => {
   // Pressed "Try again": the methods are read once more.
   const [attempt, setAttempt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [alert, setAlert] = useState<LoginFormAlert | null>(null)
+  const attempts = useRef(0)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -96,7 +102,7 @@ const SessionResumeModal = () => {
   // raiseSessionExpired knows an in-place resume is possible (otherwise it falls back).
   useEffect(() => {
     const handleOpen = (event: Event) => {
-      setSubmitError(null)
+      setAlert(null)
       setMethods(null)
       const { detail } = event as CustomEvent<AuthFailureCause | undefined>
       setCause(detail ?? pendingSessionCause())
@@ -187,7 +193,7 @@ const SessionResumeModal = () => {
   }, [cancelWindow])
 
   // In-place resume for the credential strategies (basic AND ldap): the same authn flow the
-  // Login page uses — a Basic-auth GET against the chosen strategy's URL, which for LDAP must carry
+  // Login page uses — the request of utils/credentialRequest against the chosen strategy's URL, which for LDAP must carry
   // the LDAPConfig's name (see credentialLoginUrlOf; without it authn refuses every LDAP resume with
   // 400 MissingConfigName).
   const onCredentialSubmit = useCallback(async (
@@ -196,36 +202,40 @@ const SessionResumeModal = () => {
     method: AuthModeType,
   ) => {
     if (!authBaseUrl) { return }
+    // The same words, at the same place, as on the sign-in page: at the form that was submitted.
+    const showAlert = (cause: LoginFailureCause, retype = false) => {
+      attempts.current += 1
+      setAlert(loginFormAlertOf({ attempt: attempts.current, cause, method, methods: methods ?? [], retype }))
+    }
+    setAlert(null)
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
-      const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(cause.text)
+      showAlert(credentialUrlFailureOf(target.reason))
       return
     }
+    // A request that cannot be made is said, with the form still there to try again; nothing was sent.
+    let built: CredentialRequestResult
+    try {
+      built = credentialRequestOf(method, target.url, { password, username })
+    } catch {
+      showAlert(REQUEST_NOT_BUILT)
+      return
+    }
+    if (!built.ok) {
+      showAlert(USERNAME_WITH_COLON)
+      return
+    }
+    const { request } = built
     setSubmitting(true)
-    setSubmitError(null)
     try {
       // Limited, and never retried here: an aborted call may have reached authn (utils/signInLimit).
-      const { body, ok, status } = await withLimit(async (signal) => {
-        const res = await fetch(target.url, {
-          headers: {
-            Authorization: `Basic ${btoa(`${username}:${password}`)}`,
-          },
-          method: 'GET',
-          signal,
-        })
-        return { body: await res.json().catch(() => null) as unknown, ok: res.ok, status: res.status }
+      const { body, ok, retryAfter, status } = await withLimit(async (signal) => {
+        const res = await fetch(request.url, { ...request.init, signal })
+        return { body: await res.json().catch(() => null) as unknown, ok: res.ok, retryAfter: parseRetryAfter(res.headers.get('Retry-After')), status: res.status }
       })
       if (!ok) {
-        // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
-        const refusal = status === 403 ? loginFailureCauseOf(403, body, 'password') : null
-        if (refusal?.action === 'policy-refused' || refusal?.reason === 'AccountBlocked') {
-          setSubmitError(refusal.text)
-          return
-        }
-        setSubmitError(status === 401 || status === 403
-          ? t('app.shell.session-resume.wrong-credentials')
-          : t('app.shell.session-resume.sign-in-failed.plain'))
+        const cause = loginFailureCauseOf(status, body, 'password', { retryAfter })
+        showAlert(cause, cause.action === 'retype')
         return
       }
       // A 2xx that is not JSON is no session: the catch below reads it as no answer, as it always did.
@@ -254,11 +264,11 @@ const SessionResumeModal = () => {
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
     } catch {
-      setSubmitError(t('app.shell.session-resume.unreachable-retry'))
+      showAlert({ ...LOGIN_NO_ANSWER, text: t('app.shell.session-resume.unreachable-retry') })
     } finally {
       setSubmitting(false)
     }
-  }, [authBaseUrl, cancelWindow, queryClient, t])
+  }, [authBaseUrl, cancelWindow, methods, queryClient, t])
 
   // Checking the methods, or signing in: after a few seconds the surface says it is still waiting.
   const slow = useSlowAnswer(open && ((methods === null && !strategiesError) || submitting))
@@ -300,11 +310,9 @@ const SessionResumeModal = () => {
       ref={dialogRef}
       role='dialog'
       style={{
-        alignItems: 'center',
         background: token.colorBgLayout,
         display: 'flex',
         inset: 0,
-        justifyContent: 'center',
         overflow: 'auto',
         padding: 'var(--spacing-lg)',
         position: 'fixed',
@@ -317,6 +325,9 @@ const SessionResumeModal = () => {
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: token.borderRadiusLG,
           boxShadow: token.boxShadowSecondary,
+          // Centred by its own auto margins while it fits. A card taller than the window starts at the top padding instead:
+          // centring it from the outer box put its first part above the scrollable area, where nothing reaches.
+          margin: 'auto',
           maxWidth: 400,
           overflow: 'hidden',
           width: '100%',
@@ -362,9 +373,6 @@ const SessionResumeModal = () => {
               </p>
             </>
           )}
-          {submitError && (
-            <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
-          )}
           {nameRowShown && (
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
               <UserAvatar name={who} size={32} />
@@ -388,6 +396,7 @@ const SessionResumeModal = () => {
           )}
           {presentation.showAuthForm && methods && (
             <AuthMethods
+              alert={alert ?? undefined}
               fixedUsername={inPlace ? username : undefined}
               headingLevel={3}
               isLoading={submitting}

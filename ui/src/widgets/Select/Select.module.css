@@ -68,7 +68,7 @@
  * the name amber when on (mockup .p-row.on) */
 .checkPopup :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled)) {
   background-color: transparent;
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   font-weight: inherit;
 }
 
@@ -116,7 +116,7 @@
 }
 
 .masterOn {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 .optionCount {
@@ -145,7 +145,7 @@
 }
 
 .masterOn .optionCount {
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
 }
 
 .panelApply {
@@ -206,7 +206,7 @@
   background-color: color-mix(in srgb, var(--primary-color) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--primary-color) 32%, transparent);
   border-radius: 3px;
-  color: var(--primary-color);
+  color: var(--krateo-color-text-brand, var(--primary-color));
   display: inline-flex;
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-xs);

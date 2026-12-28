@@ -5,7 +5,8 @@ import 'dayjs/locale/en'
 import 'dayjs/locale/it'
 import { useTranslation } from 'react-i18next'
 
-import { DEFAULT_LOCALE, i18n, type Locale, SUPPORTED_LOCALES } from './i18n'
+import { catalogLoaded, DEFAULT_LOCALE, i18n, loadCatalog, type Locale, SUPPORTED_LOCALES } from './i18n'
+import { isSupportedLocale } from './locales'
 
 /**
  * THE LOCALE, THROUGH ONE API.
@@ -21,8 +22,7 @@ import { DEFAULT_LOCALE, i18n, type Locale, SUPPORTED_LOCALES } from './i18n'
  * matched by primary subtag, else English (./browserLocale), never stored. Nothing reads a URL. No
  * widget, resolver or catalog changes.
  */
-export const isSupportedLocale = (value: unknown): value is Locale =>
-  typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+export { isSupportedLocale }
 
 /** The locale in force now. Always a supported one. */
 export const getLocale = (): Locale => {
@@ -35,7 +35,10 @@ export const setLocale = async (locale: Locale): Promise<void> => {
   if (!isSupportedLocale(locale)) {
     throw new Error(`unsupported locale "${String(locale)}"; supported: ${SUPPORTED_LOCALES.join(', ')}`)
   }
-  // dayjs and `lang` first: changeLanguage notifies useLocale's subscribers, which re-render straight
+  // The language's catalog first (a file of its own, i18n.ts), so the language is never shown half-loaded. When it is already there (the
+  // browser's language, fetched at the first line: startup.ts) nothing is awaited, so the switch happens in this very call, as it always did.
+  if (!catalogLoaded(locale)) { await loadCatalog(locale) }
+  // dayjs and `lang` next: changeLanguage notifies useLocale's subscribers, which re-render straight
   // away and must already format dates in the new locale.
   dayjs.locale(locale)
   if (typeof document !== 'undefined') { document.documentElement.lang = locale }

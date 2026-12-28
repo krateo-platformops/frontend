@@ -27,7 +27,7 @@ const METHOD: AuthModeType = {
   name: 'sso',
   path: '/oidc/grant',
 }
-const LOGIN = { accessToken: TOKEN, data: null, groups: [], user: { avatarURL: '', displayName: 'Jordan', username: 'jordan' } }
+const LOGIN = { accessToken: TOKEN, groups: [], user: { avatarURL: '', displayName: 'Jordan', username: 'jordan' } }
 
 interface FakeWindow {
   close: ReturnType<typeof vi.fn>

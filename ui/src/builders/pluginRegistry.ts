@@ -21,12 +21,34 @@
  */
 import type { BlueprintDraftHeld } from '../components/Agentiko/blueprintDraftStore'
 import { type HeldDraftState, summarizeChart, summarizeController, summarizeDraft } from '../components/Agentiko/draftStructure'
-import { architectureGraphCanvas, kindsPalette, nodeInspector } from '../pages/BlueprintBuilder/blueprintSlots'
-import { openapiPalette, restdefGraphCanvas, restdefMappingInspector } from '../pages/ControllerBuilder/controllerSlots'
-import { objectTreeInspector, pageGridCanvas, widgetsPalette } from '../pages/PageBuilder/pageSlots'
+import { type LazyWidget, lazyWidget } from '../widgets/lazyWidget'
 
 import type { BuilderSpec } from './builderSpec'
-import type { CanvasPlugin, SlotPlugin } from './host/hostTypes'
+import type { CanvasPlugin, SlotPlugin, SlotProps } from './host/hostTypes'
+
+// THE DRAWING CODE OF EVERY SLOT IS FETCHED WHEN A BUILDER DRAWS IT, not with the program's start: these names are read at start (the
+// routes, the refusals), the components only on a Builder's page. `kind` and `frame` repeat what each slot module declares;
+// pluginRegistry.later.test.ts holds the two equal.
+const LATER: LazyWidget<SlotProps>[] = []
+const later = (load: () => Promise<SlotPlugin>) => {
+  const Component = lazyWidget<SlotProps>(() => load().then((plugin) => ({ default: plugin.Component })))
+  LATER.push(Component)
+  return Component
+}
+/** Fetch every slot's drawing code now (a test that mounts a Builder and reads it at once). */
+export const preloadBuilderSlots = () => Promise.all(LATER.map((component) => component.ready()))
+const blueprint = () => import('../pages/BlueprintBuilder/blueprintSlots')
+const controller = () => import('../pages/ControllerBuilder/controllerSlots')
+const page = () => import('../pages/PageBuilder/pageSlots')
+const kindsPalette: SlotPlugin = { Component: later(() => blueprint().then((slots) => slots.kindsPalette)), kind: 'blueprint' }
+const architectureGraphCanvas: CanvasPlugin = { Component: later(() => blueprint().then((slots) => slots.architectureGraphCanvas)), frame: 'panes', kind: 'blueprint' }
+const nodeInspector: SlotPlugin = { Component: later(() => blueprint().then((slots) => slots.nodeInspector)), kind: 'blueprint' }
+const openapiPalette: SlotPlugin = { Component: later(() => controller().then((slots) => slots.openapiPalette)), kind: 'controller' }
+const restdefGraphCanvas: CanvasPlugin = { Component: later(() => controller().then((slots) => slots.restdefGraphCanvas)), frame: 'panes', kind: 'controller' }
+const restdefMappingInspector: SlotPlugin = { Component: later(() => controller().then((slots) => slots.restdefMappingInspector)), kind: 'controller' }
+const widgetsPalette: SlotPlugin = { Component: later(() => page().then((slots) => slots.widgetsPalette)), kind: 'page' }
+const pageGridCanvas: CanvasPlugin = { Component: later(() => page().then((slots) => slots.pageGridCanvas)), frame: 'split', kind: 'page' }
+const objectTreeInspector: SlotPlugin = { Component: later(() => page().then((slots) => slots.objectTreeInspector)), kind: 'page' }
 
 export type PluginSlot = 'palette' | 'canvas' | 'inspector' | 'parser' | 'summarizer'
 

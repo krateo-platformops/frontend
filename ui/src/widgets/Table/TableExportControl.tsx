@@ -13,12 +13,12 @@
  * A plain spinner-then-nothing would read as success in both cases.
  */
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, Tooltip } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 
 import type { Table as WidgetType } from './Table.type'

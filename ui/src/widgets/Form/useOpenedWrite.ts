@@ -14,13 +14,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export const useOpenedWrite = <T extends { widget: unknown }>(current: T, form: FormInstance, draftNonce: number) => {
   // An Agentiko draft has filled the form and no write has been accepted since: it counts as edited.
   const draftFilled = useRef(false)
+  // The person changed a value and has not saved or discarded it. antd's "touched" is kept by each mounted field and is gone when a field is mounted again.
+  const typed = useRef(false)
   // The draft whose write was accepted is spent: it no longer seeds the starting values.
   const [spent, setSpent] = useState<number | null>(null)
   const opened = useRef(current)
   // Adopting a newer answer draws the form once more, so what its buttons hold is what a save will send.
   const [, draw] = useState(0)
-  /** A field was touched, or an Agentiko draft filled the form: a refetch then changes neither the values nor the write. */
-  const edited = useCallback(() => form.isFieldsTouched() || draftFilled.current, [form])
+  /** The person changed a value, or an Agentiko draft filled the form: a refetch then changes neither the values nor the write. */
+  const edited = useCallback(() => typed.current || form.isFieldsTouched() || draftFilled.current, [form])
   const editedRef = useRef(edited)
   editedRef.current = edited
   useEffect(() => {
@@ -37,12 +39,20 @@ export const useOpenedWrite = <T extends { widget: unknown }>(current: T, form: 
     accepted: (next: () => void) => () => {
       form.setFields(form.getFieldsError().map(({ name }) => ({ name, touched: false })))
       draftFilled.current = false
+      typed.current = false
       setSpent(draftNonce)
       next()
+    },
+    /** `next`, when the person discards what they had entered (Reset, Discard): the form follows the newest answer again. */
+    discarding: <A extends unknown[]>(next?: (...args: A) => void) => (...args: A): void => {
+      typed.current = false
+      return next?.(...args)
     },
     draftFilled,
     edited,
     opened: () => opened.current,
     spent,
+    /** The person changed a value (antd `onValuesChange`: their input only, never a value the portal sets). */
+    typed: () => { typed.current = true },
   }
 }

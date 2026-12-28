@@ -25,7 +25,7 @@
  * Without `api.NAV`, nothing changes: the Menu remains the only route source.
  */
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 
@@ -89,8 +89,11 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
   const { config } = useConfigContext()
   const transport = useWidgetTransport()
   const queryClient = useQueryClient()
-  const { registerRoutes, updateMenuRoutes } = useRoutesContext()
+  const { registerRoutes, routes: table, updateMenuRoutes } = useRoutesContext()
   const navigate = useNavigate()
+  // Read when NAV answers, not a reason to start anything again.
+  const tableRef = useRef(table)
+  tableRef.current = table
 
   useEffect(() => {
     if (!config) { return }
@@ -106,7 +109,7 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
       onAnswer: (menu) => {
         const model = navModelOf(menu, config.params.FRONTEND_NAMESPACE)
         if (!model) { return }
-        startPageRead(queryClient, model.routes, model.landing, { baseUrl, displayName, injectIdentity, liveRefresh, transport, username })
+        startPageRead(queryClient, model.routes, model.landing, { baseUrl, displayName, injectIdentity, liveRefresh, table: tableRef.current, transport, username })
         // `/` is not a page: leave it for the landing NOW, synchronously, once the page's read is on its way.
         // The redirect from an effect (NavRoutesFromMenu, the Menu) is a router TRANSITION, which the shell's
         // own query updates keep restarting, so the landing page was drawn only after they had settled

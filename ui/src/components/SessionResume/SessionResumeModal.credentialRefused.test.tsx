@@ -76,6 +76,6 @@ describe('SessionResumeModal: a cluster policy refused the credential', () => {
   it('a plain 403 (a wrong password) is still the wrong-credentials message', async () => {
     refuse(403, { reason: 'InvalidCredentials' })
     await submit()
-    expect(await screen.findByText('Wrong username or password, try again.')).toBeTruthy()
+    expect(await screen.findByText('Wrong username or password.')).toBeTruthy()
   })
 })

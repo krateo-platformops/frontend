@@ -18,6 +18,7 @@
  */
 import { dump, load, loadAll } from 'js-yaml'
 
+import { t } from '../../i18n'
 import { previewLookupStubs, type LookupCall } from '../../pages/BlueprintBuilder/previewStubs'
 import { getAccessToken } from '../../utils/getAccessToken'
 
@@ -281,6 +282,8 @@ export const callRestActionStatus = async (
   restAction: string,
   extras: string,
 ): Promise<{ status: Record<string, unknown> | null } | { error: string; httpStatus?: number }> => {
+  // No namespace or no name: nothing is asked, and it reads as not reached.
+  if (!namespace || !restAction) { return { error: `${restAction} RESTAction unreachable — ${t('app.page.logic.list.request-failed')}` } }
   try {
     const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}/call`)
     url.searchParams.set('resource', 'restactions')
@@ -689,6 +692,7 @@ export const callUpgradeImpactRA = async (
   args: UpgradeImpactArgs,
 ): Promise<UpgradeImpactResult> => {
   const empty: UpgradeImpactResult = { from: args.toVersion, rows: [], summary: '', to: args.toVersion, valuesSchemaChanged: false }
+  if (!raNamespace) { return { ...empty, error: `upgrade-impact RESTAction unreachable — ${t('app.page.logic.list.request-failed')}` } }
   try {
     const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}/call`)
     url.searchParams.set('resource', 'restactions')

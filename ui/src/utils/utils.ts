@@ -27,6 +27,12 @@ export const getEndpointUrl = (resourceRefId: string, resourcesRefs: ResourcesRe
  * resourcesRefs `path` snowplow emitted), relative to `SNOWPLOW_API_BASE_URL`. */
 export const SNOWPLOW_CALL_PATH = '/call'
 
+/**
+ * A name or namespace as ONE value of a `/call` query: whatever it holds (`&`, `#`, `?`, `%`, `+`) it arrives as written and
+ * adds no other parameter. `:` and `@` stay as they are, as in every address before, so a normal name gives the same address.
+ */
+export const encodeCallValue = (value: string): string => encodeURIComponent(value).replace(/%3A/g, ':').replace(/%40/g, '@')
+
 /** snowplow's export route (`POST /export`, snowplow#970), mounted on the same mux as `/call`, so a
  * sibling of it under `SNOWPLOW_API_BASE_URL`. A POST to `/call` itself is the WRITE passthrough. */
 export const SNOWPLOW_EXPORT_PATH = '/export'
@@ -44,9 +50,9 @@ export const getResourceEndpoint = ({
    * cluster-scoped (#156). An empty or undefined one must not be sent as a value. */
   namespace?: string
 }): string => {
-  const ns = namespace ? `&namespace=${namespace}` : ''
+  const ns = namespace ? `&namespace=${encodeCallValue(namespace)}` : ''
 
-  return `${SNOWPLOW_CALL_PATH}?resource=${resource}&apiVersion=${apiVersion}&name=${name}${ns}`
+  return `${SNOWPLOW_CALL_PATH}?resource=${resource}&apiVersion=${apiVersion}&name=${encodeCallValue(name)}${ns}`
 }
 
 /**

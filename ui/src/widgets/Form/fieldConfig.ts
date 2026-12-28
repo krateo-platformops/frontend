@@ -1,6 +1,6 @@
 import type { JSONSchema4 } from 'json-schema'
 
-import { isSecretSchemaNode } from '../../utils/secretFields'
+import { isSecretSchemaNode, spreadWriteOnly } from '../../utils/secretFields'
 import { isShortText, type PickState } from '../../utils/sourcePick'
 
 import { ROW } from './fieldDependencies'
@@ -201,6 +201,7 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   const root = cleanCopy(schema) as JSONSchema4
   // A type of one kind plus "null" becomes that kind and a mark, at every depth, before anything below reads a `type` (nullableTypes.ts).
   normalizeNullableTypes(root)
+  spreadWriteOnly(root)
   const at = (name: unknown): JSONSchema4 | undefined => {
     const dotted = text(name)
     const path = dotted ? templatePathOf(root, dotted) : undefined

@@ -23,10 +23,13 @@ import { AGENTIKO_PUBLISH_REQUEST_EVENT, emitPublishResult, type PublishRequestD
 import { AgentikoPreviewDrawer } from '../../components/Agentiko/previewSurface'
 import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
+import { preloadBuilders } from '../../test/preloadBuilders'
 
 import BlueprintBuilder from './BlueprintBuilder'
 import { answer, builderPublishChart, hold, installAntdShims, installScrollShim, listen, mount, renderedPayload, seededChart } from './blueprintTestHarness'
 import { staleRenderCaption, unrenderedCaption } from './heldBlueprintPayload'
+
+beforeAll(preloadBuilders)
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))

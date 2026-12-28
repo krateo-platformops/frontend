@@ -10,9 +10,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { AGENTIKO_PREVIEW_FILE_EDIT_EVENT, onFileEdit, type FileEditDetail } from '../../components/Agentiko/previewFileEdit'
 import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
+import { preloadBuilders } from '../../test/preloadBuilders'
 
 import { MOCKUP_10_FIXED, MOCKUP_10_SCHEMA } from './__fixtures__/s4a'
 import { hold, installAntdShims, installScrollShim, listen, mount, mountWithProvider, seededChart } from './blueprintTestHarness'
+
+beforeAll(preloadBuilders)
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))

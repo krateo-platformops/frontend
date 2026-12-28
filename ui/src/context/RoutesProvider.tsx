@@ -18,9 +18,11 @@ import Auth from '../pages/Auth/Auth'
 import Login from '../pages/Login'
 import Logout from '../pages/Logout'
 import Profile from '../pages/Profile'
-import PublicRoute, { isPublicPath, PUBLIC_ROUTE_PATHS } from '../public/PublicPage'
+import PublicRoute, { PUBLIC_ROUTE_PATHS } from '../public/PublicPage'
 
 import { PageParamsProvider } from './PageParamsContext'
+import { outsideReservedSpace } from './reservedSpace'
+import { SHELL_ROUTE_ID } from './routePath'
 import { type AppRoute, type DeniedRoute, RoutesContext, useRoutesContext } from './RoutesContext'
 
 // The authenticated area is a single persistent shell (the `Layout` widget from
@@ -45,17 +47,8 @@ import { type AppRoute, type DeniedRoute, RoutesContext, useRoutesContext } from
 // navigation or Builder route there would be a shell child, and a static segment outranks the
 // public route's dynamic one, so it would pull a public address back into the signed-in shell.
 // Both kinds are dropped (and said so) instead.
-const SHELL_ROUTE_ID = 'shell'
-
 /** The paths the app serves itself — no Builder's route may take one. */
 const STATIC_PATHS = ['/login', '/auth', '/logout', '/profile', '/public', ...PUBLIC_ROUTE_PATHS, '*']
-
-/** Drop shell routes that would take a public address, naming each one. */
-const outsidePublicSpace = (routes: RouteObject[], source: string): RouteObject[] => routes.filter((route) => {
-  if (!isPublicPath(route.path)) { return true }
-  console.warn(`[routes] ignored the ${source} route "${route.path}": /public/… addresses belong to public pages, outside the signed-in shell.`)
-  return false
-})
 
 const NO_ROUTES: RouteObject[] = []
 
@@ -122,7 +115,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const registry = useSyncExternalStore(subscribeBuilders, currentBuilderRegistry)
   const mountedSignature = useRef('')
   useEffect(() => {
-    const fresh = outsidePublicSpace(builderRoutes(STATIC_PATHS), 'Builder')
+    const fresh = outsideReservedSpace(builderRoutes(STATIC_PATHS), 'Builder')
     const signature = builderRoutesSignature(fresh)
     if (signature === mountedSignature.current) { return }
     mountedSignature.current = signature
@@ -186,7 +179,7 @@ export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const children = shell.children ?? []
       // A path already served is kept — except a builder route, which the portal's own replaces;
       // the '*' catch-all stays last (mergeShellChildren).
-      const mergedChildren = mergeShellChildren(children, outsidePublicSpace(newRoutes, 'navigation'))
+      const mergedChildren = mergeShellChildren(children, outsideReservedSpace(newRoutes, 'navigation'))
       if (mergedChildren === children) { return prevRoutes }
 
       const updatedRoutes = [...prevRoutes]

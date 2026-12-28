@@ -249,6 +249,14 @@ describe('redactUrlAttributes: route template in, raw URL out', () => {
     expect(span.set[ATTR_ROUTE]).toBe('/call')
   })
 
+  it('http.route stays WITHOUT the path of the base when snowplow answers under a path on the portal\'s own address (one address)', () => {
+    const base = 'https://portal.example/_krateo/snowplow'
+    const span = mutable({ 'http.url': `${base}/call?resource=tables&name=x` })
+    redactUrlAttributes(span as never, base)
+    expect(span.set['http.url']).toBe(`${base}/call`)
+    expect(span.set[ATTR_ROUTE]).toBe('/call')
+  })
+
   it('NO exported attribute contains a question mark', () => {
     // acmp's requirement, asserted directly: a query string carries what the user filtered or
     // searched for, and must not leave the browser at all.

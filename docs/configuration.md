@@ -225,7 +225,7 @@ the level `crit` and above; the lines it would write below that repeat the reque
 
 Every answer of the image's nginx (the shell, assets, a 404, the configuration file, a hidden path) carries
 `X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors …`, `Referrer-Policy:
-strict-origin-when-cross-origin` and `Permissions-Policy: camera=(), geolocation=(), microphone=(self)`
+strict-origin` (the origin only, never the page's full address: the sign-in code is in it) and `Permissions-Policy: camera=(), geolocation=(), microphone=(self)`
 (the microphone is voice input), and the server names no nginx version. They come from one file,
 `ui/krateo-security-headers.inc`, included by the server block and by each location that sets a header of
 its own, because a location with an `add_header` inherits none from the server block. A header an upstream

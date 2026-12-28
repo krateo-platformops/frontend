@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Alert, Button, Collapse, Typography } from 'antd'
 import { useState } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import { t, useTranslation } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'

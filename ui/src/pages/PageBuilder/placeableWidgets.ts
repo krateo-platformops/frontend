@@ -188,6 +188,8 @@ export const widgetExists = async (
   resource: string,
   name: string,
 ): Promise<WidgetPresence> => {
+  // No name or no namespace: nothing is asked (a list would answer for every object), and presence is not known.
+  if (!name || !namespace) { return { error: t('app.page.logic.list.request-failed'), presence: 'unknown' } }
   try {
     const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}/call`)
     url.searchParams.set('apiVersion', 'widgets.templates.krateo.io/v1beta1')

@@ -90,11 +90,12 @@ const conditionsOf = (obj: unknown): Condition[] => {
 const textOf = (condition: Condition | undefined): string =>
   (typeof condition?.message === 'string' && condition.message) || (typeof condition?.reason === 'string' ? condition.reason : '')
 
-/** GET one object by name over snowplow `/call`, keeping the HTTP outcome. */
+/** GET one object by name over snowplow `/call`, keeping the HTTP outcome. No name or no namespace: nothing is asked, and it reads as not read. */
 export const fetchObject = async (
   base: string,
   ref: { apiVersion: string; name: string; namespace: string; resource: string },
 ): Promise<ReadResult> => {
+  if (!ref.name || !ref.namespace) { return { kind: 'error', status: null } }
   try {
     const url = new URL(`${base.replace(/\/+$/, '')}/call`)
     url.searchParams.set('resource', ref.resource)

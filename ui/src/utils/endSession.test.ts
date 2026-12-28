@@ -40,9 +40,9 @@ describe('endSessionEverywhere', () => {
     expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer person-token')
   })
 
-  it.each([401, 403, 404])('%i: nothing to end or no way to (an older authn has no route): local, and asked once', async (status) => {
+  it.each([401, 403, 404])('%i: nothing is known to have ended on other devices (an older authn has no route): unconfirmed, and asked once', async (status) => {
     const { calls, outcome } = run([answer(status)])
-    expect(await outcome).toBe('local')
+    expect(await outcome).toBe('unconfirmed')
     expect(calls).toHaveLength(1)
   })
 
@@ -59,9 +59,9 @@ describe('endSessionEverywhere', () => {
     expect(calls).toHaveLength(2)
   })
 
-  it('503 then 401 (the session was ended by the first call): local, no note', async () => {
+  it('503 then 401: only a 200 confirms the end, so this is unconfirmed', async () => {
     const { outcome } = run([answer(503, { 'Retry-After': '1' }), answer(401)])
-    expect(await outcome).toBe('local')
+    expect(await outcome).toBe('unconfirmed')
   })
 
   it('a wait that does not fit in the five seconds is not waited for', async () => {

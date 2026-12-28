@@ -43,6 +43,7 @@ import { builderRegistry } from '../../builders/builderRegistry'
 import { draftKindOf, findDraftKindPlugin, isDraftKind } from '../../builders/draftKinds'
 import type { Config } from '../../context/ConfigContext'
 import { getUserInfo } from '../../utils/getUserInfo'
+import { registerUnsavedWork } from '../../utils/unsavedWork'
 
 import { buildSetOpPath } from './applyResourceSet'
 import type { BlueprintDraftHeld, BlueprintDraftStore, DraftChangeListener, DraftKind } from './blueprintDraftStore'
@@ -95,9 +96,13 @@ interface RecordMeta {
   publish?: DraftRecordBody['publish']
   /** What the last landed write carried — an identical save is skipped. */
   saved?: string
+  /** The files that are kept somewhere else than this tab (the landed record, or the publish's change request), by hash. */
+  stored?: string
 }
 
 export interface DraftAutosave {
+  /** The held draft has files that exist only in this tab: a reload would lose them. */
+  unsaved: () => boolean
   /** The store's change listener — hand it to createBlueprintDraftStore / createBroadcastingDraftStore. */
   onHeldChange: DraftChangeListener
   /** The sandbox writer, or undefined when no sandbox is configured (autosave off). */
@@ -273,6 +278,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
     if (result.ok) {
       meta.created = true
       meta.saved = fingerprint
+      meta.stored = treeHash(held.files)
       // The preview objects of this page belong to this record (previewOwner.ts).
       if (kind === 'page' && result.uid) { recordStored(displayName, { name, uid: result.uid }) }
       report(held, { kind, phase: 'saved', savedAt: body.updatedAt })
@@ -405,6 +411,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
     markPublished: (held, claim, deepLink) => {
       const meta = metaOf(keyOf(held))
       meta.state = 'published'
+      meta.stored = treeHash(held.files)
       // What this publish LOCKED (a controller's immutable RestDefinition fields), kept on the record.
       const locked = findDraftKindPlugin(held.kind)?.lockedSnapshot?.(held.files)
       meta.publish = { ...publishedTo(claim, deepLink), ...(locked && Object.keys(locked).length ? { locked } : {}) }
@@ -442,6 +449,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       // What the record already holds: holding it again is not a change worth a write. The completed
       // lock rides the next save the person causes, never one of its own.
       meta.saved = fingerprintOf(body.files, meta)
+      meta.stored = treeHash(body.files)
     },
     setThreadId: (id) => { threadId = id ?? undefined },
     setWriter: (next) => {
@@ -461,6 +469,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
         }
       }
     },
+    unsaved: () => !!latest && metas.get(keyOf(latest))?.stored !== treeHash(latest.files),
   }
 }
 
@@ -477,6 +486,7 @@ export const useDraftAutosave = (
   useEffect(() => { autosave.setWriter(sandboxWriter) }, [autosave, sandboxWriter])
   useEffect(() => { autosave.setThreadId(threadId) }, [autosave, threadId])
   useEffect(() => () => autosave.dispose(), [autosave])
+  useEffect(() => registerUnsavedWork(autosave.unsaved), [autosave])
 }
 
 /** The held draft's two sandbox habits: its record is saved as it changes, and the author's old previews are cleared. */

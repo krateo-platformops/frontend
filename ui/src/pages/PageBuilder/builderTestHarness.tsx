@@ -23,6 +23,8 @@ import PageBuilder from './PageBuilder'
  * construct one on mount. Without these the whole subtree fails to render and every assertion reads
  * an empty container instead of a missing element.
  */
+export { preloadBuilders } from '../../test/preloadBuilders'
+
 export const installAntdShims = () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     addEventListener: vi.fn(),

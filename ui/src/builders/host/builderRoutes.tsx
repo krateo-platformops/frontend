@@ -24,12 +24,18 @@ import { Alert } from 'antd'
 import { useSyncExternalStore } from 'react'
 import type { RouteObject } from 'react-router'
 
+import WidgetErrorBoundary from '../../components/WidgetStates/WidgetErrorBoundary'
 import { t } from '../../i18n'
+import { lazyWidget } from '../../widgets/lazyWidget'
 import { builderRegistry, buildersStatus, subscribeBuilders } from '../builderRegistry'
 import type { Builder, BuilderSpec } from '../builderSpec'
 import { resolvePlugin } from '../pluginRegistry'
 
-import BuilderHost from './BuilderHost'
+// The host and everything it draws are fetched when a Builder is first opened, not with the program's start.
+const BuilderHost = lazyWidget(() => import('./BuilderHost'), { atTop: true })
+
+/** Fetch the host now (a test that mounts a Builder's route and reads it at once). */
+export const preloadBuilderHost = () => BuilderHost.ready()
 
 /** The id prefix of a builder route — how the shell tells one from the portal's own. */
 export const BUILDER_ROUTE_ID = 'builder:'
@@ -67,7 +73,10 @@ export const BuilderRouteHost = ({ name }: { name: string }) => {
       {lastError
         ? <Alert banner showIcon title={t('app.builder.host.reread-failed', { error: lastError })} type='warning' />
         : null}
-      <BuilderHost builder={builder} name={name} />
+      {/* Its code is fetched when it is first opened: a failure is said here, inside the shell, not in place of the whole app. */}
+      <WidgetErrorBoundary widgetId={`${BUILDER_ROUTE_ID}${name}`}>
+        <BuilderHost builder={builder} name={name} />
+      </WidgetErrorBoundary>
     </>
   )
 }

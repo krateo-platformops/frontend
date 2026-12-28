@@ -107,7 +107,9 @@ describe('a real empty result is still a value', () => {
     const fetchMock = vi.fn(() => Promise.resolve(ok('{}')))
     vi.stubGlobal('fetch', fetchMock)
     const ctx = makeCtx({ resolveJq: vi.fn(() => Promise.resolve('')) })
-    await dispatchAction(single, { customPayload: values, resourcesRefs: refs([ref]) }, ctx)
+    // Not an object's name: a write whose computed name is empty is stopped (missingValue.ts), whatever else is.
+    const note: RestAction = { ...single, payloadToOverride: [{ name: 'spec.note', value: '${ .json.name }' }] }
+    await dispatchAction(note, { customPayload: values, resourcesRefs: refs([ref]) }, ctx)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(ctx.notification.error).not.toHaveBeenCalled()
   })

@@ -203,7 +203,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     // the LDAPConfig, which /ldap/login requires. (This used to assert the bare path, pinning the bug.)
     // Asserted BEFORE the outcome: a nameless request is refused, the outcome then never settles, and
     // the failure should name the URL rather than time out.
-    await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith('http://authn.test/ldap/login?name=ldap', expect.anything()) })
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith('http://authn.test/ldap/login?name=ldap', expect.objectContaining({ body: JSON.stringify({ password: 'secret', username: 'jordan' }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })) })
     await expect(outcome).resolves.toBe('resumed')
     expect(forceLogout).not.toHaveBeenCalled()
   })
@@ -238,7 +238,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
     submitCredentials('jordan', 'wrong')
 
-    expect(await screen.findByText('Wrong username or password, try again.')).toBeTruthy()
+    expect(await screen.findByText('Wrong username or password.')).toBeTruthy()
     expect(isSessionResumePending()).toBe(true)
     expect(forceLogout).not.toHaveBeenCalled()
   })
@@ -251,8 +251,8 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
     submitCredentials('jordan', 'pw')
 
-    const alert = await screen.findByText(/We couldn’t sign you in/)
-    expect(alert.textContent).not.toMatch(/503|Unauthorized|:/)
+    const alert = await screen.findByText(/the platform could not check your credentials/)
+    expect(alert.textContent).not.toMatch(/503|Unauthorized/)
     expect(isSessionResumePending()).toBe(true)
   })
 })

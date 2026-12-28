@@ -52,6 +52,8 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ getQueryCache: () => ({ subscribe: () => () => undefined }) }),
 }))
 
+vi.mock('../../icons/useIconsWhenIdle', () => ({ useIconsWhenIdle: () => undefined }))
+
 vi.mock('./routeSource', () => ({
   retryRouteSource: () => mockRetryRouteSource(),
   routeSourceKey: () => JSON.stringify(mockRouteSource),

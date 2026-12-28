@@ -1,11 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Upload as AntdUpload, type UploadProps } from 'antd'
 import useApp from 'antd/es/app/useApp'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import { t } from '../../i18n'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { signInToAct, useWidgetTransport } from '../../transport/widgetTransport'
 import type { WidgetProps } from '../../types/Widget'
 import { getResourceRef } from '../../utils/utils'

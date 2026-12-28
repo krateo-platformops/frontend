@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, type FormInstance } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 
 import { usePageActionExtrasWriter } from '../../context/PageActionExtrasContext'
 import type { useHandleAction } from '../../hooks/useHandleActions'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import type { ResourcesRefs, Widget } from '../../types/Widget'
 
 import type { FieldPath } from './fieldDependencies'

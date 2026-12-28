@@ -12,7 +12,9 @@
  * the whole shell. Outside it (a public page) the route's own params are the page's.
  */
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
-import { matchRoutes, type RouteObject, useLocation, useParams } from 'react-router'
+import { type RouteObject, useLocation, useParams } from 'react-router'
+
+import { pageMatchAt } from './routePath'
 
 type PageParams = Readonly<Record<string, string | undefined>>
 
@@ -22,7 +24,7 @@ const NONE: PageParams = Object.freeze({})
 /** Matches the address against the routes the pages are served from, for everything inside. */
 export const PageParamsProvider = ({ children, routes }: { children: ReactNode; routes: RouteObject[] }) => {
   const { pathname } = useLocation()
-  const params = useMemo(() => matchRoutes(routes, pathname)?.at(-1)?.params ?? NONE, [pathname, routes])
+  const params = useMemo(() => pageMatchAt(routes, pathname)?.params ?? NONE, [pathname, routes])
   return <PageParamsContext.Provider value={params}>{children}</PageParamsContext.Provider>
 }
 

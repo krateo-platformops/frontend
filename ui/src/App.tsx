@@ -1,9 +1,4 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { library } from '@fortawesome/fontawesome-svg-core'
-import { fab } from '@fortawesome/free-brands-svg-icons'
-import { far } from '@fortawesome/free-regular-svg-icons'
-import { fas } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { Spin } from 'antd'
@@ -24,9 +19,11 @@ import ToastHost from './components/ToastHost/ToastHost'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
 import { useRoutesContext } from './context/RoutesContext'
 import { ROUTER_ROUTES, RoutesProvider } from './context/RoutesProvider'
+import { FontAwesomeIcon } from './icons/FontAwesomeIcon'
+import { installIcons } from './icons/registry'
 import { onPersonChange } from './utils/signInSession'
 
-library.add(fab, fas, far)
+installIcons()
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,7 +58,8 @@ export const AppInitializer: React.FC = () => {
   // routes (RoutesProvider.tsx), so registering one never rebuilds the router or remounts the tree.
   const [router] = useState(() => createBrowserRouter(ROUTER_ROUTES))
 
-  if (isRoutesLoading || isConfigLoading) {
+  // /logout needs neither: it must work while the config is still being asked for, or cannot be read.
+  if ((isRoutesLoading || isConfigLoading) && window.location.pathname !== '/logout') {
     return (
       <div className={styles.loading}>
         <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />

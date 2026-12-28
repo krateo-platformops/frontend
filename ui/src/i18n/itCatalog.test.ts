@@ -1,9 +1,13 @@
 import { IntlMessageFormat } from 'intl-messageformat'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import en from './en.json'
+import { loadCatalog } from './i18n'
 import it_ from './it.json'
 import { resolveMessage } from './resolve'
+
+// The browser's language is fetched before the first paint in the app (startup.ts); the tests that start in Italian do the same.
+beforeAll(async () => { await loadCatalog('it') })
 
 /**
  * THE ITALIAN CATALOG IS A SAFE TRANSLATION OF THE ENGLISH ONE (issue #317, X2).

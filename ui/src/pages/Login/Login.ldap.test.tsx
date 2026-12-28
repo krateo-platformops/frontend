@@ -41,7 +41,7 @@ const toUrl = (input: RequestInfo | URL): string => (input instanceof Request ? 
 let answered: { cause: string | null; name: string | null; url: string }[] = []
 
 const installAuthn = (strategies: unknown[], configs: string[]) => {
-  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = toUrl(input)
     if (url.endsWith('/strategies')) {
       return Promise.resolve(new Response(JSON.stringify(strategies), { status: 200 }))
@@ -53,6 +53,10 @@ const installAuthn = (strategies: unknown[], configs: string[]) => {
       return Promise.resolve(new Response(JSON.stringify({ code: status, details: { causes: [{ reason: cause }] }, kind: 'Status' }), { status }))
     }
     if (parsed.pathname === '/ldap/login') {
+      // authn takes a POST with the pair in a JSON body, and reads no header.
+      if (init?.method !== 'POST') { return refuse(405, 'MethodNotAllowed') }
+      const sentBody = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { password?: string; username?: string }
+      if (sentBody.username !== 'ada' || sentBody.password !== 'pw') { return refuse(403, 'InvalidCredentials') }
       if (!name) { return refuse(400, 'MissingConfigName') }
       if (!configs.includes(name)) { return refuse(404, 'LDAPConfigNotFound') }
     }
@@ -81,11 +85,11 @@ const renderLogin = () => {
  * so the inputs are found inside the clicked button's form, not by label: two forms share the
  * labels "Username" and "Password".
  */
-const submitThrough = async (button: string) => {
+const submitThrough = async (button: string, secret = 'pw') => {
   const submit = await screen.findByRole('button', { name: button })
   const form = submit.closest('form')!
   fireEvent.change(form.querySelector('input:not([type=password])')!, { target: { value: 'ada' } })
-  fireEvent.change(form.querySelector('input[type=password]')!, { target: { value: 'pw' } })
+  fireEvent.change(form.querySelector('input[type=password]')!, { target: { value: secret } })
   fireEvent.click(submit)
 }
 
@@ -151,6 +155,16 @@ describe('LDAP sign-in names its LDAPConfig', () => {
 
     await waitFor(() => expect(answered).toHaveLength(1))
     expect(answered[0].url).toBe('http://authn.test/basic/login')
+  })
+
+  it('basic sends a password with è and € as its UTF-8 bytes', async () => {
+    const fetchMock = installAuthn([BASIC], [])
+    renderLogin()
+    await submitThrough('Sign in', 'caffè€')
+
+    await waitFor(() => expect(answered).toHaveLength(1))
+    const [, [, init]] = fetchMock.mock.calls
+    expect((init?.headers as Record<string, string>).Authorization).toBe(`Basic ${Buffer.from('ada:caffè€', 'utf8').toString('base64')}`)
   })
 
   it('an LDAP strategy with no name is a configuration fault: platform-fault copy, nothing sent', async () => {

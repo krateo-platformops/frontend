@@ -16,6 +16,8 @@ import { getAntdTheme } from './themeSeeds'
 import type { ThemeMode } from './tokens'
 
 const SAVED = { colorBgContainer: '#16202a', colorBgLayout: '#0f161d', colorBorder: '#34444f', colorPrimary: '#3db8a8', colorText: '#e8eef2', fontFamily: 'Georgia, serif', fontSize: 14 }
+/** A saved colour is used only in the mode of its side, so each mode mounts a theme of its own side. */
+const SAVED_OF = { dark: SAVED, light: { ...SAVED, colorBgContainer: '#fffdf7', colorBgLayout: '#fff6e5', colorBorder: '#e6d8b8', colorText: '#2b2410' } }
 
 beforeAll(() => {
   window.ResizeObserver = class {
@@ -61,19 +63,20 @@ const mount = (data: ThemeWidgetData, mode: ThemeMode) => {
 const stockToken = (mode: ThemeMode) => antdTheme.getDesignToken(getAntdTheme(mode))
 
 describe.each(['light', 'dark'] as const)('a saved Theme reaches antd (%s)', (mode) => {
+  const OWN = SAVED_OF[mode]
   it('every saved value is the token a component reads', () => {
-    mount({ token: SAVED }, mode)
+    mount({ token: OWN }, mode)
     expect([read!.colorBgContainer, read!.colorBgLayout, read!.colorBorder, read!.colorText, read!.fontFamily])
-      .toEqual([SAVED.colorBgContainer, SAVED.colorBgLayout, SAVED.colorBorder, SAVED.colorText, SAVED.fontFamily])
+      .toEqual([OWN.colorBgContainer, OWN.colorBgLayout, OWN.colorBorder, OWN.colorText, OWN.fontFamily])
   })
 
   it('the CSS antd emitted carries them', () => {
-    mount({ token: SAVED }, mode)
+    mount({ token: OWN }, mode)
     const sheet = [...document.querySelectorAll('style')].map((node) => node.textContent ?? '').join('\n').toLowerCase()
-    expect(sheet).toContain('--ant-color-bg-layout:#0f161d')
-    expect(sheet).toContain('--ant-color-bg-container:#16202a')
-    expect(sheet).toContain('--ant-color-border:#34444f')
-    expect(sheet).toContain('--ant-color-text:#e8eef2')
+    expect(sheet).toContain(`--ant-color-bg-layout:${OWN.colorBgLayout}`)
+    expect(sheet).toContain(`--ant-color-bg-container:${OWN.colorBgContainer}`)
+    expect(sheet).toContain(`--ant-color-border:${OWN.colorBorder}`)
+    expect(sheet).toContain(`--ant-color-text:${OWN.colorText}`)
     // 14 saved: body 14, and antd's 12 (tables, controls) stays 12, never under 12.
     expect(sheet).toContain('--ant-font-size:12px')
     expect(document.documentElement.style.getPropertyValue('--krateo-text-body')).toBe('14px')
@@ -88,8 +91,8 @@ describe.each(['light', 'dark'] as const)('a saved Theme reaches antd (%s)', (mo
   })
 
   it('Reset: the theme removed, every value is the stock one again, without a reload', () => {
-    const { refetch } = mount({ token: SAVED }, mode)
-    expect(read!.colorBgLayout).toBe(SAVED.colorBgLayout)
+    const { refetch } = mount({ token: OWN }, mode)
+    expect(read!.colorBgLayout).toBe(OWN.colorBgLayout)
     refetch({})
     const stock = stockToken(mode)
     expect([read!.colorBgContainer, read!.colorBgLayout, read!.colorBorder, read!.colorText, read!.fontFamily, read!.fontSize, read!.colorTextSecondary, read!.colorPrimary])
@@ -97,10 +100,10 @@ describe.each(['light', 'dark'] as const)('a saved Theme reaches antd (%s)', (mo
   })
 
   it('one value removed from the theme goes back to the stock, the others stay', () => {
-    const { refetch } = mount({ token: SAVED }, mode)
-    refetch({ token: { ...SAVED, colorBgLayout: undefined } })
+    const { refetch } = mount({ token: OWN }, mode)
+    refetch({ token: { ...OWN, colorBgLayout: undefined } })
     expect(read!.colorBgLayout).toBe(stockToken(mode).colorBgLayout)
-    expect(read!.colorBgContainer).toBe(SAVED.colorBgContainer)
+    expect(read!.colorBgContainer).toBe(OWN.colorBgContainer)
   })
 
   it('no theme saved: the stock theme, as it was', () => {
@@ -110,9 +113,9 @@ describe.each(['light', 'dark'] as const)('a saved Theme reaches antd (%s)', (mo
   })
 
   it('an unusable value falls back to the default, the rest applies', () => {
-    mount({ token: { colorBgLayout: 'tomato', colorText: SAVED.colorText } }, mode)
+    mount({ token: { colorBgLayout: 'tomato', colorText: OWN.colorText } }, mode)
     expect(read!.colorBgLayout).toBe(stockToken(mode).colorBgLayout)
-    expect(read!.colorText).toBe(SAVED.colorText)
+    expect(read!.colorText).toBe(OWN.colorText)
   })
 })
 

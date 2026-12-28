@@ -45,7 +45,7 @@ import { isFramedSchema } from './outlineModel'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { nothingToReset } from './resetGuard'
-import { useStartAgain } from './restartAfterCreate'
+import { emptySecrets, useStartAgain } from './restartAfterCreate'
 import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
@@ -223,7 +223,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // widget refetch (which recomputes `safeAgentDraft`'s identity) can't re-apply a stale draft.
   const { draft: pendingDraft, nonce: draftNonce } = useAgentDraft()
   // What a save sends, and what counts as edited, belong to the answer the form was opened with (useOpenedWrite.ts, #1438).
-  const { accepted, draftFilled, edited, opened, spent } = useOpenedWrite({ actions, initialValues, resourcesRefs, widget }, form, draftNonce)
+  const { accepted, discarding, draftFilled, edited, opened, spent, typed: personTyped } = useOpenedWrite({ actions, initialValues, resourcesRefs, widget }, form, draftNonce)
   const agentDraft = spent === draftNonce ? undefined : pendingDraft
 
   // Client-side draft persistence (NO backend): a half-finished form is saved to localStorage
@@ -263,6 +263,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const dependencies = useMemo(() => collectDependencies(jsonSchema).dependencies, [jsonSchema])
   const clearOnEdit = useClearExtrasOnEdit(clearExtrasOnEdit)
   const onValuesChange = (changed: unknown) => {
+    personTyped()
     refused.edited(changed)
     // An answer about what was typed does not outlive it (`clearExtrasOnEdit`).
     clearOnEdit()
@@ -410,6 +411,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     // A form that creates and stays open starts again once its write was accepted (restartAfterCreate.ts).
     const afterAccepted = accepted(() => {
       changedWrite.accepted(values)
+      emptySecrets(form, secretPaths)
       startFormAgain(effectiveAction, opened().resourcesRefs)
     })
     // `confirmation.fields` says the form's answers in the same dialog's words (confirmationFields.ts); a secret answer is never read.
@@ -486,7 +488,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   if (shownResult) {
     return (
       <div className={styles.form} data-inside-drawer={insideDrawer}>
-        <FormResult onReopen={reopen} refs={{ deniedRefIds, failedRefs, resourcesRefs }} result={shownResult} />
+        <FormResult onReopen={(clear) => { (clear ? discarding(reopen) : reopen)(clear) }} refs={{ deniedRefIds, failedRefs, resourcesRefs }} result={shownResult} />
       </div>
     )
   }
@@ -571,10 +573,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
     if (barChanges && !reviewing) {
-      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry} />
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={discarding(() => { form.resetFields() })} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry} />
     }
   }
 
+  // Inside a Card's `brand` frame the form is the sign-in card's form (styles.signInForm): plain antd fields, no connector rail, the
+  // action bar in the flow.
   return (
     // Inside a Card's `brand` frame the form is the sign-in card's form (styles.signInForm): plain
     // antd fields, no connector rail, the action bar in the flow.
@@ -583,7 +587,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       {frameHeader}
       {!frameHeader && typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
       {/* A draft that came back with the form, said with its time (formDrafts.ts), and the way to drop it. */}
-      {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={drafts.discard} /> : null}
+      {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={discarding(drafts.discard)} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0 || !!stillRefused.message)
         ? <RefusalAlert formId={formId} onJump={refused.jump} refusal={stillRefused} />
@@ -609,6 +613,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
               // The first invalid field comes into view, with its message (scrollFailedField.ts), and has focus.
               if (errorFields[0]) { revealFailedField(form, errorFields[0].name, formId) }
             }}
+            onReset={discarding()}
             onValuesChange={onValuesChange}
             // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
             // bubble before the form's rules run: the rules, under the fields, are the one report.

@@ -49,6 +49,9 @@ import {
   seededChart,
 } from '../../pages/BlueprintBuilder/blueprintTestHarness'
 import { emit, mount as mountPage, widgetCr } from '../../pages/PageBuilder/builderTestHarness'
+import { preloadBuilders } from '../../test/preloadBuilders'
+
+beforeAll(preloadBuilders)
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))

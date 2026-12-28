@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Spin } from 'antd'
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
 
 import appStyles from '../App.module.css'
 import { useConfigContext } from '../context/ConfigContext'
+import { FontAwesomeIcon } from '../icons/FontAwesomeIcon'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
 

@@ -13,7 +13,11 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { load } from 'js-yaml'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { preloadBuilders } from '../../test/preloadBuilders'
+
 import { capture, emit, held, installAntdShims, mount, mountWithConfig, widgetCr } from './builderTestHarness'
+
+beforeAll(preloadBuilders)
 
 afterEach(cleanup)
 beforeAll(installAntdShims)

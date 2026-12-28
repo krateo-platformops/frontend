@@ -5,7 +5,7 @@ import { WebTracerProvider, type ReadableSpan, type SpanProcessor } from '@opent
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { noteRoutesReady, resetLoadTimingsForTests } from './loadTimings'
+import { noteRoutesReady, noteSignedIn, resetLoadTimingsForTests } from './loadTimings'
 import { ContractSpanProcessor, SPAN_NAMES } from './spanContract'
 import { resetPageReadyForTests, usePageReadySpan } from './usePageReadySpan'
 
@@ -37,7 +37,7 @@ const ready = () => recorded.filter((span) => span.name === SPAN_NAMES.pageReady
 beforeEach(() => {
   vi.useFakeTimers()
   recorded = []
-  resetPageReadyForTests()
+  resetPageReadyForTests('/')
   resetLoadTimingsForTests()
   trace.disable()
   trace.setGlobalTracerProvider(new WebTracerProvider({ spanProcessors: [new ContractSpanProcessor(recorder(), 'https://portal.krateo.dev/content')] }))
@@ -75,5 +75,54 @@ describe('krateo.page.ready load timings', () => {
     }
     // The version is on every krateo.page.ready, the page switch too.
     expect(inApp!.attributes['krateo.page.app_version']).toBe(__APP_VERSION__)
+  })
+
+  describe('a document loaded at "/"', () => {
+    const types = () => ready().map((span) => span.attributes['krateo.navigation.type'])
+
+    it('the first page it lands on IS the hard load, named by that page, then the next page switch is in-app', async () => {
+      resetPageReadyForTests('/')
+      noteRoutesReady()
+      const page = render(<Page pathname='/dashboard' />)
+      await tick()
+      expect(types()).toEqual(['hard'])
+      expect(ready()[0].attributes['http.route']).toBe(ROUTE)
+      // Dated from the real start of the document, not from the redirect.
+      expect(ready()[0].startTime[0] * 1000 + ready()[0].startTime[1] / 1e6).toBeCloseTo(performance.timeOrigin, -1)
+      page.rerender(<Page pathname='/compositions/ns/other' />)
+      await tick()
+      expect(types()).toEqual(['hard', 'in-app'])
+      page.unmount()
+    })
+
+    it('a document that took a sign-in first does not turn the person typing a password into a hard load of minutes', async () => {
+      resetPageReadyForTests('/')
+      noteSignedIn()
+      const page = render(<Page pathname='/dashboard' />)
+      await tick()
+      expect(types()).toEqual(['in-app'])
+      expect(ready()[0].attributes['krateo.page.app_start_ms']).toBeUndefined()
+      page.unmount()
+    })
+
+    it('a page that is not the landing address stays an in-app navigation, as before', async () => {
+      resetPageReadyForTests('/some-page')
+      const page = render(<Page pathname='/dashboard' />)
+      await tick()
+      expect(types()).toEqual(['in-app'])
+      page.unmount()
+    })
+
+    it('a reload at a page is a hard load, and a page coming back from the back-forward cache (same document) is not one again', async () => {
+      resetPageReadyForTests('/dashboard')
+      const page = render(<Page pathname='/dashboard' />)
+      await tick()
+      page.rerender(<Page pathname='/other' />)
+      await tick()
+      page.rerender(<Page pathname='/dashboard' />)
+      await tick()
+      expect(types()).toEqual(['hard', 'in-app', 'in-app'])
+      page.unmount()
+    })
   })
 })

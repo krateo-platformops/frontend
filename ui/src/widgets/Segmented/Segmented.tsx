@@ -1,11 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Segmented as AntdSegmented } from 'antd'
 import { useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TabDisabledNote, useDisabledOnTabs } from '../../components/TabDisabledNote'
 import { useAddressParams } from '../../hooks/useAddressParams'
+import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Segmented.module.css'
