@@ -1587,6 +1587,45 @@ spec:
                           description: Number of columns at the extra-extra-large breakpoint. Mirrors antd List `grid.xxl`.
                           type: integer
                       type: object
+                    groupBy:
+                      description: 'optional: the items stand in groups, one per value of an item field, each under a heading that names it and counts its items ("Failed 3").'
+                      properties:
+                        field:
+                          description: the item field whose value makes the group, e.g. `state`. A value that is not a string is grouped by its text (`true`, `3`).
+                          type: string
+                        headingLevel:
+                          description: 'optional: the level of the groups'' headings, so they sit under the page''s own (a list inside a Card titled at level 3 takes 4). Default 3.'
+                          enum:
+                            - 2
+                            - 3
+                            - 4
+                            - 5
+                          type: integer
+                        labelField:
+                          description: 'optional: the item field holding the heading''s words, read from the group''s first item, e.g. `stateLabel`, so the heading can say "Needs attention"…'
+                          type: string
+                        order:
+                          description: 'optional: the values whose groups come first, in this order, e.g. `[Failed, Pending, Ready]`. A value listed with no item makes no group.'
+                          items:
+                            type: string
+                          type: array
+                        otherLabel:
+                          description: 'optional: the heading of the group of items with no value. Unset, it is "Other" in the viewer''s language (app.widgets.list.group-other).'
+                          type: string
+                        otherLabelKey:
+                          description: the i18n message key for `otherLabel`, as `<area>.<widget>.<field>`.
+                          type: string
+                        otherLabelParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `otherLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                          type: object
+                        showCount:
+                          description: 'optional: false leaves the count out of the headings. Default true.'
+                          type: boolean
+                      required:
+                        - field
+                      type: object
                     header:
                       description: antd List header (ReactNode in antd; string here)
                       type: string
