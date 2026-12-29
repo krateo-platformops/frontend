@@ -1759,6 +1759,32 @@ export interface Table {
           type: 'dismiss'
         }[]
         /**
+         * refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was.
+         */
+        refresh?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of refresh action
+           */
+          type: 'refresh'
+          /**
+           * optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page.
+           */
+          resourceRefId?: string
+          /**
+           * Whether this action shows an in-flight indicator while it runs.
+           */
+          loading?: {
+            /**
+             * Show the in-flight indicator. Set false to run the action without one.
+             */
+            display: boolean
+          }
+        }[]
+        /**
          * client-side navigation actions
          */
         navigate?: {

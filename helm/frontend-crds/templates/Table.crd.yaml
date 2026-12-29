@@ -375,6 +375,35 @@ spec:
                               - type
                             type: object
                           type: array
+                        refresh:
+                          description: 'refresh actions: read data again where it is shown, without reloading the page and without writing anything.'
+                          items:
+                            properties:
+                              id:
+                                description: unique identifier for the action
+                                type: string
+                              loading:
+                                description: Whether this action shows an in-flight indicator while it runs.
+                                properties:
+                                  display:
+                                    description: Show the in-flight indicator. Set false to run the action without one.
+                                    type: boolean
+                                required:
+                                  - display
+                                type: object
+                              resourceRefId:
+                                description: 'optional: the identifier of the button''s own resourcesRefs entry naming the widget to read again (the widget whose read failed).'
+                                type: string
+                              type:
+                                description: type of refresh action
+                                enum:
+                                  - refresh
+                                type: string
+                            required:
+                              - id
+                              - type
+                            type: object
+                          type: array
                         rest:
                           description: rest api call actions triggered by the widget
                           items:
