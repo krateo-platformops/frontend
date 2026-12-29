@@ -2,7 +2,7 @@ import { t } from '../../i18n'
 import type { AppMessageKey } from '../../i18n'
 import { failureTitleOf } from '../../utils/loginFailureCause'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
-import { strategyLabel } from '../../utils/strategyLabel'
+import { strategyName } from '../../utils/strategyLabel'
 
 import type { AuthModeType, LoginFormAlert } from './Login.types'
 
@@ -26,7 +26,7 @@ export const loginFormAlertOf = ({ attempt, cause, method, methods, retype = fal
    * people who read it are the ones who typed a password here, and the buttons for those providers are beside the form.
    */
   const offered = cause.action === 'method-not-allowed'
-    ? methods.filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyLabel(el.graphics))
+    ? methods.filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyName(el.graphics))
     : []
   const text = offered.length > 0
     ? t('app.auth.method-not-allowed.with', { names: offered.join(` ${t('app.auth.method-not-allowed.or')} `) })

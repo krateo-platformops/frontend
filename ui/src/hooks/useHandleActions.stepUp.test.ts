@@ -207,22 +207,21 @@ describe('the step-up gate in the dispatcher', () => {
   describe('the platform refuses first', () => {
     const demand = { message: 'krateo:step-up-required acr=gold capability=access-request.decide; Approving an access request', reason: 'Forbidden' }
 
-    it('a 403 naming the requirement enters the flow and reopens the action; no error is shown (nothing was written)', async () => {
+    it('a 403 naming the requirement: the action asks again in its own dialog, on this page, and the confirmed write carries the verification', async () => {
       const unlisted = '/call?resource=other&apiVersion=example.com%2Fv1&name=x&namespace=ns'
       const fetchMock = serve(() => response(403, demand))
       const stepUp = stepUpFor()
-      const ctx = makeCtx({ stepUp })
+      const confirm = vi.fn((...args: unknown[]) => {
+        if (args[4]) { holdCredential(cred()) }
+        return Promise.resolve(true)
+      })
+      const ctx = makeCtx({ confirm: confirm as unknown as ActionContext['confirm'], stepUp })
       await dispatchAction(approve(), { resourcesRefs: refs(unlisted), widget }, ctx)
 
-      expect(writes(fetchMock)).toHaveLength(1)
-      expect(stepUp.require).toHaveBeenCalledWith({
-        acr: 'gold',
-        action: { actionId: 'approve', widget: 'Table:krateo-system/requests' },
-        capability: 'access-request.decide',
-        kind: 'require',
-        label: 'Approving an access request',
-      })
-      expect(ctx.notification.error).not.toHaveBeenCalled()
+      expect(writes(fetchMock).map(authOf)).toEqual(['Bearer session-token', 'Bearer step-up-token'])
+      // What to reopen goes along for the one case that still leaves the page: the browser refused the window.
+      expect(confirm.mock.calls[1][4]).toMatchObject({ acr: 'gold', label: 'Approving an access request', reopen: { actionId: 'approve', widget: 'Table:krateo-system/requests' } })
+      expect(stepUp.require).not.toHaveBeenCalled()
     })
 
     it('any OTHER 403 is the ordinary error, untouched', async () => {

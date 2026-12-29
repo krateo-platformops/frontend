@@ -101,6 +101,98 @@ describe('the action dialog, verifying in place', () => {
     expect(shown).toContain('blast radius')
   })
 
+  describe('part of the set is already written (`applied`)', () => {
+    const partial: VerifyRequest = { ...request, applied: 1, reopen: null }
+
+    it('never says that nothing was changed, at any step', async () => {
+      const { click, host, text } = makeHost()
+      const { finish, session } = fakeSession()
+      hoisted.open.mockReturnValue(session)
+      void run(host, partial)
+      await settled()
+      expect(text()).toContain('Approving an access request needs a fresh verification. 1 step is already done and stays; the rest is still to be sent.')
+      expect(text()).not.toMatch(/nothing (has been|was) changed/i)
+      click('ok')
+      finish({ kind: 'closed' })
+      await settled()
+      expect(text()).toContain('Verification was not completed. 1 step is already done and stays; the rest wasn’t sent.')
+      expect(text()).not.toMatch(/nothing (has been|was) changed/i)
+    })
+
+    it('a blocked window offers no full page: leaving would drop the steps that are still missing', async () => {
+      hoisted.open.mockReturnValue(null)
+      const { click, host, text } = makeHost()
+      void run(host, partial)
+      await settled()
+      click('ok')
+      expect(text()).toContain('Your browser blocked the verification window.')
+      expect(text()).not.toContain('Verify on the full page')
+    })
+
+    it('an account that cannot reach the level is told what is already done', async () => {
+      const { finish, session } = fakeSession()
+      hoisted.open.mockReturnValue(session)
+      const { click, host } = makeHost()
+      const result = run(host, partial)
+      await settled()
+      click('ok')
+      finish({ kind: 'failed', reason: 'cannot-reach' })
+      expect(await result).toBe(false)
+      expect(getStepUpNotice()?.title).toBe('Your account can’t reach this level')
+      expect(getStepUpNotice()?.text).not.toMatch(/nothing (has been|was) changed/i)
+    })
+  })
+
+  describe('onNotPossible: told only when the verification is not possible', () => {
+    const told = vi.fn()
+    const asked: VerifyRequest = { ...request, applied: 1, onNotPossible: told, reopen: null }
+    beforeEach(() => { told.mockReset() })
+
+    it.each<PopupModule.PopupOutcome>([
+      { kind: 'failed', reason: 'cannot-reach' },
+      { kind: 'failed', reason: 'not-configured' },
+      { kind: 'failed', reason: 'blocked' },
+      { kind: 'failed', reason: 'session-ended' },
+      { kind: 'unavailable' },
+    ])('told, once: %o', async (outcome) => {
+      const { finish, session } = fakeSession()
+      hoisted.open.mockReturnValue(session)
+      const { click, host } = makeHost()
+      const result = run(host, asked, vi.fn())
+      await settled()
+      click('ok')
+      finish(outcome)
+      expect(await result).toBe(false)
+      expect(told).toHaveBeenCalledTimes(1)
+    })
+
+    it('told when the platform has none set up', async () => {
+      hoisted.resolveOffer.mockResolvedValue({ ok: false, reason: 'not-configured' })
+      expect(await run(makeHost().host, asked)).toBe(false)
+      expect(told).toHaveBeenCalledTimes(1)
+    })
+
+    it('not told when the person cancels', async () => {
+      const { click, host } = makeHost()
+      const result = run(host, asked)
+      await settled()
+      click('cancel')
+      expect(await result).toBe(false)
+      expect(told).not.toHaveBeenCalled()
+    })
+  })
+
+  it('verified meanwhile by another dialog: it opens at the confirm step, and still waits for the click', async () => {
+    holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+    const { click, host, state } = makeHost()
+    const result = run(host, { ...request, applied: 1, reopen: null })
+    await settled()
+    expect(state.props.okText).toBe('Approve')
+    click('ok')
+    expect(await result).toBe(true)
+    expect(hoisted.open).not.toHaveBeenCalled()
+  })
+
   it('an earlier verification that ran out says when', async () => {
     const { host, text } = makeHost()
     void run(host, { ...request, expiredAt: new Date(2026, 11, 9, 15, 2).getTime() })

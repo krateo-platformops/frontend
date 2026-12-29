@@ -324,6 +324,8 @@ export async function fetchConfig(): Promise<Config> {
 
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
   const { data: config, isLoading, refetch } = useQuery({
+    // Asked for whatever the browser thinks of its connection: the answer is a page that says what happened, never a read that waits unseen.
+    networkMode: 'always',
     queryFn: fetchConfig,
     queryKey: ['config', import.meta.env.VITE_CONFIG_NAME || 'default'] as const,
     refetchOnMount: true,

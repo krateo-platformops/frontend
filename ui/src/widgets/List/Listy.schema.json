@@ -150,6 +150,28 @@
               "type": "boolean",
               "description": "antd List loading"
             },
+            "sessionPick": {
+              "type": "array",
+              "description": "counts this browser finishes with a value only the session holds, so the value never goes to the server. Written by widgetDataTemplate and applied before the widget is drawn. The server gives per series either every event time (`times`) or how many events each UTC day has (`days`); when the day of the session value has events, or nothing would be shown, the widget is read again with that day alone in the extra `sessionDay`",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value", "into"],
+                "properties": {
+                  "value": { "type": "string", "description": "the session value, by name. Known: `previousLogin`, the time of the previous sign-in. Another name is ignored" },
+                  "into": { "type": "string", "description": "where in widgetData the result is written: a dot path, a number for a list entry (`dataSource.0.descriptionParams.count`)" },
+                  "format": { "type": "string", "description": "for an entry with no counts: the text written at `into`, with `{value}` replaced by the session value. Without it the value is written as it is" },
+                  "key": { "type": "string", "description": "the name of the series: how an entry of the first read finds its entry in the read of the day" },
+                  "removeWhenZero": { "type": "string", "description": "a list entry of widgetData (`dataSource.0`) removed when the count is 0, when the series was not read, or when there is no usable value" },
+                  "times": { "type": "array", "description": "the times of the events, epoch milliseconds, equal times repeated", "items": { "type": "integer" } },
+                  "minus": { "type": "array", "description": "a second list of times whose count after the value is subtracted", "items": { "type": "integer" } },
+                  "days": { "type": "object", "description": "how many events each UTC day has (`YYYY-MM-DD` as key)", "additionalProperties": { "type": "integer" } },
+                  "minusDays": { "type": "object", "description": "as `days`, for the series whose count is subtracted", "additionalProperties": { "type": "integer" } },
+                  "later": { "type": "integer", "description": "in the read of a day: the number of events after that day, from the same reading as `times`" },
+                  "minusLater": { "type": "integer", "description": "as `later`, for the series whose count is subtracted" }
+                }
+              }
+            },
             "hideWhenEmpty": {
               "type": "boolean",
               "description": "When there are no items, render nothing (null) instead of the antd Empty 'No data' placeholder. Enables a server-driven conditional section: the RA emits items only when a condition holds (e.g. compositions count == 0), so the section appears/disappears with the data without any client-side logic."
@@ -2123,7 +2145,7 @@
                         "required": [
                           "reads"
                         ],
-                        "description": "reads what the action depends on right before it writes, and writes only if it still holds. Each entry of `reads` is a GET the portal makes with the person's own sign-in; its answer is `.read.<name>` (a list, in the order of the picked values, when the entry has `each`) next to `.json` in every `${…}` of the action: `payloadToOverride` (`.index` too, the place of the element, in a fan-out write), `ops` entries and their `when`, `mustHold`, and the `successMessage` of a single write. The order is: read, check `mustHold`, build what will be sent, the confirmation (it shows what will really be sent), the second factor if one is needed, then the reads run AGAIN right before the first write and what will be sent is built again; if `mustHold` no longer holds or anything to be sent is different, nothing is sent and the person is told. The same check runs again right before the repeat that `onConflict` sends after a 409 (after the object is read again and compared): if it no longer holds, or anything to be sent is different, the repeat is not sent and the person is told. A READ NEVER WRITES: a read is a GET, and a RESTAction it names must have no step with a writing verb (the chart lint refuses one). ALL OR NOTHING: a read that does not answer 2xx, an answer that is not JSON, or a `mustHold` check that is not exactly `true` sends nothing, and the action never falls back to the values the page was loaded with. Works with a single write, with `ops` and with `fanOutPath`; not with `onEventNavigateTo`.",
+                        "description": "reads what the action depends on right before it writes, and writes only if it still holds. Each entry of `reads` is a GET the portal makes with the person's own sign-in; its answer is `.read.<name>` (a list, in the order of the picked values, when the entry has `each`) next to `.json` in every `${…}` of the action: `payloadToOverride` (`.index` too, the place of the element, in a fan-out write), `ops` entries and their `when`, `mustHold`, and the `successMessage` of a single write. The order is: read, check `mustHold`, build what will be sent, the confirmation (it shows what will really be sent), the second factor if one is needed, then the reads run AGAIN right before the first write and what will be sent is built again; if `mustHold` no longer holds or anything to be sent is different, nothing is sent and the person is told. The `when` of an `ops` entry is part of that: it is decided again from the new answers. A set (`ops`, `fanOutPath`) that stopped part-way for a verification makes the same check again before it goes on, for the writes still to be sent. The set's own writes are there by then, so a read or a `mustHold` that holds only without them (an object that must not exist yet, or one the set has deleted) ends the set at that point: check only what the set doesn't change itself. The same check runs again right before the repeat that `onConflict` sends after a 409 (after the object is read again and compared): if it no longer holds, or anything to be sent is different, the repeat is not sent and the person is told. A READ NEVER WRITES: a read is a GET, and a RESTAction it names must have no step with a writing verb (the chart lint refuses one). ALL OR NOTHING: a read that does not answer 2xx, an answer that is not JSON, or a `mustHold` check that is not exactly `true` sends nothing, and the action never falls back to the values the page was loaded with. Works with a single write, with `ops` and with `fanOutPath`; not with `onEventNavigateTo`.",
                         "properties": {
                           "reads": {
                             "type": "array",
@@ -2148,7 +2170,7 @@
                                 },
                                 "each": {
                                   "type": "string",
-                                  "description": "name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. Every one must answer 2xx, or nothing is sent."
+                                  "description": "name of an ARRAY field in the submitted values: one GET per element, in the array's order, the element standing in for the field in `path`; `.read.<name>` is then a list in the same order. A field that is not among the submitted values has no elements, so the list is empty; one that holds something else than an array stops the action. Every read must answer 2xx, or nothing is sent."
                                 }
                               }
                             }

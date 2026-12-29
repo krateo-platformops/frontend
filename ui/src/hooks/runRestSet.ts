@@ -9,7 +9,8 @@
  *      verb/GVR/namespace/name + payload previews + per-op `irreversible` for DELETE)
  *      → ONE ctx.confirm for the WHOLE set. Decline = NOTHING dispatched (returns null).
  *   2. On confirm: ops dispatch SEQUENTIALLY in index order. STOP ON FIRST ERROR — an op
- *      after a failure is never attempted (no result entry for it).
+ *      after a failure is never attempted (no result entry for it). One refusal is not a failure yet: the
+ *      platform asking for a verification at a later op. It is asked in place and that op is sent again (setStepUp.ts).
  *   3. Returns per-item results [{index, ok, status, message}] for the ops that ran.
  *   4. Honest partial-state reporting: full success → one toast with the count; a failure
  *      → one toast naming EXACTLY which op failed, how many were already applied (they
@@ -29,17 +30,20 @@ import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { redactSecretValues } from '../utils/secretFields'
+import type { SessionEndedError } from '../utils/sessionEndedError'
 import { signedInPerson } from '../utils/signInSession'
 import type { RestApiResponse } from '../utils/types'
+import { registerUnsavedWork } from '../utils/unsavedWork'
 import { countNoun } from '../utils/utils'
 
 import { handExtrasToPage } from './actionExtras'
 import { closeAwaitSession, refuseAwaitSession, runAwaitStep, type AwaitSession, type AwaitStepResult } from './awaitStep'
 import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
+import type { StopReason } from './readFirst'
 import { refusalKind, refusalNotice } from './refusalTitle'
 import { refusalSentence, refusalSetDescription, refusalWithDetails } from './refusalToast'
-import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
+import { credentialForOp, decideSet, goOnAfterRefusal, haltedSentence, type HaltReason, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
 import { sayNotSaved } from './signInOnRefusal'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
@@ -83,6 +87,11 @@ export interface SetDispatchOptions {
    * declined confirm (loading off, `null` returned). Absent: nothing changes.
    */
   beforeSend?: () => Promise<boolean>
+  /**
+   * The same look once more, for the ops from `from` on: the set stopped there until the person verified, and is about to go on. It shows
+   * nothing (the set says what is done and what is still to do): why the rest must not be sent, or undefined. Absent: the set goes on.
+   */
+  lookAgain?: (from: number) => Promise<StopReason | undefined>
   /**
    * Skip the aggregated blast-radius confirm IFF every op targets EXACTLY this
    * namespace (parsed from the op's own /call path — never trusted from the caller's
@@ -274,6 +283,19 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
 
     return null
   }
+  const personChanged = (index: number): WriteOpResult =>
+    ({ index, message: t('app.common.actions.set.person-changed', { applied: index, index: index + 1, remaining: ops.length - index - 1, total: ops.length }), ok: false, status: 0 })
+  // Someone else signed in while the dialog was open: the set isn't theirs, so they are asked and shown nothing of it but this.
+  if (signedInPerson() !== startedAs) {
+    const stopped = personChanged(0)
+    ctx.setLoading(false)
+    if (!options?.silent) {
+      ctx.message.destroy()
+      ctx.notification.error({ description: stopped.message, message: t('app.common.actions.set.not-applied') })
+    }
+
+    return [stopped]
+  }
   // Past the confirm and before ANYTHING is sent: a gated op with no valid credential asks for one, and nothing goes.
   const decisions = await setBeforeSend(ctx, gated, options?.reopen ?? null, options?.fromForm)
   if (decisions === null) {
@@ -303,6 +325,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   let lastBody: RestApiResponse | null = null
   let refusal: ReturnType<typeof refusalOfOp> = null
   let stoppedForPerson = false
+  // A later op asked for a verification and the set does not go on (not verified, or what it depends on changed): it ends there, and says what is still to do.
+  let halted: HaltReason | undefined
+  let haltSession: SessionEndedError | undefined
+  // The repeat with the verification was refused for the verification itself: a 401 then is about that, never the end of the sign-in.
+  let verificationRefused = false
+  // The set lives in this page only. From its first pause to its end the browser asks before the page is closed or reloaded.
+  let letPageGo: (() => void) | undefined
   // The wait (an `ops` entry with `await`) the set has carried out last: its window belongs to the whole set.
   let session: AwaitSession | undefined
   let waitEnded: Exclude<AwaitStepResult, { kind: 'done' }> | undefined
@@ -310,12 +339,33 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     for (const [index, op] of ops.entries()) {
       if (signedInPerson() !== startedAs) {
         // Nothing is sent from here on. It is reported as the op that was not sent, with what was applied before it.
-        results.push({ index, message: t('app.common.actions.set.person-changed', { applied: index, index: index + 1, remaining: ops.length - index - 1, total: ops.length }), ok: false, status: 0 })
+        results.push(personChanged(index))
         stoppedForPerson = true
         break
       }
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
-      const sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(decisions, index))
+      let sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(ctx, decisions, index))
+      if (sent.refusal && index > 0 && !sandboxConfined) {
+        letPageGo ??= registerUnsavedWork(() => true)
+        // eslint-disable-next-line no-await-in-loop -- the next write waits for the person's answer
+        const goOn = await goOnAfterRefusal(ctx, sent.refusal, ops, index, { confirmation: options?.confirmation, fromForm: options?.fromForm, lookAgain: options?.lookAgain, samePerson: () => signedInPerson() === startedAs })
+        if (goOn?.kind === 'person') {
+          results.push(personChanged(index))
+          stoppedForPerson = true
+          break
+        }
+        if (goOn?.kind === 'halt') {
+          halted = goOn.reason
+          haltSession = goOn.sessionEnded
+        }
+        if (goOn?.kind === 'go') {
+          // eslint-disable-next-line no-await-in-loop -- the refused op, once more, with the verification
+          const repeated = await dispatchOp(op, index, ctx, provenance.headerFor(index), goOn.credential)
+          // One repeat. Asked for a verification again although one was sent: another would not help, so it is reported as the failure it is.
+          verificationRefused = repeated.refusal !== null
+          sent = { ...repeated, refusal: repeated.refusal?.kind === 'require' ? null : repeated.refusal }
+        }
+      }
       const { result } = sent
       results.push(result)
       lastBody = sent.body
@@ -342,6 +392,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       if (waitEnded) { break }
     }
   } finally {
+    letPageGo?.()
     ctx.setLoading(false)
   }
 
@@ -364,14 +415,14 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // chip) — suppress ONLY the toasts; results, provenance and invalidation are intact.
   // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
   // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
-  const askedToVerify = failed !== undefined && refusal?.kind === 'require'
-  const { describe, details, extras, own } = failed && !askedToVerify ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { describe: undefined, details: undefined, extras: undefined, own: undefined }
+  const askedToVerify = failed !== undefined && refusal?.kind === 'require' && halted === undefined
+  const { describe, details, extras, own } = failed && !askedToVerify && halted === undefined ? await opFailureWords(ops[failed.index], failed, failedBody, ctx) : { describe: undefined, details: undefined, extras: undefined, own: undefined }
   if (extras) { await extras() }
   // A stop or a refusal after a wait is reported in the wait's own window; a wait that could not be carried out (a read that failed) is a toast.
   const reportedInWindow = session?.window !== undefined && failed !== undefined && waitEnded?.kind !== 'failed'
-  // An op answered 401: the sign-in window opens. With nothing made before it, one sentence says so; otherwise the set's own report
+  // An op answered 401: the sign-in window opens (a set that halted opens it below, only when the sign-in itself is over). With nothing made before it, one sentence says so; otherwise the set's own report
   // below says what was made and what was not. Nothing is repeated.
-  const sessionEnded = failed?.status === 401 && !askedToVerify && ctx.onUnauthorized !== undefined
+  const sessionEnded = failed?.status === 401 && !askedToVerify && halted === undefined && !verificationRefused && ctx.onUnauthorized !== undefined
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
     if (sessionEnded && failed.index === 0) {
@@ -397,6 +448,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
         description,
         message: t('app.common.actions.set.applied'),
       })
+    } else if (halted) {
+      // Held until closed: the dialog is gone, and this is the only place that says what is still to do.
+      ctx.notification.error({ description: haltedSentence(halted, ops, failed.index), duration: 0, message: t('app.common.actions.set.partially-applied') })
     } else if (stoppedForPerson || waitEnded !== undefined) {
       // Another person signed in: the sentence is the whole story (what was not sent, what was already made), in one place.
       ctx.notification.error({
@@ -441,13 +495,14 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   }
 
   if (sessionEnded) { ctx.onUnauthorized?.(failedBody) }
+  if (haltSession) { ctx.onUnauthorized?.(haltSession.body) }
 
   // The window of the waits: gone with a set that went through, the report of a refusal that came after the wait.
   if (session) {
     if (!failed) {
       closeAwaitSession(session)
     } else if (waitEnded === undefined && ctx.resolveJq) {
-      await refuseAwaitSession(session, { ...ctx, resolveJq: ctx.resolveJq }, own ?? failed.message)
+      await refuseAwaitSession(session, { ...ctx, resolveJq: ctx.resolveJq }, halted ? haltedSentence(halted, ops, failed.index) : own ?? failed.message)
     }
   }
 
@@ -464,7 +519,7 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
 
   // Last, because a trip to the sign-in provider leaves the page: whatever was applied has been revalidated by now.
   // The prompt tells the truth about it (earlier ops were written and are not rolled back), and then the set is not reopened.
-  if (failed && refusal) {
+  if (failed && refusal && halted === undefined) {
     ctx.message.destroy()
     const next = await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null, options?.fromForm, options?.askedAgain || sandboxConfined)
     if (next === 'again') { return runRestSet(ops, ctx, origin, { ...options, askedAgain: true }) }

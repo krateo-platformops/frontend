@@ -24,6 +24,8 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'errorDetails',
   'errorMessage',
   'expandLabel',
+  'exportDisabledReason',
+  'exportIncompleteReason',
   'extra',
   'eyebrow',
   'fieldMessage',

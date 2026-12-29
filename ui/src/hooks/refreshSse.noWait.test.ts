@@ -169,7 +169,7 @@ describe('a page change of a table while a report arrives', () => {
     mgr.dispatchRefresh('key-a')
     mgr.dispatchRefresh('key-a')
     // the widget moves to page 2 (another key): it reads its new data by itself
-    mgr.arm('w1', coords('a'), 'key-a-page2', reads.refetch)
+    mgr.arm('w1', { ...coords('a'), page: 2 }, 'key-a-page2', reads.refetch)
     await reads.finish()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(reads.started()).toBe(1)

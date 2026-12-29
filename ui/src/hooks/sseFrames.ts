@@ -38,3 +38,14 @@ export const parseSseBlock = (block: string): { event?: string; data?: string } 
   }
   return { data: dataLines.length ? dataLines.join('\n') : undefined, event }
 }
+
+/** UTF-8-safe base64url (extras may carry a Unicode displayName, which `btoa` alone rejects). */
+export const base64UrlEncode = (input: string): string => {
+  const bytes = new TextEncoder().encode(input)
+  let binary = ''
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte) })
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}

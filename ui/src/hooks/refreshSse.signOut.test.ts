@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { __resetSessionEnding, beginSessionEnding } from '../utils/sessionEnding'
 import { raiseSessionExpired } from '../utils/sessionResume'
 
-import { RefreshManager, __resetRefreshEntries, refreshManager, type RefreshCoords } from './refreshSse'
+import { RefreshManager, __resetRefreshEntries, isReadRepeated, markReadUnanswered, recordRefreshHeaders, refreshManager, type RefreshCoords } from './refreshSse'
 
 vi.mock('../utils/sessionResume', () => ({ raiseSessionExpired: vi.fn(() => Promise.resolve('resumed')) }))
 
@@ -85,5 +85,58 @@ describe('refresh stream and Sign out', () => {
 
     expect(raiseSessionExpired).toHaveBeenCalledTimes(1)
     mgr.reset()
+  })
+})
+
+describe('the timers of the parts', () => {
+  const NAMES = { 'X-Snowplow-Refreshes-Accepts': 'key' }
+  const read = (name: string, key: string) => {
+    recordRefreshHeaders(name, new URLSearchParams({ apiVersion: 'g/v1', name, namespace: 'ns', resource: 'r' }), new Headers({ ...NAMES, 'X-Snowplow-Refresh-Class': 'widgets', 'X-Snowplow-Refresh-Digest': `v1.${name}`, 'X-Snowplow-Refresh-Key': key }))
+  }
+  const opened = async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn<FetchFn>(() => Promise.resolve(new Response(new ReadableStream<Uint8Array>({ start() { /* held open */ } }), { headers: NAMES, status: 200 }))))
+    read('w1', 'k1')
+    refreshManager.configure('https://portal.example/content', CRED)
+    const refetch = vi.fn()
+    const disarm = refreshManager.arm('w1', coords('w1'), 'k1', refetch)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(vi.getTimerCount()).toBe(0)
+    return { disarm, refetch }
+  }
+  const failed = () => {
+    markReadUnanswered('w1')
+    refreshManager.readEnded('w1')
+    expect(isReadRepeated('w1')).toBe(true)
+    expect(vi.getTimerCount()).toBe(1)
+  }
+
+  it('a part that is read on: no read and no timer after the click', async () => {
+    const { refetch } = await opened()
+    failed()
+    beginSessionEnding()
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
+  it('a part whose key is still to be compared: no timer after the click', async () => {
+    await opened()
+    refreshManager.dispatchRefresh('k1', 'another')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vi.getTimerCount()).toBe(1)
+    beginSessionEnding()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a part that leaves the page while it is read on: the series ends, and a new one starts from the front', async () => {
+    const { disarm, refetch } = await opened()
+    failed()
+    disarm()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(isReadRepeated('w1')).toBe(false)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(refetch).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

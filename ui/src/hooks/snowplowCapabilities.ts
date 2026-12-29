@@ -17,10 +17,13 @@
  * what the builder gate's reader does too, and the portal is single-origin, so no preflight).
  */
 
-import { fetchWithTimeout } from './useHandleActions'
+import { fetchWithTimeout } from './actionFetch'
 
 /** The token for `X-Krateo-Provenance` on `/call` writes (snowplow#1333). */
 export const CAPABILITY_CALL_PROVENANCE = 'call.provenance'
+
+/** The token for `key` in the list sent to `/refreshes` (hooks/refreshSse.ts). */
+export const CAPABILITY_REFRESHES_KEY = 'refreshes.key'
 
 /** Bounds how long the FIRST write of a session can wait on discovery (later ones hit the cache). */
 export const CAPABILITIES_TIMEOUT_MS = 5000
@@ -62,6 +65,10 @@ export const readSnowplowCapabilities = (apiBaseUrl: string, getAccessToken: () 
 /** Whether this snowplow reads `X-Krateo-Provenance` on `/call` writes. Never rejects. */
 export const snowplowReadsCallProvenance = async (apiBaseUrl: string, getAccessToken: () => string): Promise<boolean> =>
   (await readSnowplowCapabilities(apiBaseUrl, getAccessToken)).has(CAPABILITY_CALL_PROVENANCE)
+
+/** Whether a part of the live list may name its `key`. Never rejects. */
+export const snowplowTakesRefreshKey = async (apiBaseUrl: string, getAccessToken: () => string): Promise<boolean> =>
+  (await readSnowplowCapabilities(apiBaseUrl, getAccessToken)).has(CAPABILITY_REFRESHES_KEY)
 
 /** Tests only: forget every cached answer. */
 export const resetSnowplowCapabilitiesCache = (): void => { cache.clear() }

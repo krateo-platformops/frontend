@@ -105,6 +105,8 @@ export type SpanName = typeof SPAN_NAMES[keyof typeof SPAN_NAMES]
 export const COUNTED_SPAN_NAMES = {
   agentikoA2a: 'krateo.agentiko.a2a',
   agentikoClaimUnbacked: 'krateo.agentiko.claim.unbacked',
+  /** A page whose live-update list did not reach snowplow whole (hooks/liveListTelemetry.ts): counted, marked as an error. Agree it with snowplow's allowlist before relying on it. */
+  liveListDropped: 'krateo.live.list.dropped',
   /** A widget the read-loop guard stopped (hooks/readLoopTelemetry.ts): counted, marked as an error. Agree it with snowplow's allowlist before relying on it. */
   widgetReadLoop: 'krateo.widget.read.loop',
 } as const

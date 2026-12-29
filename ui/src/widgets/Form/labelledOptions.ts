@@ -2,6 +2,8 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { getLocale } from '../../i18n/locale'
 
+import type { OptionRegistry } from './fieldOptions'
+
 /**
  * LABELLED OPTIONS: a string field whose `oneOf` lists `{const, title}` items is a closed choice
  * shown by its titles and stored by its consts — country names on screen, ISO-2 codes submitted:
@@ -113,6 +115,19 @@ export const labelledOptionsOf = (node: JSONSchema4): LabelledOption[] | undefin
 /** The label a labelled-options field shows for a value, or undefined. */
 export const optionLabelFor = (node: JSONSchema4 | undefined, value: unknown): string | undefined =>
   (node ? labelledOptionsOf(node)?.find((option) => option.value === value)?.label : undefined)
+
+/**
+ * Records the label of every labelled choice the schema declares, by field path. The registry only adds, so a choice that a later
+ * schema no longer offers can still be named by what its field showed.
+ */
+export const recordSchemaLabels = (node: JSONSchema4 | undefined, registry: Pick<OptionRegistry, 'record'>, path: readonly string[] = []): void => {
+  for (const [name, child] of Object.entries(node?.properties ?? {})) {
+    const items = child.items && !Array.isArray(child.items) ? child.items : undefined
+    const options = labelledOptionsOf(child) ?? (items ? labelledOptionsOf(items) : undefined)
+    if (options) { registry.record([...path, name], options) }
+    recordSchemaLabels(child, registry, [...path, name])
+  }
+}
 
 const sameValues = (left: readonly unknown[], right: readonly unknown[]): boolean => {
   const leftSet = new Set(left.map(String))

@@ -1,0 +1,35 @@
+/* The measures are index.html's own start page's: the two follow each other on the screen. */
+.page {
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--krateo-text-body);
+  height: 100%;
+  justify-content: center;
+  line-height: 1.57;
+  padding: var(--krateo-space-6);
+  text-align: center;
+  width: 100%;
+}
+
+.spin {
+  animation: turn 1s steps(8) infinite;
+  flex: none;
+  height: 32px;
+  margin-bottom: var(--krateo-space-6);
+  width: 32px;
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+/* The words say it; the dots only keep them company. */
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

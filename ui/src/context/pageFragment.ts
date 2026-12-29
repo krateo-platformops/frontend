@@ -8,15 +8,15 @@
  *       annotations:
  *         krateo.io/fragment-keys: "s,t"
  *
- * and opening `/x#s=…&t=…` hands `s` and `t` to that page's widgets as extras. An annotation and not
+ * and opening `/x#s=…&t=…` gives `s` and `t` to the forms of that page, for their own sends. An annotation and not
  * a spec field because every widget CRD is strict (a new field is a CRD change for each kind), and
  * because it is a fact about the page, like the `krateo.io/nav-*` annotations the navigation reads.
  *
  * Why a FRAGMENT: it is the one part of a URL the browser never sends anywhere. A share link's
  * inputs ride in it so they reach no server log — and so this reader, which then clears them from
  * the address bar, is also what keeps them out of the history the link landed in. For the same
- * reason they never go into a request URL either: a widget whose extras include them reads through
- * POST /call/read, with the extras in the body (hooks/useWidgetQuery.ts).
+ * reason NO READ carries them, neither in its URL nor in its body, on a public or a signed-in page: only a Form's
+ * `submitPost` and `fieldChecks` put the ones their `bodyExtras` name in a POST body (widgets/Form/useSubmitPost.ts).
  */
 import type { Widget } from '../types/Widget'
 

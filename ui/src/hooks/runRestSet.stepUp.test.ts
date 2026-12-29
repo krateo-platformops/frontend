@@ -13,6 +13,7 @@ import { dismissStepUpNotice, getStepUpNotice } from '../stepup/stepUpNotice'
 import { signIn } from '../stepup/testSupport'
 import type { StepUpGate } from '../stepup/useStepUpGate'
 import type { ResourcesRefs } from '../types/Widget'
+import { SessionEndedError } from '../utils/sessionEndedError'
 
 import { restAction } from './__fixtures__/restAction'
 import { runRestSet, type RunRestSetContext, type WriteOp } from './runRestSet'
@@ -63,6 +64,13 @@ const writes = (fetchMock: ReturnType<typeof serve>) => fetchMock.mock.calls.fil
 const authOf = (call: [string, RequestInit]) => (call[1].headers as Record<string, string>).Authorization
 const cred = (over = {}) => ({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com', ...over })
 const reopen = { actionId: 'decide', widget: 'Button:krateo-system/decide' }
+/** Stands in for the person: a dialog that asks to verify, verifies; every dialog is confirmed. */
+const personWhoVerifies = () => vi.fn((...args: unknown[]) => {
+  if (args[4]) { holdCredential(cred()) }
+  return Promise.resolve(true)
+}) as unknown as RunRestSetContext['confirm']
+/** What the nth dialog was told about the verification it asks for. */
+const verifyAskedBy = (ctx: RunRestSetContext, nth: number): unknown => ((ctx.confirm as Mock).mock.calls[nth] as unknown[])[4]
 
 describe('a write set and the step-up gate', () => {
   beforeEach(() => {
@@ -148,27 +156,247 @@ describe('a write set and the step-up gate', () => {
   })
 
   describe('a refusal from the cluster (the list did not foresee the op)', () => {
-    it('on the FIRST op: nothing was written, so the prompt says nothing of it, the action is reopened, and no error is shown', async () => {
-      serve([() => response(403, demand)])
+    it('on the FIRST op: nothing was written, so the set is run once more and its own confirm asks for the verification, without leaving the page', async () => {
+      const fetchMock = serve([() => response(403, demand)])
       const stepUp = stepUpFor()
-      const ctx = makeCtx({ stepUp })
-      await runRestSet(PLAIN_SET, ctx, undefined, { reopen })
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { reopen })
 
-      expect(stepUp.require).toHaveBeenCalledTimes(1)
-      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: reopen, capability: 'access-request.decide', kind: 'require', label: 'Approving an access request' })
+      expect(results?.map(({ ok }) => ok)).toEqual([true, true])
+      expect(writes(fetchMock).map(authOf)).toEqual(['Bearer session-token', 'Bearer step-up-token', 'Bearer session-token'])
+      expect(verifyAskedBy(ctx, 1)).toMatchObject({ acr: 'gold', label: 'Approving an access request', reopen })
+      expect(stepUp.require).not.toHaveBeenCalled()
       expect(ctx.notification.error).not.toHaveBeenCalled()
     })
 
-    it('on a LATER op: the earlier op WAS written, so the prompt says how many, the set is NOT reopened (it would write it twice), and what was applied is revalidated', async () => {
+    it('on a LATER op: the verification is asked in place, and the set goes on from that op: nothing is written twice', async () => {
       const fetchMock = serve([() => response(200, {}), () => response(403, demand)])
       const stepUp = stepUpFor()
-      const ctx = makeCtx({ stepUp })
-      await runRestSet(PLAIN_SET, ctx, undefined, { reopen })
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { fromForm: true, reopen: null })
+
+      expect(writes(fetchMock).map(([url]) => url)).toEqual([`http://sp${PLAIN_SET[0].path}`, `http://sp${PLAIN_SET[1].path}`, `http://sp${PLAIN_SET[1].path}`])
+      expect(writes(fetchMock).map(authOf)).toEqual(['Bearer session-token', 'Bearer session-token', 'Bearer step-up-token'])
+      expect(results).toEqual([expect.objectContaining({ index: 0, ok: true }), expect.objectContaining({ index: 1, ok: true })])
+      // The dialog lists only what is still to be sent, and knows that something was made already.
+      expect((ctx.confirm as Mock).mock.calls[1][0]).toMatchObject({ count: 1 })
+      expect(verifyAskedBy(ctx, 1)).toMatchObject({ acr: 'gold', applied: 1, label: 'Approving an access request', reopen: null })
+      expect(stepUp.require).not.toHaveBeenCalled()
+      expect(ctx.notification.error).not.toHaveBeenCalled()
+      expect(ctx.notification.success).toHaveBeenCalledTimes(1)
+    })
+
+    it('the FIRST and then the SECOND op are refused: one verification serves both, and all is written', async () => {
+      const fetchMock = serve([() => response(403, demand), () => response(201, {}), () => response(403, demand)])
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp: stepUpFor() })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { fromForm: true, reopen: null })
+
+      expect(results?.map(({ ok }) => ok)).toEqual([true, true])
+      expect(writes(fetchMock).map(authOf)).toEqual(['Bearer session-token', 'Bearer step-up-token', 'Bearer session-token', 'Bearer step-up-token'])
+      // The set's confirm, and the one that verified. The verification held covers the second op: no third dialog.
+      expect(ctx.confirm).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([403, 404, 500, 'offline'] as const)('the list cannot be read (%s), from a Form: every gated write is refused first, one verification serves them all, and nothing is written twice', async (status) => {
+      const written: string[] = []
+      const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes('gated')) { return status === 'offline' ? Promise.reject(new TypeError('offline')) : response(status, { message: 'the list cannot be read', reason: status === 403 ? 'Forbidden' : 'NotFound' }) }
+        if ((init?.headers as Record<string, string>).Authorization !== 'Bearer step-up-token') { return response(403, demand) }
+        written.push(url)
+        return response(201, {})
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const stepUp = stepUpFor()
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { fromForm: true, reopen: null })
+
+      expect(fetchMock.mock.calls.some(([url]) => url.includes('gated'))).toBe(true)
+      expect(results?.map(({ ok }) => ok)).toEqual([true, true])
+      expect(written).toEqual(PLAIN_SET.map(({ path }) => `http://sp${path}`))
+      expect(ctx.confirm).toHaveBeenCalledTimes(2)
+      expect(stepUp.require).not.toHaveBeenCalled()
+      expect(ctx.notification.error).not.toHaveBeenCalled()
+    })
+
+    it('the list cannot be read and only the SECOND write is gated: asked in place, and cancelled it says what is missing', async () => {
+      const fetchMock = vi.fn((url: string) => {
+        if (url.includes('gated')) { return response(403, { message: 'the list cannot be read', reason: 'Forbidden' }) }
+        return url.endsWith(PLAIN_SET[1].path) ? response(403, demand) : response(201, {})
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const ctx = makeCtx({ confirm: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false), stepUp: stepUpFor() })
+      await runRestSet(PLAIN_SET, ctx, undefined, { fromForm: true, reopen: null })
+
+      expect(verifyAskedBy(ctx, 1)).toMatchObject({ acr: 'gold', applied: 1 })
+      expect((ctx.notification.error as Mock).mock.calls[0][0]).toMatchObject({ description: 'You didn’t complete the verification. 1 of 2 steps is done and stays. Still to do: configmaps other.', duration: 0 })
+    })
+
+    it('the THIRD op is refused: the first two are not written again', async () => {
+      const third: WriteOp = { path: '/call?resource=configmaps&apiVersion=v1&name=third&namespace=team-a', payload: {}, verb: 'PATCH' }
+      const fetchMock = serve([() => response(200, {}), () => response(200, {}), () => response(403, demand)])
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp: stepUpFor() })
+      const results = await runRestSet([...PLAIN_SET, third], ctx, undefined, { reopen })
+
+      expect(results?.map(({ ok }) => ok)).toEqual([true, true, true])
+      expect(writes(fetchMock)).toHaveLength(4)
+      expect(verifyAskedBy(ctx, 1)).toMatchObject({ applied: 2 })
+    })
+
+    it('cancelled on a LATER op: nothing more is sent, and the person reads what is made and which steps are missing', async () => {
+      const third: WriteOp = { path: '/call?resource=secrets&apiVersion=v1&name=third&namespace=team-a', payload: { kind: 'Secret', metadata: { name: 'third' } }, verb: 'POST' }
+      const second: WriteOp = { path: PLAIN_SET[1].path, payload: { kind: 'ConfigMap', metadata: { name: 'other' } }, verb: 'PATCH' }
+      const fetchMock = serve([() => response(200, {}), () => response(403, demand)])
+      const stepUp = stepUpFor()
+      const ctx = makeCtx({ confirm: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false), stepUp })
+      const results = await runRestSet([PLAIN_SET[0], second, third], ctx, undefined, { fromForm: true, reopen: null })
 
       expect(writes(fetchMock)).toHaveLength(2)
-      expect(stepUp.require).toHaveBeenCalledWith({ acr: 'gold', action: null, applied: 1, capability: 'access-request.decide', kind: 'require', label: 'Approving an access request' })
-      expect(ctx.notification.error).not.toHaveBeenCalled()
+      expect(results?.map(({ ok }) => ok)).toEqual([true, false])
+      expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+      const shown = (ctx.notification.error as Mock).mock.calls[0][0] as { description: string; duration?: number; message: string }
+      expect(shown.message).toBe('The change was only partly made')
+      expect(shown.description).toBe('You didn’t complete the verification. 1 of 3 steps is done and stays. Still to do: ConfigMap other, Secret third.')
+      // It stays until the person closes it: it is the only place that says what is missing.
+      expect(shown.duration).toBe(0)
+      expect(stepUp.require).not.toHaveBeenCalled()
       expect(ctx.invalidateQueries).toHaveBeenCalled()
+    })
+
+    it.each([['verified', true], ['closed the dialog', false]])('someone else signed in while the verification was open, and %s: the set ends there, says so, and asks the new person nothing', async (_what, answer) => {
+      const fetchMock = serve([() => response(200, {}), () => response(403, demand)])
+      const confirm = vi.fn((...args: unknown[]) => {
+        if (!args[4]) { return Promise.resolve(true) }
+        signIn('other@example.com')
+        holdCredential(cred({ username: 'other@example.com' }))
+        return Promise.resolve(answer)
+      }) as unknown as RunRestSetContext['confirm']
+      const stepUp = stepUpFor()
+      const lookAgain = vi.fn(() => Promise.resolve(undefined))
+      const ctx = makeCtx({ confirm, stepUp })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { lookAgain, reopen: null })
+
+      expect(writes(fetchMock)).toHaveLength(2)
+      expect(results?.map(({ ok }) => ok)).toEqual([true, false])
+      expect(stepUp.require).not.toHaveBeenCalled()
+      // Nothing is read in the new person's name for the old person's set either.
+      expect(lookAgain).not.toHaveBeenCalled()
+      expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+      expect((ctx.notification.error as Mock).mock.calls[0][0]).toMatchObject({ description: 'Step 2 of 2 wasn’t sent: someone else signed in on this browser. 1 step was already done and stays.', message: 'The change was only partly made' })
+    })
+
+    describe('the look again, before the refused op is sent once more', () => {
+      const answers = () => serve([() => response(200, {}), () => response(403, demand)])
+
+      it('comes after the verification and before the op, from the op that is still missing; the set stays confirmed ONCE', async () => {
+        const order: string[] = []
+        const fetchMock = answers()
+        const base = fetchMock.getMockImplementation()!
+        fetchMock.mockImplementation((url: string) => {
+          if (!url.includes('gated')) { order.push('write') }
+          return base(url)
+        })
+        const verifies = personWhoVerifies() as (...all: unknown[]) => Promise<boolean>
+        const confirm = vi.fn((...args: unknown[]) => {
+          order.push(args[4] ? 'verify' : 'confirm')
+          return verifies(...args)
+        }) as unknown as RunRestSetContext['confirm']
+        const ctx = makeCtx({ confirm, stepUp: stepUpFor() })
+        const lookAgain = vi.fn((from: number) => {
+          order.push(`look from ${from}`)
+          return Promise.resolve(undefined)
+        })
+        const beforeSend = vi.fn(() => {
+          order.push('before')
+          return Promise.resolve(true)
+        })
+        const onConfirmed = vi.fn(() => { order.push('confirmed') })
+        await runRestSet(PLAIN_SET, ctx, undefined, { beforeSend, lookAgain, onConfirmed, reopen: null })
+
+        expect(order).toEqual(['confirm', 'before', 'confirmed', 'write', 'write', 'verify', 'look from 1', 'write'])
+        expect(onConfirmed).toHaveBeenCalledTimes(1)
+      })
+
+      it.each([
+        ['changed', 'Something this action depends on changed in the meantime, so the rest wasn’t sent. 1 of 2 steps is done and stays. Still to do: configmaps other. Reload the page and check before you try again.'],
+        ['read-failed', 'Something this action needs couldn’t be read just now, so the rest wasn’t sent. 1 of 2 steps is done and stays. Still to do: configmaps other. Reload the page and look at what is there.'],
+      ] as const)('stops the set (%s): nothing more is sent; what is done, what is missing and why are said once and stay', async (reason, sentence) => {
+        const fetchMock = answers()
+        const stepUp = stepUpFor()
+        const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp })
+        await runRestSet(PLAIN_SET, ctx, undefined, { lookAgain: () => Promise.resolve(reason), reopen: null })
+
+        expect(writes(fetchMock)).toHaveLength(2)
+        expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+        expect(ctx.notification.error).toHaveBeenCalledWith({ description: sentence, duration: 0, message: 'The change was only partly made' })
+        expect(stepUp.require).not.toHaveBeenCalled()
+        expect(ctx.setLoading).toHaveBeenLastCalledWith(false)
+      })
+
+      it('the sign-in ended during the look: what is done and missing is said, and the sign-in opens', async () => {
+        const fetchMock = answers()
+        const onUnauthorized = vi.fn()
+        const ctx = makeCtx({ confirm: personWhoVerifies(), onUnauthorized, stepUp: stepUpFor() })
+        await runRestSet(PLAIN_SET, ctx, undefined, { lookAgain: () => Promise.reject(new SessionEndedError({ reason: 'Unauthorized' })), reopen: null })
+
+        expect(writes(fetchMock)).toHaveLength(2)
+        expect(onUnauthorized).toHaveBeenCalledTimes(1)
+        expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    it('the third op asks for a HIGHER level than the second: asked for each, goes on, and nothing is written twice', async () => {
+      const higher = { ...demand, message: 'krateo:step-up-required acr=platinum capability=other.write; Changing something else' }
+      const third: WriteOp = { path: '/call?resource=configmaps&apiVersion=v1&name=third&namespace=team-a', payload: {}, verb: 'PATCH' }
+      const fetchMock = serve([() => response(200, {}), () => response(403, demand), () => response(200, {}), () => response(403, higher), () => response(200, {})])
+      const confirm = vi.fn((...args: unknown[]) => {
+        const verify = args[4] as { acr: string } | undefined
+        if (verify) { holdCredential(cred({ acr: verify.acr, token: `${verify.acr}-token` })) }
+        return Promise.resolve(true)
+      }) as unknown as RunRestSetContext['confirm']
+      const ctx = makeCtx({ confirm, stepUp: stepUpFor() })
+      const results = await runRestSet([...PLAIN_SET, third], ctx, undefined, { reopen: null })
+
+      expect(results?.map(({ ok }) => ok)).toEqual([true, true, true])
+      expect(verifyAskedBy(ctx, 1)).toMatchObject({ acr: 'gold', applied: 1 })
+      expect(verifyAskedBy(ctx, 2)).toMatchObject({ acr: 'platinum', applied: 2 })
+      expect(writes(fetchMock).map((call) => [new URL(call[0]).searchParams.get('name'), authOf(call)])).toEqual([
+        ['audit', 'Bearer session-token'],
+        ['other', 'Bearer session-token'], ['other', 'Bearer gold-token'],
+        ['third', 'Bearer session-token'], ['third', 'Bearer platinum-token'],
+      ])
+    })
+
+    it.each([
+      ['the same demand (403)', 403, demand],
+      ['a level that is not enough (401)', 401, { details: { causes: [{ reason: 'InsufficientAssurance' }] }, message: 'not enough' }],
+      ['still no step-up seen (401)', 401, { details: { causes: [{ reason: 'StepUpRequired' }] }, message: 'step-up' }],
+    ])('a verification that was HELD already is refused again, %s: exactly one repeat, no further ask, a visible end', async (_what, status, body) => {
+      holdCredential(cred())
+      const fetchMock = serve([() => response(200, {}), () => response(403, demand), () => response(status, body)])
+      const stepUp = stepUpFor()
+      const onUnauthorized = vi.fn()
+      const ctx = makeCtx({ confirm: personWhoVerifies(), onUnauthorized, stepUp })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { reopen: null })
+
+      // The verification was refused, not the sign-in: the person is not asked to sign in again.
+      expect(onUnauthorized).not.toHaveBeenCalled()
+      expect(writes(fetchMock).map(authOf)).toEqual(['Bearer session-token', 'Bearer session-token', 'Bearer step-up-token'])
+      expect(results?.map(({ ok }) => ok)).toEqual([true, false])
+      expect(ctx.confirm).toHaveBeenCalledTimes(1)
+      expect(stepUp.require).not.toHaveBeenCalled()
+      expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+      expect((ctx.notification.error as Mock).mock.calls[0][0]).toMatchObject({ message: 'The change was only partly made' })
+    })
+
+    it('refused again WITH the verification: the ordinary failure, no further ask', async () => {
+      const fetchMock = serve([() => response(200, {}), () => response(403, demand), () => response(403, demand)])
+      const ctx = makeCtx({ confirm: personWhoVerifies(), stepUp: stepUpFor() })
+      const results = await runRestSet(PLAIN_SET, ctx, undefined, { reopen: null })
+
+      expect(writes(fetchMock)).toHaveLength(3)
+      expect(results?.map(({ ok }) => ok)).toEqual([true, false])
+      expect(ctx.confirm).toHaveBeenCalledTimes(2)
+      expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     })
 
     it('an ordinary 403 is today\'s failure toast, and no verification is asked', async () => {

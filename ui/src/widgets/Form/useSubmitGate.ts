@@ -1,6 +1,6 @@
 import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useServiceUnavailable } from '../../components/RowActions/serviceAvailability'
 import type { WidgetAction, WidgetActions } from '../../types/Widget'
@@ -31,23 +31,20 @@ interface Gate {
   postCheck?: { needsSource: boolean | undefined; path: string | undefined; sourcePath: string | undefined } | undefined
   actions?: WidgetActions | undefined
   submitActionId?: string | undefined
-  effectiveInitialValues: Record<string, unknown>
+  /** `submitDisabledWhenPristine` is set and nothing differs from what the form opened with: the count the bar and a drawer's footer show (changeModel.ts) is 0 */
+  pristine: boolean
   /** `buttonConfig.primary.danger`: the submit is destructive whatever else is set */
   primaryDanger?: boolean | undefined
   submitDisabledByData: boolean | undefined
-  submitDisabledWhenPristine: boolean | undefined
   typedConfirmation: TypedConfirmation | undefined
 }
 
 /**
  * Whether the primary (submit) button is disabled, and why it is styled as danger.
  *
- * The form's live values (re-rendering on any field change) gate the button when
- * `submitDisabledWhenPristine` is set: disabled until at least one field differs from its initial
- * value, so e.g. a version picker still on the installed version can't submit a no-op update.
- * `[]` watches the whole store. The store is partial before fields settle, so DIRTY is defined as
- * "some field has a DEFINED value that differs from its initial": an absent/undefined value is
- * treated as unchanged (still pristine), which keeps the button disabled until a real change.
+ * `pristine` keeps it disabled while a form with `submitDisabledWhenPristine` holds what it opened with, so e.g. a version
+ * picker still on the installed version can't submit a no-op update. It is no comparison of its own: it is the form's one count
+ * of changes, so the button and the text beside it cannot disagree.
  *
  * `typedConfirmation` (while its `when` holds, and not while `submitDisabledByData` blocks the submit) keeps it disabled until what is typed in its own input (`typed`, state held
  * here, never a form value) is exactly the text, and makes the button danger-styled
@@ -57,20 +54,12 @@ interface Gate {
  * `reviewBlocked` is the gate for "Review →" on a reviewBeforeSubmit form: the same, minus
  * `submitDisabled`, which only blocks the button that writes (the Review's).
  */
-export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialValues, postCheck, primaryDanger, submitActionId, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
+export const useSubmitGate = (form: FormInstance, { actions, postCheck, primaryDanger, pristine, submitActionId, submitDisabledByData, typedConfirmation }: Gate): SubmitGate => {
   // A submit through a `service` action the installation does not list (or on a public page) cannot be used: disabled, with the reason.
   const unavailable = useServiceUnavailable()((Object.values(actions ?? {}).flat() as WidgetAction[]).find(({ id }) => id === submitActionId))
   const [typed, setTyped] = useState('')
   const { reason: postUnavailable, retry: submitRetry } = usePostReadinessState({ needsSource: postCheck?.needsSource, paths: postCheck?.path ? [postCheck.path] : [], sourcePath: postCheck?.sourcePath })
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
-  const submitPristine = useMemo<boolean>(() => {
-    if (!submitDisabledWhenPristine) { return false }
-    const dirty = !!watchedValues && Object.keys(effectiveInitialValues).some((key) => {
-      const current = watchedValues[key]
-      return current !== undefined && JSON.stringify(current) !== JSON.stringify(effectiveInitialValues[key])
-    })
-    return !dirty
-  }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
   // A confirmation with a `when` asks only while the field it names holds the value it names.
   const applicable = confirmationFor(typedConfirmation, watchedValues)
   const blockedByTyping = typedBlocked(applicable, typed)
@@ -85,17 +74,17 @@ export const useSubmitGate = (form: FormInstance, { actions, effectiveInitialVal
   // With reviewBeforeSubmit the edit step's primary only opens the Review, which writes nothing:
   // `submitDisabled` from the data blocks the Review's own button, not the way to it, so the person
   // can still check what they entered. Pristine and the confirmation being asked block both.
-  const reviewBlocked = submitPristine || typedBlocked(confirmation, typed)
+  const reviewBlocked = pristine || typedBlocked(confirmation, typed)
   return {
     blockedByTyping,
     confirmation,
     reviewBlocked,
     setTyped,
-    submitBlocked: submitPristine || blockedByData || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
+    submitBlocked: pristine || blockedByData || blockedByTyping || unavailable !== undefined || postUnavailable !== undefined,
     submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
     submitDisabledReason: unavailable ?? postUnavailable,
     // What holds the submit with nothing to say when it is forced anyway (a path or a service the page cannot use is refused in words by the submit itself).
-    submitHeld: submitPristine || submitDisabledByData === true || blockedByTyping,
+    submitHeld: pristine || submitDisabledByData === true || blockedByTyping,
     submitRetry: unavailable === undefined ? submitRetry : undefined,
     typed,
   }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * An `ops` entry with `await` inside a real set, through dispatchAction with a fully-mocked ActionContext and a small fake server.
  *
@@ -253,6 +254,31 @@ describe('an ops entry with await, inside a set', () => {
     watches[0].refetch()
     await running
     expect(views.at(-1)).toMatchObject({ message: 'A new one appeared.', phase: 'ended', title: 'Refused', tone: 'error' })
+  })
+
+  it('the write after the wait asks for a verification and the person does not complete it: the window says what is done and what is to do', async () => {
+    const server = makeServer()
+    const base = server.fetchMock.getMockImplementation()!
+    server.fetchMock.mockImplementation((url: string, init?: { method?: string }) => (init?.method === 'DELETE' && new URL(url).searchParams.get('name') === 'bp'
+      ? Promise.resolve({ headers: new Headers(), ok: false, status: 403, text: () => Promise.resolve(JSON.stringify({ message: 'krateo:step-up-required acr=gold capability=defs.delete; Removing a blueprint', reason: 'Forbidden' })) } as unknown as Response)
+      : base(url, init)))
+    const needed = { acr: 'gold', kind: 'needed' as const }
+    const { ctx, views } = makeCtx({
+      confirm: vi.fn((...args: unknown[]) => Promise.resolve(!args[4])) as unknown as ActionContext['confirm'],
+      stepUp: { decide: (_method, _url, asked) => Promise.resolve(asked ? needed : { kind: 'open' as const }), recheck: (decision) => decision, require: vi.fn(() => Promise.resolve()) },
+    })
+    const running = run(action([deleteComp, { await: { ...wait, entries: EXPR.entries, refusedTitle: 'Refused' } }, deleteDef]), ctx)
+    await settle()
+    server.state.left = 0
+    watches[0].refetch()
+    await running
+    expect(server.deleted).toEqual(['a', 'b'])
+    expect(ctx.confirm).toHaveBeenCalledTimes(2)
+    const last = views.at(-1)
+    expect(last).toMatchObject({ phase: 'ended', title: 'Refused', tone: 'error' })
+    expect(last?.message).toContain('You didn’t complete the verification. 2 of 3 steps are done and stay. Still to do: remove ')
+    // Said in one place: the window of the wait.
+    expect(ctx.notification.error).not.toHaveBeenCalled()
   })
 
   it.each([

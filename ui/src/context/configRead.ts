@@ -27,14 +27,40 @@ const configPath = (): string => {
   return import.meta.env.DEV && configName ? `/config/config.${configName}.json` : '/config/config.json'
 }
 
-const readConfigJson = async (): Promise<Config> => {
-  const configFile = await fetch(configPath(), { cache: 'no-store' })
+/**
+ * How long a file of the start-up read may take. Without a limit a server that takes the connection and never answers left the portal waiting
+ * for as long as the browser does, with nothing to press. The same 30 s as the sign-in reads (utils/signInLimit, which this file cannot
+ * import: it runs before the program): the two files are small, so an answer that is not there by then is not on its way. Nothing is asked
+ * again by itself: the page that says so has the button (startPages/SettingsUnreadable).
+ */
+export const CONFIG_LIMIT_MS = 30_000
+
+/** `run`, given up after the limit: aborted, and rejected whether or not it heeds the signal. */
+const withinLimit = <T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> => new Promise<T>((resolve, reject) => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => {
+    controller.abort()
+    reject(new Error('Failed to fetch config: no answer in time'))
+  }, CONFIG_LIMIT_MS)
+  run(controller.signal).then(resolve, reject).finally(() => { clearTimeout(timer) })
+})
+
+/** Settings are an object that says where the services are. A page answered in their place, or `{}`, is not, and nothing can run on it. */
+const isConfig = (answer: unknown): answer is Config => {
+  const api = (answer as { api?: unknown } | null)?.api
+  return typeof api === 'object' && api !== null
+}
+
+const readConfigJson = (): Promise<Config> => withinLimit(async (signal) => {
+  const configFile = await fetch(configPath(), { cache: 'no-store', signal })
   if (!configFile.ok) {
     throw new Error(`Failed to fetch config: ${configFile.statusText}`)
   }
+  const answer: unknown = await configFile.json()
+  if (!isConfig(answer)) { throw new Error('Failed to fetch config: the answer holds no settings') }
 
-  return (await configFile.json()) as Config
-}
+  return answer
+})
 
 /** The config of the last read that answered. */
 let known: Config | undefined
@@ -59,11 +85,11 @@ export const authnBaseNow = async (limitMs: number): Promise<string | null> => {
   }
 }
 
-/** Both files at once. Never throws for brand.json (it is optional: a 404 is the default look). */
+/** Both files at once. Never throws for brand.json (it is optional: a 404, or no answer in time, is the default look). */
 export const readConfig = (): ConfigRead => {
   const configJson = readConfigJson()
   configJson.then((config) => { known = config }).catch(() => undefined)
-  const brandRead = fetchSavedBrand()
+  const brandRead = withinLimit(() => fetchSavedBrand()).catch(() => undefined)
   const full = Promise.all([configJson, brandRead]).then(([config, brand]) => (
     brand ? { ...config, brand, login: { ...config.login, ...brand } } : config
   ))

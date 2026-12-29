@@ -15,12 +15,12 @@
  * Reporting either as a plain success would hand someone a silently incomplete export, which is the
  * failure this whole feature is meant to avoid.
  */
-import { t } from '../../i18n'
+import { resolveMessage, t } from '../../i18n'
 import { anonymousFetch } from '../../public/anonymousTransport'
 import type { TransportFetch } from '../../transport/widgetTransport'
 
 import { exportFileName } from './exportFileName'
-import type { ExportFormat } from './tableExport'
+import { EXPORT_REFUSED, type ExportFormat } from './tableExport'
 import { type Completeness, completenessOf, STAGE_OUTCOMES_HEADER } from './tableExportOutcomes'
 
 /** snowplow's marker that a csv/json export stopped at the row bound. */
@@ -50,7 +50,9 @@ export interface ExportTransport {
    * (no second request). Without it such a file is not saved. When snowplow later refuses such an export itself and takes a parameter
    * for "export anyway", this is where the second request goes: the rest of the flow does not change.
    */
-  confirmIncomplete?: () => Promise<boolean>
+  confirmIncomplete?: (failedStep: boolean) => Promise<boolean>
+  /** The page knows the file will not hold everything (Table `exportIncompleteReason`): the person is asked even when snowplow reports no failed step. */
+  knownIncomplete?: boolean
   /** Hands the file to the browser. Replaced in tests. */
   deliver?: (blob: Blob, filename: string) => void
 }
@@ -79,6 +81,16 @@ const messageOf = async (response: Response): Promise<string> => {
   return `${response.status} ${response.statusText}`.trim()
 }
 
+/** The widget's own reason, when the export path refused the file (EXPORT_PATH); any other message as it is. The reason ends snowplow's message, which quotes the path before it. */
+const refusalOf = (message: string): string => {
+  const at = message.lastIndexOf(EXPORT_REFUSED)
+  const reason = at === -1 ? '' : message.slice(at + EXPORT_REFUSED.length).trim()
+  // After the marker in the quoted path comes the end of a string, written " or, quoted once more, \".
+  if (reason === '' || /^\\?"/.test(reason)) { return message }
+
+  return reason.startsWith('app.') ? resolveMessage(reason, { source: 'table export' }) : reason
+}
+
 /**
  * Fetch an export and deliver it, returning what the caller must tell the person.
  *
@@ -99,7 +111,10 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   // a failed export.
   let body: string
   try {
-    body = JSON.stringify({ extras: extras === null ? {} : (JSON.parse(extras) as unknown) })
+    // `export: "true"` tells the widget's RESTAction that this read makes a file (`.export`), so one that draws only a window on screen can
+    // answer with every row. It widens no access: snowplow runs the read as the viewer either way. A RESTAction that does not read it answers as before.
+    // An `export` the widget already carries (a chart's, or one in the page's address) is kept: ours is only the value when none is set.
+    body = JSON.stringify({ extras: { export: 'true', ...(extras === null ? {} : (JSON.parse(extras) as Record<string, unknown>)) } })
   } catch {
     return { message: t('app.widgets.table.export-filters-unencodable'), ok: false }
   }
@@ -134,7 +149,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
     return { message: t('app.widgets.table.export-too-wide'), ok: false }
   }
   if (!response.ok) {
-    return { message: await messageOf(response), ok: false }
+    return { message: refusalOf(await messageOf(response)), ok: false }
   }
 
   const truncated = response.headers.get(TRUNCATED_HEADER) === 'true'
@@ -145,8 +160,9 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   }
   // snowplow answers 200 with the rows it could read when a step failed or ran out of time (tableExportOutcomes.ts). Any other 2xx is not the answer it gives.
   const completeness: Completeness = response.status === 200 ? completenessOf(response.headers.get(STAGE_OUTCOMES_HEADER)) : 'failed'
-  if (completeness === 'failed') {
-    if (!(await transport.confirmIncomplete?.())) { return { cancelled: true, message: '', ok: false } }
+  // One question for both: a failed step, and what the page already knows is missing.
+  if (completeness === 'failed' || transport.knownIncomplete) {
+    if (!(await transport.confirmIncomplete?.(completeness === 'failed'))) { return { cancelled: true, message: '', ok: false } }
   }
   deliver(blob, exportFileName(response.headers.get('content-disposition'), filename))
   return completeness === 'complete' ? { ok: true, truncated } : { incomplete: completeness, ok: true, truncated }

@@ -137,6 +137,8 @@ const CHART_KEY_PREFIXES = [
   'app.groups.',
   'app.marketplace.',
   'app.portal.',
+  // The platform status page, a chart from another repository.
+  'app.platformstatus.',
   // The showback pages' navigation label, named by the page chart's nav annotation.
   // The rest of the showback texts (the admin and tenant pages, their forms and tables) come from a chart from another repository, named by its widgets.
   'app.showback.',
@@ -152,8 +154,9 @@ const CHART_KEY_PREFIXES = [
   // The Alert that takes the place of a form whose definition could not be read (portal.formUnread), shared by the charts that include it.
   'app.common.form-unread.',
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
-  // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
+  // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. Listed whole, one by one.
   'app.auth.social-login.krateo-account',
+  'app.auth.social-login.sign-in-with',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))

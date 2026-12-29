@@ -336,8 +336,7 @@ describe('#256 — the 16 KiB subscription cap is loud', () => {
 
   /**
    * The byte cap bites long before MAX_WIDGETS=512 — a coordinate is ~170-330 B, so 16 KiB holds
-   * roughly 49-86 of them. It used to drop the tail in SILENCE: those widgets render, look live,
-   * and never refresh. This warning is the only way to find out whether the bound binds in the
+   * roughly 49-86 of them. It used to drop the tail in SILENCE: those widgets get no events. This warning is the only way to find out whether the bound binds in the
    * field, and that data is what decides A2.5 — so it cannot itself be untested.
    */
   it('warns once per stream open, naming how many of the armed widgets are actually subscribed', async () => {
@@ -356,7 +355,7 @@ describe('#256 — the 16 KiB subscription cap is loud', () => {
     // It must carry BOTH counts — "some were dropped" without a number cannot answer the question
     // the warning exists to answer.
     expect(truncation[0]).toMatch(/\d+ of 120 armed widgets are subscribed/)
-    expect(truncation[0]).toMatch(/remaining \d+ will render but never live-refresh/)
+    expect(truncation[0]).toMatch(/remaining \d+ get no events/)
 
     mgr.reset()
     warn.mockRestore()

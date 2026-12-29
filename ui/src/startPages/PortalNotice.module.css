@@ -1,0 +1,78 @@
+.page {
+  align-items: safe center;
+  box-sizing: border-box;
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  overflow: auto;
+  width: 100%;
+}
+
+.page > :global(.ant-result) {
+  box-sizing: border-box;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.page :global(.ant-result-title),
+.page :global(.ant-result-subtitle) {
+  text-wrap: balance;
+}
+
+/* Five classes deep, because the theme's own rule for a hovered filled button is that specific. The ink of the page and its reverse. */
+.plain.plain.plain.plain.plain:not(:disabled) {
+  background: var(--krateo-color-text-default);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--krateo-color-text-inverse);
+}
+
+.plain.plain.plain.plain.plain:not(:disabled):hover {
+  background: color-mix(in srgb, var(--krateo-color-text-default) 85%, var(--background-color));
+}
+
+.details {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  margin-top: var(--krateo-space-6);
+  text-align: center;
+}
+
+.details summary {
+  color: var(--text-color);
+  cursor: pointer;
+  list-style: none;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.details summary::before {
+  content: "▸" / "";
+  margin-inline-end: var(--krateo-space-1);
+}
+
+.details[open] summary::before {
+  content: "▾" / "";
+}
+
+.facts {
+  background: var(--lightgray-color);
+  border: 1px solid var(--line-color);
+  border-radius: var(--krateo-radius-md);
+  display: grid;
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  gap: var(--krateo-space-1) var(--krateo-space-4);
+  grid-template-columns: auto 1fr;
+  margin: var(--krateo-space-2) 0 0;
+  overflow-wrap: anywhere;
+  padding: var(--krateo-space-3) var(--krateo-space-4);
+  text-align: start;
+}
+
+.facts dd {
+  color: var(--text-color);
+  margin: 0;
+}

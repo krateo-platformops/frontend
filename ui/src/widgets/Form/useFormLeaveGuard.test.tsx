@@ -7,6 +7,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { __resetSessionEnding, beginSessionEnding } from '../../utils/sessionEnding'
 import { adoptStoredPerson, isLeaving, writeSignIn } from '../../utils/signInSession'
 
 import { useFormLeaveGuard } from './useFormLeaveGuard'
@@ -27,6 +28,7 @@ beforeEach(() => {
   adoptStoredPerson()
 })
 afterEach(() => {
+  __resetSessionEnding()
   localStorage.clear()
   adoptStoredPerson()
 })
@@ -46,6 +48,13 @@ describe('useFormLeaveGuard and a change of person', () => {
     renderHook(() => { useFormLeaveGuard(held) })
     expect(writeSignIn(person('grace'))).toBe(true)
     expect(isLeaving()).toBe(true)
+    expect(closing()).toBe(false)
+  })
+
+  it('the person signs out: the browser asks nothing once the session is ending', () => {
+    renderHook(() => { useFormLeaveGuard(held) })
+    expect(closing()).toBe(true)
+    beginSessionEnding()
     expect(closing()).toBe(false)
   })
 })

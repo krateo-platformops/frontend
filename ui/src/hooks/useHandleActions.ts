@@ -45,6 +45,7 @@ import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
 import { buildConfirmModalProps, CONFIRM_TIMEOUT_MS, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
+import { takeConfirmTurn } from './confirmTurn'
 import { idleWhileConfirming } from './idleWhileConfirming'
 import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
@@ -712,47 +713,55 @@ export const useHandleAction = () => {
     // the pure buildConfirmModalProps so the fix is unit-testable. The Confirm button goes
     // danger for anything irreversible (a DELETE, or a set containing one).
     confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs, verify?: VerifyRequest) => new Promise<boolean>((resolve) => {
-      // Re-entrancy guard for the ONE HITL gate. A single user gesture could dispatch the
-      // action twice, stacking a second identical confirm that then lingered on screen after
-      // the first write had already run (and could double-submit if confirmed). While a
-      // confirm is open, suppress any further one — resolve it false so the duplicate dispatch
-      // is a no-op — and clear the flag when the gate settles either way.
-      if (confirmOpenRef.current) {
-        resolve(false)
-
-        return
+      const refuse = () => { resolve(false) }
+      const open = (settled: () => void) => {
+        // The typed-name gate (`typeToConfirm`), kept here so it survives the dialog being rebuilt.
+        const typed = typedNameOf(confirmation)
+        // Never open the dialog without the gate it was asked to carry.
+        if (typed?.expected === '') {
+          refuse()
+          settled()
+          return
+        }
+        // A gated write with no credential: this same dialog is where the person verifies (stepup/verifyConfirm.ts).
+        if (verify) {
+          if (verify.applied) { setIsActionLoading(false) }
+          void runVerifyingConfirm({
+            authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
+            base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line, typed),
+            host: modal,
+            onSessionEnded: session?.sessionEnded,
+            request: verify,
+            returnTo: `${window.location.pathname}${window.location.search}`,
+            timeoutMs: CONFIRM_TIMEOUT_MS,
+            typed,
+          }).then(resolve, refuse).finally(settled)
+          return
+        }
+        // DENY ON SILENCE. The promise settles only on a click, so an unanswered dialog hung
+        // forever — and because the guard stays true while one is open, every LATER action
+        // was refused. Walking away from the screen therefore turned every
+        // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
+        // destroys the dialog, and clears the guard through the same settle path as a click.
+        void confirmWithTimeout(
+          (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
+          CONFIRM_TIMEOUT_MS,
+          settled,
+          // Said, and held until closed: the dialog is gone and nothing was sent (the person's click on OK is what sends).
+          () => { showTimeoutNotice('confirm') },
+        ).then(resolve, (error: unknown) => {
+          // A dialog that could not be opened is a no, and gives its turn back.
+          console.error('[confirm] the dialog could not be opened:', error)
+          refuse()
+          settled()
+        })
       }
-      // The typed-name gate (`typeToConfirm`), kept here so it survives the dialog being rebuilt.
-      const typed = typedNameOf(confirmation)
-      // Never open the dialog without the gate it was asked to carry.
-      if (typed?.expected === '') { return resolve(false) }
-      confirmOpenRef.current = true
-      // A gated write with no credential: this same dialog is where the person verifies (stepup/verifyConfirm.ts).
-      if (verify) {
-        void runVerifyingConfirm({
-          authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
-          base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line, typed),
-          host: modal,
-          onSessionEnded: session?.sessionEnded,
-          request: verify,
-          returnTo: `${window.location.pathname}${window.location.search}`,
-          timeoutMs: CONFIRM_TIMEOUT_MS,
-          typed,
-        }).then(resolve).finally(() => { confirmOpenRef.current = false })
-        return
-      }
-      // DENY ON SILENCE. The promise settles only on a click, so an unanswered dialog hung
-      // forever — and because confirmOpenRef stays true while one is open, every LATER action
-      // resolved false at the guard above. Walking away from the screen therefore turned every
-      // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
-      // destroys the dialog, and clears the flag through the same settle path as a click.
-      void confirmWithTimeout(
-        (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
-        CONFIRM_TIMEOUT_MS,
-        () => { confirmOpenRef.current = false },
-        // Said, and held until closed: the dialog is gone and nothing was sent (the person's click on OK is what sends).
-        () => { showTimeoutNotice('confirm') },
-      ).then(resolve)
+      // A single user gesture could dispatch the action twice, stacking a second identical confirm: while one is open a further
+      // one is refused. The verification of a set that is part written waits for its turn instead (confirmTurn.ts).
+      const waits = (verify?.applied ?? 0) > 0
+      // While it waits nobody is asked anything yet, so the control stays shown as working.
+      if (waits) { setIsActionLoading(true) }
+      takeConfirmTurn({ guard: confirmOpenRef, open, refuse, waits })
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',
     eventsReadUrl: config?.api.EVENTS_API_BASE_URL,

@@ -24,11 +24,14 @@ import {
   CALLBACK_NO_ANSWER,
   CALLBACK_NO_STRATEGY,
   CALLBACK_STATE_MISMATCH,
+  CALLBACK_UNUSABLE_ANSWER,
   callbackFailureOf,
   failureTitleOf,
   LOGIN_FAILURE_TITLE,
   loginFailureCauseOf,
+  SESSION_NOT_STORED,
   strategiesFailureOf,
+  STRATEGY_WITHOUT_PATH,
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
 import { resolveNextPath } from '../../utils/nextPath'
@@ -40,7 +43,7 @@ import { SignInTimedOut, useSlowAnswer } from '../../utils/signInLimit'
 import { writeSignIn } from '../../utils/signInSession'
 import { exchangeAuthorizationCode } from '../../utils/socialExchange'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
-import { strategyLabel } from '../../utils/strategyLabel'
+import { strategyName } from '../../utils/strategyLabel'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
@@ -83,6 +86,12 @@ const strategyToRestart = (methods: AuthModeType[] | undefined, kind: string | n
 /** The strategy a callback belongs to: its kind, and a redirect URL on the protocol this page was served over. */
 const selectCallbackMethod = (methods: AuthModeType[] | undefined, kind: string | null): AuthModeType | undefined => methods
   ?.find((el) => (el.kind === kind) && el.extensions?.redirectURL && (el.extensions.redirectURL.indexOf(window.location.protocol) > -1))
+
+/** Whether an accepted exchange brought a session: everything after it stands on the token. */
+const holdsSession = (answer: unknown): answer is AuthResponseType => {
+  const token = (answer as { accessToken?: unknown } | null)?.accessToken
+  return typeof token === 'string' && token !== ''
+}
 
 const SocialAuthCallback = () => {
   const { t } = useTranslation()
@@ -221,7 +230,11 @@ const SocialAuthCallback = () => {
       const { ok, parsed, retryAfter, status } = answer
 
       if (ok) {
-        return parsed as AuthResponseType
+        if (!holdsSession(parsed)) {
+          setFailure(CALLBACK_UNUSABLE_ANSWER)
+          throw new Error('social login answered without a session')
+        }
+        return parsed
       }
 
       /*
@@ -299,7 +312,8 @@ const SocialAuthCallback = () => {
       const userData = await socialsAuthentication(request).catch(() => undefined)
 
       if (userData) {
-        const anotherPerson = writeSignIn(userData)
+        // A sign-in this page began by itself (the provider's own session answered) is a renewal of the session, not the person signing in again.
+        const anotherPerson = writeSignIn(userData, { renewal: saysWhoIsSignedIn })
         clearSignedOut()
         // After a sign-in this page began by itself, the portal says whose session it opened (components/Shell/SignedInNote).
         if (saysWhoIsSignedIn) {
@@ -404,6 +418,10 @@ const SocialAuthCallback = () => {
                   setShowError(true)
                 }
               })
+              .catch(() => {
+                setFailure(CALLBACK_STATE_MISMATCH)
+                setShowError(true)
+              })
           }
         } else if (!methodData) {
           setFailure(CALLBACK_NO_STRATEGY)
@@ -413,8 +431,16 @@ const SocialAuthCallback = () => {
             message: LOGIN_FAILURE_TITLE[CALLBACK_NO_STRATEGY.action],
           }, 'notification')
           setShowError(true)
+        } else if (!methodData.path) {
+          // There is no address to exchange the code at, so it is not sent anywhere.
+          setFailure(STRATEGY_WITHOUT_PATH)
+          setShowError(true)
         } else {
-          void socialAuth(code, methodData, sentVerifier, startedByThisPage)
+          // The browser would not keep the sign-in (its storage is full, or closed to this site): the page says so instead of waiting on.
+          void socialAuth(code, methodData, sentVerifier, startedByThisPage).catch(() => {
+            setFailure(SESSION_NOT_STORED)
+            setShowError(true)
+          })
         }
       }
     }
@@ -507,7 +533,7 @@ const SocialAuthCallback = () => {
     }
     if (failure.action === 'method-not-allowed') {
       const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL && el.extensions.authCodeURL)
-      const names = offered.map((el) => strategyLabel(el.graphics))
+      const names = offered.map((el) => strategyName(el.graphics))
       return (
         <SignInResult
           actions={offered.length === 0
@@ -599,7 +625,7 @@ const StepUpReturnPage = () => {
       )
       announceStepUpReturn(result)
       void navigate(result.returnTo, { replace: true })
-    })()
+    })().catch(() => { void navigate('/', { replace: true }) })
   }, [config, navigate, searchParams])
 
   return (

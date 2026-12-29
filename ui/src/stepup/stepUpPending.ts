@@ -158,15 +158,19 @@ export const requestResume = (request: ResumeRequest): void => {
 
 export const pendingResume = (): ResumeRequest | null => resumeRequest
 
+/** Nothing waits to be reopened any more; whoever shows that something does (components/Shell/VerifiedNote.tsx) learns it. */
+export const clearResume = (): void => {
+  resumeRequest = null
+  listeners.forEach((listener) => { listener() })
+}
+
 /** Take the request if it names this widget; it is consumed so it reopens once. */
 export const takeResumeFor = (widget: string): ResumeRequest | null => {
   if (resumeRequest?.action.widget !== widget) { return null }
   const taken = resumeRequest
-  resumeRequest = null
+  clearResume()
   return taken
 }
-
-export const clearResume = (): void => { resumeRequest = null }
 
 const subscribe = (listener: () => void): (() => void) => {
   listeners.add(listener)

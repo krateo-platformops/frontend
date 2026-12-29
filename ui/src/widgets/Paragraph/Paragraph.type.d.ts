@@ -153,6 +153,59 @@ export interface Paragraph {
        */
       italic?: boolean
       /**
+       * counts this browser finishes with a value only the session holds, so the value never goes to the server. Written by widgetDataTemplate and applied before the widget is drawn. The server gives per series either every event time (`times`) or how many events each UTC day has (`days`); when the day of the session value has events, or nothing would be shown, the widget is read again with that day alone in the extra `sessionDay`
+       */
+      sessionPick?: {
+        /**
+         * the session value, by name. Known: `previousLogin`, the time of the previous sign-in. Another name is ignored
+         */
+        value: string
+        /**
+         * where in widgetData the result is written: a dot path, a number for a list entry (`dataSource.0.descriptionParams.count`)
+         */
+        into: string
+        /**
+         * for an entry with no counts: the text written at `into`, with `{value}` replaced by the session value. Without it the value is written as it is
+         */
+        format?: string
+        /**
+         * the name of the series: how an entry of the first read finds its entry in the read of the day
+         */
+        key?: string
+        /**
+         * a list entry of widgetData (`dataSource.0`) removed when the count is 0, when the series was not read, or when there is no usable value
+         */
+        removeWhenZero?: string
+        /**
+         * the times of the events, epoch milliseconds, equal times repeated
+         */
+        times?: number[]
+        /**
+         * a second list of times whose count after the value is subtracted
+         */
+        minus?: number[]
+        /**
+         * how many events each UTC day has (`YYYY-MM-DD` as key)
+         */
+        days?: {
+          [k: string]: number
+        }
+        /**
+         * as `days`, for the series whose count is subtracted
+         */
+        minusDays?: {
+          [k: string]: number
+        }
+        /**
+         * in the read of a day: the number of events after that day, from the same reading as `times`
+         */
+        later?: number
+        /**
+         * as `later`, for the series whose count is subtracted
+         */
+        minusLater?: number
+      }[]
+      /**
        * true: with no text (and no details) the paragraph is not drawn at all, with no empty line and no gap; a widget around it with `hideWhenEmpty` counts it as empty. Unset or false: drawn as before
        */
       hideWhenEmpty?: boolean

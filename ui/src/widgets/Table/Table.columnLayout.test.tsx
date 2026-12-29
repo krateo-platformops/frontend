@@ -114,6 +114,19 @@ describe('isNumericColumn — decided by the cells\' kind', () => {
     expect(isNumericColumn([[{ kind: 'tag', stringValue: '5', valueKey: 'v' }]] as unknown as Rows, 'v')).toBe(false)
     expect(isNumericColumn(cell({ stringValue: '-', type: 'string' }), 'v')).toBe(false)
   })
+
+  it('a number with words under it is not a column of numbers, whether it is typed or written as a string', () => {
+    expect(isNumericColumn(cell({ secondaryText: 'this blueprint', stringValue: '4', type: 'string' }), 'v')).toBe(false)
+    expect(isNumericColumn(cell({ numberValue: 4, secondaryText: 'this blueprint', type: 'integer' }), 'v')).toBe(false)
+    expect(isNumericColumn(cell({ secondaryText: 'this blueprint', secondaryVariant: 'note', stringValue: '4', type: 'string' }), 'v')).toBe(false)
+    // Control: the same number alone.
+    expect(isNumericColumn(cell({ stringValue: '4', type: 'string' }), 'v')).toBe(true)
+  })
+
+  it.each(['chip', 'inline', 'tag'])('a mark beside the number (%s) leaves the column one of numbers, so it does not jump when a value gets it', (secondaryVariant) => {
+    expect(isNumericColumn(cell({ secondaryText: 'changed', secondaryVariant, stringValue: '4', type: 'string' }), 'v')).toBe(true)
+    expect(isNumericColumn(cell({ numberValue: 4, secondaryText: 'changed', secondaryVariant, type: 'integer' }), 'v')).toBe(true)
+  })
 })
 
 describe('columnLayout — numeric and text columns', () => {

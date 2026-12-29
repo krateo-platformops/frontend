@@ -42,8 +42,15 @@ describe('the step-up credential store', () => {
 
   it('a refused credential is dropped and reads as ran out', () => {
     holdCredential(cred())
-    dropCredential('gold', NOW + 1000)
+    dropCredential(cred(), NOW + 1000)
     expect(credentialStatus('gold', 'admin@example.com', NOW + 1000).state).toBe('expired')
+  })
+
+  it('only the credential that was refused is dropped: one held since for the same level stays', () => {
+    const newer = cred({ token: 'newer-token' })
+    holdCredential(newer)
+    dropCredential(cred(), NOW + 1000)
+    expect(credentialStatus('gold', 'admin@example.com', NOW + 1000)).toEqual({ credential: newer, state: 'valid' })
   })
 
   it('a new session credential drops everything', () => {

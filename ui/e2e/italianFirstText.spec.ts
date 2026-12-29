@@ -18,6 +18,10 @@ const italian = new Set(Object.values(it))
 const onlyEnglish = new Set(Object.entries(en).filter(([key, text]) => text.length > 3 && it[key] !== text && !italian.has(text)).map(([, text]) => text))
 const onlyItalian = new Set(Object.entries(it).filter(([key, text]) => text.length > 3 && en[key] !== text).map(([, text]) => text))
 
+/** What stands on the screen until the program draws a text of its own (index.html, then src/startPages): in the browser's language, the only one known by then. */
+const LOADING = { en: en['app.shell.start.loading'], it: it['app.shell.start.loading'] }
+const isLoading = (line: string) => line === LOADING.en || line === LOADING.it
+
 const API = 'widgets.templates.krateo.io/v1beta1'
 const INIT = `/call?resource=layouts&apiVersion=${API}&name=app-shell&namespace=krateo-system`
 const USER_LOCALE = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system'
@@ -27,13 +31,17 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
 const SHELL = widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'nav', width: 236 } }, [{ allowed: true, id: 'nav', path: `/call?resource=menus&apiVersion=${API}&name=nav&namespace=krateo-system`, resourceFullName: 'nav', verb: 'GET' }])
 const NAV = widget('Menu', 'nav', { allowedResources: ['flexes'], items: [{ icon: 'fa-gauge', label: 'Panoramica', order: 1, path: '/panoramica' }], mode: 'inline' })
 
-const drawnTexts = async (page: Page, path: string, signedIn: boolean): Promise<string[]> => {
+/** Every text that was visible, look after look, in two parts: while there was only the English sentence of the start, and from the first other text on. */
+interface Drawn { before: string[]; from: string[] }
+
+const drawnTexts = async (page: Page, path: string, signedIn: boolean): Promise<Drawn> => {
   const snowplow = 'http://localhost:9/sp'
-  const seen = new Set<string>()
+  const before = new Set<string>()
+  const from = new Set<string>()
   await page.exposeFunction('seenText', (text: string) => {
-    for (const line of text.split('\n').map((part) => part.trim())) {
-      if (line) { seen.add(line) }
-    }
+    const lines = text.split('\n').map((part) => part.trim()).filter(Boolean)
+    const part = from.size > 0 || lines.some((line) => line !== LOADING.en) ? from : before
+    for (const line of lines) { part.add(line) }
   })
   await page.addInitScript((user) => {
     const look = () => {
@@ -66,30 +74,37 @@ const drawnTexts = async (page: Page, path: string, signedIn: boolean): Promise<
   })
 
   await page.goto(path)
-  await expect.poll(() => [...seen].some((line) => onlyItalian.has(line)), { message: 'an Italian text is drawn', timeout: 15_000 }).toBe(true)
+  await expect.poll(() => [...from].some((line) => onlyItalian.has(line) && !isLoading(line)), { message: 'an Italian text of the program is drawn', timeout: 15_000 }).toBe(true)
   expect(asked, 'the Italian file was asked for, and held back').toBeGreaterThan(0)
 
-  return [...seen]
+  return { before: [...before], from: [...from] }
 }
 
 const english = (texts: string[]) => texts.filter((line) => onlyEnglish.has(line))
+
+/** From the first drawing to the last: nothing in English. */
+const allItalian = ({ before, from }: Drawn) => {
+  expect(english([...before, ...from])).toEqual([])
+}
 
 test.describe('an Italian browser', () => {
   test.use({ locale: 'it-IT' })
 
   test('not signed in: the sign-in page is Italian from its first text', async ({ page }) => {
-    expect(english(await drawnTexts(page, '/login', false))).toEqual([])
+    allItalian(await drawnTexts(page, '/login', false))
   })
 
   test('signed in, Italian chosen: Italian from the first text', async ({ page }) => {
-    expect(english(await drawnTexts(page, '/profile', true))).toEqual([])
+    allItalian(await drawnTexts(page, '/profile', true))
   })
 })
 
 test.describe('an English browser', () => {
   test.use({ locale: 'en-US' })
 
-  test('signed in, Italian chosen: nothing is drawn in English while the Italian file is on its way', async ({ page }) => {
-    expect(english(await drawnTexts(page, '/profile', true))).toEqual([])
+  test('signed in, Italian chosen: nothing but the sentence before the program knows the person is drawn in English while the Italian file is on its way', async ({ page }) => {
+    // That sentence may stand alone at the start (`before`); after any other text, the Italian one of the start included, it may not come back.
+    const { from } = await drawnTexts(page, '/profile', true)
+    expect(english(from)).toEqual([])
   })
 })

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `readFirst` on a rest action: the action reads what it depends on, checks it, builds what it sends from the answers,
  * and reads AGAIN right before the first write. Exercised through dispatchAction (single write, `ops`, `fanOutPath`) with
@@ -82,6 +83,7 @@ const EXPR = {
   holdsAlways: '${ true }',
   holdsMany: '${ every pick is the one picked }',
   holdsOne: '${ .read.thing.metadata.uid == .json.uids[.json.thing] }',
+  holdsPicked: '${ any(.read.things[]; .metadata.name == .json.thing) }',
   name: '${ .json.thing }',
   nameOfElement: '${ .json.things }',
   onePath: '${ "/call?resource=things&name=" + .json.thing }',
@@ -96,6 +98,7 @@ const jq = (expression: string, vals: Record<string, unknown>): Promise<unknown>
     case EXPR.holdsOne: return Promise.resolve(view.read?.thing?.metadata.uid === view.json.uids?.[view.json.thing ?? ''])
     case EXPR.holdsMany: return Promise.resolve((view.read?.things ?? []).every((entry, position) => entry.metadata.uid === view.json.uids?.[(view.json.things ?? [])[position]]))
     case EXPR.holdsAlways: return Promise.resolve(true)
+    case EXPR.holdsPicked: return Promise.resolve((view.read?.things ?? []).some((entry) => (entry as { metadata: { name?: string } }).metadata.name === view.json.thing))
     case EXPR.name: return Promise.resolve(view.json.thing)
     case EXPR.nameOfElement: return Promise.resolve(view.json.things)
     case EXPR.uidOne: return Promise.resolve(view.read?.thing?.metadata.uid)
@@ -231,7 +234,7 @@ describe('readFirst on a single write', () => {
 
     expect(confirm).not.toHaveBeenCalled()
     expect(server.writes).toHaveLength(0)
-    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.read-failed') }))
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.must-hold') }))
   })
 
   it('an answer that is not JSON, or a network failure: nothing is sent', async () => {
@@ -281,7 +284,7 @@ describe('readFirst on a single write', () => {
     await dispatchAction(single(), { customPayload: SINGLE_VALUES, resourcesRefs: refs() }, ctx)
 
     expect(server.writes).toHaveLength(0)
-    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.read-failed') }))
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.changed') }))
   })
 
   it('a declined confirmation sends nothing and reads only once', async () => {
@@ -400,7 +403,7 @@ describe.each([['fanOutPath', fanOut], ['ops with a fan-out entry', opsOf]])('re
 
     expect(confirm).not.toHaveBeenCalled()
     expect(server.writes).toHaveLength(0)
-    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.read-failed') }))
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.must-hold') }))
   })
 
   it('ALL OR NOTHING: one pick replaced (mustHold false) sends nothing for any of them', async () => {
@@ -432,5 +435,151 @@ describe.each([['fanOutPath', fanOut], ['ops with a fan-out entry', opsOf]])('re
     await dispatchAction(make(), { customPayload: MANY_VALUES, resourcesRefs: refs() }, ctx)
 
     expect(order).toEqual(['GET', 'GET', 'GET', 'confirm', 'GET', 'GET', 'GET', 'POST', 'POST', 'POST'])
+  })
+})
+
+// ---- the platform asks for a verification at the SECOND of three writes ----
+describe.each([['fanOutPath', fanOut], ['ops with a fan-out entry', opsOf]])('readFirst with a set refused part-way for a verification: %s', (_label, make) => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  /** With its API version, as every real address has it: the message names the objects that are missing by their resource. */
+  const refsOfThings = (): ResourcesRefs => ({ items: [{ ...ref, path: '/call?resource=things&apiVersion=example.com%2Fv1&namespace=ns&name=placeholder' }] })
+  /** Refuses the write of `b` until it carries the verification. `whileVerifying` is what happens to the platform meanwhile. */
+  const run = async (whileVerifying: (server: ReturnType<typeof makeServer>) => void) => {
+    const server = makeServer({ ...everyThing })
+    const base = server.fetchMock.getMockImplementation()!
+    const sent: string[] = []
+    server.fetchMock.mockImplementation((url: string, init?: { body?: string; headers?: Record<string, string>; method?: string }) => {
+      if (init?.method === 'GET') { return base(url, init) }
+      const { name } = (JSON.parse(init?.body ?? '{}') as { metadata: { name: string } }).metadata
+      sent.push(name)
+      if (name === 'b' && init?.headers?.Authorization !== 'Bearer verified') {
+        return Promise.resolve({ ok: false, status: 403, text: () => Promise.resolve(JSON.stringify({ message: 'krateo:step-up-required acr=gold capability=things.create; Creating a thing', reason: 'Forbidden' })) } as unknown as Response)
+      }
+      return base(url, init)
+    })
+    let held = false
+    const credential = { acr: 'gold', expiresAt: Date.now() + 60_000, token: 'verified', username: 'ada' }
+    const decided = () => (held ? { acr: 'gold', credential, kind: 'held' as const } : { acr: 'gold', kind: 'needed' as const })
+    const stepUp = { decide: (_method: string, _url: string, asked?: string) => Promise.resolve(asked ? decided() : { kind: 'open' as const }), recheck: decided, require: vi.fn(() => Promise.resolve()) }
+    const confirm = vi.fn((...args: unknown[]) => {
+      if (args[4]) {
+        held = true
+        whileVerifying(server)
+      }
+      return Promise.resolve(true)
+    })
+    const ctx = makeCtx({ confirm: confirm as unknown as ActionContext['confirm'], resolveJq: vi.fn(jq), stepUp })
+    await dispatchAction(make(), { customPayload: MANY_VALUES, resourcesRefs: refsOfThings() }, ctx)
+
+    return { ctx, sent, server }
+  }
+
+  it('nothing changed meanwhile: read once more before the refused write, and the rest is written', async () => {
+    const { ctx, sent, server } = await run(() => undefined)
+
+    expect(sent).toEqual(['a', 'b', 'b', 'c'])
+    // To build, before the first write, and before the refused one: three picks each.
+    expect(server.reads).toHaveLength(9)
+    expect(ctx.notification.success).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['replaced', { ...everyThing, c: { uid: 'uc-new' } }],
+    ['deleted', { a: everyThing.a, c: everyThing.c }],
+  ])('a pick %s while the person verified: the rest is not sent, and one message says what is done and missing', async (_what, things) => {
+    const { ctx, sent } = await run((server) => { server.state.things = things })
+
+    expect(sent).toEqual(['a', 'b'])
+    expect(ctx.notification.success).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.set.stopped-changed', { applied: 1, missing: 'things b, things c', total: 3 }), duration: 0 }))
+  })
+})
+
+describe('readFirst `each` over a field that was not submitted', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const reads: NonNullable<RestAction['readFirst']>['reads'] = [{ each: 'things', name: 'things', path: EXPR.eachPath }]
+  const run = async (things: unknown, mustHold: string) => {
+    const server = makeServer({ a: { uid: 'ua' }, b: { uid: 'ub' } })
+    const resolveJq = vi.fn(jq)
+    const ctx = makeCtx({ resolveJq })
+    await dispatchAction(single({
+      payloadToOverride: [{ name: 'metadata.name', value: EXPR.name }, { name: 'metadata.namespace', value: 'ns' }],
+      readFirst: { mustHold: [{ that: mustHold }], reads },
+    }), { customPayload: { thing: 'a', ...(things === undefined ? {} : { things }) }, resourcesRefs: refs() }, ctx)
+    const seen = resolveJq.mock.calls.find(([expression]) => expression === mustHold)?.[1] as { read: { things: unknown[] } } | undefined
+
+    return { ctx, seen: seen?.read.things, server }
+  }
+
+  it.each([
+    ['missing', undefined, 0],
+    ['empty', [], 0],
+    ['two picks', ['a', 'b'], 2],
+  ])('%s: one read per element, and `.read.<name>` is a list of as many', async (_name, things, count) => {
+    const { seen, server } = await run(things, EXPR.holdsAlways)
+
+    // Read once to build and once more right before the write.
+    expect(server.reads).toHaveLength(count * 2)
+    expect(seen).toHaveLength(count)
+    expect(server.writes).toHaveLength(1)
+  })
+
+  it.each([['a text', 'a'], ['null', null], ['an object', { a: 'ua' }]])('%s where the list belongs is a mistake in the action: nothing is read or sent', async (_name, things) => {
+    const { ctx, server } = await run(things, EXPR.holdsAlways)
+
+    expect(server.reads).toHaveLength(0)
+    expect(server.writes).toHaveLength(0)
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.bad-setup') }))
+  })
+
+  it('a check over the empty list that needs one picked value does not hold, so nothing is sent', async () => {
+    const { ctx, seen, server } = await run(undefined, EXPR.holdsPicked)
+
+    expect(seen).toEqual([])
+    expect(server.writes).toHaveLength(0)
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.read-first.must-hold') }))
+  })
+})
+
+describe('readFirst: a read that is not found is a change, any other failure is a read that failed', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  /** The first `good` reads answer; every read after them gets `status`, or no answer at all. */
+  const run = async (status: number | 'offline', good: number) => {
+    let reads = 0
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: { method?: string }) => {
+      const respond = (code: number, body: unknown) => Promise.resolve({ ok: code < 300, status: code, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response)
+      if (init?.method !== 'GET') {
+        writes.push(1)
+
+        return respond(201, {})
+      }
+      reads += 1
+      if (reads <= good) { return respond(200, { metadata: { name: 'a', uid: 'ua' } }) }
+
+      return status === 'offline' ? Promise.reject(new TypeError('offline')) : respond(status, { kind: 'Status' })
+    }))
+    const ctx = makeCtx({ resolveJq: vi.fn(jq) })
+    await dispatchAction(single(), { customPayload: SINGLE_VALUES, resourcesRefs: refs() }, ctx)
+
+    return { ctx, writes }
+  }
+
+  it.each([
+    ['before anything is built', 404, 0, 'app.common.actions.read-first.must-hold'],
+    ['right before the write', 404, 1, 'app.common.actions.read-first.changed'],
+    ['before anything is built', 403, 0, 'app.common.actions.read-first.read-failed'],
+    ['right before the write', 403, 1, 'app.common.actions.read-first.read-failed'],
+    ['before anything is built', 500, 0, 'app.common.actions.read-first.read-failed'],
+    ['right before the write', 500, 1, 'app.common.actions.read-first.read-failed'],
+    ['before anything is built', 'offline', 0, 'app.common.actions.read-first.read-failed'],
+    ['right before the write', 'offline', 1, 'app.common.actions.read-first.read-failed'],
+  ] as const)('%s, a read answered %s says so and sends nothing', async (_name, status, good, key) => {
+    const { ctx, writes } = await run(status, good)
+
+    expect(writes).toHaveLength(0)
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t(key) }))
   })
 })

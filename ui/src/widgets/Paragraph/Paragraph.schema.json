@@ -239,6 +239,28 @@
               "type": "boolean",
               "description": "antd Typography italic"
             },
+            "sessionPick": {
+              "type": "array",
+              "description": "counts this browser finishes with a value only the session holds, so the value never goes to the server. Written by widgetDataTemplate and applied before the widget is drawn. The server gives per series either every event time (`times`) or how many events each UTC day has (`days`); when the day of the session value has events, or nothing would be shown, the widget is read again with that day alone in the extra `sessionDay`",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value", "into"],
+                "properties": {
+                  "value": { "type": "string", "description": "the session value, by name. Known: `previousLogin`, the time of the previous sign-in. Another name is ignored" },
+                  "into": { "type": "string", "description": "where in widgetData the result is written: a dot path, a number for a list entry (`dataSource.0.descriptionParams.count`)" },
+                  "format": { "type": "string", "description": "for an entry with no counts: the text written at `into`, with `{value}` replaced by the session value. Without it the value is written as it is" },
+                  "key": { "type": "string", "description": "the name of the series: how an entry of the first read finds its entry in the read of the day" },
+                  "removeWhenZero": { "type": "string", "description": "a list entry of widgetData (`dataSource.0`) removed when the count is 0, when the series was not read, or when there is no usable value" },
+                  "times": { "type": "array", "description": "the times of the events, epoch milliseconds, equal times repeated", "items": { "type": "integer" } },
+                  "minus": { "type": "array", "description": "a second list of times whose count after the value is subtracted", "items": { "type": "integer" } },
+                  "days": { "type": "object", "description": "how many events each UTC day has (`YYYY-MM-DD` as key)", "additionalProperties": { "type": "integer" } },
+                  "minusDays": { "type": "object", "description": "as `days`, for the series whose count is subtracted", "additionalProperties": { "type": "integer" } },
+                  "later": { "type": "integer", "description": "in the read of a day: the number of events after that day, from the same reading as `times`" },
+                  "minusLater": { "type": "integer", "description": "as `later`, for the series whose count is subtracted" }
+                }
+              }
+            },
             "hideWhenEmpty": {
               "type": "boolean",
               "description": "true: with no text (and no details) the paragraph is not drawn at all, with no empty line and no gap; a widget around it with `hideWhenEmpty` counts it as empty. Unset or false: drawn as before"

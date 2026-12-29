@@ -34,9 +34,11 @@ refetched `initialValues` are re-seeded so an idle form tracks server state; onc
 user touches any field, refetched values are never applied again (user input wins —
 `Form.tsx:285-292`).
 
-The related `submitDisabledWhenPristine` flag keeps the submit button disabled until at
-least one field differs from its initial value (initialValues overlaid on schema
-defaults) — useful for update forms.
+The related `submitDisabledWhenPristine` flag keeps the submit button disabled while
+no field differs from what the form opened with (initialValues overlaid on schema
+defaults) — useful for update forms. It is the count that `unsavedChangesBar` and a
+drawer's footer show: a field that was empty and is filled is a change, and so is one that
+is cleared; "empty" (no value, an empty text, list or object) is the same on both sides.
 
 ------------------------------------------------------------------------
 

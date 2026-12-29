@@ -85,3 +85,11 @@ describe('the agent and a service action: a change, never sent without the perso
     expect(agentDispatchOf({ id: 'n', type: 'navigate' } as unknown as WidgetAction, refs).mutating).toBe(false)
   })
 })
+
+describe('the agent and a refresh action: a read, whatever verb its ref names', () => {
+  it('is dispatched as it is, as a GET', () => {
+    const refresh: WidgetAction = { id: 'again', resourceRefId: 'ref', type: 'refresh' }
+    const refs = { items: [{ allowed: true, id: 'ref', path: '/call?name=x', payload: {}, verb: 'DELETE' as const }] }
+    expect(agentDispatchOf(refresh, refs)).toEqual({ mutating: false, toDispatch: refresh, verb: 'GET' })
+  })
+})

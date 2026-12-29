@@ -118,7 +118,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
             suffix={filtering ? <span className={styles.foldSearchCount}>{t('app.widgets.form.optional-search-count', { shown: shownEntries.length, total: entries.length })}</span> : null}
             value={query}
           />
-          <Segmented onChange={(value) => { setOnly(value as typeof only) }} options={options} value={only} />
+          <Segmented aria-label={t('app.common.segmented.label')} onChange={(value) => { setOnly(value as typeof only) }} options={options} value={only} />
         </div>
       ) : null}
       <HighlightContext.Provider value={filtering ? query : ''}>{searchable ? rows(entries, away) : rows(entries)}</HighlightContext.Provider>

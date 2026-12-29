@@ -36,6 +36,8 @@ export type VerifyView =
   | 'blocked'
 
 export interface VerifyCopyContext {
+  /** Ops of the set already written: said wherever the dialog would otherwise say that nothing was changed. */
+  applied?: number
   /** What the action is called in the sentence; the list entry's label. */
   label?: string
   /** When an earlier verification ran out. */
@@ -68,9 +70,10 @@ const OK_KEY: Partial<Record<VerifyView, Parameters<typeof t>[0]>> = {
 }
 
 const TEXT = (view: VerifyView, ctx: VerifyCopyContext): { title?: string; text?: string } => {
+  const applied = ctx.applied ?? 0
   switch (view) {
     case 'closed':
-      return { text: t('app.stepup.dialog.closed.text'), title: t('app.stepup.dialog.closed.title') }
+      return { text: applied > 0 ? t('app.stepup.dialog.closed.partial', { applied }) : t('app.stepup.dialog.closed.text'), title: t('app.stepup.dialog.closed.title') }
     case 'refused':
       return { text: t('app.stepup.dialog.refused.text'), title: t('app.stepup.dialog.refused.title') }
     case 'second-factor':
@@ -78,9 +81,9 @@ const TEXT = (view: VerifyView, ctx: VerifyCopyContext): { title?: string; text?
     case 'second-factor-refused':
       return { text: t('app.stepup.second-factor.refused-text'), title: t('app.stepup.second-factor.refused-title') }
     case 'different':
-      return { text: t('app.stepup.dialog.different.text', { username: ctx.username ?? '' }), title: t('app.stepup.dialog.different.title') }
+      return { text: applied > 0 ? t('app.stepup.dialog.different.partial', { applied, username: ctx.username ?? '' }) : t('app.stepup.dialog.different.text', { username: ctx.username ?? '' }), title: t('app.stepup.dialog.different.title') }
     case 'unreachable':
-      return { text: t('app.stepup.dialog.unreachable.text'), title: t('app.stepup.dialog.unreachable.title') }
+      return { text: applied > 0 ? t('app.stepup.dialog.unreachable.partial', { applied }) : t('app.stepup.dialog.unreachable.text'), title: t('app.stepup.dialog.unreachable.title') }
     case 'waiting':
       return { text: t('app.stepup.dialog.waiting') }
     default:
@@ -109,7 +112,7 @@ export const verifyDialogProps = (view: VerifyView, base: ModalFuncProps, ctx: V
       ...common,
       content: createElement('div', { 'data-testid': 'step-up-blocked' },
         createElement(Typography.Paragraph, null, t('app.stepup.dialog.blocked.text')),
-        createElement('div', { style: { alignItems: 'baseline', columnGap: 12, display: 'flex', flexWrap: 'wrap', rowGap: 4 } },
+        handlers.onFullPage === undefined ? null : createElement('div', { style: { alignItems: 'baseline', columnGap: 12, display: 'flex', flexWrap: 'wrap', rowGap: 4 } },
           createElement(Button, { danger, 'data-testid': 'step-up-full-page', onClick: handlers.onFullPage, style: { border: 0, fontWeight: 600, height: 'auto', padding: 0, textDecoration: 'underline' }, type: 'link' }, t('app.stepup.dialog.blocked.full-page')),
           ctx.fromForm ? createElement('span', { 'data-testid': 'step-up-lost' }, createElement(Typography.Text, null, t('app.stepup.dialog.blocked.lost'))) : null)),
       okButtonProps: base.okButtonProps,
@@ -122,9 +125,12 @@ export const verifyDialogProps = (view: VerifyView, base: ModalFuncProps, ctx: V
   const { text, title } = TEXT(view, ctx)
   if (view === 'needs') {
     const action = ctx.label && ctx.label !== '' ? ctx.label : defaultActionLabel()
-    const line = ctx.expiredAt === undefined
-      ? t('app.stepup.dialog.needs', { action })
-      : t('app.stepup.dialog.needs-expired', { time: clockTime(ctx.expiredAt, ctx.locale) })
+    let line = t('app.stepup.dialog.needs', { action })
+    if (ctx.applied !== undefined && ctx.applied > 0) {
+      line = t('app.stepup.dialog.needs-partial', { action, applied: ctx.applied })
+    } else if (ctx.expiredAt !== undefined) {
+      line = t('app.stepup.dialog.needs-expired', { time: clockTime(ctx.expiredAt, ctx.locale) })
+    }
     return {
       ...base,
       ...common,

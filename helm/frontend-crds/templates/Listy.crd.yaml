@@ -2186,6 +2186,56 @@ spec:
                       required:
                         - path
                       type: object
+                    sessionPick:
+                      description: counts this browser finishes with a value only the session holds, so the value never goes to the server.
+                      items:
+                        properties:
+                          days:
+                            additionalProperties:
+                              type: integer
+                            description: how many events each UTC day has (`YYYY-MM-DD` as key)
+                            type: object
+                          format:
+                            description: 'for an entry with no counts: the text written at `into`, with `{value}` replaced by the session value. Without it the value is written as it is'
+                            type: string
+                          into:
+                            description: 'where in widgetData the result is written: a dot path, a number for a list entry (`dataSource.0.descriptionParams.count`)'
+                            type: string
+                          key:
+                            description: 'the name of the series: how an entry of the first read finds its entry in the read of the day'
+                            type: string
+                          later:
+                            description: 'in the read of a day: the number of events after that day, from the same reading as `times`'
+                            type: integer
+                          minus:
+                            description: a second list of times whose count after the value is subtracted
+                            items:
+                              type: integer
+                            type: array
+                          minusDays:
+                            additionalProperties:
+                              type: integer
+                            description: as `days`, for the series whose count is subtracted
+                            type: object
+                          minusLater:
+                            description: as `later`, for the series whose count is subtracted
+                            type: integer
+                          removeWhenZero:
+                            description: a list entry of widgetData (`dataSource.0`) removed when the count is 0, when the series was not read, or when there is no usable value
+                            type: string
+                          times:
+                            description: the times of the events, epoch milliseconds, equal times repeated
+                            items:
+                              type: integer
+                            type: array
+                          value:
+                            description: 'the session value, by name. Known: `previousLogin`, the time of the previous sign-in. Another name is ignored'
+                            type: string
+                        required:
+                          - into
+                          - value
+                        type: object
+                      type: array
                     size:
                       description: antd List size
                       enum:

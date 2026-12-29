@@ -118,14 +118,20 @@ describe('it POSTs, with extras in the body (snowplow POST /export)', () => {
     const { fetchMock, seen } = capture()
     await runExport('http://sp/export?format=csv', '{"q":"nginx"}', 'csv', 'p.csv', { deliver, fetch: fetchMock })
     expect(seen[0].method).toBe('POST')
-    expect(JSON.parse(seen[0].body)).toEqual({ extras: { q: 'nginx' } })
+    expect(JSON.parse(seen[0].body)).toEqual({ extras: { export: 'true', q: 'nginx' } })
     expect(seen[0].url).not.toContain('extras=')
   })
 
-  it('sends an empty extras object when the widget has none', async () => {
+  it('keeps an `export` the widget already sends', async () => {
+    const { fetchMock, seen } = capture()
+    await runExport('http://sp/export?format=csv', '{"export":"summary","q":"nginx"}', 'csv', 'p.csv', { deliver, fetch: fetchMock })
+    expect(JSON.parse(seen[0].body)).toEqual({ extras: { export: 'summary', q: 'nginx' } })
+  })
+
+  it('says the read makes a file, when the widget has no extras of its own', async () => {
     const { fetchMock, seen } = capture()
     await runExport('http://sp/export?format=csv', null, 'csv', 'p.csv', { deliver, fetch: fetchMock })
-    expect(JSON.parse(seen[0].body)).toEqual({ extras: {} })
+    expect(JSON.parse(seen[0].body)).toEqual({ extras: { export: 'true' } })
   })
 
   it('declares JSON and adds no credential itself: the credential is the widget transport\'s', async () => {
@@ -156,5 +162,28 @@ describe('it POSTs, with extras in the body (snowplow POST /export)', () => {
     expect((outcome as { message: string }).message).toMatch(/could not be encoded for the export/)
     // Nothing was sent: there is no point asking snowplow to judge a filter we could not build.
     expect(seen).toEqual([])
+  })
+})
+
+describe('a widget that refuses its own export', () => {
+  const answered = (reason: string) => reply({ body: JSON.stringify({ message: `unable to evaluate rows path "… error(\\"export-refused:\\" + $refused) …": error: export-refused:${reason}` }), status: 400 })
+
+  it('says the reason by its catalog key, and saves nothing', async () => {
+    const outcome = await runExport('http://sp/export', null, 'csv', 'p.csv', { deliver, fetch: answered('app.audit.export.nothing-shared') })
+
+    expect(outcome).toEqual({ message: 'No namespace’s audit trail has been shared with you, so there is nothing to export.', ok: false })
+    expect(delivered).toEqual([])
+  })
+
+  it('says a reason with no key as it is written', async () => {
+    const outcome = await runExport('http://sp/export', null, 'csv', 'p.csv', { deliver, fetch: answered('Not for now.') })
+
+    expect(outcome).toEqual({ message: 'Not for now.', ok: false })
+  })
+
+  it('leaves any other message as snowplow wrote it', async () => {
+    const outcome = await runExport('http://sp/export', null, 'csv', 'p.csv', { deliver, fetch: reply({ body: JSON.stringify({ message: 'unable to evaluate rows path "… error(\\"export-refused:\\" + $refused) …": bad' }), status: 400 }) })
+
+    expect(outcome).toEqual({ message: 'unable to evaluate rows path "… error(\\"export-refused:\\" + $refused) …": bad', ok: false })
   })
 })
