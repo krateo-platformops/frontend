@@ -60,8 +60,8 @@ export const withoutExtras = (previous: ActionExtras, keys?: readonly string[]):
 }
 
 /**
- * How the last submit of each Form of this page ended when it was refused, kept with the page's extras so that it travels with
- * the reread an extra causes: that reread draws the Form's loading state, so the Form mounts again and its own state is gone.
+ * How the last submit of each Form of this page ended when it was refused, kept with the page's extras so that it outlives
+ * the reread an extra causes: the Form stays mounted through it (hooks/previousAnswer) unless the reread fails, which draws an error in its place.
  * Page memory only, like the extras: dropped when the page is left, never in a URL or a request, and held in a ref, because
  * nothing on the page may read again because a refusal was written. At most MAX_KEYS Forms are kept, the oldest dropped first.
  */

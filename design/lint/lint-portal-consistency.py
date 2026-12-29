@@ -249,6 +249,12 @@ def rule_row_nav_placeholder(crs):
     return out
 
 
+# The one place a "Back to" is drawn on purpose: the message shown INSTEAD of a resource that was not found, is not allowed
+# or was not read ("each failure is a message with a way out"). The page has no content then, so it is not a second way
+# back beside a page. By file name, so the next one has to be argued for here.
+BACK_LINK_WAY_OUT = {'resources-page/button.resource-detail-back.yaml'}
+
+
 def rule_back_link(crs):
     """P1 — one way back, and the breadcrumb is it.
 
@@ -256,6 +262,8 @@ def rule_back_link(crs):
     with "back to" so a sentence merely containing the phrase is not caught."""
     out = []
     for fname, doc in crs:
+        if fname in BACK_LINK_WAY_OUT:
+            continue
         for path, value in walk_strings(widget_data(doc)):
             if path.split('.')[-1].split('[')[0] in ('label', 'text', 'title') and BACK_LINK.match(value):
                 out.append((fname, f'{path} = "{value}" — the breadcrumb is the one way back'))
@@ -506,13 +514,29 @@ def rule_missing_target(crs):
         if plural:
             by_plural.setdefault(plural, set()).add(name)
 
+    # WHAT MAY NOT EXIST YET, by role, so no ref needs an exemption of its own:
+    #   * a POST target is being CREATED: by definition it is not there yet;
+    #   * a PATCH/PUT/DELETE target of a kind the set also POSTs (same group version and plural) is an
+    #     object the UI creates at runtime and then edits: the create is declared right beside it;
+    #   * a Layout's `effects` are optional: the frontend reads a 404 for one as "nothing to apply"
+    #     (WidgetRenderer `optional`), so an effect whose object is created at runtime (the tenant
+    #     Theme, until its first save) is not a parent silently losing a child.
+    # Anything else that names a CR the set does not have is still the deletion hazard above.
+    created_at_runtime = {(str(r.get('apiVersion') or ''), r.get('resource'))
+                          for _, d in crs for r in refs_of(d) if r.get('verb') == 'POST'}
     out = []
     for fname, doc in crs:
+        effects = set(e for e in (widget_data(doc).get('effects') or []) if isinstance(e, str))
         for ref in refs_of(doc):
             plural, name = ref.get('resource'), ref.get('name')
             api = str(ref.get('apiVersion') or '')
             # Only widget CRs live in this chart's template set; anything else is out of scope.
             if not plural or not name or 'widgets.templates.krateo.io' not in api:
+                continue
+            verb = ref.get('verb')
+            if name not in names and (verb == 'POST'
+                                      or (verb in ('PATCH', 'PUT', 'DELETE') and (api, plural) in created_at_runtime)
+                                      or ref.get('id') in effects):
                 continue
             # PRIMARY — plural-INDEPENDENT. Does a widget CR with this name exist at all? This is
             # the deletion hazard, and needing no plural knowledge means a stale or missing mapping
@@ -529,6 +553,10 @@ def rule_missing_target(crs):
             if plural in by_plural and name not in by_plural[plural]:
                 out.append((fname, f'resourcesRefs -> {name} exists but is not a `{plural}` — wrong resource for its kind'))
     return out
+
+
+# Where in widgetData a `resourceRefId` is an action's target and not a child (see rule_containment).
+ACTION_PATHS = ('actions', 'widgetActions')
 
 
 def rule_containment(crs):
@@ -582,7 +610,13 @@ def rule_containment(crs):
             for r in refs:
                 if isinstance(r, dict) and r.get('id') and r.get('resource'):
                     by_id[r['id']] = r['resource']
-        static = [v for p, v in walk_strings(wd) if p.endswith('resourceRefId')]
+        # CHILDREN ONLY. An action's `resourceRefId` (actions.rest[], its ops[], navigate, openDrawer,
+        # openModal, a Card's widgetActions) names what the action DOES (a write's target, a page, a
+        # drawer's content), never something the container holds, so it is not judged against
+        # `allowedResources`. A Form that declares the plurals of its fields and POSTs to `themes`
+        # was reported for holding a `themes`.
+        static = [v for p, v in walk_strings(wd)
+                  if p.endswith('resourceRefId') and not p.startswith(ACTION_PATHS)]
         # A templated `items` supersedes the static list; judge the template's literals too.
         for value in (static + template_ref_ids(doc)):
             plural = by_id.get(value)
@@ -778,36 +812,47 @@ def rule_page_header(crs):
         spec = doc.get('spec') or {}
         by_id = {r['id']: r for r in refs_of(doc) if r.get('id')}
 
-        candidates = []
+        static_first = None
         items = widget_data(doc).get('items')
         if isinstance(items, list) and items and isinstance(items[0], dict):
-            if items[0].get('resourceRefId'):
-                candidates.append(items[0]['resourceRefId'])
-        # The template's own first `resourceRefId` literal — these pages build `items` with jq,
-        # and the head of that list is a literal in the expression.
+            static_first = items[0].get('resourceRefId') or None
+        # The template's own first child. These pages build `items` with jq, and the head of that
+        # list is a literal -- or a conditional choosing between literals (`(if c then "a" else "b"
+        # end)`). Every id literal inside that first `{ ... }` is a possible first child, and ALL
+        # of them are judged: a page whose first child is one of two headers is fine, one of a
+        # header and a banner is not.
+        templated = []
         for entry in (spec.get('widgetDataTemplate') or []):
             if not isinstance(entry, dict) or not str(entry.get('forPath', '')).startswith('items'):
                 continue
-            found = re.search(r'resourceRefId"?\s*:\s*"([^"]+)"', str(entry.get('expression') or ''))
+            found = re.search(r'resourceRefId"?\s*:\s*([^}]*)\}', str(entry.get('expression') or ''))
             if found:
-                candidates.append(found.group(1))
+                templated = [i for i in re.findall(r'"([^"]+)"', found.group(1)) if i in by_id]
                 break
 
+        if static_first and templated and static_first not in templated:
+            return None, (f'its static first child ({static_first}) and its templated first child '
+                          f'({templated[0]}) disagree')
+        candidates = templated or ([static_first] if static_first else [])
         if not candidates:
             if spec.get('resourcesRefsTemplate') or 'items' in templated_paths(doc):
                 return None, 'its `items` are templated and the template names no literal first child'
             return None, 'it declares no items'
-        if len(set(candidates)) > 1:
-            return None, (f'its static first child ({candidates[0]}) and its templated first child '
-                          f'({candidates[1]}) disagree')
 
-        ref = by_id.get(candidates[0])
-        if not ref:
-            return None, f'its first child `{candidates[0]}` has no resourcesRefs entry'
-        target = resolve(ref.get('name'), ref.get('resource'))
-        if not target:
-            return None, f'its first child `{ref.get("name")}` resolves to nothing in this chart'
-        return target[1].get('kind'), ref.get('name')
+        kinds, names = set(), []
+        for cid in dict.fromkeys(candidates):
+            ref = by_id.get(cid)
+            if not ref:
+                return None, f'its first child `{cid}` has no resourcesRefs entry'
+            target = resolve(ref.get('name'), ref.get('resource'))
+            if not target:
+                return None, f'its first child `{ref.get("name")}` resolves to nothing in this chart'
+            kinds.add(target[1].get('kind'))
+            names.append(ref.get('name'))
+        if len(kinds) > 1:
+            # Report the first non-PageHeader kind so the message names the offender.
+            return sorted(kinds - {'PageHeader'})[0], ', '.join(names)
+        return kinds.pop(), ', '.join(names)
 
     out = []
     for root, page_file, page_doc in page_roots(crs):
@@ -1238,14 +1283,27 @@ RULES = {
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('target', help='a chart directory (rendered with helm), a directory of rendered YAML, or a single YAML file')
+    ap.add_argument('target', nargs='+', help='one or more chart directories (rendered with helm), '
+                                              'directories of rendered YAML, or single YAML files')
     ap.add_argument('--rule', help='comma-separated subset of: ' + ', '.join(RULES))
     ap.add_argument('--quiet', action='store_true', help='only print violations')
     args = ap.parse_args()
 
-    crs, unreadable = load_crs(args.target)
+    # Several targets, not one. The portal was a single chart holding every page until #261 split
+    # each page into its own chart; `page-discovery-alive` then reported ZERO page roots against
+    # helm/portal and failed the run, which is exactly what it is for. The cross-chart rules
+    # (dangling-ref, missing-target, containment) are only meaningful over the UNION of the shell
+    # and every page chart, so the union is what this lint now loads. Each CR's filename is
+    # prefixed with its chart so a violation is still locatable.
+    crs, unreadable = [], []
+    for target in args.target:
+        chart = os.path.basename(os.path.normpath(target))
+        t_crs, t_unreadable = load_crs(target)
+        crs.extend((f'{chart}/{fname}', doc) for fname, doc in t_crs)
+        unreadable.extend((f'{chart}/{fname}', err) for fname, err in t_unreadable)
     if not args.quiet:
-        print(f'lint-portal-consistency: {len(crs)} CRs from {args.target}')
+        print(f'lint-portal-consistency: {len(crs)} CRs from {len(args.target)} target(s): '
+              f'{", ".join(args.target)}')
     for fname, err in unreadable:
         print(f'  UNREADABLE {fname}: {err}', file=sys.stderr)
 

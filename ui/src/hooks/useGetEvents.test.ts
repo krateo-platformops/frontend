@@ -290,3 +290,58 @@ describe('useGetEvents — an event burst stays bounded', () => {
     expect(result.current.data?.[2]).toBe(older)
   })
 })
+
+/** The stream may send an occurrence again (its last seconds, or what `/events` already answered): the list holds it once. */
+describe('useGetEvents — an occurrence sent again is held once', () => {
+  afterEach(() => {
+    sseSubscriptions.length = 0
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const held = {
+    count: 1,
+    involvedObject: { kind: 'Pod', name: 'web', uid: 'object-1' },
+    lastTimestamp: '2026-01-01T10:00:00Z',
+    message: 'back-off restarting the container',
+    metadata: { name: 'web.1', uid: 'event-1' },
+    reason: 'BackOff',
+    type: 'Warning',
+  }
+
+  const mount = async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve([held]), ok: true, status: 200 })))
+    const { result } = renderHook(() => useGetEvents({}), { wrapper })
+    await waitFor(() => { expect(result.current.data).toHaveLength(1) })
+
+    return { push: (event: object) => { sseSubscriptions[0]?.onMessage?.(JSON.stringify(event)) }, result }
+  }
+
+  /** A last, different event: once it is shown, everything sent before it has been taken. */
+  const last = { ...held, message: 'last', metadata: { name: 'web.9', uid: 'event-9' } }
+
+  it('skips what the list already holds, from /events or from the stream', async () => {
+    const { push, result } = await mount()
+    const next = { ...held, message: 'pulled the image', metadata: { name: 'web.2', uid: 'event-2' } }
+    push(held)
+    push(next)
+    push(next)
+    push(held)
+    push(last)
+
+    await waitFor(() => { expect(result.current.data?.[0]?.message).toBe('last') })
+    expect(result.current.data?.map((event) => event.message)).toEqual(['last', 'pulled the image', held.message])
+  })
+
+  it('keeps a repeat of the same event, and another reason, message or time', async () => {
+    const { push, result } = await mount()
+    push({ ...held, count: 2, lastTimestamp: '2026-01-01T10:00:05Z' })
+    push({ ...held, reason: 'Unhealthy' })
+    push({ ...held, message: 'another message' })
+    push({ ...held, lastTimestamp: '2026-01-01T10:00:09Z' })
+    push(last)
+
+    await waitFor(() => { expect(result.current.data?.[0]?.message).toBe('last') })
+    expect(result.current.data).toHaveLength(6)
+  })
+})

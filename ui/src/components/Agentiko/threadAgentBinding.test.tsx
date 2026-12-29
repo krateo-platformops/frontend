@@ -184,3 +184,28 @@ describe('the same agent', () => {
     expect(storedCurrent()).toMatchObject({ agent: 'agentiko', contextId: 'ctx-old' })
   })
 })
+
+describe('the same agent name in another namespace', () => {
+  const MOVED_ENDPOINT = 'https://gateway.example/api/a2a/krateo-assistants/agentiko'
+
+  it('sends no contextId, keeps the history, and records the new namespace with the new contextId', async () => {
+    const { api } = await reloadWith(storedThread({ agent: 'agentiko', agentNamespace: 'krateo-system' }), MOVED_ENDPOINT)
+
+    act(() => { api().send('and now?') })
+
+    expect(harness.sends[0].request.contextId).toBeUndefined()
+    expect(api().messages.filter((message) => message.role === 'user')).toHaveLength(2)
+
+    act(() => { harness.sends[0].onFrame({ contextId: 'ctx-new', kind: 'session' }) })
+
+    expect(storedCurrent()).toMatchObject({ agentNamespace: 'krateo-assistants', contextId: 'ctx-new' })
+  })
+
+  it('a thread stored with no namespace is continued', async () => {
+    const { api } = await reloadWith(storedThread({ agent: 'agentiko' }), MOVED_ENDPOINT)
+
+    act(() => { api().send('and now?') })
+
+    expect(harness.sends[0].request.contextId).toBe('ctx-old')
+  })
+})

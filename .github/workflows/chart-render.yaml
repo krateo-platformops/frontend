@@ -28,6 +28,9 @@
 # scripts/test_chart_builder_gate.py covers helm/builder-gate's instances[].remoteMCPServerUrl: unset
 # renders byte-identical to the base branch's chart, set is exactly the RemoteMCPServer's spec.url,
 # and the schema refuses a non-http(s) value and an unknown instance key.
+#
+# scripts/test_chart_agent_namespace.py covers `agentNamespace` (helm/frontend) and `remoteMCPServer.namespace` (helm/builder-gate): unset renders
+# byte-identical to the base branch's charts, set moves only the assistants' address, and the schema refuses what is not a namespace name.
 name: chart-render
 
 on:
@@ -72,3 +75,4 @@ jobs:
           python3 scripts/test_chart_service.py
           python3 scripts/test_chart_builder_gate.py
           python3 scripts/test_chart_object_addresses.py
+          python3 scripts/test_chart_agent_namespace.py

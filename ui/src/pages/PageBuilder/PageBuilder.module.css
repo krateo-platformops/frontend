@@ -85,10 +85,25 @@
   min-width: 0;
 }
 
+.canvas {
+  border: 1px solid var(--border-color, rgb(0 0 0 / 10%));
+  border-radius: var(--border-radius, 8px);
+  display: flex;
+  flex: 3 1 420px;
+  flex-direction: column;
+  gap: var(--spacing-xsm);
+  min-width: 0;
+  padding: var(--spacing-sm);
+}
+
 .centre > .canvas {
   flex: 0 1 var(--split, 60%);
   min-height: 0;
   overflow: auto;
+}
+
+.result {
+  min-width: 0;
 }
 
 .centre > .result {
@@ -151,17 +166,6 @@
 
 /* Grows first and hardest. min-width:0 so a deeply nested page scrolls inside its own frame
    instead of pushing the other two columns off the row. */
-/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
-.canvas {
-  border: 1px solid var(--border-color, rgb(0 0 0 / 10%));
-  border-radius: var(--border-radius, 8px);
-  display: flex;
-  flex: 3 1 420px;
-  flex-direction: column;
-  gap: var(--spacing-xsm);
-  min-width: 0;
-  padding: var(--spacing-sm);
-}
 
 /* The tree — the keyboard route to the same edits the canvas performs by pointer, so it
    is a TOOL in this row, not a view of it. Bare rather than boxed: ObjectTreePanel draws its own
@@ -173,10 +177,6 @@
 
 /* Lives inside `.centre` now, under the canvas and above nothing. See `.centre` for why it moved,
    and SplitDivider for what it cost to have it anywhere else. */
-/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
-.result {
-  min-width: 0;
-}
 
 .tree {
   border: 1px solid var(--border-color, rgb(0 0 0 / 10%));

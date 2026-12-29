@@ -197,12 +197,6 @@ export interface Config {
      * audit + remediation-outcome loop depends on it); set explicit `false`/`"false"` to opt out
      * — absent/empty resolves ON. Safe on a CRD-less cluster because emission is best-effort. */
     PROVENANCE_ENABLED?: boolean | string
-    /** Base URL of the Wave-4 helm-render dry-run service (`POST {chart, values}` to
-     * `${RENDER_API_BASE_URL}/render` → rendered manifests, NO cluster write). Optional
-     * — the service is not deployed everywhere yet: when absent/empty the Agentiko
-     * `previewBlueprint` verb degrades to a graceful "preview unavailable" chip and
-     * issues ZERO network calls (see components/Agentiko/previewHandlers.ts). */
-    RENDER_API_BASE_URL?: string
     /** Namespace of the QUARANTINED preview sandbox (portal-builder Addendum A.2 —
      * previewPage v2). When set, the Agentiko `previewPage` verb APPLIES the draft
      * widget CRs into EXACTLY this namespace (through the gated set fabric, under the

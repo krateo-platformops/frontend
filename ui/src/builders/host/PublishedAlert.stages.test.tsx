@@ -36,7 +36,7 @@ const serve = (objects: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn
 
 const compdef = { status: { conditions: [{ status: 'True', type: 'Ready' }], managed: { group: 'composition.krateo.io', resource: 'builderpublishes', storedVersions: ['v1-0-0'], version: 'v1-0-0' } } }
 const ready = { status: { conditions: [{ status: 'True', type: 'Ready' }] } }
-const lr = (fileName: string, synced: 'True' | 'False', message = '') => ({ spec: { fromResource: { fileName }, toRepo: { path: '/' } }, status: { conditions: [{ message, status: synced, type: 'Synced' }] } })
+const lr = (fileName: string, synced: 'True' | 'False', message = '') => ({ spec: { fromResource: { fileName }, toRepo: { path: '/' } }, status: { conditions: [{ message, status: synced, type: 'Synced' }, ...(synced === 'True' ? [{ status: 'True', type: 'Ready' }] : [])] } })
 
 const draw = () => render(
   <MemoryRouter>

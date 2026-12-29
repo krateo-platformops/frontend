@@ -9,8 +9,7 @@
  *     work, and a silent refusal reads as a dead button.
  *   - A render LINTS FIRST: a lint-dirty chart sends nothing anywhere and is disarmed.
  *   - A render goes through the `blueprint-render` RESTAction over snowplow /call ONLY, under the
- *     person's own credential. Never the direct render-service fallback the agent's verb keeps for old
- *     installs: that is a browser fetch outside /call, which builder surfaces must not make. A
+ *     person's own credential: a builder surface makes no browser fetch outside /call. A
  *     CONTROLLER renders the same way through its Builder's `controller-render-draft` (T9,
  *     frontend#413; pages/ControllerBuilder/controllerRender.ts), and has no fallback at all.
  *   - A controller START with no Kind placed renders nothing — there is nothing to generate yet — and

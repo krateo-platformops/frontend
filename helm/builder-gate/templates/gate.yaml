@@ -180,7 +180,7 @@ apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:
   name: {{ $name }}
-  namespace: {{ $.Release.Namespace }}
+  namespace: {{ $.Values.remoteMCPServer.namespace | default $.Release.Namespace }}
   labels:
     {{- include "builder-gate.labels" $ctx | nindent 4 }}
 spec:

@@ -530,7 +530,14 @@
       "title": "Agent name",
       "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
       "maxLength": 63,
-      "description": "The orchestrator Agent the portal talks to, in both gateway modes. With agentgateway.enabled and a gateway origin as the base URL, the A2A URL is <origin>/api/a2a/<release-namespace>/<agentName>. Otherwise, when config sets neither AGENTIKO_API_BASE_URL nor AUTOPILOT_API_BASE_URL, the base URL is /<agentName>, the same-origin nginx location for that Agent. An explicitly set base URL wins. Not defaulted here: an unset key falls back to values.yaml (agentiko)."
+      "description": "The orchestrator Agent the portal talks to, in both gateway modes. With agentgateway.enabled and a gateway origin as the base URL, the A2A URL is <origin>/api/a2a/<assistants-namespace>/<agentName> (agentNamespace, else the release namespace). Otherwise, when config sets neither AGENTIKO_API_BASE_URL nor AUTOPILOT_API_BASE_URL, the base URL is /<agentName>, the same-origin nginx location for that Agent. An explicitly set base URL wins. Not defaulted here: an unset key falls back to values.yaml (agentiko)."
+    },
+    "agentNamespace": {
+      "type": "string",
+      "title": "Assistants' namespace",
+      "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63,
+      "description": "The namespace of kagent and the assistants. Empty or unset: the release namespace in the gateway's A2A path, and krateo-system behind the nginx /<agentName>/ proxies. Set, both use it (the proxies through the container's FRONTEND_AGENT_NAMESPACE). Not defaulted here: an unset key falls back to values.yaml (empty)."
     },
     "publicNamespace": {
       "type": "string",
@@ -550,7 +557,7 @@
       "type": "object",
       "title": "Agent gateway",
       "additionalProperties": false,
-      "description": "An agentgateway data plane in front of kagent that validates and forwards the caller's JWT. The portal always sends the user's Bearer on its Agentiko A2A calls; when enabled, an AUTOPILOT_API_BASE_URL holding the gateway's ORIGIN becomes <origin>/api/a2a/<release-namespace>/<agentName> (top-level agentName), so the browser calls the gateway directly (cross-origin, kagent-ui out of the path) and the token is validated with per-user agent/tool/delegation RBAC applied. The Evidence panel's session read is derived from the same value and authorized by the gateway's sessionTrace clause. A relative value is left untouched, keeping the same-origin nginx proxy (/<agentName>/ when the base URL is derived). Needs the kagent controller in trusted-proxy mode; the Krateo installer wires both from its own agentgateway.enabled.",
+      "description": "An agentgateway data plane in front of kagent that validates and forwards the caller's JWT. The portal always sends the user's Bearer on its Agentiko A2A calls; when enabled, an AUTOPILOT_API_BASE_URL holding the gateway's ORIGIN becomes <origin>/api/a2a/<assistants-namespace>/<agentName> (top-level agentNamespace and agentName), so the browser calls the gateway directly (cross-origin, kagent-ui out of the path) and the token is validated with per-user agent/tool/delegation RBAC applied. The Evidence panel's session read is derived from the same value and authorized by the gateway's sessionTrace clause. A relative value is left untouched, keeping the same-origin nginx proxy (/<agentName>/ when the base URL is derived). Needs the kagent controller in trusted-proxy mode; the Krateo installer wires both from its own agentgateway.enabled.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -708,7 +715,7 @@
         "AUTOPILOT_API_BASE_URL": {
           "type": "string",
           "title": "Autopilot API base URL",
-          "description": "Unset: derived as /<agentName>, the same-origin nginx location for that Agent. Set it to override; \"\" hides the rail. With agentgateway.enabled, the gateway ORIGIN, to which the chart appends /api/a2a/<release-namespace>/<agentName>."
+          "description": "Unset: derived as /<agentName>, the same-origin nginx location for that Agent. Set it to override; \"\" hides the rail. With agentgateway.enabled, the gateway ORIGIN, to which the chart appends /api/a2a/<assistants-namespace>/<agentName>."
         },
         "AGENTIKO_AVAILABLE": {
           "type": "string",

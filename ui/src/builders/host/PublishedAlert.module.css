@@ -1,0 +1,4 @@
+/* A stage's description may be two lines: our sentence, and the provider's message under it. */
+.stages {
+  white-space: pre-line;
+}

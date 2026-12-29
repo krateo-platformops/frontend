@@ -1,14 +1,14 @@
 /**
  * FE-B1 previewBlueprint INLINE-DRAFT mode — handler-level coverage (pure logic, the
  * drawer mocked at the previewBus seam, fetch stubbed):
- *   - happy path: rawTemplates in → POST /render with {rawTemplates, values} (and NO
- *     chart key) → drawer carries the rendered objects AND the create-form schema
+ *   - happy path: rawTemplates in → the `blueprint-render` RESTAction with {rawTemplates, values}
+ *     in ?extras (and NO chart key) → drawer carries the rendered objects AND the create-form schema
  *     (verbatim draft values.schema.json);
  *   - exactly-one-of: both chart+rawTemplates, neither, or a malformed tree → denied
  *     (null), no fetch, no drawer — never a crash;
  *   - FE-B2 gate: a #46-class schema default or an over-cap draft → drawer verdicts
  *     only, ZERO network ("draft rejected" chip);
- *   - graceful absence: no renderBaseUrl → the unchanged "unavailable" chip, no fetch;
+ *   - graceful absence: no RESTAction transport → the unchanged "unavailable" chip, no fetch;
  *   - a render {error} on an inline draft is CONTENT, and suppresses the form section.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,10 +24,11 @@ vi.mock('./previewBus', () => ({ openAgentikoPreview: vi.fn() }))
 
 const openPreviewMock = vi.mocked(openAgentikoPreview)
 
-const makeDeps = (renderBaseUrl?: string): VerbDeps => ({
+const makeDeps = (): VerbDeps => ({
+  frontendNamespace: 'krateo-system',
   handleAction: vi.fn((): Promise<void> => Promise.resolve()),
   routePatterns: [],
-  ...(renderBaseUrl ? { renderBaseUrl } : {}),
+  snowplowBaseUrl: 'http://snowplow.local',
 })
 
 const asProposal = (extra: Record<string, unknown>): PortalActionProposal =>
@@ -53,11 +54,13 @@ beforeEach(() => {
 })
 
 describe('previewBlueprint inline-draft mode (FE-B1)', () => {
-  it('happy path: POSTs {rawTemplates, values} (no chart key) and opens the drawer with objects + form schema', async () => {
+  it('happy path: sends {rawTemplates, values} (no chart key) and opens the drawer with objects + form schema', async () => {
     const fetchMock = vi.fn((..._args: unknown[]) => Promise.resolve({
       json: () => Promise.resolve({
-        objects: [{ apiVersion: 'apps/v1', kind: 'Deployment', name: 'pg-app', namespace: 'demo', yaml: 'kind: Deployment' }],
-        valuesSchema: JSON.parse(SCHEMA_TEXT) as unknown,
+        status: {
+          objects: [{ apiVersion: 'apps/v1', kind: 'Deployment', name: 'pg-app', namespace: 'demo', yaml: 'kind: Deployment' }],
+          valuesSchema: JSON.parse(SCHEMA_TEXT) as unknown,
+        },
       }),
       ok: true,
       status: 200,
@@ -65,11 +68,12 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
     vi.stubGlobal('fetch', fetchMock)
     const chip = await previewBlueprintSpec.apply(
       asProposal({ rawTemplates: DRAFT, values: { size: 'M' } }),
-      makeDeps('http://render.local'),
+      makeDeps(),
     )
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0][0]).toBe('http://render.local/render')
-    const body = JSON.parse((fetchMock.mock.calls[0][1] as { body: string }).body) as Record<string, unknown>
+    const url = new URL(fetchMock.mock.calls[0][0] as string)
+    expect(url.searchParams.get('name')).toBe('blueprint-render')
+    const body = JSON.parse(url.searchParams.get('extras') ?? '{}') as Record<string, unknown>
     expect(body.rawTemplates).toEqual(DRAFT)
     expect(body.values).toEqual({ size: 'M' })
     expect(body.chart).toBeUndefined()
@@ -89,7 +93,7 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
   it('denies ambiguous or malformed args: both sources, neither, or a bad tree — no fetch, no drawer', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const deps = makeDeps('http://render.local')
+    const deps = makeDeps()
     const both = asProposal({ chart: { url: 'oci://ghcr.io/x/y' }, rawTemplates: DRAFT })
     const empty = asProposal({ rawTemplates: {} })
     const nonString = asProposal({ rawTemplates: { 'Chart.yaml': 42 } })
@@ -118,7 +122,7 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
         type: 'object',
       }),
     }
-    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: bad }), makeDeps('http://render.local'))
+    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: bad }), makeDeps())
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openPreviewMock).toHaveBeenCalledTimes(1)
     const payload = openedPayload()
@@ -139,7 +143,7 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
     // Kind 42: inside the budget at 0.1.0, one over it at 10.20.30 (41). A page would pass; this is not one.
     const name = `a${'b'.repeat(41)}`
     const bumped = { ...DRAFT, 'Chart.yaml': `apiVersion: v2\nname: ${name}\nversion: 10.20.30\n` }
-    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: bumped }), makeDeps('http://render.local'))
+    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: bumped }), makeDeps())
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openedPayload().problems?.join('\n')).toContain('at version 10.20.30 the Kind (the name without dashes) can be at most 41 characters')
     expect(chip?.label).toBe(`preview ${name} (draft rejected)`)
@@ -149,17 +153,17 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     const oversized = { ...DRAFT, 'templates/blob.yaml': 'x'.repeat(RAW_TEMPLATES_MAX_BYTES + 1) }
-    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: oversized }), makeDeps('http://render.local'))
+    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: oversized }), makeDeps())
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openPreviewMock).toHaveBeenCalledTimes(1)
     expect(openedPayload().problems?.[0]).toContain('512 KiB')
     expect(chip?.label).toBe('preview pg-app (draft rejected)')
   })
 
-  it('no renderBaseUrl → the unchanged graceful "unavailable" chip, ZERO network (inline mode too)', async () => {
+  it('no RESTAction transport → the unchanged graceful "unavailable" chip, ZERO network (inline mode too)', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: DRAFT }), makeDeps())
+    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: DRAFT }), { ...makeDeps(), snowplowBaseUrl: undefined })
     expect(chip).toEqual({ label: RENDER_UNAVAILABLE_LABEL, readOnly: true, verb: 'previewBlueprint' })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openPreviewMock).not.toHaveBeenCalled()
@@ -167,11 +171,11 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
 
   it('a render {error} on an inline draft is CONTENT — and suppresses the form section', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
-      json: () => Promise.resolve({ error: 'template: deployment.yaml: function "boom" not defined' }),
+      json: () => Promise.resolve({ status: { error: 'template: deployment.yaml: function "boom" not defined' } }),
       ok: true,
       status: 200,
     })))
-    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: DRAFT }), makeDeps('http://render.local'))
+    const chip = await previewBlueprintSpec.apply(asProposal({ rawTemplates: DRAFT }), makeDeps())
     expect(openPreviewMock).toHaveBeenCalledTimes(1)
     const payload = openedPayload()
     // Not held (the gate never arms on a failed render), so its Chart files must not be editable.
@@ -187,15 +191,17 @@ describe('previewBlueprint inline-draft mode (FE-B1)', () => {
   it('remote-chart mode still works and now carries the RESPONSE valuesSchema as the form schema', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
       json: () => Promise.resolve({
-        objects: [],
-        valuesSchema: { properties: { size: { type: 'string' } }, type: 'object' },
+        status: {
+          objects: [],
+          valuesSchema: { properties: { size: { type: 'string' } }, type: 'object' },
+        },
       }),
       ok: true,
       status: 200,
     })))
     await previewBlueprintSpec.apply(
       asProposal({ chart: { url: 'oci://ghcr.io/x/aws-vpc' } }),
-      makeDeps('http://render.local'),
+      makeDeps(),
     )
     expect(openedPayload().formSchema).toBe(JSON.stringify({ properties: { size: { type: 'string' } }, type: 'object' }))
   })

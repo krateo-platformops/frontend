@@ -21,7 +21,7 @@
  * shared held-draft store; the previewPage branch in finalize populates it via these helpers.
  */
 
-import { dump, load } from 'js-yaml'
+import { dump, loadAll } from 'js-yaml'
 
 import { compositionKind } from '../../pages/BlueprintBuilder/chartIdentity'
 import { ociChartLocation } from '../../pages/BlueprintBuilder/startChart'
@@ -296,6 +296,49 @@ export const pageDraftFiles = (widgets: readonly unknown[]): Record<string, stri
  * carry a chart. A page that ships as its own chart inverts that test silently, so the fact is
  * carried now instead of re-derived from a coincidence.
  */
+/** A template of a page draft that is no widget to the builder, and why. It stays in the draft and is published as it is. */
+export type UnreadableFile =
+  | { file: string; why: 'helm' | 'not-widget' }
+  /** `line` is absent when the parser names none. */
+  | { file: string; why: 'yaml'; line?: number }
+
+/** A template of the chart: YAML under templates/, not a Helm partial (`_name`). Everything else in a chart is no widget by design. */
+const isTemplateFile = (file: string): boolean =>
+  file.startsWith(`${PAGE_TEMPLATES_DIR}/`) && /\.ya?ml$/.test(file) && !file.slice(file.lastIndexOf('/') + 1).startsWith('_')
+
+const asWidget = (document: unknown): Record<string, unknown> | null => {
+  const cr = document && typeof document === 'object' && !Array.isArray(document) ? (document as Record<string, unknown>) : null
+  const metadata = cr?.metadata && typeof cr.metadata === 'object' ? (cr.metadata as Record<string, unknown>) : null
+  return cr && typeof cr.kind === 'string' && cr.kind && metadata && typeof metadata.name === 'string' && metadata.name ? cr : null
+}
+
+/**
+ * The widgets of a page draft, every document of every template, and the templates the builder had to leave something out of.
+ * An empty file, a file of comments only and an empty document are neither.
+ */
+export const readPageDraft = (files: Record<string, string>): { unreadable: UnreadableFile[]; widgets: Record<string, unknown>[] } => {
+  const widgets: Record<string, unknown>[] = []
+  const unreadable: UnreadableFile[] = []
+  for (const file of Object.keys(files).filter(isTemplateFile).sort()) {
+    const templated = files[file].includes('{{')
+    let documents: unknown[]
+    try {
+      documents = loadAll(files[file])
+    } catch (error) {
+      const line = (error as { mark?: { line?: number } }).mark?.line
+      unreadable.push(templated ? { file, why: 'helm' } : { file, why: 'yaml', ...(line === undefined ? {} : { line: line + 1 }) })
+      continue
+    }
+    const present = documents.filter((document) => document !== null && document !== undefined)
+    const read = present.map(asWidget).filter((cr): cr is Record<string, unknown> => cr !== null)
+    widgets.push(...read)
+    if (read.length < present.length) {
+      unreadable.push({ file, why: templated ? 'helm' : 'not-widget' })
+    }
+  }
+  return { unreadable, widgets }
+}
+
 /**
  * The INVERSE of pageDraftFiles: the held tree back to the widget CRs it was built from.
  *
@@ -317,30 +360,7 @@ export const pageDraftFiles = (widgets: readonly unknown[]): Record<string, stri
  * that does not parse, or parses to something that is not a CR, is skipped rather than failing the
  * whole set: one malformed file should cost its own widget, not the preview.
  */
-export const pageDraftWidgets = (files: Record<string, string>): Record<string, unknown>[] => {
-  const widgets: Record<string, unknown>[] = []
-  for (const key of Object.keys(files).sort()) {
-    if (!key.startsWith(`${PAGE_TEMPLATES_DIR}/`) || !key.endsWith('.yaml')) {
-      continue
-    }
-    let parsed: unknown
-    try {
-      parsed = load(files[key])
-    } catch {
-      continue
-    }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      continue
-    }
-    const cr = parsed as Record<string, unknown>
-    const metadata = cr.metadata && typeof cr.metadata === 'object' ? (cr.metadata as Record<string, unknown>) : null
-    if (typeof cr.kind !== 'string' || !cr.kind || !metadata || typeof metadata.name !== 'string' || !metadata.name) {
-      continue
-    }
-    widgets.push(cr)
-  }
-  return widgets
-}
+export const pageDraftWidgets = (files: Record<string, string>): Record<string, unknown>[] => readPageDraft(files).widgets
 
 export const isPageDraft = (held: Pick<BlueprintDraftHeld, 'kind'>): boolean => held.kind === 'page'
 

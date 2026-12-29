@@ -26,7 +26,7 @@ NET=nginx-test-$$; docker network create "$NET" >/dev/null
 # The stand-in sets one of the security headers itself, as an upstream may: the portal must keep it and add no second one.
 BIG=$(head -c 3000 /dev/zero | tr '\0' 'a')   # an answer far above gzip_min_length, of the kinds the agents send
 printf 'server { listen 8080; add_header Referrer-Policy "no-referrer" always; location ~ /big-stream$ { default_type text/event-stream; return 200 "%s"; } location ~ /big-json$ { default_type application/json; return 200 "%s"; } location / { return 200 "AGENT $request_method $request_uri"; } }\n' "$BIG" "$BIG" > "$W/agent.conf"; chmod a+r "$W/agent.conf"
-A=$(docker create --network "$NET" --network-alias kagent-ui.krateo-system.svc.cluster.local "$IMAGE")
+A=$(docker create --network "$NET" --network-alias kagent-ui.krateo-system.svc.cluster.local --network-alias kagent-ui.krateo-assistants.svc.cluster.local "$IMAGE")
 C=$(docker create --network "$NET" -p 127.0.0.1::8080 "$IMAGE")
 trap 'docker rm -f "$C" "$A" >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; rm -rf "$W"' EXIT
 docker cp -q "$W/agent.conf" "$A:/etc/nginx/conf.d/default.conf"; docker start "$A" >/dev/null
@@ -155,6 +155,35 @@ https://b.example" "*"; do
   X=$(portal "$odd"); EXTRA="$EXTRA $X"
   docker start -a "$X" >"$W/start.log" 2>&1 || true
   if [ "$(docker inspect -f '{{.State.Running}}' "$X")" = false ] && grep -q "FRONTEND_FRAME_ANCESTORS" "$W/start.log"; then echo "[PASS] '$(printf %s "$odd" | head -1)' stops the start with a message"; else echo "[FAIL] '$(printf %s "$odd" | head -1)' did not stop the start"; bad=$((bad + 1)); fi
+done
+# THE ASSISTANTS' NAMESPACE (FRONTEND_AGENT_NAMESPACE, the chart's agentNamespace). Unset: the running file names
+# krateo-system, as the file did before the variable existed. Set: no `set` or `rewrite` line does, and the requests
+# reach the other namespace's address. Not a namespace name: the container does not start.
+conf() { docker exec "$1" nginx -T 2>/dev/null; }
+agent_lines() { conf "$1" | grep -E '^[[:space:]]*(set|rewrite)[[:space:]].*(kagent-ui\.|/api/a2a/)'; }
+n=$(agent_lines "$C" | grep -c 'krateo-system' || true)
+if [ "$n" = 6 ] && ! conf "$C" | grep -q '__AGENT_NAMESPACE__'; then echo "[PASS] unset: the six lines name krateo-system"; else echo "[FAIL] unset: $n lines name krateo-system (want 6), or the placeholder is left"; bad=$((bad + 1)); fi
+namespaced() {  # the value of FRONTEND_AGENT_NAMESPACE; prints the container id
+  local c; c=$(docker create --network "$NET" -p 127.0.0.1::8080 -e "FRONTEND_AGENT_NAMESPACE=$1" "$IMAGE")
+  docker cp -q "$W/app" "$c:/app"; docker cp -q "$W/default.conf" "$c:/etc/nginx/conf.d/default.conf"
+  docker cp -q "$W/headers.inc" "$c:/etc/nginx/conf.d/krateo-security-headers.inc"; docker cp -q "$W/hook.sh" "$c:/docker-entrypoint.d/40-krateo-resolver.sh"
+  echo "$c"
+}
+M=$(namespaced krateo-assistants); EXTRA="$EXTRA $M"
+docker start "$M" >/dev/null
+for _ in $(seq 1 40); do [ -n "$(docker port "$M" 8080/tcp 2>/dev/null)" ] && break; sleep 0.25; done
+MB="http://$(docker port "$M" 8080/tcp | head -1)"
+for _ in $(seq 1 60); do curl -s -o /dev/null "$MB/" && break; sleep 0.5; done
+total=$(agent_lines "$M" | grep -c . || true); old=$(agent_lines "$M" | grep -c 'krateo-system' || true); new=$(agent_lines "$M" | grep -c 'krateo-assistants' || true)
+if [ "$total" = 6 ] && [ "$old" = 0 ] && [ "$new" = 6 ] && docker exec "$M" nginx -t >/dev/null 2>&1; then echo "[PASS] set: six lines name krateo-assistants, none krateo-system, nginx -t succeeds"; else echo "[FAIL] set: $total lines, $new name krateo-assistants, $old krateo-system"; bad=$((bad + 1)); fi
+saved=$BASE; BASE=$MB
+for a in agentiko autopilot; do ask "AGENT GET /api/a2a/krateo-assistants/$a/" "/$a/"; ask "AGENT GET /api/sessions/x" "/$a/sessions/x"; done
+BASE=$saved
+for odd in 'a;b' 'Krateo' '-a' 'a-' 'a.b' 'a b' 'a|b' "$(printf 'a%.0s' $(seq 1 64))" 'krateo-assistants
+other'; do
+  X=$(namespaced "$odd"); EXTRA="$EXTRA $X"
+  timeout 30 docker start -a "$X" >"$W/start.log" 2>&1 || true
+  if [ "$(docker inspect -f '{{.State.Running}}' "$X")" = false ] && grep -q "FRONTEND_AGENT_NAMESPACE" "$W/start.log"; then echo "[PASS] namespace '$(printf %s "$odd" | head -1)' stops the start with a message"; else echo "[FAIL] namespace '$(printf %s "$odd" | head -1)' did not stop the start"; bad=$((bad + 1)); fi
 done
 # COMPRESSION: the portal's own files go out gzipped to a browser that asks for it, a proxied answer never does, and nothing else
 # about an answer changes (headers, validators, 404s). Each check below is RED on a config without compression.

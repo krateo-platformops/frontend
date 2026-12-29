@@ -480,3 +480,40 @@ describe('repository visibility is the publisher’s choice, per publish', () =>
     expect(target).toEqual({ base: 'main', owner: 'o', repo: 'r', visibility: undefined })
   })
 })
+
+describe('unreadable chart files hold the confirm until "Publish anyway" is ticked', () => {
+  const ask = async (unreadable?: { file: string; line?: number }[]) => {
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'orders', unreadable })
+      return Promise.resolve()
+    })
+  }
+  const confirm = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Confirm destination' })
+  const tick = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Publish anyway' })
+
+  it('names file and line, waits for the tick, waits again when it is removed, and forgets it', async () => {
+    render(<PublishTargetFormHost />)
+    await ask([{ file: 'values.yaml', line: 14 }])
+
+    expect(screen.getByTestId('publish-unreadable').textContent).toContain('values.yaml (line 14)')
+    expect(confirm().disabled).toBe(true)
+    fireEvent.click(tick())
+    expect(confirm().disabled).toBe(false)
+    fireEvent.click(tick())
+    expect(confirm().disabled).toBe(true)
+
+    fireEvent.click(tick())
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel publish' }))
+    await ask([{ file: 'values.yaml', line: 14 }])
+
+    expect(tick().checked).toBe(false)
+    expect(confirm().disabled).toBe(true)
+
+    // Repaired while the window was closed: the next one is as ever.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel publish' }))
+    await ask()
+
+    expect(screen.queryByTestId('publish-unreadable')).toBeNull()
+    expect(confirm().disabled).toBe(false)
+  })
+})

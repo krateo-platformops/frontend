@@ -4,11 +4,19 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useConfigContext } from '../context/ConfigContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
+import { occurrenceOf } from '../utils/eventOccurrence'
 import type { SSEK8sEvent } from '../utils/types'
 
 import type { EventScope } from './sseClient'
 
 const MAX_EVENTS = 200
+
+/** The list with `event` on top, capped; the same list when it already holds this occurrence. */
+const withEvent = (held: SSEK8sEvent[], event: SSEK8sEvent): SSEK8sEvent[] => {
+  const occurrence = occurrenceOf(event)
+
+  return held.some((other) => occurrenceOf(other) === occurrence) ? held : [event, ...held].slice(0, MAX_EVENTS)
+}
 
 /**
  * The events feed (GET /events) and its live stream (/notifications) — the notifications bell's data.
@@ -79,7 +87,7 @@ export function useGetEvents({ registerToSSE = true, topic = 'krateo' }: { topic
           const data = JSON.parse(raw) as SSEK8sEvent
           // Capped on every event: a background tab defers react-query's notifications, and during an
           // event burst each pending notification pins the list it carries.
-          queryClient.setQueryData(queryKey, (prev: SSEK8sEvent[]) => [data, ...(prev || [])].slice(0, MAX_EVENTS))
+          queryClient.setQueryData(queryKey, (prev: SSEK8sEvent[]) => withEvent(prev || [], data))
         } catch (error) {
           console.error('Error parsing event data:', error)
         }

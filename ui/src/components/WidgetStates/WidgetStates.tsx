@@ -3,6 +3,7 @@ import { type ReactNode, useContext, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { RoutesContext } from '../../context/routesContextObject'
+import { useStaleAnswer } from '../../context/StaleAnswerContext'
 import { type AppMessageKey, useTranslation } from '../../i18n'
 import { isPublicPath } from '../../public/publicPath'
 import { carryScopeParams } from '../../utils/navigation'
@@ -31,14 +32,25 @@ export const WidgetLoading = ({ atTop = false }: { atTop?: boolean }) => (
  * C14 exists to prevent, and the Portal Builder had already drifted that way.
  *
  * Optional, so every existing caller is unchanged and renders the same markup as before.
+ *
+ * While the widget shows the PREVIOUS selection's answer (context/StaleAnswerContext), nobody knows yet whether the
+ * new one is empty: a loading placeholder stands there, with no words and no picture of "nothing".
  */
-export const WidgetEmpty = ({ children, description }: { children?: ReactNode; description?: ReactNode }) => (
-  <div className={styles.empty}>
-    <Empty description={description} image={Empty.PRESENTED_IMAGE_SIMPLE}>
-      {children}
-    </Empty>
-  </div>
-)
+export const WidgetEmpty = ({ children, description }: { children?: ReactNode; description?: ReactNode }) => {
+  const stale = useStaleAnswer()
+
+  return (
+    <div className={styles.empty}>
+      {stale
+        ? <Skeleton active paragraph={{ rows: 2 }} title={false} />
+        : (
+          <Empty description={description} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+            {children}
+          </Empty>
+        )}
+    </div>
+  )
+}
 
 /** A text with `marked` parts drawn as code, the marks left out: the technical text names fields in backticks. */
 const withCodeMarks = (text: string): ReactNode[] => {

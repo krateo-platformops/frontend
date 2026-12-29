@@ -55,6 +55,8 @@ export interface PersistedThread {
    * value as `autopilot` (LEGACY_THREAD_AGENT). No storage migration rewrites old records.
    */
   agent?: string
+  /** The namespace of that agent, when the A2A address named one. A thread without it matches any namespace. */
+  agentNamespace?: string
   messages: AgentikoMessage[]
   /** Derived from the first user message (truncated) — the history-list label. */
   title: string

@@ -57,6 +57,7 @@ import { lintHeldDraft } from './proposedChart'
 import { heldDraftIdentity, type PublishCompileResult } from './publishCompile'
 import { lockedFor, publishedLocks } from './publishedLocks'
 import { askPublishDestination, type PublishInitiator, type PublishTargetRequest } from './publishTargetForm'
+import { unreadableChartFiles } from './publishUnreadable'
 import type { AgentikoActionChip } from './types'
 import type { DraftAutosave } from './useDraftAutosave'
 
@@ -266,7 +267,7 @@ export const runDraftPublish = async (
       ...(publisher.projection(held.files) ? [PROJECTION_BUNDLE_PATH] : []),
     ]).size,
   } : undefined
-  const dest = await askPublishDestination(proposal, publisher.formKind, destRepo, bt.owner, slug ? { seeded: sourceUrl !== null, slug } : undefined, deps.initiator ?? 'autopilot', summary)
+  const dest = await askPublishDestination(proposal, publisher.formKind, destRepo, bt.owner, slug ? { seeded: sourceUrl !== null, slug } : undefined, deps.initiator ?? 'autopilot', summary, held ? unreadableChartFiles(held.files) : undefined)
 
   if (!dest) {
     return denied('publish cancelled — destination not confirmed', held, true)

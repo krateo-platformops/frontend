@@ -8,6 +8,7 @@ import { useConfigContext } from '../context/ConfigContext'
 import { usePageActionExtrasWriter } from '../context/PageActionExtrasContext'
 import { usePageParams } from '../context/PageParamsContext'
 import { useRoutesContext } from '../context/RoutesContext'
+import { useStaleAnswer } from '../context/StaleAnswerContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type InteractionHeld } from '../otel/interactions'
 import { showTimeoutNotice } from '../stepup/timeoutNotice'
@@ -26,14 +27,15 @@ import { openModal } from '../widgets/Modal/Modal'
 import { asJsonPatch, type ChangedRuntime, refusedAsChanged, shownAsChanged, startChangedWrite } from './actionChangedWrite'
 import { conflictStep, outcomeOf } from './actionConflict'
 import type { EventData } from './actionEvents'
+import { awaitedEventWait } from './actionEventWait'
 import { handExtrasToPage } from './actionExtras'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, unconfirmedFailure, unsentFailure } from './actionFailure'
+import { type ActionFailure, httpFailure, markTransportError, unconfirmedFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
 import type { ActionRuntime } from './actionRuntime'
 import { afterStepUp, decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
-import { isUnsentRefusal, thrownNotice } from './actionThrown'
+import { tellThrown } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -53,6 +55,7 @@ import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
 import { dispatchService, type ServiceContext, serviceContext } from './runService'
+import { signInOnRefusal } from './signInOnRefusal'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
 import { addressNow, stillAt } from './successRedirect'
@@ -83,6 +86,8 @@ export type { ActionRuntime } from './actionRuntime'
 export interface ActionContext extends ModalHost, ServiceContext {
   apiBaseUrl: string
   eventsBaseUrl: string
+  /** EVENTS_API_BASE_URL: `GET /events` there holds what the stream may not have delivered. Absent: the stream alone. */
+  eventsReadUrl?: string
   navigate: (path: string) => void | Promise<void>
   /**
    * The HITL gate. When a `radius` is supplied (mutating verbs) the confirm modal renders
@@ -269,13 +274,9 @@ const runRest = async (
     ? await beginWriteProvenance(ctx, runtime.origin, gated.radius, { confirmed: !personalChoice, requestedAt })
     : undefined
 
-  let resourceUid: string | null = null
-  let eventReceived = false
-  // (3) The awaited event can arrive before the POST response sets resourceUid; buffer
-  // events received while resourceUid is unknown and replay them once it is set, instead
-  // of dropping them (which let the timeout fire a false error on a successful action).
-  const pendingEvents: EventData[] = []
-  let processEvent: (eventData: EventData) => void = () => undefined
+  // The stream keeps no replay and can deliver an event late, so `GET /events` is asked too (actionEventWait.ts).
+  const wait = awaitedEventWait(ctx, onEventNavigateTo?.eventReason)
+  let onAwaitedEvent: (eventData: EventData) => void = () => undefined
 
   if (onEventNavigateTo) {
     // Subscribe through the shared sseClient rather than opening our own connection to the
@@ -283,34 +284,10 @@ const runRest = async (
     // /notifications, so this used to hold a second socket alongside it; and the URL now
     // carries NO credential — sseClient authenticates with `Authorization: Bearer`
     // (installer#395 — the token used to ride as ?access_token= and reach the access logs).
-    const eventsEndpoint = `${ctx.eventsBaseUrl}/notifications`
     const eventTimeoutSeconds = onEventNavigateTo.timeout ?? 30
 
-    // Subscribed here, where the connection used to be opened. `processEvent` is assigned
-    // further down and `resourceUid` is set by the POST response, but both are declared
-    // above and only ever READ inside this callback, which fires later.
-    const unsubscribeEvents = ctx.subscribeSse(eventsEndpoint, 'krateo', {
-      onMessage: (raw) => {
-        // Guarded like every other subscriber (useGetEvents, useLiveRefresh, useSseStream):
-        // the stream is shared, so a malformed frame must be this subscriber's problem alone.
-        let eventData: EventData
-        try {
-          eventData = JSON.parse(raw) as EventData
-        } catch (error) {
-          console.error('[action] could not parse an event from the stream:', error)
-
-          return
-        }
-
-        if (!resourceUid) {
-          pendingEvents.push(eventData)
-
-          return
-        }
-
-        processEvent(eventData)
-      },
-    })
+    // Subscribed here, before the write. What to do with the event is handed over here and runs later.
+    const unsubscribeEvents = wait.subscribe((eventData) => { onAwaitedEvent(eventData) })
     // The page the click happened on, and whether the widget has unmounted since.
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
@@ -325,16 +302,17 @@ const runRest = async (
         : errorMessage
     }
 
-    const timeoutId = setTimeout(() => {
-      if (!eventReceived) {
+    // `unread`: nothing says the event did not come, only that it could not be looked for.
+    const giveUp = (unread = false) => {
+      if (!wait.received()) {
         ctx.setLoading(false)
         unsubscribeEvents()
         // The write went through; only its confirmation did not come. In the form, still open where it was sent from, it
         // is said there, beside the values. Anywhere else (the form was left, or the action is not a form's) it is a
         // notice that stays until it is closed, because the person has gone on and nothing else will tell them.
         const stillThere = !detached && (typeof window === 'undefined' || window.location.pathname === startPath)
-        if (!(stillThere && runtime.onFailed?.(unconfirmedFailure(eventTimeoutSeconds, description === timeoutText ? undefined : description)))) {
-          ctx.notification.warning({ description, duration: 0, message: t('app.widgets.form.failure.event.title') })
+        if (!(stillThere && runtime.onFailed?.(unconfirmedFailure(eventTimeoutSeconds, unread || description === timeoutText ? undefined : description, unread)))) {
+          ctx.notification.warning({ description: unread ? t('app.widgets.form.failure.event.unread') : description, duration: 0, message: t('app.widgets.form.failure.event.title') })
         }
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
@@ -342,7 +320,8 @@ const runRest = async (
         held.span?.failed('timeout waiting for the awaited event')
       }
       ctx.message.destroy()
-    }, eventTimeoutSeconds * 1000)
+    }
+    const timeoutId = setTimeout(() => { wait.lastLook(giveUp) }, eventTimeoutSeconds * 1000)
 
     // (7) A widget that unmounts mid-wait (a refetch re-rendered it away, or the user left)
     // keeps waiting: the timeout bounds the stream, the result still shows, and the redirect
@@ -362,20 +341,12 @@ const runRest = async (
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
 
-    // Match + act on a (live or replayed) event. The eventReceived guard + close run
-    // synchronously, so it fires at most once; the redirect/notify tail is async.
-    processEvent = (eventData: EventData) => {
-      if (eventReceived || eventData.reason !== onEventNavigateTo.eventReason || eventData.involvedObject.uid !== resourceUid) {
-        return
-      }
-
-      eventReceived = true
-
+    // The awaited event, live or read: actionEventWait hands it over once; the redirect/notify tail is async.
+    onAwaitedEvent = (eventData: EventData) => {
       if (onEventNavigateTo.reloadRoutes !== false) {
         void ctx.reloadRoutes()
       }
 
-      unsubscribeEvents()
       clearTimeout(timeoutId)
 
       void (async () => {
@@ -458,6 +429,10 @@ const runRest = async (
 
   // W0-3 provenance (record path): settled only AFTER the write resolves — success, HTTP failure,
   // or network throw. On the header path settling is a no-op: snowplow recorded the write.
+  // An object that exists already may have an event of this reason from before: those are noted now, ahead of the
+  // write, so that the look-up never takes one of them for the answer. A POST makes a new object, which has none.
+  if (onEventNavigateTo && verb !== 'POST') { await wait.noteEarlierEvents() }
+
   let res = await fetchWithTimeout(updatedUrl, {
     body: shouldSendPayload ? JSON.stringify(sentPlan ? sentPlan.ops : payload) : undefined,
     headers: requestHeaders,
@@ -503,6 +478,7 @@ const runRest = async (
     // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
     const stepped = await stepUpOnRefusal(ctx, { body: jsonResponse, status: res.status }, sendWith.credential, action, runtime, { confirms: !personalChoice, method: verb, url: updatedUrl })
     if (stepped) { return afterStepUp(stepped, held, () => runRest(action, resourceRef, url, { ...runtime, askedAgain: true }, ctx, held)) }
+    if (signInOnRefusal(ctx, res.status, jsonResponse, runtime.onFailed)) { return held.span?.failed('the session had ended') }
     await handExtrasToPage(onErrorSetExtras, evaluate, ctx.setActionExtras)
     // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
     if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {
@@ -517,7 +493,7 @@ const runRest = async (
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers, action.errorDetails))) { return held.span?.failed('the write was refused') }
     // The blast radius says what was refused (resource, namespace), so the sentence can name it.
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, gated.radius && { namespace: gated.radius.namespace, resource: gated.radius.gvr.resource, verb: gated.radius.verb }, action.errorDetails) })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal, { namespace: gated.radius?.namespace, resource: gated.radius?.gvr.resource, verb }, action.errorDetails) })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -534,12 +510,7 @@ const runRest = async (
   if (!verifyFailed) { runtime.onSucceeded?.() }
 
   if (jsonResponse.metadata?.uid) {
-    resourceUid = jsonResponse.metadata.uid
-    // (3) replay any events that arrived before resourceUid was known
-    for (const eventData of pendingEvents) {
-      processEvent(eventData)
-    }
-    pendingEvents.length = 0
+    wait.objectKnown(jsonResponse.metadata.uid, jsonResponse.metadata.namespace)
   }
 
   if (!onEventNavigateTo && !verifyFailed) {
@@ -682,11 +653,7 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     ctx.message.destroy()
     // X5: whatever threw, the interaction failed and the notification below IS its outcome.
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
-    // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
-    if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
-    // A write refused before anything was sent (a secret field it would have needed on the server, or no name for its object): a Form says so in the form, and it stays there.
-    if (isUnsentRefusal(error) && runtime.onFailed?.(unsentFailure(error))) { return }
-    ctx.notification.error({ ...thrownNotice(error) })
+    tellThrown(error, ctx, runtime.onFailed)
   } finally {
     ctx.setLoading(false)
   }
@@ -700,6 +667,7 @@ export const useHandleAction = () => {
   const { onUnauthorized, service, session, writes } = useWidgetTransport()
   // The PAGE's params, also in a drawer or a dialog: those are mounted beside the page, where useParams() is empty.
   const pageParams = usePageParams()
+  const staleAnswer = useStaleAnswer()
   const getAccessToken = session?.getAccessToken ?? noSession
   const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
@@ -782,6 +750,7 @@ export const useHandleAction = () => {
       ).then(resolve)
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',
+    eventsReadUrl: config?.api.EVENTS_API_BASE_URL,
     getAccessToken,
     ...modalHost,
     // Scope post-action invalidation to widget queries (key ['widgets', ...]) instead of
@@ -841,6 +810,9 @@ export const useHandleAction = () => {
     // The Form's, when it edits an object: what it was opened with (ActionRuntime.changed).
     changed?: ChangedRuntime
   ) => {
+    // The widget still shows the previous selection (context/StaleAnswerContext): what it would act on is not what
+    // the address names, so nothing runs until the new answer is there.
+    if (staleAnswer) { return }
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.

@@ -301,24 +301,53 @@ def check_ask_label_sees_both_spellings():
     return []
 
 
-def check_ask_label_allows_a_purpose_and_a_prompt():
-    """A4 accepts "Ask Agentiko to <purpose>" and a `type: default` prompt's own label, and nothing looser.
+def check_ask_label_allows_a_purpose_only():
+    """A4 accepts "Ask Agentiko to <purpose>" (a button beside what it is about) and nothing looser.
 
-    clean.yaml holds `ok-ask-purpose` and `ok-ask-prompt`, which must stay silent; violations.yaml holds
-    `bad-ask-purpose-arrow`, `bad-ask-purpose-loose` and `bad-ask-prompt-primary`, each reported by its own label."""
+    clean.yaml holds `ok-ask-purpose` ("Ask Agentiko to diagnose"), which must stay silent; violations.yaml holds
+    `bad-ask-purpose-arrow` ("Ask Agentiko to diagnose →") and `bad-ask-purpose-loose` ("Ask Agentiko for help"),
+    which must each be reported by their own label."""
     code, out, err = run('violations.yaml', 'autopilot-button')
     if 'Traceback' in err:
-        return ['autopilot-button: CRASHED on the purpose and prompt labels']
+        return ['autopilot-button: CRASHED on the purpose labels']
     found = []
-    for label in ('Ask Agentiko to diagnose →', 'Ask Agentiko for help', 'Explain it'):
+    for label in ('Ask Agentiko to diagnose →', 'Ask Agentiko for help'):
         if f'labelled "{label}"' not in out:
             found.append(f'autopilot-button: "{label}" was NOT reported')
-    if 'labelled "Ask Agentiko to diagnose"' in out or 'labelled "What does this page show?"' in out:
-        found.append('autopilot-button: an allowed purpose or prompt label was reported')
+    if 'labelled "Ask Agentiko to diagnose"' in out:
+        found.append('autopilot-button: "Ask Agentiko to diagnose" was reported, it is allowed')
+    if 'labelled "What does this page show?"' in out:
+        found.append('autopilot-button: a type: default prompt with its own label was reported, it is allowed')
+    if 'labelled "Explain it"' not in out:
+        found.append('autopilot-button: a prompt WITHOUT type: default and its own label was NOT reported')
     code, out, err = run('clean.yaml', 'autopilot-button')
     if code != 0:
         found.append('autopilot-button: the clean fixture (purpose and prompt labels) is not clean')
     return found
+
+
+def check_runtime_created_refs():
+    """X13 and X5 know what is created at runtime and what an action targets, and nothing more.
+
+    The clean fixture holds a Form that POSTs and PATCHes a Theme and a Layout that mounts it as an
+    effect: silent. The violations fixture holds the controls: a PATCH of a kind nothing POSTs, a GET
+    that is not an effect, an effect id its Layout does not list, and a Form that holds a Table beside
+    its write target. Each must still be reported BY NAME, and the legitimate targets must not be."""
+    failures = []
+    _, out, _ = run('violations.yaml', 'missing-target')
+    for ghost in ('ghost-patched', 'ghost-read', 'ghost-unlisted'):
+        if ghost not in out:
+            failures.append(f'missing-target: the control ref {ghost} was not reported (a carve-out is too wide)')
+    _, out, _ = run('violations.yaml', 'containment')
+    if 'allowedResources (rows)' not in out:
+        failures.append('containment: a real child beside an action target was not reported')
+    if 'x5-write' in out or 'runtime-create' in out or 'runtime-update' in out:
+        failures.append('containment: an action target was counted as a child')
+    for rule in ('missing-target', 'containment'):
+        code, out, _ = run('clean.yaml', rule)
+        if code != 0 or 'runtime' in out:
+            failures.append(f'{rule}: reported a runtime-created or action-target ref as a violation\n{out}')
+    return failures
 
 
 def main():
@@ -327,7 +356,8 @@ def main():
     failures = []
     failures += check_page_discovery_guard()
     failures += check_ask_label_sees_both_spellings()
-    failures += check_ask_label_allows_a_purpose_and_a_prompt()
+    failures += check_ask_label_allows_a_purpose_only()
+    failures += check_runtime_created_refs()
     for rule in RULES:
         if rule in CORPUS_RULES:
             continue

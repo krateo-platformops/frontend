@@ -66,6 +66,18 @@ describe('a same-origin proxy path is named after the agent it rewrites to', () 
     }
   })
 
+  it('nginx.conf: the assistants\u2019 namespace is filled in at start, never written into the file', () => {
+    const lines = readFileSync(join(UI, 'nginx.conf'), 'utf8').split('\n').filter((line) => /^\s*(set|rewrite)\s/.test(line))
+    const assistants = lines.filter((line) => line.includes('kagent-ui.') || line.includes('/api/a2a/'))
+
+    // Four upstreams (`set`) and two A2A rewrites: a smaller number means the pattern stopped matching.
+    expect(assistants).toHaveLength(6)
+    for (const line of assistants) {
+      expect(line).toContain('__AGENT_NAMESPACE__')
+      expect(line).not.toContain('krateo-system')
+    }
+  })
+
   it('vite.config.ts: the dev proxy rewrites the same way', () => {
     const vite = readFileSync(join(UI, 'vite.config.ts'), 'utf8')
     const rewrites = [...vite.matchAll(/replace\(\/\^\\\/([\w-]+)\/, '\/api\/a2a\/[^/']+\/([\w-]+)'\)/g)]

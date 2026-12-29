@@ -97,7 +97,7 @@ export interface SseSubscriber {
   /** Called with the raw `event.data` string for each message on the subscribed topic. */
   onMessage: (data: string) => void
   /**
-   * Connection opened. `reopened` is false for this connection's FIRST open and true for
+   * Connection opened (or was already open when this subscriber joined). `reopened` is false for this connection's FIRST open and true for
    * every one after it — a reconnect or a credential reopen. Frames published while the
    * stream was down are gone (no replay, no ids), so a subscriber that keeps a list should
    * refetch its baseline when `reopened` is true, and must not refetch when it is false:
@@ -133,6 +133,8 @@ interface SseConnection {
   retryTimer: ReturnType<typeof setTimeout> | undefined
   /** Has any stream on this connection opened? Decides `onOpen`'s `reopened`. */
   opened: boolean
+  /** The scope the last open announced, told to whoever subscribes after it. */
+  scope?: EventScope
 }
 
 /**
@@ -380,6 +382,7 @@ export const createSseClient = (credential: SseCredential): SseClient => {
     // has changed — after an RBAC grant lands, for instance — and a stale first-open value would be
     // the quieter kind of dead.
     const scope = parseEventScope(response.headers.get(EVENT_SCOPE_HEADER))
+    connection.scope = scope
     connection.all.forEach((sub) => sub.onOpen?.({ reopened, scope }))
 
     const reader = response.body.getReader()
@@ -517,6 +520,13 @@ export const createSseClient = (credential: SseCredential): SseClient => {
     conn.all.add(subscriber)
 
     let active = true
+    // Joining a stream that is already open: told what that open announced, as if it had just opened for them.
+    const { scope } = conn
+    if (scope) {
+      queueMicrotask(() => {
+        if (active && connections.get(url) === conn) { subscriber.onOpen?.({ reopened: false, scope }) }
+      })
+    }
     return () => {
       if (!active) { return }
       active = false

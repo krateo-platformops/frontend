@@ -36,6 +36,11 @@ describe('when it was kept', () => {
     expect(draftWhen(at, new Date(2026, 11, 5, 18, 0).getTime())).toMatch(/^today, /)
     expect(draftWhen(at, new Date(2026, 11, 7, 9, 0).getTime())).toMatch(/^(5 Dec|Dec 5)/)
   })
+
+  it('names the year of a draft kept in another one', () => {
+    const at = new Date(2026, 11, 26, 9, 12).getTime()
+    expect(draftWhen(at, new Date(2027, 0, 3, 9, 0).getTime())).toMatch(/^26 Dec 2026, /)
+  })
 })
 
 describe('how many values changed', () => {

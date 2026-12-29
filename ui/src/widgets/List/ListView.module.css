@@ -436,6 +436,7 @@
    grid row align and the footer pins to the bottom. */
 .tileCard {
   height: 100%;
+  transition: border-color 0.12s ease;
 }
 
 /* The tile's list item fills its grid column, which the Row stretches to the tallest card of its row: the cards of one row are
@@ -466,11 +467,6 @@
    `--hair-2`) — incl. non-clickable tiles like the Marketplace Install cards. Clickable tiles
    (whole-card `navigateTo`) get the stronger AMBER border (mockup `.tile:hover`), a clear
    "this navigates" signal. (The prior 6% bg-tint was near-invisible on the bezel.) */
-/* stylelint-disable-next-line no-duplicate-selectors -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
-.tileCard {
-  transition: border-color 0.12s ease;
-}
-
 .tileCard:hover {
   border-color: color-mix(in srgb, var(--text-color) 28%, transparent);
 }

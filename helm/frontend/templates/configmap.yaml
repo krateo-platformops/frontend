@@ -49,7 +49,7 @@ data:
 {{- $gw := $config.AGENTIKO_API_BASE_URL | default "" | toString -}}
 {{- if hasPrefix "http" $gw -}}
 {{- $agent := required "agentName must name the orchestrator Agent the portal talks to" .Values.agentName -}}
-{{- $a2a := printf "%s/api/a2a/%s/%s" (trimSuffix "/" $gw) .Release.Namespace $agent -}}
+{{- $a2a := printf "%s/api/a2a/%s/%s" (trimSuffix "/" $gw) (.Values.agentNamespace | default .Release.Namespace) $agent -}}
 {{- $_ := set $config "AGENTIKO_API_BASE_URL" $a2a -}}
 {{- $_ := set $config "AUTOPILOT_API_BASE_URL" $a2a -}}
 {{- end -}}

@@ -19,6 +19,7 @@ import { t } from '../../i18n'
 import { anonymousFetch } from '../../public/anonymousTransport'
 import type { TransportFetch } from '../../transport/widgetTransport'
 
+import { exportFileName } from './exportFileName'
 import type { ExportFormat } from './tableExport'
 import { type Completeness, completenessOf, STAGE_OUTCOMES_HEADER } from './tableExportOutcomes'
 
@@ -147,6 +148,6 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   if (completeness === 'failed') {
     if (!(await transport.confirmIncomplete?.())) { return { cancelled: true, message: '', ok: false } }
   }
-  deliver(blob, filename)
+  deliver(blob, exportFileName(response.headers.get('content-disposition'), filename))
   return completeness === 'complete' ? { ok: true, truncated } : { incomplete: completeness, ok: true, truncated }
 }

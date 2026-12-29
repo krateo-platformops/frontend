@@ -682,16 +682,12 @@ export const useAgentikoActionBridge = (
   const routePatternsRef = useRef(routePatterns)
   routePatternsRef.current = routePatterns
   const currentRoutePatterns = useCallback(() => routePatternsRef.current, [])
-  // previewBlueprint render transport. PREFERRED: the server-side `blueprint-render`
-  // RESTAction fetched via snowplow `/call` (snowplowBaseUrl + frontendNamespace) — the
-  // ClusterIP-only render service is never browser-exposed. FALLBACK: the legacy direct
-  // browser fetch (renderBaseUrl = RENDER_API_BASE_URL). Neither → a graceful "unavailable"
-  // chip (zero network).
+  // previewBlueprint renders through the server-side `blueprint-render` RESTAction over snowplow `/call`
+  // (snowplowBaseUrl + frontendNamespace): the ClusterIP-only render service is never browser-exposed.
   const { config } = useConfigContext()
   const snowplowBaseUrl = config?.api.SNOWPLOW_API_BASE_URL
   const frontendNamespace = config?.params.FRONTEND_NAMESPACE
   const blueprintsNamespace = config?.api.BLUEPRINTS_NAMESPACE?.trim() || DEFAULT_BLUEPRINTS_NAMESPACE
-  const renderBaseUrl = config?.api.RENDER_API_BASE_URL
   // FE-P4: the quarantined preview sandbox. Absent/empty = previewPage v2 OFF (v1
   // source preview) AND the applyResourceSet widgets/restactions carve-out fully closed.
   const sandboxNamespace = config?.api.PREVIEW_SANDBOX_NAMESPACE
@@ -940,9 +936,9 @@ export const useAgentikoActionBridge = (
     const sandboxWriter = sandboxNamespace
       ? { handleActionSet: (ops: Parameters<typeof handleActionSet>[0], options?: SetDispatchOptions) => handleActionSet(ops, origin, options), sandboxNamespace }
       : undefined
-    return (await spec.apply(proposal, { blueprintsNamespace, currentRoutePatterns, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
+    return (await spec.apply(proposal, { blueprintsNamespace, currentRoutePatterns, frontendNamespace, handleAction, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
       ?? refused(proposal.verb)
-  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, currentRoutePatterns, sandboxNamespace, snowplowBaseUrl])
+  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, routePatterns, currentRoutePatterns, sandboxNamespace, snowplowBaseUrl])
 
   // A page's record stored after its preview was applied (an agent's page): the preview belongs to it then.
   useEffect(() => (sandboxNamespace

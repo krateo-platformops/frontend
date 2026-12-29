@@ -31,8 +31,7 @@ interface (`src/context/ConfigContext.tsx:4-96`). Required `api` keys:
 or gracefully absent): `AUTOPILOT_API_BASE_URL` / `AUTOPILOT_AVAILABLE` (the Agentiko
 rail + header toggle), `WIDGET_LIVE_REFRESH_ENABLED` (per-widget `/refreshes` SSE, on by
 default), `SNOWPLOW_IDENTITY_INJECTION` (identity-extras rollout flag),
-`PROVENANCE_ENABLED` (AuditRecord emission), `RENDER_API_BASE_URL` (helm-render dry-run
-preview), `PREVIEW_SANDBOX_NAMESPACE` (portal-builder live preview), `OTEL_COLLECTOR_URL`
+`PROVENANCE_ENABLED` (AuditRecord emission), `PREVIEW_SANDBOX_NAMESPACE` (portal-builder live preview), `OTEL_COLLECTOR_URL`
 (browser tracing). `params` carries `FRONTEND_NAMESPACE` (the namespace convention pages
 resolve in), `PUBLIC_NAMESPACE` (the namespace a short public address, `/public/<slug>`, reads
 its page from; absent, a short address opens nothing, with no fallback to `FRONTEND_NAMESPACE`)
@@ -141,7 +140,14 @@ A widget's actions (declared in `widgetData.actions`, executed via
   `EventSource` on `EVENTS_PUSH_API_BASE_URL/notifications` and waits for the declared
   event `reason` before navigating, with a timeout (default 30s) and optional loading
   message (`:353-382`); `onSuccessNavigateTo` and `onEventNavigateTo` are mutually
-  exclusive (`:308-311`).
+  exclusive (`:308-311`). The stream keeps no replay, so `GET EVENTS_API_BASE_URL/events` (with `reason`
+  and `involved_object_uid`, every row compared again in the browser) is read when the stream reopens and
+  once at the timeout. "No confirmation arrived" is said only when that list is complete
+  (`X-Events-Status: complete`) and the stream's scope covers the object's namespace; otherwise the portal
+  says it could not be read. **Limit:** `GET /events` answers at most 200 rows and has no pages. For a
+  write on an object that exists, the events of that reason already there are noted before the write; when
+  they do not fit in one complete answer under 200 rows, the list is not used for that action and a missing
+  event is reported as "could not be read".
 
 Two `rest` fields are for a person's own settings (a saved dashboard layout), and nothing else:
 `confirmAgentOnly` lets the person's own click write without the write confirmation, while the same

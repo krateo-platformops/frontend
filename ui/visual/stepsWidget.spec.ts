@@ -34,7 +34,8 @@ for (const lang of ['en', 'it']) {
         const edges = await page.getByTestId('steps').locator('ol > li').nth(1)
           .evaluate((step) => {
             const stack = step.querySelector('[class*="descriptionStack"]')!
-            const widget = stack.lastElementChild as HTMLElement
+            // The widget's own root: the renderer's wrapper around it is `display: contents`, with no box of its own.
+            const widget = stack.querySelector('.ant-flex')!
             return { step: step.getBoundingClientRect().right, widget: widget.getBoundingClientRect().right }
           })
         expect(Math.abs(edges.widget - edges.step), 'the gap at the right of the widget').toBeLessThanOrEqual(1)

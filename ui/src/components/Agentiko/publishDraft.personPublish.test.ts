@@ -154,3 +154,20 @@ describe('the destination form is told what the publish will push', () => {
     expect(summary?.fileCount).toBeGreaterThan(Object.keys(seeded()).length)
   })
 })
+
+describe('the destination form is told which plain YAML files cannot be read', () => {
+  const asked = () => vi.mocked(askPublishDestination).mock.calls.at(-1)?.[7]
+
+  it('nothing for a sound chart', async () => {
+    const { deps: publishDeps } = deps(LANDED)
+    await runPersonPublish(publishDeps, 'publishBlueprint')
+    expect(asked()).toEqual([])
+  })
+
+  it('a broken crds file of the held chart, which no earlier step refuses', async () => {
+    const { deps: publishDeps, store } = deps(LANDED)
+    store.set({ ...seeded(), 'crds/queue.yaml': 'kind: CustomResourceDefinition\nspec:\n  b: [1,\n' }, 'blueprint')
+    await runPersonPublish(publishDeps, 'publishBlueprint')
+    expect(asked()).toEqual([expect.objectContaining({ file: 'crds/queue.yaml' })])
+  })
+})
