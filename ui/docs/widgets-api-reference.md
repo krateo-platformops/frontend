@@ -491,6 +491,12 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | actions.dismiss[].id | yes | unique identifier for the action | string |
 | actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| actions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| actions.refresh[].id | yes | unique identifier for the action | string |
+| actions.refresh[].type | yes | type of refresh action | `refresh` |
+| actions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| actions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| actions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -955,6 +961,12 @@ Card is a container to display information
 | widgetActions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | widgetActions.dismiss[].id | yes | unique identifier for the action | string |
 | widgetActions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| widgetActions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| widgetActions.refresh[].id | yes | unique identifier for the action | string |
+| widgetActions.refresh[].type | yes | type of refresh action | `refresh` |
+| widgetActions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| widgetActions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| widgetActions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.navigate | no | client-side navigation actions | array |
 | widgetActions.navigate[].id | yes | unique identifier for the action | string |
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1529,6 +1541,12 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | actions.dismiss[].id | yes | unique identifier for the action | string |
 | actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| actions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| actions.refresh[].id | yes | unique identifier for the action | string |
+| actions.refresh[].type | yes | type of refresh action | `refresh` |
+| actions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| actions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| actions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -2241,6 +2259,12 @@ name of the k8s Custom Resource
 | actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | actions.dismiss[].id | yes | unique identifier for the action | string |
 | actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| actions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| actions.refresh[].id | yes | unique identifier for the action | string |
+| actions.refresh[].type | yes | type of refresh action | `refresh` |
+| actions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| actions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| actions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -3442,6 +3466,12 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | actions.dismiss[].id | yes | unique identifier for the action | string |
 | actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| actions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| actions.refresh[].id | yes | unique identifier for the action | string |
+| actions.refresh[].type | yes | type of refresh action | `refresh` |
+| actions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| actions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| actions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -4606,6 +4636,12 @@ Table displays structured data with customizable columns and pagination
 | actions.dismiss | no | dismiss actions: close the drawer or dialog the button stands in, without writing anything. Fire one from a Button (`clickActionId`), typically the Close of a record drawer. Unsaved input in the drawer still asks first. Outside a drawer or dialog it does nothing, and is not an error. | array |
 | actions.dismiss[].id | yes | unique identifier for the action | string |
 | actions.dismiss[].type | yes | type of dismiss action | `dismiss` |
+| actions.refresh | no | refresh actions: read data again where it is shown, without reloading the page and without writing anything. Fire one from a Button (`clickActionId`), typically the Retry beside a read that failed. With `resourceRefId` it reads again the widget that ref points at, and the RESTAction its data comes from; without one, every widget of the page. What the person typed or opened stays as it was. | array |
+| actions.refresh[].id | yes | unique identifier for the action | string |
+| actions.refresh[].type | yes | type of refresh action | `refresh` |
+| actions.refresh[].resourceRefId | no | optional: the identifier of the button's own resourcesRefs entry naming the widget to read again (the widget whose read failed). A ref the button does not carry is reported as a missing ref and nothing is read. Omit it to read again every widget of the page. | string |
+| actions.refresh[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
+| actions.refresh[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |

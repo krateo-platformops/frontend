@@ -32,6 +32,7 @@ import { handExtrasToPage } from './actionExtras'
 import { type ActionFailure, httpFailure, markTransportError, unconfirmedFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runDismiss, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
+import { refreshMatcher, runRefresh } from './actionRefresh'
 import { schedulePostWriteRevalidation } from './actionRevalidate'
 import type { ActionRuntime } from './actionRuntime'
 import { afterStepUp, decideStepUp, gateWrite, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
@@ -106,7 +107,8 @@ export interface ActionContext extends ModalHost, ServiceContext {
   stepUp?: StepUpGate
   resolveJq: (expression: string, values: Record<string, unknown>) => Promise<unknown>
   setLoading: (loading: boolean) => void
-  invalidateQueries: () => Promise<unknown>
+  /** Read the widgets again: every widget of the page, or only those read from `endpoints` (a `refresh` action). */
+  invalidateQueries: (endpoints?: readonly string[]) => Promise<unknown>
   /** Hand the page's other widgets values from an answer (`on{Success,Error}SetExtras`), in page memory only; absent: no page to hand them to. */
   setActionExtras?: (values: Readonly<Record<string, unknown>>) => void
   reloadRoutes: () => void | Promise<void>
@@ -606,6 +608,9 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     return
   }
 
+  // Read again, write nothing (actionRefresh.ts).
+  if (action.type === 'refresh') { return runRefresh(action, runtime, ctx) }
+
   // A change to a service: no ref to resolve, no Kubernetes write (runService.tsx).
   if (action.type === 'service') { return dispatchService(action, runtime, ctx) }
 
@@ -756,7 +761,8 @@ export const useHandleAction = () => {
     // Scope post-action invalidation to widget queries (key ['widgets', ...]) instead of
     // ALL queries — a blank invalidate also refetched the SSE-maintained `events` cache
     // and everything else. Any widget may show the mutated resource, so refresh them all.
-    invalidateQueries: () => queryClient.invalidateQueries({ queryKey: ['widgets'] }),
+    // A `refresh` action that names a widget reads that widget alone (actionRefresh.ts).
+    invalidateQueries: (endpoints?: readonly string[]) => queryClient.invalidateQueries(endpoints ? { predicate: refreshMatcher(endpoints) } : { queryKey: ['widgets'] }),
     message,
     navigate: (path: string) => navigateOrExternal(navigate, path, resolveNavigationTarget),
     notification,
