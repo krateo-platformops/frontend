@@ -1,9 +1,9 @@
 import { Typography } from 'antd'
 import Linkify from 'linkify-react'
 
+import { textWithLinks } from '../../components/AppLink/textWithLinks'
 import { useOwnState } from '../../components/ChildReport'
 import DetailsList from '../../components/DetailsList/DetailsList'
-import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
 
@@ -22,7 +22,7 @@ export type ParagraphWidgetData = WidgetType['spec']['widgetData']
 const hasScheme = (value: string): boolean => /^[a-z][a-z\d+.-]*:\/\//i.test(value)
 
 const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
-  const { code, copyable, delete: del, detailsItems, detailsLabel, disabled, ellipsis, hideWhenEmpty, italic, level, mark, size, strong, text, type, underline, variant } = widgetData
+  const { code, copyable, delete: del, detailsItems, detailsLabel, disabled, ellipsis, hideWhenEmpty, italic, level, mark, size, strong, text, textLinks, type, underline, variant } = widgetData
 
   // `hideWhenEmpty`: no text (and no details) -> the paragraph is not there, no empty line and no gap; a container that asks is told.
   const nothing = !!hideWhenEmpty && !String(text ?? '').trim() && !detailsItems?.length
@@ -31,8 +31,9 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
 
   // Resolve client-side tokens ({localTimeOfDay}, {displayName}, and time tokens such as {ago:<ISO>}) in the
   // browser so they reflect the viewer's clock and zone regardless of snowplow's cached server `now`. See
-  // utils/localTokens and components/TimeText/withTimeTokens.
-  const resolvedText = withTimeTokens(resolveLocalTokens(text))
+  // utils/localTokens and components/TimeText/withTimeTokens. A `{<token>}` that `textLinks` names becomes
+  // that link, in the sentence ("48 of 120 shown · {all}"): components/AppLink/textWithLinks.
+  const resolvedText = textWithLinks(resolveLocalTokens(text), textLinks)
 
   const content = (
     <Linkify

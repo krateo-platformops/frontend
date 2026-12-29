@@ -242,6 +242,33 @@ spec:
                     textKey:
                       description: the i18n message key for `text`, as `<area>.<widget>.<field>`.
                       type: string
+                    textLinks:
+                      description: links drawn inside the text, where it names them, for a sentence that points somewhere ("48 of 120 shown · {all}").
+                      items:
+                        properties:
+                          href:
+                            description: 'where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new…'
+                            type: string
+                          label:
+                            description: the link's text
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`.
+                            type: string
+                          labelParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                            type: object
+                          token:
+                            description: the placeholder name used in the text as `{<token>}`; letters, digits, `-` and `_`.
+                            type: string
+                        required:
+                          - href
+                          - label
+                          - token
+                        type: object
+                      type: array
                     textParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true

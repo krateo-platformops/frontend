@@ -1,7 +1,6 @@
 import { Flex, Tooltip, Typography } from 'antd'
-import { Fragment, type ReactNode } from 'react'
 
-import { DataLink } from '../../components/AppLink/AppLink'
+import { textWithLinks } from '../../components/AppLink/textWithLinks'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
@@ -17,28 +16,6 @@ import styles from './PageHeader.module.css'
 import type { PageHeader as WidgetType } from './PageHeader.type'
 
 export type PageHeaderWidgetData = NonNullable<WidgetType['spec']>['widgetData']
-
-type SubtitleLink = NonNullable<PageHeaderWidgetData['subtitleLinks']>[number]
-
-/**
- * The subtitle with its links in place: each `{<token>}` the text carries, for a token some entry of
- * `subtitleLinks` names, becomes that link; the text between keeps its time tokens. With no links, or
- * none of their placeholders in the text, it is exactly what `withTimeTokens` made of it before.
- */
-const subtitleWithLinks = (text: string, links: readonly SubtitleLink[] | undefined): ReactNode => {
-  const byToken = new Map((links ?? []).map((link) => [link.token, link]))
-  if (byToken.size === 0) { return withTimeTokens(text) }
-
-  const parts = text.split(/(\{[\w-]+\})/)
-  if (!parts.some((part) => byToken.has(part.slice(1, -1)))) { return withTimeTokens(text) }
-
-  return parts.map((part, index) => {
-    const link = /^\{[\w-]+\}$/.test(part) ? byToken.get(part.slice(1, -1)) : undefined
-    return link
-      ? <DataLink href={link.href} key={index}>{link.label}</DataLink>
-      : <Fragment key={index}>{withTimeTokens(part)}</Fragment>
-  })
-}
 
 /**
  * The one page header.
@@ -148,7 +125,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
           {/* `placement: belowTitle`: the pill on a line of its own under the title. */}
           {belowTitlePills.length > 0 && <Flex align='center' className={styles.tagsBelowTitle} gap='small' wrap>{belowTitlePills}</Flex>}
           {progress && <HeaderProgress progress={progress} />}
-          {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{subtitleWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
+          {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{textWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
           {/* `tagsPlacement: below` (or a tag's `placement: belowSubtitle`): the pills on a row of their own under the text, where they are read after it. */}
           {belowSubtitlePills.length > 0 && <Flex align='center' className={styles.tagsBelow} gap='small' wrap>{belowSubtitlePills}</Flex>}
         </div>
