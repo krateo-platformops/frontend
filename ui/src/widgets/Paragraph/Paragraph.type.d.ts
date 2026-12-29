@@ -102,6 +102,33 @@ export interface Paragraph {
        */
       textKey?: string
       /**
+       * links drawn inside the text, where it names them, for a sentence that points somewhere ("48 of 120 shown · {all}"). Each entry's `token` is a placeholder written in the text as `{<token>}`; the paragraph writes the link there, in its own line. With `textKey`, pass the placeholder through as a param so the catalog message can place it: `textParams: {"all": "{all}"}`. A path of this portal opens in the same tab through the router, and a page the person cannot open is drawn as the link's words only; anything else opens in a new tab. A placeholder with no entry is left as written; an entry whose placeholder is not in the text is not drawn. Omit it for a text with no link in it.
+       */
+      textLinks?: {
+        /**
+         * the placeholder name used in the text as `{<token>}`; letters, digits, `-` and `_`.
+         */
+        token: string
+        /**
+         * the link's text
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new tab.
+         */
+        href: string
+      }[]
+      /**
        * when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph
        */
       level?: 1 | 2 | 3 | 4 | 5
