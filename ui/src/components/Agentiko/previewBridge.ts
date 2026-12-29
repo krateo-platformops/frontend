@@ -168,10 +168,8 @@ const normalizeRenderedObject = (entry: unknown): PreviewObjectEntry => {
   }
 }
 
-/** The render CONTRACT body — `{objects, valuesSchema?, error?}` — as produced by BOTH
- * transports: the direct render service (`callHelmRender`, the response JSON) and the
- * server-side RA (`callBlueprintRenderRA`, the RESTAction's resolved `.status`). The RA
- * jq filter emits EXACTLY this shape, so one normalizer serves both. */
+/** The render CONTRACT body — `{objects, valuesSchema?, error?}` — the RESTAction's resolved
+ * `.status`: the jq filter emits the render service's answer in exactly this shape. */
 interface RenderContractBody { error?: unknown; lookups?: unknown; objects?: unknown; valuesSchema?: unknown }
 
 /** The service's lookups report, kept only as far as it is well formed. */
@@ -206,7 +204,7 @@ const toHelmRenderResult = (body: RenderContractBody | null): HelmRenderResult =
   }
 }
 
-/** The render request both transports send: the one chart source, values, and — for an inline
+/** The render request: the one chart source, values, and — for an inline
  * draft whose descriptor declares edges — the stand-ins that open its gates. */
 export const renderRequestBody = (args: BlueprintPreviewArgs): Record<string, unknown> => {
   const lookupStubs = args.rawTemplates ? previewLookupStubs(args.rawTemplates) : []
@@ -224,39 +222,6 @@ export const renderRequestBody = (args: BlueprintPreviewArgs): Record<string, un
 export const buildBlueprintRenderExtras = (args: BlueprintPreviewArgs): string => JSON.stringify(renderRequestBody(args))
 
 /**
- * POST the chart source + values to the render service and normalize the response —
- * remote mode sends {chart}, inline-draft mode sends {rawTemplates} (the service's
- * exactly-one-of contract). EVERY failure mode resolves (never rejects): a {error}
- * body, a non-2xx status, and an unreachable service all come back as `{error}` — the
- * drawer shows the string as the preview content. The caller decides nothing about
- * transport.
- *
- * NOTE: this is the LEGACY direct-fetch transport (config api.RENDER_API_BASE_URL). The
- * render service is ClusterIP-only and should NOT be browser-exposed, so the preferred
- * path is `callBlueprintRenderRA` (server-side via snowplow). This is kept as the
- * config-absent fallback for installs that still expose the render service directly.
- */
-export const callHelmRender = async (renderBaseUrl: string, args: BlueprintPreviewArgs): Promise<HelmRenderResult> => {
-  try {
-    const response = await fetch(`${renderBaseUrl.replace(/\/+$/, '')}/render`, {
-      body: JSON.stringify(renderRequestBody(args)),
-      headers: { 'Content-Type': 'application/json', ...authHeader() },
-      method: 'POST',
-    })
-    const body = await response.json().catch(() => null) as RenderContractBody | null
-    // A non-2xx WITHOUT an {error} body is the only transport-specific case (the RA path
-    // has no equivalent — snowplow answers 200 with the {error} in .status). Everything
-    // else flows through the shared contract normalizer.
-    if (!(typeof body?.error === 'string' && body.error) && !response.ok) {
-      return { error: `render service responded ${response.status}`, objects: [] }
-    }
-    return toHelmRenderResult(body)
-  } catch (error) {
-    return { error: `render service unreachable — ${error instanceof Error ? error.message : String(error)}`, objects: [] }
-  }
-}
-
-/**
  * Render a blueprint through the snowplow `blueprint-render` RESTAction — the SAME
  * transport a widget uses (`GET ${snowplowBaseUrl}/call?resource=restactions&...` with
  * the user's Bearer), so the ClusterIP-only render service is NEVER browser-exposed:
@@ -267,7 +232,7 @@ export const callHelmRender = async (renderBaseUrl: string, args: BlueprintPrevi
  * the response is the resolved RESTAction CR whose `.status` is the render contract body
  * `{objects, valuesSchema?, error?}` (snowplow places a RESTAction's jq filter output
  * directly in `.status`). EVERY failure mode resolves into `{error}` content — never a
- * throw — exactly like `callHelmRender`, so the drawer path is identical.
+ * throw — so the drawer shows it like any render error.
  */
 /**
  * GET one RESTAction through snowplow `/call`, under the caller's own credential, and hand back its

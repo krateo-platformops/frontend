@@ -46,6 +46,11 @@ spec:
             # The origins that may frame the portal; nginx checks each at start and refuses one that is not an origin.
             - name: FRONTEND_FRAME_ANCESTORS
               value: {{ join " " (.Values.frameAncestors | default list) | quote }}
+            {{- with .Values.agentNamespace }}
+            # The namespace of the assistants behind the nginx proxies; unset, the image uses krateo-system.
+            - name: FRONTEND_AGENT_NAMESPACE
+              value: {{ . | quote }}
+            {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: {{ include "krateo.image" (dict "img" .Values.image "global" .Values.global "defaultTag" .Chart.AppVersion) | quote }}

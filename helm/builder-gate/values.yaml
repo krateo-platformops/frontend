@@ -37,6 +37,9 @@ snowplowJqModulesConfigMap: ""
 # Registers each instance with kagent so the agent's toolName resolves to it.
 remoteMCPServer:
   enabled: true
+  # The namespace of the RemoteMCPServer: the one kagent and the assistants run in. Empty: the release namespace.
+  # The gate and its Service stay in the release namespace, and the url keeps naming them there.
+  namespace: ""
   # Above the gate's own 100 s budget (so an overrun reaches the agent as an envelope), and below 120 s.
   timeout: 110s
 

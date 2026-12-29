@@ -54,7 +54,7 @@ export const useApprovalLink = ({ access, agent, approvalRef, endpoint, newThrea
       setMessages((prev) => [...prev, { createdAt: now, id: randomId(), role: 'assistant', text: linkedApprovalNotice(result) }])
       return
     }
-    agentikoConversationStore.setContextId(contextId, agent)
+    agentikoConversationStore.setContextId(contextId, agent, railNamespaceOf(endpoint ?? ''))
     const pause: ApprovalPause = { ...result.pause, origin: 'link' }
     setMessages((prev) => [...prev, { approvalAt: now, createdAt: now, id: randomId(), role: 'assistant', text: linkedApprovalNote() }])
     approvalRef.current = { governor: createExplicitApprovalGovernor(), pause }

@@ -1,14 +1,29 @@
-import { resolveMessage } from '../i18n'
+import { DEFAULT_LOCALE, i18n, resolveMessage } from '../i18n'
 
 import type { GatedAction } from './gatedActions'
 
 /**
- * What a gated action is called in the viewer's language: the entry's `labelKey` through the catalog, `label` as the fallback, and
- * `fallback` (the text a refusal carried) when the entry has no label at all. Undefined when there is nothing to say.
+ * The catalog key of a capability the list gives no `labelKey` for: `app.stepup.action.<capability, dots as dashes>`. A platform's list
+ * can name its actions in English only, and the catalog already has them. Used only when the list's `label` is the catalog's own English
+ * (case aside) or there is none: a name an installation chose for itself is kept.
  */
-export const gatedLabelOf = (entry: Pick<GatedAction, 'label' | 'labelKey'> | undefined, fallback?: string): string | undefined => {
+const keyOfCapability = (capability: string, literal: string | undefined): string | undefined => {
+  const key = `app.stepup.action.${capability.replace(/\./g, '-')}`
+  const english: unknown = i18n.getResource(DEFAULT_LOCALE, 'translation', key)
+  if (typeof english !== 'string') { return undefined }
+
+  return literal === undefined || literal.toLowerCase() === english.toLowerCase() ? key : undefined
+}
+
+/**
+ * What a gated action is called in the viewer's language: the entry's `labelKey` through the catalog (without one, the catalog's key for
+ * its capability), `label` as the fallback, and `fallback` (the text a refusal carried) when the entry has no label at all. Undefined
+ * when there is nothing to say.
+ */
+export const gatedLabelOf = (entry: (Pick<GatedAction, 'label' | 'labelKey'> & { capability?: string }) | undefined, fallback?: string): string | undefined => {
   const literal = entry?.label ?? fallback
-  if (entry?.labelKey) { return resolveMessage(entry.labelKey, { literal, source: 'gated action' }) }
+  const key = entry?.labelKey ?? (entry?.capability === undefined ? undefined : keyOfCapability(entry.capability, literal))
+  if (key) { return resolveMessage(key, { literal, source: 'gated action' }) }
 
   return literal
 }

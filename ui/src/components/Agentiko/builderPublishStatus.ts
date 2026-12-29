@@ -13,9 +13,12 @@
  *
  *   claim      404 → registering · 403 → can't see · Ready=False → the condition message · Ready → next
  *   repository (only while no file exists yet) creating · its error · ready/absent → next
- *   files      404 not rendered yet · 403 · no Synced yet · Synced=False (message) · Synced=True committed
+ *   files      404 not rendered yet · 403 · published (Ready=True for the current generation) · no Synced yet ·
+ *              Synced=True still writing · Synced=False refused for now, the provider keeps trying
  *
- * There is NO time-based cap. Watching ends when every file is terminal (committed or failed), the claim
+ * What one file says is in builderPublishFile.
+ *
+ * There is NO time-based cap. Watching ends when every file is terminal (published or failed), the claim
  * is gone, or the tab goes away; a reload resumes it (builderPublishTracking). The poll cadence backs off
  * while nothing changes — cadence is not a cap.
  *
@@ -26,8 +29,11 @@ import type { Config } from '../../context/ConfigContext'
 import { t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 
+import { conditionsOf, readLocalResource, textOf, waitingOn, type LocalResourceStatus, type ReadResult } from './builderPublishFile'
 import { clearTracking, loadTracking, saveTracking, type TrackedPublish } from './builderPublishTracking'
 import type { AgentikoMessage } from './types'
+
+export { isPublished, readLocalResource, waitingOn, type FileState, type LocalResourceStatus, type ReadResult } from './builderPublishFile'
 
 /** git-provider LocalResource GVR — STABLE (not composition-version-derived like the BuilderPublish claim). */
 const LOCALRESOURCE_API_VERSION = 'git.krateo.io/v1alpha1'
@@ -37,28 +43,6 @@ const REPOSITORY_API_VERSION = 'github.krateo.io/v2022-11-28'
 const REPOSITORY_RESOURCE = 'repositories'
 /** Fallbacks for a claim tracked without its GVR (e.g. an entry stored before the GVR was kept). */
 const CLAIM_RESOURCE = 'builderpublishes'
-
-/** One object's read, with the HTTP outcome kept — a 404, a 403 and a 5xx are NOT the same fact. */
-export type ReadResult =
-  | { kind: 'ok'; object: unknown }
-  | { kind: 'not-found' }
-  | { kind: 'forbidden' }
-  | { kind: 'error'; status: number | null }
-
-/** Per-file state. `ok`: true = committed, false = failed, null = not terminal yet. */
-export type FileState = 'committed' | 'failed' | 'missing' | 'forbidden' | 'error' | 'unreconciled'
-
-/** One held file's publish state. */
-export interface LocalResourceStatus {
-  /** The held file path this LocalResource carries — the human-facing label (the CR name is index-based). */
-  path: string
-  /** The deterministic LocalResource CR name (`<publishName>-NNN`). */
-  name: string
-  ok: boolean | null
-  message: string
-  /** Why it is in this state. Optional so a caller building a bare status keeps working; derived from `ok` then. */
-  state?: FileState
-}
 
 /** The destination a publish targets — named in the status header. */
 export interface PublishStatusTarget {
@@ -79,16 +63,6 @@ export const pullRequestName = (publishName: string): string => chartName(`${pub
 
 /** The Repository the chart creates for a publish: `printf "%s-repo" name | trunc 63 | trimSuffix "-"`. */
 export const repositoryName = (publishName: string): string => chartName(`${publishName}-repo`)
-
-interface Condition { type?: unknown; status?: unknown; message?: unknown; reason?: unknown }
-
-const conditionsOf = (obj: unknown): Condition[] => {
-  const list = (obj as { status?: { conditions?: unknown } } | null)?.status?.conditions
-  return Array.isArray(list) ? list as Condition[] : []
-}
-
-const textOf = (condition: Condition | undefined): string =>
-  (typeof condition?.message === 'string' && condition.message) || (typeof condition?.reason === 'string' ? condition.reason : '')
 
 /** GET one object by name over snowplow `/call`, keeping the HTTP outcome. No name or no namespace: nothing is asked, and it reads as not read. */
 export const fetchObject = async (
@@ -117,20 +91,6 @@ export const fetchObject = async (
   } catch {
     return { kind: 'error', status: null }
   }
-}
-
-/** Read a LocalResource's result into a per-file state. Pure (unit-tested). */
-export const readLocalResource = (result: ReadResult): Pick<LocalResourceStatus, 'message' | 'ok' | 'state'> => {
-  if (result.kind === 'not-found') { return { message: t('app.agentiko.publish-status.file.missing'), ok: null, state: 'missing' } }
-  if (result.kind === 'forbidden') { return { message: t('app.agentiko.publish-status.file.forbidden'), ok: null, state: 'forbidden' } }
-  if (result.kind === 'error') {
-    return { message: t('app.agentiko.publish-status.file.error', { status: result.status ?? '—' }), ok: null, state: 'error' }
-  }
-  const synced = conditionsOf(result.object).find((entry) => entry.type === 'Synced')
-  if (!synced) { return { message: t('app.agentiko.publish-status.not-reconciled'), ok: null, state: 'unreconciled' } }
-  const message = textOf(synced)
-  if (synced.status === 'True') { return { message: message || t('app.agentiko.publish-status.committed'), ok: true, state: 'committed' } }
-  return { message: message || t('app.agentiko.publish-status.failed'), ok: false, state: 'failed' }
 }
 
 /** Read a LocalResource object (or nothing) as a condition — kept for callers holding a bare object. */
@@ -220,7 +180,12 @@ export const fetchLocalResourceStatuses = async (
   }))
 }
 
-/** True once every LocalResource has resolved (committed or failed). */
+/** What a waiting publish says: our own sentence, and under it the provider's message for the first file. */
+const waitingSentence = (held: LocalResourceStatus): string => (held.details
+  ? t('app.agentiko.publish-stages.files.waiting-details', { details: held.details, file: held.path })
+  : t('app.agentiko.publish-stages.files.waiting'))
+
+/** True once every LocalResource has resolved (published or failed). */
 export const allResolved = (statuses: LocalResourceStatus[]): boolean =>
   statuses.length > 0 && statuses.every((status) => status.ok !== null)
 
@@ -298,7 +263,10 @@ export const describePublish = (progress: PublishProgress, target: PublishStatus
   // Files exist (or nothing earlier explains their absence): the list carries each file's own state, and a
   // claim problem that persists alongside them is said above it.
   const lead = claim.kind === 'blocked' ? `${t('app.agentiko.publish-status.claim.blocked', { repo })}${quote(claim.message)}\n\n` : ''
-  return `${lead}${list}`
+  const held = waitingOn(files)
+  // Markdown: a single line break would join the two lines of the sentence.
+  const waiting = held ? `${waitingSentence(held).replaceAll('\n', '\n\n')}\n\n` : ''
+  return `${lead}${waiting}${list}`
 }
 
 /** True when no further poll can change the picture. */
@@ -523,6 +491,7 @@ export const publishStages = (reads: StageReads): PublishStage[] => {
   const filesTitle = t('app.agentiko.publish-stages.files')
   const committed = files.filter((file) => file.ok === true).length
   const failed = files.filter((file) => file.ok === false)
+  const held = waitingOn(files)
   let filesStage: PublishStage
   if (!repositoryDone) {
     filesStage = { name: 'files', status: 'wait', title: filesTitle }
@@ -531,6 +500,8 @@ export const publishStages = (reads: StageReads): PublishStage[] => {
     filesStage = { description: `${t('app.agentiko.publish-stages.files.failed', { count: failed.length, path: first?.path ?? '' })}${reason(first?.message ?? '')}`, name: 'files', status: 'error', title: filesTitle }
   } else if (files.length > 0 && committed === files.length) {
     filesStage = { description: t('app.agentiko.publish-stages.files.done', { count: committed }), name: 'files', status: 'finish', title: filesTitle }
+  } else if (held) {
+    filesStage = { description: waitingSentence(held), name: 'files', status: 'process', title: filesTitle }
   } else if (rendered.length === 0) {
     filesStage = { description: t('app.agentiko.publish-stages.files.none'), name: 'files', status: 'process', title: filesTitle }
   } else {

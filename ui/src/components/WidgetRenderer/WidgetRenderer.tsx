@@ -7,6 +7,7 @@ import { useReportStopped } from '../../context/PageLoopNoticeContext'
 import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
+import { StaleAnswerProvider } from '../../context/StaleAnswerContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { usePublicSource } from '../../hooks/usePublicSource'
@@ -179,9 +180,9 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const { exportRequestFor, isFetchingResourcesRefs, openedFor, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const pageSpeaks = useReportStopped(readLoop.stopped, readLoop.retry)
-  const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
+  const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isPlaceholderData, isStale, refetch } = queryResult
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
   // each of the 37 doing it (and the next one forgetting). It runs AFTER the fetch, on the data: the
@@ -235,7 +236,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     [keyedWidget, keyedDataInTime, keyedData],
   )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
-  const retryParent = useCallback(() => { void refetch() }, [refetch])
+  const retryParent = useCallback(() => refetch(), [refetch])
 
   // Freshness signal fed to the FreshnessBadge overlaid on the rendered widget.
   // `liveArmed` is the HONEST arm-state: this widget currently has a live `/refreshes`
@@ -456,14 +457,16 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // --dry-run=server never validates) blanked the page rather than failing in place.
   // `resetKey={dataUpdatedAt}` un-latches the boundary when a refetch brings new data, so a
   // transiently-bad payload does not leave the widget permanently stuck on its first bad render.
-  const parsed = parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)
+  const parsed = parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage && !isPlaceholderData, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)
   const renderedWidget = (
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
       {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
       <ParentRefetchContext.Provider value={retryParent}>
-        {/* A form belongs to what it was read for (`widgetId` is that read's key: address, route, query, drawer's object). For another one it
-            starts afresh, so nothing typed for the first is shown or sent; React would otherwise keep it when the other answer is cached. */}
-        {kind === 'Form' ? <Fragment key={widgetId}>{parsed}</Fragment> : parsed}
+        <StaleAnswerProvider value={isPlaceholderData}>
+          {/* A form belongs to what it was read for (`openedFor`: address, route, query, drawer's object; not what an action handed the page). For another one it
+              starts afresh, so nothing typed for the first is shown or sent; React would otherwise keep it when the other answer is cached. */}
+          {kind === 'Form' ? <Fragment key={openedFor}>{parsed}</Fragment> : parsed}
+        </StaleAnswerProvider>
       </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
   )
@@ -482,14 +485,21 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // React reconciles as unmount+remount — resetting ALL widget-local state, most
   // visibly wiping every in-progress Form field back to initialValues on each
   // live-refresh cycle. The wrapper is layout-neutral (fills the widget's slot).
+  // THE PREVIOUS SELECTION'S ANSWER (hooks/previousAnswer): marked busy, and dimmed and out of reach of the pointer
+  // where it is this widget's own content. A widget that holds other widgets is not dimmed (each of them says for
+  // itself), and a control that writes the address is not either: it is what the person is using.
+  const ownData = typeof widget.status === 'object' ? widget.status.widgetData as { items?: unknown; queryParam?: unknown } | undefined : undefined
+  const holdsWidgets = Array.isArray(ownData?.items) && ownData.items.some((item) => typeof item === 'object' && item !== null && 'resourceRefId' in item)
+  const dimmed = isPlaceholderData && !holdsWidgets && !ownData?.queryParam
+
   const withFreshness = (content: React.ReactNode): React.ReactNode => {
-    if (invisible || !liveRefreshEnabled) {
+    if (invisible) {
       return content
     }
     const isRefreshing = isFetching && dataUpdatedAt > 0
     // Opt-in gate: the badge renders ONLY for widgets whose CR declares
     // `spec.freshness: true` — and even then only for the exception states.
-    const showBadge = widget?.spec?.freshness === true && (isStale || isRefreshing)
+    const showBadge = liveRefreshEnabled && !isPlaceholderData && widget?.spec?.freshness === true && (isStale || isRefreshing)
     // The wrapper <div> renders UNCONDITIONALLY (stable subtree root → the widget never
     // remounts on a background refetch, preserving form-input state; see the remount-invariant
     // test). It is `display: contents` (layout-transparent) until a badge actually shows, so it
@@ -497,7 +507,10 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     // `width:100%` wrapper shrinking to a 1/N share defeats the parent CR's `justify`). When a
     // badge shows it becomes a real positioning box (`freshnessWrapActive`) for the overlay.
     return (
-      <div className={showBadge ? `${styles.freshnessWrap} ${styles.freshnessWrapActive}` : styles.freshnessWrap}>
+      <div
+        aria-busy={isPlaceholderData || undefined}
+        className={[styles.freshnessWrap, showBadge && styles.freshnessWrapActive, dimmed && styles.previousAnswer].filter(Boolean).join(' ')}
+      >
         {content}
         {showBadge
           ? (
@@ -562,7 +575,10 @@ const WidgetRenderer = ({ onState, ...props }: WidgetRendererProps) => {
   if (typeof props.widgetEndpoint === 'string' && props.widgetEndpoint !== '') {
     return (
       <StateReport onState={onState} state='shown'>
-        <WidgetRendererRead {...props} />
+        {/* A throw while reading or preparing this widget stops here. Without it the nearest boundary is the PARENT's, and every sibling goes with it. */}
+        <WidgetErrorBoundary resetKey={props.widgetEndpoint} widgetId={props.widgetEndpoint}>
+          <WidgetRendererRead {...props} />
+        </WidgetErrorBoundary>
       </StateReport>
     )
   }

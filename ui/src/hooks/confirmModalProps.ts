@@ -18,6 +18,7 @@ import { t } from '../i18n'
 import VerifiedLine from '../stepup/VerifiedLine'
 import { LAYER } from '../theme/layers'
 import type { RestActionConfirmation } from '../types/Widget'
+import type { FilledConfirmation } from '../widgets/Form/confirmationFields'
 
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { type TypedName, typedNameMatches } from './typedName'
@@ -115,7 +116,10 @@ export const buildConfirmModalProps = (
     // output is not validated by the CRD): a missing title or label keeps the gate's own words.
     title = confirmation.title || title
     okText = confirmation.okLabel || okText
-    content = createElement(ActionConfirmation, { confirmation, radius })
+    // A choice that could not be read is named by its field, in a line of its own above the chart's note.
+    const { uncheckedLine } = confirmation as FilledConfirmation
+    const shown = uncheckedLine ? { ...confirmation, note: [uncheckedLine, confirmation.note].filter(Boolean).join(' ') } : confirmation
+    content = createElement(ActionConfirmation, { confirmation: shown, radius })
   }
 
   // A gated write the person has just verified for: the dialog says so, above everything else it shows.

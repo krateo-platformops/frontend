@@ -28,6 +28,7 @@ import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { t } from '../i18n'
 import type { WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
+import { sessionEndedOf } from '../utils/sessionEndedError'
 import { getResourceRef } from '../utils/utils'
 
 import { fromFormFlag, reopenableOf } from './actionStepUp'
@@ -111,7 +112,8 @@ export const runRestOps = async (
     try {
       // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
       verdict = await ctx.resolveJq(op.when, read === undefined ? { json: customPayload ?? {} } : { json: customPayload ?? {}, read })
-    } catch {
+    } catch (error) {
+      if (sessionEndedOf(error)) { throw error }
       fail(t('app.common.actions.ops.when-failed', { id: op.resourceRefId }))
 
       return

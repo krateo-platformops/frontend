@@ -252,6 +252,13 @@ describe('what a refusal says', () => {
     expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('duration')
   })
 
+  it.each([400, 422])('a Status answering %i: its own sentence, which promises nothing about what changed and points at no Details', async (status) => {
+    const ctx = await refuse(status, { kind: 'Status', message: 'the service’s own words', reason: 'BadRequest' })
+    const text = shown(errorTitle(ctx)?.description)
+    expect(text).toBe('The service didn’t accept this request.')
+    expect(text).not.toContain('Details')
+  })
+
   it('says when to try again if the refusal asked for a wait, and does not retry', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(answer(429, {}, { 'Retry-After': '30' })))
     const ctx = makeCtx({}, fetchMock)

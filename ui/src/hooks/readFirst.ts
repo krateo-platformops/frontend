@@ -2,6 +2,7 @@ import { isEqual } from 'lodash'
 
 import { resolveRowMessageKeys, t } from '../i18n'
 import { displayText } from '../utils/jq-expression'
+import { SessionEndedError, sessionEndedOf } from '../utils/sessionEndedError'
 
 import { fetchWithTimeout } from './actionFetch'
 import type { ActionContext } from './useHandleActions'
@@ -71,6 +72,7 @@ const readOne = async (path: string, json: Record<string, unknown>, read: ReadAn
     try {
       resolved = await deps.resolveJq(path, { json, read })
     } catch (error) {
+      if (sessionEndedOf(error)) { throw error }
       console.error('[readFirst] a path could not be worked out:', error)
 
       return { ok: false, reason: 'read-failed' }
@@ -82,10 +84,12 @@ const readOne = async (path: string, json: Record<string, unknown>, read: ReadAn
       headers: { Accept: 'application/json', Authorization: `Bearer ${deps.getAccessToken()}` },
       method: 'GET',
     })
+    if (res.status === 401) { throw new SessionEndedError(await res.json().catch(() => null)) }
     if (!res.ok) { return { ok: false, reason: 'read-failed' } }
 
     return { ok: true, value: JSON.parse(await res.text()) as unknown }
   } catch (error) {
+    if (sessionEndedOf(error)) { throw error }
     console.error('[readFirst] a read failed:', error)
 
     return { ok: false, reason: 'read-failed' }
@@ -135,6 +139,7 @@ const firstFailing = async (spec: ReadFirstSpec, values: Record<string, unknown>
         // eslint-disable-next-line no-await-in-loop -- checked in order: the first that fails speaks
         holds = (await deps.resolveJq(check.that, { json: values, read })) === true
       } catch (error) {
+        if (sessionEndedOf(error)) { throw error }
         console.error('[readFirst] a check could not be evaluated, so it does not hold:', error)
       }
     }
@@ -245,6 +250,7 @@ export const recheckBeforeSend = async (
   try {
     rebuilt = await build(again.read)
   } catch (error) {
+    if (sessionEndedOf(error)) { throw error }
     console.error('[readFirst] what to send could not be built again:', error)
     stopWith(ctx, sentenceFor('changed'))
 

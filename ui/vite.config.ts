@@ -126,6 +126,8 @@ export default defineConfig({
     // reachable kagent-ui, then set AGENTIKO_API_BASE_URL to "/agentiko" (Agent `agentiko`) or
     // "/autopilot" (Agent `autopilot`) in the active config. (In-cluster with
     // agentgateway on, the rail calls the gateway's URL directly and no proxy is involved.)
+    // The rewrites below name `krateo-system`, the default namespace of the assistants (the chart's
+    // `agentNamespace`, which nginx fills in at start); for another one, change them here.
     //   VITE_AUTOPILOT_PROXY_TARGET=http://<kagent-ui-or-gateway>:8080 npm run dev
     // Unset → no proxy is registered (no behavior change). Replaces the throwaway CORS proxy.
     ...(autopilotProxyTarget

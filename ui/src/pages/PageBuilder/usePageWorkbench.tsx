@@ -50,6 +50,7 @@ import { planAdd } from './planAdd'
 import { planMove } from './planMove'
 import StartDraftModal from './StartDraftModal'
 import { LAYOUT_KINDS } from './structureEdit'
+import UnreadableFilesAlert from './UnreadableFilesAlert'
 import { WIDGET_KINDS } from './widgetKinds.generated'
 
 /**
@@ -645,17 +646,12 @@ export const usePageWorkbench = (host: HostDraft) => {
     // Why a move can be refused, shown where the other outcomes are shown. Not antd `message`: the
     // builder already reports through Alerts, and a toast that vanishes is the wrong surface for
     // "this drop was rejected and here is why".
-    notices: moveError
-      ? (
-        <Alert
-          closable
-          onClose={() => setMoveError(null)}
-          showIcon
-          title={moveError}
-          type='warning'
-        />
-      )
-      : null,
+    notices: (
+      <>
+        {moveError ? <Alert closable onClose={() => setMoveError(null)} showIcon title={moveError} type='warning' /> : null}
+        {mode === 'parked' ? null : <UnreadableFilesAlert files={files} />}
+      </>
+    ),
     onResumed,
     shown,
     slots,

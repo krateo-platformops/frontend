@@ -11,7 +11,7 @@
  * non-UI callers) the request resolves to its prefills, keeping those flows
  * non-interactive and byte-identical to the pre-form behavior.
  */
-import { Alert, Form, Input, Modal, Radio, Tag, Typography } from 'antd'
+import { Alert, Checkbox, Form, Input, Modal, Radio, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { draftKindPlugin } from '../../builders/draftKinds'
@@ -22,6 +22,7 @@ import { spacing } from '../../theme/tokens'
 import { dismissButtonProps } from '../DismissButton'
 
 import { seededRepoProblem } from './builderPublishClaim'
+import type { UnreadableChartFile } from './publishUnreadable'
 
 export interface PublishTarget {
   owner: string
@@ -65,6 +66,9 @@ export interface PublishTargetRequest extends PublishTarget {
    * per-kind blurb it always had.
    */
   summary?: { branch: string; fileCount: number }
+  /** The chart's plain YAML files that cannot be read (publishUnreadable): listed, and confirming
+   * waits for "Publish anyway". */
+  unreadable?: UnreadableChartFile[]
 }
 
 export type PublishInitiator = 'autopilot' | 'person'
@@ -148,6 +152,7 @@ export const askPublishDestination = (
   artifact?: PublishArtifact,
   initiator: PublishInitiator = 'autopilot',
   summary?: PublishTargetRequest['summary'],
+  unreadable?: PublishTargetRequest['unreadable'],
 ): Promise<PublishTarget | null> => requestPublishTarget({
   base: typeof proposal.base === 'string' && proposal.base ? proposal.base : 'main',
   initiator,
@@ -156,6 +161,7 @@ export const askPublishDestination = (
   repo: artifact?.slug || (typeof proposal.repo === 'string' && proposal.repo ? proposal.repo : defaultRepo),
   ...(artifact?.slug && artifact.seeded ? { requiredRepo: artifact.slug } : {}),
   ...(summary ? { summary } : {}),
+  ...(unreadable?.length ? { unreadable } : {}),
   // NO visibility here, deliberately. Headless (no mounted host) this resolves straight to the
   // prefills, and a visibility set here would ride into the claim and OVERRIDE the operator's
   // install-level `repository.private`. A non-UI publish should honour that choice, not silently
@@ -188,9 +194,13 @@ export const PublishTargetFormHost = () => {
   const base = Form.useWatch('base', form)
   const owner = Form.useWatch('owner', form)
   const visibility = Form.useWatch('visibility', form)
+  // The "Publish anyway" tick: of one request only, so it is off every time the window opens.
+  const [anyway, setAnyway] = useState(false)
+  const unreadable = pending?.req.unreadable ?? []
 
   useEffect(() => {
     activeHandler = (req) => new Promise((resolve) => {
+      setAnyway(false)
       setPending({ req, resolve })
     })
 
@@ -246,6 +256,7 @@ export const PublishTargetFormHost = () => {
       // lands on the mask, and that is what threw composed work away in #279.
       keyboard
       maskClosable={false}
+      okButtonProps={{ disabled: unreadable.length > 0 && !anyway }}
       okText={t('app.agentiko.publish.confirm')}
       onCancel={() => close(null)}
       onOk={() => {
@@ -373,6 +384,30 @@ export const PublishTargetFormHost = () => {
               <Tag color='success'>{t('app.agentiko.publish.result.approved')}</Tag>
             </div>
           </div>
+        ) : null}
+        {unreadable.length ? (
+          <Alert
+            data-testid='publish-unreadable'
+            description={(
+              <>
+                <ul style={{ margin: 0, overflowWrap: 'anywhere', paddingInlineStart: spacing.lg }}>
+                  {unreadable.map(({ file, line }) => (
+                    <li key={file}>
+                      <code>{file}</code>
+                      {line ? ` ${t('app.agentiko.publish.unreadable.line', { line })}` : null}
+                    </li>
+                  ))}
+                </ul>
+                <Checkbox checked={anyway} onChange={(event) => setAnyway(event.target.checked)} style={{ marginTop: spacing.sm }}>
+                  {t('app.agentiko.publish.unreadable.anyway')}
+                </Checkbox>
+              </>
+            )}
+            showIcon
+            style={{ marginTop: spacing.md }}
+            title={t('app.agentiko.publish.unreadable.title')}
+            type='warning'
+          />
         ) : null}
       </div>
     </Modal>

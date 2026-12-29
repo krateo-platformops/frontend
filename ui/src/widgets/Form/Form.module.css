@@ -65,6 +65,11 @@
   opacity: 0.4;
 }
 
+.field :global(.ant-form-item-label) > label::before,
+.field :global(.ant-form-item-label) > label::after {
+  display: none !important;
+}
+
 .formGenerator {
   display: flex;
   flex-direction: column;
@@ -462,11 +467,6 @@
 }
 
 /* our own required asterisk lives in the title (.req) — suppress antd's native marks */
-/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
-.field :global(.ant-form-item-label) > label::before,
-.field :global(.ant-form-item-label) > label::after {
-  display: none !important;
-}
 
 /* Nested object: the SAME header, carrying the same connector rail — which now brackets the
    group name together with its child fields (the rail nests, so depth stays legible). */

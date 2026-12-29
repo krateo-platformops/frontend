@@ -64,11 +64,6 @@ export interface VerbDeps {
   /** The blueprint pages' namespace (config api.BLUEPRINTS_NAMESPACE, else `krateo-blueprints`), where
    * the `upgrade-impact` RESTAction explainUpgradeImpact fetches lives. */
   blueprintsNamespace?: string
-  /** LEGACY previewBlueprint transport: base URL of the Wave-4 helm-render dry-run service
-   * (config api.RENDER_API_BASE_URL) for a DIRECT browser fetch. Used only as the fallback
-   * when the RA transport is not available. Absent AND no RA transport → previewBlueprint
-   * degrades to a graceful "unavailable" chip. */
-  renderBaseUrl?: string
   /** previewBlueprint's draft transport: write the chart into the preview sandbox and render it
    * by name (blueprintRenderSandbox.ts). Absent — no sandbox configured — the chart rides ?extras. */
   sandboxWriter?: SandboxWriter

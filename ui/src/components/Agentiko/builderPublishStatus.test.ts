@@ -32,6 +32,8 @@ import type { AgentikoMessage } from './types'
 
 const ok = (object: unknown): ReadResult => ({ kind: 'ok', object })
 const cond = (type: string, status: string, extra: Record<string, string> = {}) => ({ status: { conditions: [{ status, type, ...extra }] } })
+/** The object with Ready True beside what it already says: the file is published. */
+const written = (object: ReturnType<typeof cond>) => ({ status: { conditions: [...object.status.conditions, { status: 'True', type: 'Ready' }] } })
 const target = { branch: 'builder/claude-api', owner: 'krateo-blueprints', repo: 'claude-api' }
 
 describe('names mirror the chart', () => {
@@ -72,7 +74,7 @@ describe('readClaim', () => {
   })
   it('Ready or Synced True moves on', () => {
     expect(readClaim(ok(cond('Ready', 'True', { reason: 'Available' })), true).kind).toBe('ready')
-    expect(readClaim(ok(cond('Synced', 'True')), true).kind).toBe('ready')
+    expect(readClaim(ok(written(cond('Synced', 'True'))), true).kind).toBe('ready')
   })
 })
 
@@ -93,9 +95,9 @@ describe('readRepository', () => {
 })
 
 describe('readLocalResource', () => {
-  it('Synced=True is committed; Synced=False is failed with the git error', () => {
-    expect(readLocalResource(ok(cond('Synced', 'True', { message: 'done' })))).toMatchObject({ message: 'done', ok: true, state: 'committed' })
-    expect(readLocalResource(ok(cond('Synced', 'False', { message: 'failed to clone: authentication required' })))).toMatchObject({ message: 'failed to clone: authentication required', ok: false, state: 'failed' })
+  it('Ready=True is committed; Synced=False is refused for now, with the git error, and not terminal', () => {
+    expect(readLocalResource(ok(written(cond('Synced', 'True', { message: 'done' }))))).toMatchObject({ message: 'done', ok: true, state: 'committed' })
+    expect(readLocalResource(ok(cond('Synced', 'False', { message: 'failed to clone: authentication required' })))).toMatchObject({ message: 'failed to clone: authentication required', ok: null, state: 'refused' })
   })
   it('404 / 403 / 5xx / no Synced yet are four different non-terminal states', () => {
     expect(readLocalResource({ kind: 'not-found' })).toMatchObject({ message: 'waiting — not rendered yet', ok: null, state: 'missing' })
@@ -105,7 +107,7 @@ describe('readLocalResource', () => {
   })
   it('readLocalResourceCondition keeps the bare-object contract', () => {
     expect(readLocalResourceCondition(null).ok).toBeNull()
-    expect(readLocalResourceCondition(cond('Synced', 'True')).ok).toBe(true)
+    expect(readLocalResourceCondition(written(cond('Synced', 'True'))).ok).toBe(true)
   })
 })
 
@@ -122,8 +124,8 @@ describe('describePublish — each state names its own cause', () => {
   const files = (...states: ReturnType<typeof readLocalResource>[]): LocalResourceStatus[] =>
     states.map((state, index) => ({ ...state, name: `publish-claude-api-00${index}`, path: `f${index}.yaml` }))
   const missing = readLocalResource({ kind: 'not-found' })
-  const committed = readLocalResource(ok(cond('Synced', 'True')))
-  const failed = readLocalResource(ok(cond('Synced', 'False', { message: 'push rejected' })))
+  const committed = readLocalResource(ok(written(cond('Synced', 'True'))))
+  const failed = readLocalResource(ok(cond('Synced', 'False', { message: 'push rejected', reason: 'Blocked' })), ['Blocked'])
   const base = (over: Partial<PublishProgress>): PublishProgress => ({ claim: { kind: 'ready' }, files: files(missing, missing), repository: null, ...over })
 
   it('registering', () => {
@@ -158,6 +160,13 @@ describe('describePublish — each state names its own cause', () => {
     expect(text).toContain('1/2 committed')
     expect(text).toContain('✗ `f1.yaml` — push rejected')
     expect(text).not.toContain('Every file is committed')
+  })
+  it('every file left refused: our own sentence with the first one’s details, no failure', () => {
+    const refused = readLocalResource(ok(cond('Synced', 'False', { message: 'push rejected' })))
+    const text = describePublish(base({ files: files(committed, refused) }), target)
+    expect(text).toContain('The platform keeps trying.')
+    expect(text).toContain('Details: f1.yaml: push rejected.')
+    expect(text).not.toContain('✗')
   })
   it('all committed', () => {
     const text = describePublish(base({ files: files(committed, committed) }), target)
@@ -255,12 +264,12 @@ describe('trackPublishStatus', () => {
     expect(store[0].streaming).toBe(true)
 
     state.repository = ok({ status: { default_branch: 'main' } })
-    state.files = [ok(cond('Synced', 'True')), ok({ status: {} })]
+    state.files = [ok(written(cond('Synced', 'True'))), ok({ status: {} })]
     await vi.advanceTimersByTimeAsync(200)
     expect(text()).toContain('1/2 committed')
     expect(onCommitted).not.toHaveBeenCalled()
 
-    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    state.files = [ok(written(cond('Synced', 'True'))), ok(written(cond('Synced', 'True')))]
     await vi.advanceTimersByTimeAsync(200)
     expect(text()).toContain('Every file is committed')
     expect(store[0].streaming).toBe(false)
@@ -287,7 +296,7 @@ describe('trackPublishStatus', () => {
     expect(text()).toContain('> RepositoryConfiguration krateo-system/github-blueprints-config does not exist')
     expect(store[0].streaming).toBe(false)
     state.claim = ok(cond('Ready', 'True'))
-    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    state.files = [ok(written(cond('Synced', 'True'))), ok(written(cond('Synced', 'True')))]
     await vi.advanceTimersByTimeAsync(200)
     expect(text()).toContain('Every file is committed')
   })
@@ -304,20 +313,22 @@ describe('trackPublishStatus', () => {
     expect(text()).not.toMatch(/pending|not created/)
   })
 
-  it('mixed terminal files end the watch, with the failed file\'s message', async () => {
+  it('a refused file does not end the watch: it says it is waiting, and completes when the provider’s retry succeeds', async () => {
     const { fetchMock, state } = makeCluster()
     vi.stubGlobal('fetch', fetchMock)
     state.claim = ok(cond('Ready', 'True'))
-    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'False', { message: 'push rejected: protected branch' }))]
+    state.files = [ok(written(cond('Synced', 'True'))), ok(cond('Synced', 'False', { message: 'push rejected: protected branch' }))]
     const onCommitted = vi.fn()
     track({ onCommitted })
     await vi.advanceTimersByTimeAsync(1)
-    expect(text()).toContain('✗ `values.yaml` — push rejected: protected branch')
-    expect(store[0].streaming).toBe(false)
-    const calls = fetchMock.mock.calls.length
-    await vi.advanceTimersByTimeAsync(10_000)
-    expect(fetchMock.mock.calls.length).toBe(calls)
+    expect(text()).toContain('Details: values.yaml: push rejected: protected branch.')
+    expect(store[0].streaming).toBe(true)
     expect(onCommitted).not.toHaveBeenCalled()
+
+    state.files = [ok(written(cond('Synced', 'True'))), ok(written(cond('Synced', 'True')))]
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('Every file is committed')
+    expect(onCommitted).toHaveBeenCalledTimes(1)
   })
 
   it('a claim that was seen and then disappears is "removed", and the watch ends', async () => {
@@ -347,7 +358,7 @@ describe('trackPublishStatus', () => {
     expect(calls).toBeGreaterThan(100)
     expect(calls).toBeLessThan(20_000)
     state.repository = ok({ status: { default_branch: 'main' } })
-    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    state.files = [ok(written(cond('Synced', 'True'))), ok(written(cond('Synced', 'True')))]
     await vi.advanceTimersByTimeAsync(31_000)
     expect(text()).toContain('Every file is committed')
   })
@@ -382,7 +393,7 @@ describe('trackPublishStatus', () => {
     stops.splice(0).forEach((stop) => stop())
     resumePublishTracking(cfg, setMessages, () => 'x', { delayMs: 10 })
     resumePublishTracking(cfg, setMessages, () => 'x', { delayMs: 10 })
-    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    state.files = [ok(written(cond('Synced', 'True'))), ok(written(cond('Synced', 'True')))]
     await vi.advanceTimersByTimeAsync(50)
     expect(store).toHaveLength(1)
     expect(text()).toContain('Every file is committed')
@@ -395,7 +406,7 @@ describe('fetchLocalResourceStatuses', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('GETs each LocalResource by its deterministic name over snowplow /call', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ json: () => Promise.resolve(cond('Synced', 'True')), ok: true, status: 200 })
+    const fetchMock = vi.fn().mockResolvedValue({ json: () => Promise.resolve(written(cond('Synced', 'True'))), ok: true, status: 200 })
     vi.stubGlobal('fetch', fetchMock)
     const statuses = await fetchLocalResourceStatuses(cfg, 'krateo-system', 'publish-sock-shop', ['Chart.yaml', 'values.yaml'])
     expect(statuses.map((status) => status.ok)).toEqual([true, true])
@@ -444,6 +455,16 @@ describe('publishStages: four stages from the objects', () => {
     expect(failed[2]?.description).toContain('dir/b.yaml')
     expect(failed[2]?.description).toContain('branch is protected')
     expect(statuses({ changeRequest: 'absent', files: [file('committed', 'a.yaml'), file('committed', 'b.yaml')] })).toEqual(['finish', 'finish', 'finish', 'process'])
+  })
+
+  it('files: waiting only when every file left is refused, and it does not settle', () => {
+    const refused = { details: 'push rejected.', message: 'push rejected', name: 'b', ok: null, path: 'b.yaml', state: 'refused' as const }
+    const waiting = publishStages({ ...base, files: [file('committed', 'a.yaml'), refused] })
+    expect(waiting.map((stage) => stage.status)).toEqual(['finish', 'finish', 'process', 'wait'])
+    expect(waiting[2]?.description).toContain('Details: b.yaml: push rejected.')
+    expect(stagesSettled(waiting)).toBe(false)
+    const mixed = publishStages({ ...base, files: [refused, file('unreconciled', 'c.yaml')] })
+    expect(mixed[2]?.description).not.toContain('The platform keeps trying.')
   })
 
   it('files exist before the repository can be read by this person: the stages before them are finished (evidence of a later stage)', () => {

@@ -16,6 +16,7 @@ import { useTranslation } from '../../i18n'
 import Steps from '../../widgets/Steps/Steps'
 
 import { nextStepAfterMerge } from './nextStep'
+import styles from './PublishedAlert.module.css'
 import { useChangeRequestState } from './useChangeRequestState'
 import { usePublishStages } from './usePublishStages'
 
@@ -69,7 +70,7 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
             </span>
           ) : null}
           {stages ? (
-            <div data-testid='builder-publish-stages'>
+            <div className={styles.stages} data-testid='builder-publish-stages'>
               <Steps
                 resourcesRefs={{ items: [] }}
                 uid='builder-publish-stages'

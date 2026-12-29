@@ -22,6 +22,7 @@ import { droppedNavigateChips, isComposeVerb, isRefusedChip, openChangeRequestCh
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
+import { railNamespaceOf } from './approvalLink'
 import { useAskDeepLink } from './askDeepLink'
 import { askAccessOf, type AvailabilityContext, useAgentikoAvailability } from './availability'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
@@ -247,6 +248,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // a stored contextId is compared against the agent this turn will actually go to. A thread's
   // contextId is only sent to the agent that assigned it (conversationStore `bindToAgent`).
   const agent = endpoint && endpoint !== 'echo' ? agentOfA2aBase(endpoint) : 'echo'
+  const agentNamespace = endpoint && endpoint !== 'echo' ? railNamespaceOf(endpoint) : undefined
 
   // Abort any in-flight stream when the provider unmounts; disarm (without deciding)
   // any pending approval governor so its timer can't fire into an unmounted tree.
@@ -559,7 +561,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       }
       case 'session':
-        agentikoConversationStore.setContextId(frame.contextId, agent)
+        agentikoConversationStore.setContextId(frame.contextId, agent, agentNamespace)
         break
       case 'tool_call':
       case 'tool_result':
@@ -612,7 +614,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       default:
         break
     }
-  }, [agent, finalize, markUnavailable, publishEvidence, setMessages])
+  }, [agent, agentNamespace, finalize, markUnavailable, publishEvidence, setMessages])
 
   // Send a HITL decision over A2A (the `{decision_type}` DataPart on the paused task —
   // see approval.ts) and stream the agent's continuation into a NEW assistant bubble,
@@ -703,7 +705,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     const envelope = withHeldDraft(collect(), heldNow, { previewed: blueprintGate.isArmed(heldDraftIdentity(heldNow)) })
     // A thread opened against another agent keeps its transcript but not its contextId or delta base:
     // that agent's kagent session would refuse this one's writes. Must run before the delta below.
-    agentikoConversationStore.bindToAgent(agent)
+    agentikoConversationStore.bindToAgent(agent, agentNamespace)
     const { contextId } = agentikoConversationStore.getSnapshot()
     const baseContext = buildContextDelta(envelope, agentikoConversationStore.getLastEnvelope())
     agentikoConversationStore.setLastEnvelope(envelope)
@@ -720,7 +722,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     setStreaming(true)
 
     abortRef.current = transport.send({ context: baseContext, contextId, sessionId, text: trimmed }, { onFrame: (frame) => applyFrame(assistantId, frame, modality) })
-  }, [agent, applyFrame, blueprintGate, blueprintStore, collect, resetPreviewDataLoop, sessionId, setMessages, streaming, transport])
+  }, [agent, agentNamespace, applyFrame, blueprintGate, blueprintStore, collect, resetPreviewDataLoop, sessionId, setMessages, streaming, transport])
 
   // Keep the finalize-side recovery trampoline pointing at the CURRENT send closure.
   useEffect(() => { sendRef.current = send }, [send])

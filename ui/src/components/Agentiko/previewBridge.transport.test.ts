@@ -12,7 +12,6 @@ import {
   buildBlueprintRenderExtras,
   buildUpgradeImpactExtras,
   callBlueprintRenderRA,
-  callHelmRender,
   callUpgradeImpactRA,
   toYamlString,
 } from './previewBridge'
@@ -29,80 +28,6 @@ const chartArgs = { chart: { url: 'oci://ghcr.io/x/aws-vpc', version: '1.0.0' },
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('callHelmRender — the render-service transport seam', () => {
-  it('POSTs {chart, values} to <base>/render and normalizes the returned objects', async () => {
-    const fetchMock = stubFetch(() => Promise.resolve({
-      json: () => Promise.resolve({
-        objects: [
-          { apiVersion: 'apps/v1', kind: 'Deployment', name: 'web', namespace: 'demo', yaml: 'kind: Deployment' },
-          { name: 'anonymous' },
-        ],
-        valuesSchema: { type: 'object' },
-      }),
-      ok: true,
-      status: 200,
-    }))
-    // trailing slash on the base URL is normalized away
-    const result = await callHelmRender('http://render.local/', chartArgs)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('http://render.local/render')
-    expect(init.method).toBe('POST')
-    expect(JSON.parse(init.body as string)).toEqual({ chart: chartArgs.chart, values: chartArgs.values })
-    expect(result.error).toBeUndefined()
-    expect(result.valuesSchema).toEqual({ type: 'object' })
-    expect(result.objects).toEqual([
-      { apiVersion: 'apps/v1', kind: 'Deployment', name: 'web', namespace: 'demo', yaml: 'kind: Deployment' },
-      // a shapeless entry still previews: kind falls back, its own JSON becomes the YAML
-      { kind: 'Object', name: 'anonymous', yaml: toYamlString({ name: 'anonymous' }) },
-    ])
-  })
-
-  it('surfaces a 200 {error} body as content — a bad chart is data', async () => {
-    stubFetch(() => Promise.resolve({
-      json: () => Promise.resolve({ error: 'template: aws-vpc/templates/vpc.yaml: required value missing' }),
-      ok: true,
-      status: 200,
-    }))
-    const result = await callHelmRender('http://render.local', chartArgs)
-    expect(result.error).toContain('required value missing')
-    expect(result.objects).toEqual([])
-  })
-
-  it('surfaces a non-2xx {error} body, and a body-less failure as the status code', async () => {
-    stubFetch(() => Promise.resolve({
-      json: () => Promise.resolve({ error: 'chart not found' }),
-      ok: false,
-      status: 400,
-    }))
-    expect((await callHelmRender('http://render.local', chartArgs)).error).toBe('chart not found')
-
-    stubFetch(() => Promise.resolve({
-      json: () => Promise.reject(new Error('no body')),
-      ok: false,
-      status: 503,
-    }))
-    expect((await callHelmRender('http://render.local', chartArgs)).error).toBe('render service responded 503')
-  })
-
-  it('resolves (never rejects) when the service is unreachable', async () => {
-    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
-    const result = await callHelmRender('http://render.local', chartArgs)
-    expect(result.error).toContain('render service unreachable')
-    expect(result.error).toContain('Failed to fetch')
-    expect(result.objects).toEqual([])
-  })
-
-  it('forwards the session Bearer when a token exists, and omits it gracefully otherwise', async () => {
-    const fetchMock = stubFetch(() => Promise.resolve({ json: () => Promise.resolve({ objects: [] }), ok: true, status: 200 }))
-    // no localStorage in the node test env → getAccessToken throws → header omitted
-    await callHelmRender('http://render.local', chartArgs)
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
-    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json')
-  })
 })
 
 describe('buildBlueprintRenderExtras — the ?extras envelope', () => {
@@ -172,6 +97,13 @@ describe('callBlueprintRenderRA — the server-side RESTAction transport seam', 
     expect(result.objects).toEqual([])
   })
 
+  it('a non-2xx that carries an {error} body still says the status: the render’s own error only comes in .status', async () => {
+    stubFetch(() => Promise.resolve({ json: () => Promise.resolve({ error: 'chart not found' }), ok: false, status: 400 }))
+    const result = await callBlueprintRenderRA('http://snowplow.local', 'krateo-system', chartArgs)
+    expect(result.error).toBe('blueprint-render RESTAction responded 400')
+    expect(result.objects).toEqual([])
+  })
+
   it('resolves (never rejects) when snowplow is unreachable', async () => {
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
     const result = await callBlueprintRenderRA('http://snowplow.local', 'krateo-system', chartArgs)
@@ -185,6 +117,16 @@ describe('callBlueprintRenderRA — the server-side RESTAction transport seam', 
     const result = await callBlueprintRenderRA('http://snowplow.local', 'krateo-system', chartArgs)
     expect(result.error).toBeUndefined()
     expect(result.objects).toEqual([])
+  })
+})
+
+describe('callBlueprintRenderRA — the credential', () => {
+  it('omits Authorization when there is no session token to forward', async () => {
+    const fetchMock = stubFetch(() => Promise.resolve({ json: () => Promise.resolve({ status: { objects: [] } }), ok: true, status: 200 }))
+    // no localStorage in the node test env → getAccessToken throws → header omitted
+    await callBlueprintRenderRA('http://snowplow.local', 'krateo-system', chartArgs)
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
   })
 })
 

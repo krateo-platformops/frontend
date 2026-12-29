@@ -410,15 +410,14 @@
   padding-inline-start: var(--spacing-sm);
 }
 
-.paletteGroupHead[aria-expanded='true'] .paletteGroupName {
-  color: var(--text-color);
-}
-
-/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .paletteGroupName {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.paletteGroupHead[aria-expanded='true'] .paletteGroupName {
+  color: var(--text-color);
 }
 
 .paletteMatches {

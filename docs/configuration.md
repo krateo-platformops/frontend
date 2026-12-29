@@ -35,7 +35,8 @@ Everything configurable, grounded in [`helm/frontend/values.yaml`](../helm/front
 | `podAnnotations` / `podLabels` / `nodeSelector` / `tolerations` / `affinity` / `podSecurityContext` / `securityContext` | `{}` | Standard pass-throughs. |
 | `env` | *(unset)* | Free-form extra env vars, rendered into the `<fullname>` ConfigMap consumed via `envFrom`. |
 | `agentgateway.enabled` | `false` | Send the Agentiko A2A calls to the agent gateway instead of kagent-ui (below). Injected by the installer from `features.agentGateway`. |
-| `agentName` | `agentiko` | The orchestrator Agent the portal talks to, in both modes: with the gateway on, the last segment of `<origin>/api/a2a/<release-ns>/<agentName>`; otherwise the derived same-origin base `/<agentName>`, used when `config` sets neither `AGENTIKO_API_BASE_URL` nor `AUTOPILOT_API_BASE_URL`. An explicit base URL wins. Typed in the schema, defaulted only in `values.yaml`. |
+| `agentName` | `agentiko` | The orchestrator Agent the portal talks to, in both modes: with the gateway on, the last segment of `<origin>/api/a2a/<assistants-ns>/<agentName>`; otherwise the derived same-origin base `/<agentName>`, used when `config` sets neither `AGENTIKO_API_BASE_URL` nor `AUTOPILOT_API_BASE_URL`. An explicit base URL wins. Typed in the schema, defaulted only in `values.yaml`. |
+| `agentNamespace` | `""` | The namespace of kagent and the assistants. Empty: the release namespace in the gateway's A2A path, and `krateo-system` behind the nginx proxies. Set, both use it; the proxies get it as `FRONTEND_AGENT_NAMESPACE`. A value that is not a namespace name is refused at render time. |
 | `config.*` | see below | Rendered verbatim into the `config.json` the SPA boots from. |
 | `previewSandbox.*` | `enabled: false` | The portal-builder live-preview sandbox (below). |
 | `login.*` | *(unset)* | Login-screen branding, rendered as the `login` object of `config.json` (below). |
@@ -92,9 +93,12 @@ The rollout order: this frontend first, then the installer switches its values t
 from the resolver, the chart template and `scripts/gen-config-schema.py`.
 
 The SPA additionally understands optional keys not in the chart defaults —
-`WIDGET_LIVE_REFRESH_ENABLED` (default on), `RENDER_API_BASE_URL`,
+`WIDGET_LIVE_REFRESH_ENABLED` (default on),
 `TERMINAL_SOCKET_URL` — the full typed contract with per-key semantics is
 `ui/src/context/ConfigContext.tsx` (see [ui/docs/behavior.md](../ui/docs/behavior.md)).
+An install whose values still set `RENDER_API_BASE_URL` (the old direct `POST /render`) keeps installing:
+`config` takes any string key, and the SPA no longer reads this one; a blueprint is rendered through the
+`blueprint-render` RESTAction only.
 `params.FRONTEND_NAMESPACE` is rendered from the release namespace, and is the namespace
 convention pages (`flexes/page-<slug>`) resolve in.
 
@@ -175,21 +179,25 @@ The image is the official nginx serving `/app`; at boot
    resolves at *request* time — the portal starts (and the proxy degrades to 502)
    when kagent is absent, instead of nginx crashlooping;
 3. the **origins that may show the portal in a frame** from `FRONTEND_FRAME_ANCESTORS`
-   (`.Values.frameAncestors`, a list; see below).
+   (`.Values.frameAncestors`, a list; see below);
+4. the **namespace of the assistants** from `FRONTEND_AGENT_NAMESPACE` (`.Values.agentNamespace`; the chart sets
+   the variable only when the value is set). Unset or empty it is `krateo-system`; a value that is not a namespace
+   name (lower case letters, digits and `-`, at most 63) stops the container at start.
 
 There is one proxy location per Agent, named after it, plus its sessions sibling for the
 Evidence panel:
 
 | Location | Rewrites to |
 |---|---|
-| `/agentiko/` | `/api/a2a/krateo-system/agentiko/…` |
+| `/agentiko/` | `/api/a2a/<assistants-ns>/agentiko/…` |
 | `/agentiko/sessions/` | `/api/sessions/…` (`GET` only) |
-| `/autopilot/` | `/api/a2a/krateo-system/autopilot/…` |
+| `/autopilot/` | `/api/a2a/<assistants-ns>/autopilot/…` |
 | `/autopilot/sessions/` | `/api/sessions/…` (`GET` only) |
 
 The portal reads the agent a thread belongs to from the location's name, so a location must
 rewrite to the Agent it is named after (`ui/src/components/Agentiko/a2aEndpoint.test.ts`
-checks `nginx.conf` and the vite dev proxy). `/autopilot/` is removed once Agent `autopilot`
+checks `nginx.conf` and the vite dev proxy). `<assistants-ns>` is
+`krateo-system` unless `FRONTEND_AGENT_NAMESPACE` names another; kagent-ui is dialled in the same namespace. `/autopilot/` is removed once Agent `autopilot`
 is retired. Each A2A location dials the kagent-ui Service on port 8080 with
 SSE-friendly settings, passing the caller's `Authorization` header through untouched
 (`ui/nginx.conf`). It is used only when `agentgateway.enabled` is off — with the gateway on,
@@ -261,7 +269,7 @@ flag decides who validates it, by deciding what `AUTOPILOT_API_BASE_URL` ends up
 | `agentgateway.enabled` | `AUTOPILOT_API_BASE_URL` | Path |
 |---|---|---|
 | `false` (default) | `/<agentName>` (default `/agentiko`) — the same-origin nginx proxy | → kagent-ui → kagent controller. No gateway, so nothing validates the token. |
-| `true` | the chart turns the gateway **origin** into `<origin>/api/a2a/<release-ns>/<agentName>` (default `agentiko`) | browser → the agent gateway → kagent controller, directly, like every other backend. The gateway validates the token against `authn`'s JWKS and applies per-user agent / tool / delegation RBAC. |
+| `true` | the chart turns the gateway **origin** into `<origin>/api/a2a/<assistants-ns>/<agentName>` (default `agentiko`; the release namespace unless `agentNamespace` is set) | browser → the agent gateway → kagent controller, directly, like every other backend. The gateway validates the token against `authn`'s JWKS and applies per-user agent / tool / delegation RBAC. |
 
 The origin comes from the installer, resolved by the same exposure model that produces
 `SNOWPLOW_API_BASE_URL` and friends — so set `config.AUTOPILOT_API_BASE_URL` to the **origin
@@ -285,6 +293,13 @@ bypasses every RBAC layer and would accept a forged token.
 > with an unauthenticated `OPTIONS` preflight, which the gateway's authorization policy would
 > `403`. `agentgateway-policies` has a `cors` block for exactly this, and the installer turns
 > it on with the same `features.agentGateway` switch. Without it the rail cannot start.
+
+### A conversation after the assistants move
+
+The browser keeps each conversation with the assistant's name and, when the A2A address names one, its namespace.
+When either differs at the next message, the text stays and the message goes without the old `contextId`, so it
+opens a new conversation. A conversation stored without a namespace is continued as before. The same-origin
+`/<agentName>` address names no namespace, so behind the nginx proxies only the name is compared.
 
 ## The preview sandbox (`previewSandbox.*`, default off)
 

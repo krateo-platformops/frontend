@@ -11,7 +11,7 @@ global:
 replicaCount: 1
 
 # The orchestrator Agent the portal talks to, in both gateway modes. One knob for both:
-#   - agent gateway on: the chart appends `/api/a2a/<release namespace>/<agentName>` to the
+#   - agent gateway on: the chart appends `/api/a2a/<assistants' namespace>/<agentName>` to the
 #     gateway origin in `config.AUTOPILOT_API_BASE_URL` (see `agentgateway` below);
 #   - otherwise, when values set neither `config.AGENTIKO_API_BASE_URL` nor
 #     `config.AUTOPILOT_API_BASE_URL`, the base is `/<agentName>`, the same-origin nginx location
@@ -19,6 +19,11 @@ replicaCount: 1
 # An explicitly set base URL wins over the derived one. The default `agentiko` needs Agent
 # `agentiko` to exist; `autopilot` renders the same config.json as frontend 1.8.33.
 agentName: agentiko
+
+# The namespace of kagent and the assistants. Empty: the release namespace with the gateway on, and krateo-system
+# behind the nginx proxies. Set, it replaces both: the namespace in the gateway's A2A path, and, through
+# FRONTEND_AGENT_NAMESPACE, the address and path the `/<agentName>/` proxies use.
+agentNamespace: ""
 
 # Origins allowed to show the portal in a frame (https://host or https://host:port). Empty: nobody may, the
 # portal answers frame-ancestors 'none' and X-Frame-Options DENY. Reaches nginx as FRONTEND_FRAME_ANCESTORS.
@@ -146,7 +151,7 @@ affinity: {}
 # RBAC applies. Off, they keep going to kagent-ui through the nginx `/<agentName>/` proxy.
 #
 # `enabled` turns `config.AUTOPILOT_API_BASE_URL` from the gateway's ORIGIN into the full A2A URL
-# `<origin>/api/a2a/<release namespace>/<agentName>` (top-level `agentName`) — the installer
+# `<origin>/api/a2a/<assistants' namespace>/<agentName>` (top-level `agentNamespace` and `agentName`) — the installer
 # supplies that origin the same way it supplies the snowplow/authn/events ones (exposure model), so
 # the browser calls the gateway directly, exactly like every other Krateo backend. A relative value
 # (including the derived `/<agentName>`) is left alone, so a not-yet-resolved origin degrades to the

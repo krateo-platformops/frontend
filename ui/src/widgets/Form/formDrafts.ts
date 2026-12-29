@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 
 import { getLocale, t } from '../../i18n'
+import { formatDate } from '../../utils/dateFormat'
 import { mayWritePersonalData } from '../../utils/signInSession'
 
 import { nameIn } from './sections'
@@ -71,11 +72,11 @@ const sameDay = (first: Date, second: Date): boolean => first.getFullYear() === 
 /** "09:12" in the person's language. */
 export const draftClock = (at: number): string => new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(at)
 
-/** "today, 09:12", or "5 Dec, 09:12" for another day. */
+/** "today, 09:12", or "5 Dec, 09:12" for another day; the year too when it is not this one. */
 export const draftWhen = (at: number, now: number = Date.now()): string => {
   const time = draftClock(at)
   if (sameDay(new Date(at), new Date(now))) { return t('app.widgets.form.draft.when-today', { time }) }
-  return t('app.widgets.form.draft.when-date', { date: new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' }).format(at), time })
+  return t('app.widgets.form.draft.when-date', { date: formatDate(at, { now }), time })
 }
 
 const blank = (value: unknown): boolean => value === undefined || value === null || value === ''

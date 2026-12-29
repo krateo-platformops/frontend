@@ -17,6 +17,9 @@
 #   3. __FRAME_ANCESTORS__ / __X_FRAME_OPTIONS__ <- FRONTEND_FRAME_ANCESTORS (the chart's frameAncestors),
 #      the origins that may show the portal in a frame. Empty: 'none' and X-Frame-Options DENY. An origin
 #      that is not a plain origin STOPS the start with a message, and is never written into the header.
+#   4. __AGENT_NAMESPACE__ <- FRONTEND_AGENT_NAMESPACE (the chart's agentNamespace), the namespace of kagent and
+#      the assistants behind the /agentiko/ and /autopilot/ proxies. Unset or empty: krateo-system. A value that
+#      is not a namespace name STOPS the start with a message, and is never written into the file.
 set -e
 CONF=/etc/nginx/conf.d/default.conf
 
@@ -46,6 +49,17 @@ fi
 set +f
 # Any refusal above exits before the listen port is substituted, so even where the image's entrypoint went on
 # after a failing hook, nginx would find `listen __NGINX_PORT__` and refuse to start: a bad origin never serves.
+
+# The namespace of the assistants (kagent-ui's address and the A2A path): a namespace name, one line, at most 63.
+AGENT_NAMESPACE="${FRONTEND_AGENT_NAMESPACE:-krateo-system}"
+case "$AGENT_NAMESPACE" in
+  *"$NL"*) echo "FRONTEND_AGENT_NAMESPACE must be one namespace name; it holds a line break" >&2; exit 1 ;;
+esac
+if [ "${#AGENT_NAMESPACE}" -gt 63 ] || ! printf '%s' "$AGENT_NAMESPACE" | grep -Eq '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'; then
+  echo "FRONTEND_AGENT_NAMESPACE: '$AGENT_NAMESPACE' is not a namespace name (lower case letters, digits and '-', at most 63)" >&2
+  exit 1
+fi
+sed -i "s/__AGENT_NAMESPACE__/${AGENT_NAMESPACE}/g" "$CONF"
 
 # The origin of snowplow, from the mounted config.json, for the shell's preconnect header (nginx.conf). Only a plain origin is ever written.
 CONFIG_JSON="${FRONTEND_CONFIG_JSON:-/app/config/config.json}"

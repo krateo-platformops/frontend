@@ -1,13 +1,13 @@
 import { displayText } from '../utils/jq-expression'
 
 import { refusalCaseMessage, type RefusalCase } from './refusalCases'
+import { causesOf } from './refusalCauses'
 
 /**
  * The title of a refused write's error toast: "<HTTP status> - <words>".
  *
  * Not `${body.status} - ${body.reason}`: a Kubernetes Status's `status` is the word "Failure", not
- * the code, and `reason` is absent from some apiserver refusals (an admission-webhook denial, e.g.
- * a Kyverno policy, is a 400 with no `reason`). Both read "Failure - undefined" there.
+ * the code, and `reason` may be absent. Both would read "Failure - undefined" there.
  *
  * Number: the HTTP status the response carried (snowplow /call writes the upstream Status with its
  * code as the HTTP status — plumbing http/response.Encode). Words: the body's `reason` when it is
@@ -40,6 +40,43 @@ export const refusalWords = (httpStatus: number, body: { reason?: unknown }): st
   const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
 
   return reason || PHRASES[httpStatus] || (httpStatus >= 500 ? 'Server Error' : 'Request Refused')
+}
+
+const WRITE_VERBS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+export type RefusalKind = 'not-accepted' | 'forbidden' | 'not-found' | 'name-taken' | 'changed' | 'other'
+
+/** What of a refused write's answer can be decided on: its Kubernetes Status fields, never the wording of its message. */
+export interface RefusalAnswer {
+  code?: unknown
+  details?: unknown
+  kind?: unknown
+  reason?: unknown
+}
+
+/**
+ * The cluster did not take the request as it was sent: a Kubernetes Status answering 400, or 422 that names no field. A
+ * policy's denial, an admission webhook's and a wrong request can all answer this way and cannot be told apart by code
+ * and reason, so one sentence that is true of each is said, and none that asks to try again. A 422 that names its fields
+ * is the form's, and a proxy's page is not a Status.
+ */
+export const isNotAccepted = (httpStatus: number, body: RefusalAnswer): boolean =>
+  body.kind === 'Status' && (httpStatus === 400 || (httpStatus === 422 && causesOf(body).length === 0))
+
+/**
+ * What happened, from the status, the reason and the verb sent. A 404 is about the object for a delete or a change, not for a
+ * create (there it is a kind or a namespace that is not there). A 409 is a name already taken only for a create answered
+ * `AlreadyExists`; any other is somebody else's change.
+ */
+export const refusalKind = (httpStatus: number, body: RefusalAnswer, verb?: string): RefusalKind => {
+  if (isNotAccepted(httpStatus, body)) { return 'not-accepted' }
+  if (httpStatus === 401 || httpStatus === 403) { return 'forbidden' }
+  const sent = verb?.toUpperCase() ?? ''
+  if (!WRITE_VERBS.has(sent)) { return 'other' }
+  if (httpStatus === 404 && sent !== 'POST') { return 'not-found' }
+  if (httpStatus === 409) { return sent === 'POST' && body.reason === 'AlreadyExists' ? 'name-taken' : 'changed' }
+
+  return 'other'
 }
 
 export const refusalTitle = (httpStatus: number, body: { reason?: unknown }): string => `${httpStatus} - ${refusalWords(httpStatus, body)}`

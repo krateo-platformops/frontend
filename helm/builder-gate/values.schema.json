@@ -64,6 +64,12 @@
           "type": "boolean",
           "description": "Render one kagent RemoteMCPServer per instance. When false, none renders and an instance's remoteMCPServerUrl is ignored. instances[].remoteMCPServerUrl is the only URL key: there is no component-level url."
         },
+        "namespace": {
+          "type": "string",
+          "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 63,
+          "description": "The namespace of each instance's RemoteMCPServer: the one kagent and the assistants run in. Empty or unset: the release namespace. The gate and its Service do not move."
+        },
         "timeout": {
           "type": "string",
           "pattern": "^[0-9]+(ms|s|m)$"

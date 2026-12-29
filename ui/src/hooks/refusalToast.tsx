@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 
 import { t } from '../i18n'
 
-import { refusalNotice, refusalTitle } from './refusalTitle'
+import { type RefusalAnswer, refusalKind, refusalNotice, refusalTitle } from './refusalTitle'
 
 /** Re-exported so the dispatcher takes the whole refusal surface from one place. */
 export { refusalNotice }
@@ -27,12 +27,18 @@ export interface RefusalTarget {
 }
 
 /**
- * The sentence for a refusal that the action did not word itself: no permission, or anything else. A
+ * The sentence for a refusal that the action did not word itself, by what happened (refusalTitle.ts `refusalKind`). A
  * permission refusal names what was refused when the target is known ("You do not have permission to change
  * deployments in krateo-system."); without a resource it is the generic sentence it always was.
  */
-export const refusalSentence = (httpStatus: number, target?: RefusalTarget): string => {
-  if (httpStatus !== 401 && httpStatus !== 403) { return t('app.common.actions.refused.generic') }
+export const refusalSentence = (httpStatus: number, target?: RefusalTarget, body: RefusalAnswer = {}, inSet = false): string => {
+  const kind = refusalKind(httpStatus, body, target?.verb)
+  // Inside a set's sentence what was changed is said after it, by the set.
+  if (kind === 'not-accepted') { return t(inSet ? 'app.common.actions.refused.not-accepted-step' : 'app.common.actions.refused.not-accepted') }
+  if (kind === 'not-found') { return t('app.common.actions.refused.not-found') }
+  if (kind === 'name-taken') { return t('app.common.actions.refused.name-taken') }
+  if (kind === 'changed') { return t('app.common.actions.refused.changed') }
+  if (kind !== 'forbidden') { return t('app.common.actions.refused.generic') }
   const resource = target?.resource?.trim()
   if (!resource) { return t('app.common.actions.refused.forbidden') }
   const namespace = target?.namespace?.trim() ?? ''
@@ -70,7 +76,7 @@ const RefusalDescription = ({ details, help, sentence }: { details: string; help
  */
 export const refusalToast = (
   httpStatus: number,
-  body: { message?: string; reason?: unknown },
+  body: RefusalAnswer & { message?: string },
   scrub: (text: string) => string,
   errorMessage: string | undefined,
   refusal: { description: string; message: string },
@@ -80,7 +86,7 @@ export const refusalToast = (
   const server = scrub(typeof body.message === 'string' ? body.message : '')
 
   return {
-    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help?.trim() || undefined} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus, target)} />,
+    description: <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help?.trim() || undefined} sentence={errorMessage ? refusal.description : refusalSentence(httpStatus, target, body)} />,
     message: t('app.common.actions.refused.title'),
   }
 }
@@ -102,3 +108,10 @@ export const refusalSetDescription = (
 
   return <RefusalDescription details={[refusalTitle(httpStatus, body), server].filter(Boolean).join('\n')} help={help.trim()} sentence={sentence} />
 }
+
+/**
+ * A sentence of the portal's own about ONE failed write of a set, with the server's text behind "Details" (after the help,
+ * when the write has some). `message` comes already scrubbed (the write's result).
+ */
+export const refusalWithDetails = (sentence: string, help: string | undefined, httpStatus: number, body: { message?: string; reason?: unknown }): ReactNode =>
+  <RefusalDescription details={[refusalTitle(httpStatus, body), body.message ?? ''].filter(Boolean).join('\n')} help={help?.trim() || undefined} sentence={sentence} />

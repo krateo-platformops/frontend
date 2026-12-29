@@ -2,6 +2,8 @@ import { useConfigContext } from '../context/ConfigContext'
 import { anonymousFetch } from '../public/anonymousTransport'
 import { type TransportFetch, useWidgetTransport } from '../transport/widgetTransport'
 
+import { SessionEndedError } from './sessionEndedError'
+
 /**
  * A `${ … }` wrapper that is not a wrapper at all. Thrown rather than returned, because the value
  * this function used to return in its place was THE EXPRESSION'S OWN SOURCE TEXT — which a caller
@@ -65,6 +67,9 @@ export const resolveJqExpression = async (url: string, expression: string, value
     })
   } catch (error) {
     throw new JqEvaluationError(jqExpression, error)
+  }
+  if (res.status === 401) {
+    throw new JqEvaluationError(jqExpression, new SessionEndedError(await res.json().catch(() => null)))
   }
   if (!res.ok) {
     throw new JqEvaluationError(jqExpression, new Error(`API request failed: ${res.status} ${res.statusText}`))

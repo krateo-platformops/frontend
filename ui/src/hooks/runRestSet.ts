@@ -37,9 +37,10 @@ import { handExtrasToPage } from './actionExtras'
 import { closeAwaitSession, refuseAwaitSession, runAwaitStep, type AwaitSession, type AwaitStepResult } from './awaitStep'
 import { templateJqInput } from './buildPayload'
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
-import { refusalNotice } from './refusalTitle'
-import { refusalSetDescription } from './refusalToast'
+import { refusalKind, refusalNotice } from './refusalTitle'
+import { refusalSentence, refusalSetDescription, refusalWithDetails } from './refusalToast'
 import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
+import { sayNotSaved } from './signInOnRefusal'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
 import { carriesBody, contentTypeOf } from './writeContentType'
@@ -143,7 +144,7 @@ export interface WriteOpResult {
 export type RunRestSetContext = Pick<
   ActionContext,
   'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'stepUp' | 'supportsCallProvenance'
-> & Partial<Pick<ActionContext, 'resolveJq' | 'setActionExtras' | 'waitWindow'>>
+> & Partial<Pick<ActionContext, 'onUnauthorized' | 'resolveJq' | 'setActionExtras' | 'waitWindow'>>
 
 /** Human identity of one op for the failure toast (e.g. "DELETE fireworksapps/my-app"). */
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
@@ -345,6 +346,8 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   }
 
   const failed = results.find((result) => !result.ok)
+  const unknown = !!failed && !stoppedForPerson && waitEnded === undefined && (failed.status === 0 || failed.status >= 500)
+    && !!ops[failed.index].onError?.errorMessageCases?.length
   // With secret fields in play the AUDIT RECORD (a cluster object) keeps only the HTTP status of a
   // failure — never the apiserver's message, even scrubbed. The toast keeps the scrubbed message.
   const auditDetail = (result: WriteOpResult): string => (ops.some((op) => op.secretValues) ? `HTTP ${result.status}` : result.message)
@@ -366,9 +369,14 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   if (extras) { await extras() }
   // A stop or a refusal after a wait is reported in the wait's own window; a wait that could not be carried out (a read that failed) is a toast.
   const reportedInWindow = session?.window !== undefined && failed !== undefined && waitEnded?.kind !== 'failed'
+  // An op answered 401: the sign-in window opens. With nothing made before it, one sentence says so; otherwise the set's own report
+  // below says what was made and what was not. Nothing is repeated.
+  const sessionEnded = failed?.status === 401 && !askedToVerify && ctx.onUnauthorized !== undefined
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
-    if (reportedInWindow) {
+    if (sessionEnded && failed.index === 0) {
+      sayNotSaved(ctx)
+    } else if (reportedInWindow) {
       // nothing more to say here
     } else if (!failed) {
       const sentence = t('app.common.actions.set.all-applied', { count: ops.length })
@@ -395,6 +403,11 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
         description: failed.message,
         message: failed.index > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
       })
+    } else if (unknown && !own) {
+      // The op words its refusals by status, and this answer is none: no answer, or a server error. Nobody can say whether the write
+      // was made, so nothing says it was not. An op that words no refusal keeps the set's own sentence below.
+      const sentence = failed.status === 0 ? t('app.common.actions.service.unknown') : t('app.common.actions.set.unknown-server')
+      ctx.notification.error({ description: describe ? describe(sentence) : sentence, message: t('app.common.actions.service.unknown-title') })
     } else if (own) {
       // The failing op's own words (its `errorMessage` / `errorMessageCases`). The title still says whether anything was
       // applied before it: the writes already made are not rolled back, and the words say what to do about them.
@@ -407,13 +420,27 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // (NOT rolled back), and state that the remaining ops were NOT executed.
       const applied = failed.index
       const remaining = ops.length - failed.index - 1
-      const sentence = t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length })
+      const label = opLabel(radius.ops[failed.index])
+      const values = { applied, index: failed.index + 1, label, remaining, total: ops.length }
+      // A refusal the portal has words for says them, with the server's text behind "Details"; any other keeps the server's in the sentence.
+      // (An object still being deleted has its own words already, in place of the server's.)
+      const answer = failed.status > 0 && failedBody && failed.message !== t('app.common.actions.set.still-deleting') ? failedBody : undefined
+      const kind = answer ? refusalKind(failed.status, answer, ops[failed.index].verb) : 'other'
+      const plain = answer && kind !== 'other' && kind !== 'forbidden'
+        ? t('app.common.actions.set.failed-said', { ...values, sentence: refusalSentence(failed.status, { verb: ops[failed.index].verb }, answer, true) })
+        : undefined
+      const sentence = plain ?? t('app.common.actions.set.failed', { ...values, reason: failed.message })
+      const help = ops[failed.index].onError?.errorDetails
+      let description = describe ? describe(sentence) : sentence
+      if (plain && answer) { description = refusalWithDetails(plain, help, failed.status, { message: failed.message, reason: answer.reason }) }
       ctx.notification.error({
-        description: describe ? describe(sentence) : sentence,
+        description,
         message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
       })
     }
   }
+
+  if (sessionEnded) { ctx.onUnauthorized?.(failedBody) }
 
   // The window of the waits: gone with a set that went through, the report of a refusal that came after the wait.
   if (session) {
@@ -426,7 +453,8 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
 
   // Converge the UI after any applied write — same immediate + staggered background
   // re-invalidation runRest uses (snowplow's informer read can lag the write).
-  if (!options?.skipRevalidate && results.some((result) => result.ok)) {
+  // A write whose result is unknown may have landed: the page is read again for it too.
+  if (!options?.skipRevalidate && (unknown || results.some((result) => result.ok))) {
     await ctx.invalidateQueries()
     for (const ms of POST_WRITE_REVALIDATE_DELAYS_MS) {
       const timer = setTimeout(() => { void ctx.invalidateQueries() }, ms)

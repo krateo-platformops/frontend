@@ -79,6 +79,12 @@ const persistedAgent = (thread: PersistedThread): string | undefined => {
   return typeof stored === 'string' ? stored : undefined
 }
 
+/** The namespace a persisted thread's agent was in: missing stays missing; a non-string one matches no namespace. */
+const persistedNamespace = (thread: PersistedThread): string | undefined => {
+  const stored: unknown = thread.agentNamespace
+  return stored === undefined || typeof stored === 'string' ? stored : ''
+}
+
 /** The durable slice of Agentiko state that must survive a provider remount. */
 export interface ConversationState {
   /** The conversation transcript for the current thread. */
@@ -94,6 +100,11 @@ export interface ConversationState {
    * then matches no agent).
    */
   agent: string | undefined
+  /**
+   * The namespace of that agent, when the A2A address named one (approvalLink.ts `railNamespaceOf`); undefined
+   * behind the same-origin path, and for a thread stored without it.
+   */
+  agentNamespace?: string | undefined
   /**
    * True when the CURRENT thread was RESTORED from the archive (the user switched to a
    * past session) — v1 loads its transcript for VIEWING. Live-resume of the exact server
@@ -120,7 +131,7 @@ export interface ConversationStore {
   /** Replace the transcript (value or updater), mirroring React's setState contract. */
   setMessages: (update: AgentikoMessage[] | ((prev: AgentikoMessage[]) => AgentikoMessage[])) => void
   /** Set the server-assigned A2A contextId, with the agent that assigned it. */
-  setContextId: (contextId: string | undefined, agent: string) => void
+  setContextId: (contextId: string | undefined, agent: string, agentNamespace?: string) => void
   /**
    * Call before every send with the agent the turn is addressed to. When the thread's contextId was
    * assigned by a DIFFERENT agent, it is dropped together with the page-context delta base (which
@@ -128,7 +139,7 @@ export interface ConversationStore {
    * with the full envelope. The transcript and session id stay: the old messages remain on screen as
    * history and the thread carries on, under a new contextId recorded against `agent`.
    */
-  bindToAgent: (agent: string) => void
+  bindToAgent: (agent: string, agentNamespace?: string) => void
   /**
    * The page context sent on the PREVIOUS turn, against which the next turn's delta is
    * computed (buildContextDelta: same route + widgets + pageStatus ⇒ a ~22-token
@@ -188,7 +199,7 @@ export const createConversationStore = (): ConversationStore => {
   // back to a fresh empty thread when nothing is persisted / storage is unavailable.
   const rehydrated = loadCurrentThread()
   let state: ConversationState = rehydrated
-    ? { agent: rehydrated.contextId === undefined ? undefined : persistedAgent(rehydrated), contextId: rehydrated.contextId, messages: settleRestoredMessages(rehydrated.messages), restored: false, sessionId: rehydrated.sessionId, updatedAt: rehydrated.updatedAt }
+    ? { agent: rehydrated.contextId === undefined ? undefined : persistedAgent(rehydrated), agentNamespace: rehydrated.contextId === undefined ? undefined : persistedNamespace(rehydrated), contextId: rehydrated.contextId, messages: settleRestoredMessages(rehydrated.messages), restored: false, sessionId: rehydrated.sessionId, updatedAt: rehydrated.updatedAt }
     : { agent: undefined, contextId: undefined, messages: [], restored: false, sessionId: newSessionId(), updatedAt: Date.now() }
   // Outside `state` on purpose: the delta base is not rendered, so writing it must not emit.
   let lastEnvelope: PageContextEnvelope | undefined
@@ -204,7 +215,7 @@ export const createConversationStore = (): ConversationStore => {
   const persistCurrent = (): void => {
     saveCurrentThread(
       isThreadWorthKeeping(state.messages)
-        ? { agent: state.agent, contextId: state.contextId, messages: state.messages, sessionId: state.sessionId, title: deriveThreadTitle(state.messages), updatedAt: state.updatedAt }
+        ? { agent: state.agent, agentNamespace: state.agentNamespace, contextId: state.contextId, messages: state.messages, sessionId: state.sessionId, title: deriveThreadTitle(state.messages), updatedAt: state.updatedAt }
         : null,
     )
   }
@@ -223,10 +234,10 @@ export const createConversationStore = (): ConversationStore => {
     if (!isThreadWorthKeeping(state.messages)) {
       return null
     }
-    return { agent: state.agent, contextId: state.contextId, messages: state.messages, sessionId: state.sessionId, title: deriveThreadTitle(state.messages), updatedAt: state.updatedAt }
+    return { agent: state.agent, agentNamespace: state.agentNamespace, contextId: state.contextId, messages: state.messages, sessionId: state.sessionId, title: deriveThreadTitle(state.messages), updatedAt: state.updatedAt }
   }
 
-  const freshState = (): ConversationState => ({ agent: undefined, contextId: undefined, messages: [], restored: false, sessionId: newSessionId(), updatedAt: Date.now() })
+  const freshState = (): ConversationState => ({ agent: undefined, agentNamespace: undefined, contextId: undefined, messages: [], restored: false, sessionId: newSessionId(), updatedAt: Date.now() })
 
   return {
     archiveAndReset: () => {
@@ -237,12 +248,14 @@ export const createConversationStore = (): ConversationStore => {
       lastEnvelope = undefined
       set(freshState())
     },
-    bindToAgent: (agent) => {
-      if (state.contextId === undefined || state.agent === agent) {
+    bindToAgent: (agent, agentNamespace) => {
+      // Another namespace only when both are known: the same-origin path and an older record name none.
+      const moved = agentNamespace !== undefined && state.agentNamespace !== undefined && state.agentNamespace !== agentNamespace
+      if (state.contextId === undefined || (state.agent === agent && !moved)) {
         return
       }
       lastEnvelope = undefined
-      set({ ...state, agent: undefined, contextId: undefined })
+      set({ ...state, agent: undefined, agentNamespace: undefined, contextId: undefined })
     },
     getLastEnvelope: () => lastEnvelope,
     getSnapshot: () => state,
@@ -261,7 +274,7 @@ export const createConversationStore = (): ConversationStore => {
       // NOT resume the server A2A session (phase-2); the next send starts a fresh contextId.
       // updatedAt carries over from the archive entry (not Date.now()) — merely opening a past
       // thread to read it must not make it look freshly active.
-      set({ agent: undefined, contextId: undefined, messages: settleRestoredMessages(target.messages), restored: true, sessionId: target.sessionId, updatedAt: target.updatedAt })
+      set({ agent: undefined, agentNamespace: undefined, contextId: undefined, messages: settleRestoredMessages(target.messages), restored: true, sessionId: target.sessionId, updatedAt: target.updatedAt })
       return true
     },
     reset: () => {
@@ -269,12 +282,13 @@ export const createConversationStore = (): ConversationStore => {
       set(freshState())
     },
     sessions: () => summarize(loadArchive()),
-    setContextId: (contextId, agent) => {
+    setContextId: (contextId, agent, agentNamespace) => {
       const owner = contextId === undefined ? undefined : agent
-      if (contextId === state.contextId && owner === state.agent && !state.restored) { return }
+      const ownerNamespace = contextId === undefined ? undefined : agentNamespace
+      if (contextId === state.contextId && owner === state.agent && ownerNamespace === state.agentNamespace && !state.restored) { return }
       // A server contextId assignment means a live turn is under way — the thread is no
       // longer merely "restored for viewing", so clear the hint.
-      set({ ...state, agent: owner, contextId, restored: false })
+      set({ ...state, agent: owner, agentNamespace: ownerNamespace, contextId, restored: false })
     },
     setLastEnvelope: (envelope) => { lastEnvelope = envelope },
     setMessages: (update) => {

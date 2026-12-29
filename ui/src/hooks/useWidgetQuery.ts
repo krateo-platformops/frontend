@@ -3,7 +3,7 @@
 
 import { useInfiniteQuery, useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
@@ -21,6 +21,7 @@ import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 
 import type { WatchMatcher } from './liveRefresh'
 import { prefetchChildren } from './prefetchChildren'
+import { keepsPreviousAnswer } from './previousAnswer'
 import { getRefreshEntry, isWidgetLiveRefreshEnabled, wasRefetchEventTriggered } from './refreshSse'
 import { useLiveWatch } from './useLiveRefresh'
 import { useReadKeyGuard } from './useReadKeyGuard'
@@ -218,6 +219,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // shell, anonymous everywhere else. This hook never reads a token itself.
   const transport = useWidgetTransport()
   const [searchParams] = useSearchParams()
+  const { pathname } = useLocation()
   // The OPEN PAGE's params, the same for the page and for a drawer or dialog over it (PageParamsContext).
   const matchedParams = usePageParams()
   // snowplow#777. Every widget in the shell can see the open page's params, so a widget mounted ABOVE
@@ -369,15 +371,24 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     return widget
   }
 
+  // What this read is, apart from the query string and from what an action handed the page: two reads that agree on it
+  // and differ in their extras differ only by a filter or by an action's answer (./previousAnswer). A chrome widget reads no query, so never does.
+  const addressScope = JSON.stringify([
+    scope === 'chrome' ? '' : pathname,
+    username ?? '',
+    buildExtrasParam(EMPTY_SEARCH_PARAMS, routeParams, displayName, username, injectIdentity, callerExtras, pageFragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults),
+  ])
+  const queryKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
+
   const queryResult = useInfiniteQuery({
     // In classic-pager mode `serverPage` is part of the key so each page is a
     // distinct, independently-cached query (jumping pages re-inits the infinite
     // query with the new page as its only page). Non-paged widgets keep the
     // stable 3-tuple key so their cache identity is unchanged.
-    queryKey: widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined),
+    queryKey,
     queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
     // Read by the Agentiko page-status collector: an optional widget's 404 is absence, not a fault.
-    meta: optional ? { optional: true } : undefined,
+    meta: optional ? { addressScope, optional: true } : { addressScope },
     // Override the global `retry: false` for widget data: a backend that is not
     // ready yet should keep showing a loading state and retry, not flash the
     // error "red cross" on first paint. See shouldRetryWidgetFetch.
@@ -415,6 +426,11 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
         perPage: pageParams.perPage,
       }
     },
+    // A filter changed the address: keep what is on screen until the new answer is there (./previousAnswer), so the
+    // widget stays mounted and typed text and focus stay with it. Not for a `Status` body, which is an error card.
+    placeholderData: (previousData, previousQuery) => (typeof previousData?.pages.at(-1)?.status === 'object' && keepsPreviousAnswer(previousQuery, queryKey, addressScope)
+      ? previousData
+      : undefined),
     // Phase 1 cumulative-slice pagination: each page call returns the
     // complete widget state for the cumulative slice [0 : page * perPage]
     // of the underlying data source. No cross-page merging is needed —
@@ -483,7 +499,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // using the coords + key captured from its `/call` response headers. Read during
   // render AFTER the resolving fetch wrote them (the resolved query re-renders us);
   // the entry is undefined until the first cache-keyed response. ON by default.
-  const refreshEntry = refreshEnabled ? getRefreshEntry(widgetId) : undefined
+  // `isPlaceholderData` is read HERE: a kept answer (./previousAnswer) followed by an equal one changes neither `data` nor `isSuccess`,
+  // so without it a caller that reads only those would not render again, and the widget would stay off the stream.
+  const refreshEntry = refreshEnabled && !queryResult.isPlaceholderData ? getRefreshEntry(widgetId) : undefined
   useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session, isQueryFetching)
 
   // Classify the query error as a TIMEOUT (deadline exceeded / canceled / 503/504) vs a
@@ -492,7 +510,14 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // than re-classifying the error itself. False whenever there is no error.
   const timedOut = queryResult.error ? isTimeoutError(queryResult.error) : false
 
+  // WHAT A FORM WAS OPENED FOR: its read key without what an action handed the page. That value is the answer to something the person
+  // did on this very page, not another object, so a form keyed by this stays, with what is typed in it, when the value comes or goes.
+  const openedFor = scope !== 'chrome' && Object.keys(actionExtras).length > 0
+    ? JSON.stringify(widgetQueryKey(widgetEndpoint, buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, pageFragmentExtras, pageDefaults)))
+    : widgetId
+
   return {
+    openedFor,
     queryResult,
     readLoop: { retry: readLoop.retry, stopped: readLoop.stopped },
     timedOut,

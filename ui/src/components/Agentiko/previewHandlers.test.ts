@@ -3,10 +3,9 @@
  * mocked at the previewBus seam, so these tests assert exactly what each verb DOES:
  *   - all three are registered read-only entries (deny-by-default preserved);
  *   - malformed args are denied (null) with no fetch and no drawer;
- *   - previewBlueprint PREFERS the server-side `blueprint-render` RESTAction (snowplow
- *     `/call`) and falls back to the direct RENDER_API_BASE_URL fetch; with NEITHER
- *     transport → the graceful "unavailable" chip, ZERO network; either → drawer (objects,
- *     or the render error as content);
+ *   - previewBlueprint renders through the server-side `blueprint-render` RESTAction (snowplow
+ *     `/call`) → drawer (objects, or the render error as content); without it → the graceful
+ *     "unavailable" chip, ZERO network;
  *   - previewPage / previewRestDef never touch the network at all.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,14 +20,13 @@ vi.mock('./previewBus', () => ({ openAgentikoPreview: vi.fn(), setPreviewProblem
 
 const openPreviewMock = vi.mocked(openAgentikoPreview)
 
-/** Direct-fetch (legacy RENDER_API_BASE_URL) deps: only `renderBaseUrl`, no RA transport. */
-const makeDeps = (renderBaseUrl?: string): VerbDeps => ({
+/** Deps with no way to reach the RESTAction. */
+const makeDeps = (): VerbDeps => ({
   handleAction: vi.fn((): Promise<void> => Promise.resolve()),
   routePatterns: [],
-  ...(renderBaseUrl ? { renderBaseUrl } : {}),
 })
 
-/** RA-transport deps: snowplow base URL + the RA's frontend namespace (the PREFERRED path). */
+/** RA-transport deps: snowplow base URL + the RA's frontend namespace. */
 const makeRADeps = (overrides?: Partial<VerbDeps>): VerbDeps => ({
   blueprintsNamespace: 'krateo-blueprints',
   frontendNamespace: 'krateo-system',
@@ -65,7 +63,7 @@ describe('previewBlueprint', () => {
   it('denies malformed args (no chart / empty url): null, no fetch, no drawer', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const deps = makeDeps('http://render.local')
+    const deps = makeRADeps()
     expect(previewBlueprintSpec.argSchema(asProposal('previewBlueprint', {}))).toBe(false)
     expect(await previewBlueprintSpec.apply(asProposal('previewBlueprint', {}), deps)).toBeNull()
     expect(await previewBlueprintSpec.apply(asProposal('previewBlueprint', { chart: { url: '' } }), deps)).toBeNull()
@@ -73,17 +71,16 @@ describe('previewBlueprint', () => {
     expect(openPreviewMock).not.toHaveBeenCalled()
   })
 
-  it('returns the graceful "unavailable" chip when NEITHER transport is available — ZERO network', async () => {
+  it('returns the graceful "unavailable" chip without the RESTAction transport — ZERO network', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    // no renderBaseUrl AND no snowplow RA transport
     const chip = await previewBlueprintSpec.apply(asProposal('previewBlueprint', { chart }), makeDeps())
     expect(chip).toEqual({ label: RENDER_UNAVAILABLE_LABEL, readOnly: true, verb: 'previewBlueprint' })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openPreviewMock).not.toHaveBeenCalled()
   })
 
-  it('unavailable when snowplowBaseUrl is set but frontendNamespace is not (RA needs both), no direct URL — ZERO network', async () => {
+  it('unavailable when snowplowBaseUrl is set but frontendNamespace is not (RA needs both) — ZERO network', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     const chip = await previewBlueprintSpec.apply(
@@ -95,39 +92,22 @@ describe('previewBlueprint', () => {
     expect(openPreviewMock).not.toHaveBeenCalled()
   })
 
-  it('DIRECT fallback: POSTs to <base>/render and opens the drawer with the rendered objects', async () => {
-    const fetchMock = vi.fn((..._args: unknown[]) => Promise.resolve({
-      json: () => Promise.resolve({
-        objects: [{ apiVersion: 'apps/v1', kind: 'Deployment', name: 'web', namespace: 'demo', yaml: 'kind: Deployment' }],
-      }),
-      ok: true,
-      status: 200,
-    }))
+  it('ignores the old direct render address an install may still set: no POST /render, the unavailable chip', async () => {
+    const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const chip = await previewBlueprintSpec.apply(
-      asProposal('previewBlueprint', { chart, values: { cidr: '10.0.0.0/16' } }),
-      makeDeps('http://render.local'),
-    )
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0][0]).toBe('http://render.local/render')
-    expect(openPreviewMock).toHaveBeenCalledTimes(1)
-    const payload = openedPayload()
-    expect(payload.title).toBe('Blueprint preview — aws-vpc')
-    // A published chart's dry run holds nothing: an inspection, shown in the drawer, never adopted
-    // by a portal builder and never written into by a Files-tab edit.
-    expect(payload.builder).toBe('inspect')
-    expect(payload.error).toBeUndefined()
-    expect(payload.objects).toEqual([{ apiVersion: 'apps/v1', kind: 'Deployment', name: 'web', namespace: 'demo', yaml: 'kind: Deployment' }])
-    expect(chip).toEqual({ label: 'preview aws-vpc (1 object)', readOnly: true, verb: 'previewBlueprint' })
+    const leftover = { ...makeDeps(), renderBaseUrl: 'http://render.local' } as VerbDeps
+    const chip = await previewBlueprintSpec.apply(asProposal('previewBlueprint', { chart }), leftover)
+    expect(chip).toEqual({ label: RENDER_UNAVAILABLE_LABEL, readOnly: true, verb: 'previewBlueprint' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('a render {error} is shown AS the preview content — a bad chart is data', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
-      json: () => Promise.resolve({ error: 'template: vpc.yaml: required value missing' }),
+      json: () => Promise.resolve({ status: { error: 'template: vpc.yaml: required value missing' } }),
       ok: true,
       status: 200,
     })))
-    const chip = await previewBlueprintSpec.apply(asProposal('previewBlueprint', { chart }), makeDeps('http://render.local'))
+    const chip = await previewBlueprintSpec.apply(asProposal('previewBlueprint', { chart }), makeRADeps())
     expect(openPreviewMock).toHaveBeenCalledTimes(1)
     expect(openedPayload().error).toBe('template: vpc.yaml: required value missing')
     // `previewFailed` is what stops the host arming the publish gate on a chart that does
@@ -137,10 +117,10 @@ describe('previewBlueprint', () => {
   })
 
   it('honors the proposal label on the chip', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ objects: [] }), ok: true, status: 200 })))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ status: { objects: [] } }), ok: true, status: 200 })))
     const chip = await previewBlueprintSpec.apply(
       asProposal('previewBlueprint', { chart, label: 'previewed the VPC blueprint' }),
-      makeDeps('http://render.local'),
+      makeRADeps(),
     )
     expect(chip?.label).toBe('previewed the VPC blueprint')
   })
@@ -177,6 +157,8 @@ describe('previewBlueprint — server-side RESTAction transport (preferred)', ()
     expect(init?.method).toBeUndefined()
     const payload = openedPayload()
     expect(payload.title).toBe('Blueprint preview — aws-vpc')
+    // A published chart's dry run holds nothing: an inspection, never adopted by a portal builder.
+    expect(payload.builder).toBe('inspect')
     expect(payload.error).toBeUndefined()
     expect(payload.objects).toEqual([{ apiVersion: 'ec2.services.k8s.aws/v1alpha1', kind: 'VPC', name: 'demo-vpc', namespace: 'demo-system', yaml: 'kind: VPC' }])
     expect(chip).toEqual({ label: 'preview aws-vpc (1 object)', readOnly: true, verb: 'previewBlueprint' })
@@ -198,17 +180,6 @@ describe('previewBlueprint — server-side RESTAction transport (preferred)', ()
     expect(openedPayload().error).toBe('blueprint-render RESTAction responded 403')
     expect(chip?.label).toBe('preview aws-vpc (render failed)')
   })
-
-  it('PREFERS the RA over a direct renderBaseUrl when both are configured', async () => {
-    const fetchMock = raResponse({ objects: [] })
-    vi.stubGlobal('fetch', fetchMock)
-    await previewBlueprintSpec.apply(
-      asProposal('previewBlueprint', { chart }),
-      makeRADeps({ renderBaseUrl: 'http://render.local' }),
-    )
-    // the fetch went to snowplow /call, NOT the direct render service
-    expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe('/call')
-  })
 })
 
 describe('previewPage — honest source preview, zero network', () => {
@@ -220,7 +191,7 @@ describe('previewPage — honest source preview, zero network', () => {
   it('opens the drawer with one YAML entry per proposed widget CR — and NEVER fetches', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const chip = await previewPageSpec.apply(asProposal('previewPage', { widgets }), makeDeps('http://render.local'))
+    const chip = await previewPageSpec.apply(asProposal('previewPage', { widgets }), makeDeps())
     expect(fetchMock).not.toHaveBeenCalled()
     expect(openPreviewMock).toHaveBeenCalledTimes(1)
     const payload = openedPayload()

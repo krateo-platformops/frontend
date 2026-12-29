@@ -1,10 +1,11 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { Button, Empty, Result } from 'antd'
+import { Button, Empty, Result, Skeleton } from 'antd'
 import { dump } from 'js-yaml'
 import { useMemo, useState } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import SyntaxHighlighter from '../../components/CodeHighlighter'
+import { useStaleAnswer } from '../../context/StaleAnswerContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
@@ -20,6 +21,8 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
   const { t } = useTranslation()
   const { json } = widgetData
   const { mode } = useThemeMode()
+  // The previous selection's answer: nobody knows yet whether the new one is empty, so nothing says it is.
+  const stale = useStaleAnswer()
 
   const [isCopied, setIsCopied] = useState(false)
 
@@ -42,7 +45,9 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
   if (isEmpty) {
     return (
       <div className={styles.container}>
-        <Empty description={t('app.widgets.yaml.none')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        {stale
+          ? <Skeleton active paragraph={{ rows: 2 }} title={false} />
+          : <Empty description={t('app.widgets.yaml.none')} image={Empty.PRESENTED_IMAGE_SIMPLE} />}
       </div>
     )
   }

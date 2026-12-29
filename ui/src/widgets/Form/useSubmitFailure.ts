@@ -10,7 +10,7 @@ import type { ActionFailure } from '../../hooks/actionFailure'
  * is one of them, so the wait is over then too: `endWait`.
  *
  * It is the state of the Form's last submit, not of its mount: a refused action can set a page extra so
- * the page reads again, the Form is drawn as loading meanwhile and mounts anew, so the refusal is also
+ * the page reads again, and a reread that fails and is tried again mounts the Form anew, so the refusal is also
  * kept with the page's extras under the Form's own identity and read back when the Form mounts. It ends
  * where it ended before: the next submit (`clear`), or leaving the page, which drops the page's memory.
  */

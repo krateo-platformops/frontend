@@ -6,6 +6,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { StaleAnswerProvider } from '../../context/StaleAnswerContext'
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
 
 import YamlViewer from './YamlViewer'
@@ -26,5 +27,28 @@ describe('YamlViewer', () => {
     const { container } = draw({ one: 1, two: 2 })
     expect(numbers(container)).toBe(2)
     expect(container.querySelector('code')?.textContent?.endsWith('\n')).toBe(false)
+  })
+})
+
+describe('YamlViewer with no document', () => {
+  const empty = (stale: boolean) => render(
+    <StaleAnswerProvider value={stale}>
+      <ThemeModeProvider><YamlViewer resourcesRefs={{ items: [] }} uid='y' widget={{} as never} widgetData={{ json: '' }} /></ThemeModeProvider>
+    </StaleAnswerProvider>,
+  ).container
+
+  it('says nothing while it shows the previous answer: a loading placeholder, no words, no picture', () => {
+    const container = empty(true)
+
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('.ant-empty')).toBeNull()
+    expect(container.querySelector('.ant-skeleton')).not.toBeNull()
+  })
+
+  it('says it once the answer is the current one', () => {
+    const container = empty(false)
+
+    expect(container.querySelector('.ant-empty')).not.toBeNull()
+    expect(container.querySelector('.ant-skeleton')).toBeNull()
   })
 })

@@ -37,7 +37,7 @@ import { reopenableOf, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPayload'
 import { closeHost } from './closeHost'
-import { refusalNotice } from './refusalTitle'
+import { isNotAccepted, refusalNotice } from './refusalTitle'
 import { refusalSentence } from './refusalToast'
 import { causeLabel, causeLinkPath, causesOfRefusal, fillPath, fillQuery, placeholderSource } from './servicePath'
 import { addressNow, stillAt } from './successRedirect'
@@ -258,7 +258,9 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
       return unknownOutcome(ctx, refusal.own ? refusal.description : t('app.common.actions.service.unknown'))
     }
     // The service's own text is never shown: the action's sentence when it has one, else a plain one for the status.
-    const sentence = refusal.own ? refusal.description : refusalSentence(res.status)
+    // A service's answer is shown nowhere and nobody knows what it changed: its own sentence, which promises neither.
+    const plain = isNotAccepted(res.status, answer) ? t('app.common.actions.refused.not-accepted-service') : refusalSentence(res.status, undefined, answer)
+    const sentence = refusal.own ? refusal.description : plain
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
     ctx.message.destroy()
     // What stands in the way, with the link the action says each one has. The service's own words are never in it.
@@ -268,7 +270,9 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
 
       return { label: own ?? (cause.field || cause.reason), message: own === null ? cause.message : '', path: causeLinkPath(cause, action.causeLinks) }
     })
-    const failure = httpFailure(res.status, {}, scrub, sentence, res.headers)
+    // Of the answer only what the status decides on goes along: never its words.
+    const { details, kind } = answer as { details?: unknown; kind?: unknown }
+    const failure = httpFailure(res.status, { details, kind }, scrub, sentence, res.headers)
     if (runtime.onFailed?.(failure.kind === 'http' ? { ...failure, saysWhenToRetry: true, ...(causes.length > 0 ? { causes } : {}) } : failure)) { return }
     ctx.notification.error({
       // A refusal that lists what stands in the way stays until it is closed: nobody reads it and follows a link in four seconds.

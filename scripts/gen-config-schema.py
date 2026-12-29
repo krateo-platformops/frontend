@@ -106,7 +106,7 @@ DERIVED = {
     "AUTOPILOT_API_BASE_URL": (
         "Unset: derived as /<agentName>, the same-origin nginx location for that Agent. Set it to "
         "override; \"\" hides the rail. With agentgateway.enabled, the gateway ORIGIN, to which the "
-        "chart appends /api/a2a/<release-namespace>/<agentName>."
+        "chart appends /api/a2a/<assistants-namespace>/<agentName>."
     ),
 }
 

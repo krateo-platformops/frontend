@@ -28,6 +28,13 @@ describe('the detail pages’ refused, gone and not-known texts', () => {
     expect(await say('it', 'app.compositions.detail.not-known')).toBe('Questa composition non esiste, oppure non puoi leggerla con il tuo accesso.')
   })
 
+  it('the two sentences of an address that names a composition only', async () => {
+    expect(await say('en', 'app.compositions.detail.not-found')).toBe('This composition doesn’t exist.')
+    expect(await say('it', 'app.compositions.detail.not-found')).toBe('Questa composition non esiste.')
+    expect(await say('en', 'app.compositions.detail.same-name')).toBe('More than one composition has this name. Which one do you mean?')
+    expect(await say('it', 'app.compositions.detail.same-name')).toBe('Più composition hanno questo nome. Quale intendi?')
+  })
+
   it('the cluster and agent texts carry their names', async () => {
     expect(await say('en', 'app.clusters.missing.gone', { name: 'edge', namespace: 'ops' })).toBe('There is no cluster named edge in ops. It may have been retired.')
     expect(await say('it', 'app.clusters.missing.refused', { namespace: 'ops' })).toBe('Non puoi leggere i cluster in ops con il tuo accesso.')

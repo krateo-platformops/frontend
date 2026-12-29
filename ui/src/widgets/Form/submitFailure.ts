@@ -53,9 +53,13 @@ export const failureText = (failure: ActionFailure): FailureText => {
   if (failure.kind === 'nothing') {
     return { advice: t('app.widgets.form.failure.nothing.what'), detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.nothing.title'), tone: 'info' }
   }
+  if (failure.kind === 'signed-out') {
+    return { advice: t('app.common.actions.session-ended'), detailsLabel: '', raw: '', retry: false, title: t('app.auth.session-ended.title'), tone: 'info' }
+  }
   if (failure.kind === 'unconfirmed') {
     // The write went through; only its confirmation did not come. Sending it again could make it twice, so there is no "try again" and nothing to quote.
-    return { advice: failure.note ?? t('app.widgets.form.failure.event.what', { seconds: failure.seconds }), detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.event.title'), tone: 'info' }
+    const advice = failure.unread ? t('app.widgets.form.failure.event.unread') : failure.note ?? t('app.widgets.form.failure.event.what', { seconds: failure.seconds })
+    return { advice, detailsLabel: '', raw: '', retry: false, says: 'kept', title: t('app.widgets.form.failure.event.title'), tone: 'info' }
   }
   if (failure.kind === 'changed-elsewhere') {
     // The sentence names the field a person changed and, for one short value, what it is now. It never names a gendered or counted word of its own.
@@ -80,6 +84,12 @@ export const failureText = (failure: ActionFailure): FailureText => {
   const { help, message, note, reason, status } = failure
   const detailsLabel = t('app.widgets.form.failure.response', { reason, status })
   const raw = message || reason
+  if (failure.notAccepted) {
+    // Sending the same again changes nothing. The sentence points at "Details", so the response goes under that word.
+    // A service's refusal (`saysWhenToRetry` marks it) comes with its sentence as `note`, and no words of the service to point at.
+    const title = t(failure.saysWhenToRetry ? 'app.common.actions.refused.title' : 'app.widgets.form.failure.other.title')
+    return { advice: note || t('app.common.actions.refused.not-accepted-titled'), detailsLabel: t('app.widgets.form.failure.details', { reason }), help, raw, retry: false, title }
+  }
   if (status === 403) {
     const target = forbiddenTarget(message)
     return {

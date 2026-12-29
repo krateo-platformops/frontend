@@ -208,6 +208,15 @@ describe('sseClient — shared, ref-counted SSE over fetch + Bearer', () => {
     expect(opened).toBe(2)
   })
 
+  it('tells a subscriber that joins an open stream what its open announced, as a first open', async () => {
+    subscribeSse('u', 't1', { onMessage: noop })
+    await settle()
+    const opens: boolean[] = []
+    subscribeSse('u', 't2', { onMessage: noop, onOpen: ({ reopened }) => opens.push(reopened) })
+    await settle()
+    expect(opens).toEqual([false])
+  })
+
   it('fans onError out on a dropped stream, and KEEPS the connection for the retry to reopen', async () => {
     // Before #503 this tore the connection down, which is why an sse-proxy roll left every
     // open tab's bell dead: nothing re-subscribed. onError still fires — a subscriber that
