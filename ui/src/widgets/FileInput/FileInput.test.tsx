@@ -67,6 +67,15 @@ describe('judging a chosen file', () => {
     expect(await judgeFile(file([JPEG], 'logo.png'), rules)).toEqual({ message: 'logo.png is a JPEG image. Choose PNG or SVG.' })
   })
 
+  it('without accept takes every type it can tell, and names them all when it refuses one (#1537)', async () => {
+    const open = { maxBytes: 100 * 1024 }
+    expect(await judgeFile(file([PNG], 'logo.png'), open)).toHaveProperty('address')
+    expect(await judgeFile(file([JPEG], 'logo.jpg'), { accept: [] })).toHaveProperty('address')
+    expect(await judgeFile(file(['hello'], 'notes.txt'), open)).toEqual({
+      message: 'notes.txt is not a type this field takes. Choose GIF, JPEG, PDF, PNG, SVG, or WEBP.',
+    })
+  })
+
   it('refuses an SVG with a script, with the reason, and keeps the cleaned drawing of a good one', async () => {
     const bad = await judgeFile(file(['<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'], 'bad.svg'), rules)
     expect(bad).toEqual({ message: 'This SVG was not used. It contains a script (a <script> element). Export it again as plain SVG, or choose a PNG.' })

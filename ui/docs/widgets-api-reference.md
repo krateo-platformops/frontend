@@ -1802,7 +1802,7 @@ FileInput is a form-control widget: it takes one file (chosen or dropped), check
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | whether the field must hold a file before the form can be saved | boolean |
 | disabled | no | whether the control is locked (the reason belongs in the form, next to it) | boolean |
-| accept | no | the file types the control takes, by media type. A file's type is decided from its extension AND its first bytes, never from the name alone; a file of another type is refused, with the reason shown under the field. | array |
+| accept | no | the file types the control takes, by media type. A file's type is decided from its extension AND its first bytes, never from the name alone; a file of another type is refused, with the reason shown under the field. Omit it to take every type listed here. | array |
 | maxBytes | no | the largest file, in bytes. Checked before the file is read; a larger file is refused with its own size and this limit in the message. | integer |
 | maxPixels | no | images only: the largest width or height, in pixels. A larger image is refused. | integer |
 | square | no | images only: when true the image must be square (width equals height, within one pixel). An SVG is judged by its width and height, else its viewBox. | boolean |

@@ -17,12 +17,16 @@
  * behaviour and replaced a specific message with a mute control. Both mistakes are the kind a
  * comment cannot prevent and an assertion can.
  *
+ * Since #1530 a DENIED ref (and only that) draws the button disabled, with its reason on hover and focus:
+ * the click sent nothing anyway, and the reason says before the click what the message said after it.
+ * A MISTYPED ref stays clickable, so the author's error is still reported, not muted.
+ *
  * It is live today: the service desk mints per-ticket Roles granting `patch` by `resourceNames`,
  * and snowplow's `allowed` flag cannot see a name-scoped grant until #1048 (snowplow 1.12.65). So a
  * requester clicking "Assign to me" takes exactly this path.
  */
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -110,25 +114,21 @@ afterEach(() => {
 })
 
 describe('a Button whose action ref was filtered out', () => {
-  it('is CLICKABLE, not disabled — the absence is reported on click, not pre-emptively', () => {
-    renderButton([REF_ID])
+  it('a DENIED ref draws the button disabled, with the reason on hover, and sends nothing (#1530)', async () => {
+    const fetchMock = vi.fn(() => Promise.reject(new Error('no request should be made')))
+    vi.stubGlobal('fetch', fetchMock)
+    const { container } = renderButton([REF_ID])
     const button = screen.getByRole('button', { name: /assign to me/i })
-    expect(button.hasAttribute('disabled')).toBe(false)
-    expect(button.className).not.toMatch(/disabled/)
-  })
-
-  it('a DENIED ref says the viewer may not do this, and does not blame the widget author', async () => {
-    renderButton([REF_ID])
-    fireEvent.click(screen.getByRole('button', { name: /assign to me/i }))
-
-    await waitFor(() => expect(notified).toHaveLength(1))
-    expect(notified[0].level).toBe('warning')
-    expect(notified[0].message).toMatch(/action not permitted/i)
-    // It names the ACTION (its own id), never the withheld ref.
-    expect(notified[0].description).toMatch(/do not have permission to perform the action "assign"/i)
-    expect(notified[0].description).not.toContain(REF_ID)
-    // The author-blaming text belongs to the OTHER case and must not appear here.
-    expect(notified[0].description).not.toMatch(/widget definition/i)
+    expect(button.hasAttribute('disabled')).toBe(true)
+    const stop = container.querySelector('button')!.parentElement!
+    expect(stop.tabIndex).toBe(0)
+    act(() => { fireEvent.mouseEnter(stop) })
+    expect((await screen.findAllByText('Your role doesn’t allow this action.')).length).toBeGreaterThan(0)
+    // The reason names neither the withheld ref nor its namespace.
+    expect(document.body.textContent).not.toContain(REF_ID)
+    fireEvent.click(button)
+    expect(notified).toHaveLength(0)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('a MISTYPED ref says the definition is wrong, and does not accuse the viewer', async () => {
@@ -142,14 +142,5 @@ describe('a Button whose action ref was filtered out', () => {
     expect(notified[0].message).toMatch(/error while executing the action/i)
     expect(notified[0].description).toMatch(/widget definition does not include a resource reference/i)
     expect(notified[0].description).not.toMatch(/do not have permission/i)
-  })
-
-  it('neither case dials anything', async () => {
-    const fetchMock = vi.fn(() => Promise.reject(new Error('no request should be made')))
-    vi.stubGlobal('fetch', fetchMock)
-    renderButton([REF_ID])
-    fireEvent.click(screen.getByRole('button', { name: /assign to me/i }))
-    await waitFor(() => expect(notified).toHaveLength(1))
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

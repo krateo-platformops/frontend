@@ -83,7 +83,7 @@ export interface FileInput {
        */
       disabled?: boolean
       /**
-       * the file types the control takes, by media type. A file's type is decided from its extension AND its first bytes, never from the name alone; a file of another type is refused, with the reason shown under the field.
+       * the file types the control takes, by media type. A file's type is decided from its extension AND its first bytes, never from the name alone; a file of another type is refused, with the reason shown under the field. Omit it to take every type listed here.
        *
        * @minItems 1
        */
