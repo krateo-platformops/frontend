@@ -74,7 +74,7 @@ describe('buildPayload', () => {
     expect(resolveJq).not.toHaveBeenCalled()
   })
 
-  it('skips overrides entirely when customPayload is absent', async () => {
+  it('applies a literal override when customPayload is absent (a Button, a Card: frontend#1558)', async () => {
     const resolveJq = makeResolveJq()
     const out = await buildPayload(
       restAction({ payload: { keep: 1 }, payloadToOverride: [{ name: 'metadata.name', value: 'x' }] }),
@@ -82,7 +82,7 @@ describe('buildPayload', () => {
       undefined,
       resolveJq
     )
-    expect(out).toEqual({ keep: 1 })
+    expect(out).toEqual({ keep: 1, metadata: { name: 'x' } })
     expect(resolveJq).not.toHaveBeenCalled()
   })
 

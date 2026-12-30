@@ -3013,10 +3013,6 @@
                           }
                         }
                       },
-                      "resourceRefId": {
-                        "type": "string",
-                        "description": "the identifier of the k8s custom resource that should be represented"
-                      },
                       "requireConfirmation": {
                         "type": "boolean",
                         "description": "whether user confirmation is required before navigating"
@@ -3032,6 +3028,12 @@
                     "required": [
                       "id",
                       "type"
+                    ],
+                    "x-kubernetes-validations": [
+                      {
+                        "rule": "has(self.path) || has(self.pathValueKey)",
+                        "message": "a navigate action needs `path` (the route to open) or `pathValueKey` (the row field that holds it)"
+                      }
                     ]
                   }
                 },
