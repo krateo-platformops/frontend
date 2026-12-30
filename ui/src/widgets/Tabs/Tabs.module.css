@@ -25,6 +25,16 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* `size` changes the label's size too, not only the tab's height (frontend#1536): antd sizes the label by `size`, and the one
+   size above was set for every tab. `middle` (the default) keeps the mockup's label; the compound selectors out-specify it. */
+.tabs:global(.ant-tabs-small) :global(.ant-tabs-tab-btn) {
+  font-size: var(--krateo-text-label-sm);
+}
+
+.tabs:global(.ant-tabs-large) :global(.ant-tabs-tab-btn) {
+  font-size: var(--krateo-text-body);
+}
+
 /* M1 (approved motion set): the panel that becomes active fades in with a 4px rise. antd hides an
    inactive pane with display:none, so the animation restarts each time a pane is shown. The old
    pane is hidden at once (antd does not keep it mounted to animate out), so this is the entering

@@ -55,7 +55,7 @@ export interface Tabs {
        */
       type?: 'line' | 'card' | 'editable-card'
       /**
-       * antd Tabs size
+       * the size of the tabs: their height and the size of their labels. `small` for a dense area, `large` for the main tabs of a page; omit it for `middle`.
        */
       size?: 'small' | 'middle' | 'large'
       /**

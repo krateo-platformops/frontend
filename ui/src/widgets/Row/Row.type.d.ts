@@ -83,27 +83,27 @@ export interface Row {
          */
         size?: number
         /**
-         * antd Col xs span — responsive override of `size` at narrow widths / a shrunk content column (e.g. when the Autopilot rail is open)
+         * the span of the item in windows below 576px, in place of `size`. Like every breakpoint field it holds only in its own band: at the widths above it the item takes `size` again (or the next breakpoint field that is set).
          */
         xs?: number
         /**
-         * antd Col sm span
+         * the span of the item in windows from 576px to 767px, in place of `size`; only in that band (see `xs`).
          */
         sm?: number
         /**
-         * antd Col md span
+         * the span of the item in windows from 768px to 991px, in place of `size`; only in that band (see `xs`).
          */
         md?: number
         /**
-         * antd Col lg span
+         * the span of the item in windows from 992px to 1199px, in place of `size`; only in that band (see `xs`).
          */
         lg?: number
         /**
-         * antd Col xl span
+         * the span of the item in windows from 1200px to 1599px, in place of `size`; only in that band (see `xs`).
          */
         xl?: number
         /**
-         * antd Col xxl span
+         * the span of the item in windows from 1600px up, in place of `size`; only in that band (see `xs`).
          */
         xxl?: number
         /**

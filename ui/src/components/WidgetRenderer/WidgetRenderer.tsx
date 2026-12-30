@@ -39,6 +39,7 @@ import { PartWithoutAddress, WidgetDependencyMissing, WidgetError, WidgetErrorBo
 import type { SlotFailureKind } from '../WidgetStates'
 
 import { LoopStoppedNote } from './LoopStoppedNote'
+import { StaleServeNote, useLastingStaleServe } from './StaleServeNote'
 import styles from './WidgetRenderer.module.css'
 
 /** What a read hook that says nothing about the read-loop guard (a stand-in in a test) means: not stopped. */
@@ -193,6 +194,8 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   const { exportRequestFor, isFetchingResourcesRefs, openedFor, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const pageSpeaks = useReportStopped(readLoop.stopped, readLoop.retry)
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isPlaceholderData, isStale, refetch } = queryResult
+  // An answer snowplow kept serving because it could not read it again says so once it has stood a while (frontend#1525).
+  const lastingStale = useLastingStaleServe(widget?.staleServe === true && !isPlaceholderData, dataUpdatedAt)
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
   // each of the 37 doing it (and the next one forgetting). It runs AFTER the fetch, on the data: the
@@ -581,7 +584,14 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
 
   // A widget the read-loop guard stopped keeps its last content. On a page the page says so once for all of them (context/PageLoopNoticeContext); with no page around it, it says so under itself. The fragment is
   // there whether or not the line is, so the widget's own subtree never changes shape when it appears.
-  const stoppedLine = readLoop.stopped && !pageSpeaks ? <LoopStoppedNote onRetry={readLoop.retry} /> : null
+  // One warning at most: a widget the read-loop guard stopped is not read again, so whether its last answer was stale is beside the point.
+  // A widget that holds other widgets does not say it for them: each of them says it for itself.
+  let stoppedLine: React.ReactNode = null
+  if (readLoop.stopped && !pageSpeaks) {
+    stoppedLine = <LoopStoppedNote onRetry={readLoop.retry} />
+  } else if (!readLoop.stopped && lastingStale && !invisible && !holdsWidgets) {
+    stoppedLine = <StaleServeNote onRetry={() => { void refetch() }} />
+  }
 
   if (wrapper) {
     return <wrapper.component {...wrapper.props}>{withChain(withFreshness(renderedWidget))}{stoppedLine}</wrapper.component>

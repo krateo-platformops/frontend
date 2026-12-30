@@ -230,6 +230,9 @@ const requestUrlOf = (read: WidgetRead, { page, perPage }: { page?: number; perP
   return requestUrl
 }
 
+/** How snowplow served a widget's answer: `fresh`, `stale` or `cold` (snowplow customer_serves.go, `ServeOutcomeHeader`). */
+export const SERVE_OUTCOME_HEADER = 'X-Snowplow-Serve-Outcome'
+
 const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage?: number }, signal: AbortSignal): Promise<Widget> => {
   const requestUrl = requestUrlOf(read, params)
 
@@ -293,6 +296,9 @@ const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage
     throw error
   }
   if (typeof answer !== 'object' || answer === null) { throw new EmptyWidgetAnswerError() }
+  // An answer snowplow served from its store although what it was made of has changed since (its refresh failed, or has not run yet):
+  // marked so the widget can say that what it shows may be out of date (frontend#1525, components/WidgetRenderer/StaleServeNote).
+  if (res.headers.get(SERVE_OUTCOME_HEADER) === 'stale') { return { ...(answer as Widget), staleServe: true } }
   return answer as Widget
 }
 

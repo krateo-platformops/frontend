@@ -10517,5 +10517,7 @@
   "app.observability.trace.not-found": "Not found",
   "app.builders.configure.subtitle-generic": "Store the credential this controller calls its API with, and the configuration that points at it",
   "app.reviews.facts.branch": "Branch",
-  "app.reviews.facts.started": "Started"
+  "app.reviews.facts.started": "Started",
+  "app.widgets.stale-serve.title": "This part may be out of date",
+  "app.widgets.stale-serve.text": "It could not be refreshed, so it shows what was read before. Changes made since may be missing."
 }

@@ -291,7 +291,7 @@
             },
             "ellipsis": {
               "type": "boolean",
-              "description": "antd Typography ellipsis"
+              "description": "keep the text to one line, cut with an ellipsis (…) where it does not fit. The line breaks in the text are not kept on that line. Omit it to let the text wrap."
             },
             "watch": {
               "description": "live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.",

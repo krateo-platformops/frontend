@@ -269,7 +269,7 @@ spec:
                         - path
                       type: object
                     size:
-                      description: antd Tabs size
+                      description: 'the size of the tabs: their height and the size of their labels. `small` for a dense area, `large` for the main tabs of a page; omit it for `middle`.'
                       enum:
                         - small
                         - middle

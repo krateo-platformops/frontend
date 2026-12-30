@@ -184,7 +184,7 @@ spec:
                       description: antd Typography disabled
                       type: boolean
                     ellipsis:
-                      description: antd Typography ellipsis
+                      description: keep the text to one line, cut with an ellipsis (…) where it does not fit. The line breaks in the text are not kept on that line.
                       type: boolean
                     hideWhenEmpty:
                       description: 'true: with no text (and no details) the paragraph is not drawn at all, with no empty line and no gap; a widget around it with `hideWhenEmpty` counts…'

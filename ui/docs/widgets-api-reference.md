@@ -94,7 +94,7 @@ Badge shows a small count or status dot
 | visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
 | visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | count | no | the number shown in the badge | integer |
-| text | no | the text shown next to a status dot | string |
+| text | no | the text shown next to the badge: the label of the status dot with `status` or `dot`, otherwise beside the `count`, on the same line. | string |
 | textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
 | textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | status | no | the status style | `success` \| `processing` \| `default` \| `error` \| `warning` |
@@ -650,7 +650,7 @@ Card is a container to display information
 | headerLeftKey | no | the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it. | string |
 | hidden | no | true: the card is not drawn at all, with no frame and no gap, and the widgets it lists are not requested. In a Row its column is taken out of the layout too: the columns beside it keep the span they declare, and a Row whose every card is hidden is not there either Computed by the page from the data the card itself reads (`widgetDataTemplate`), so a page can list a card that has nothing to show for a reader and have the card say so, without a widget around it whose only job is to decide that. Unset or false: the card is drawn as before | boolean |
 | hideWhenEmpty | no | true: when every entry of `items` has nothing to show, the widget is not drawn at all, with no frame and no gap. An entry has nothing to show when it is hidden (`hidden`), denied, or a widget that took itself away (`hideWhenEmpty`). An entry whose own answer is not there yet is not empty: the widget is drawn with that entry's skeleton, so a page is never blank while it loads. Once the widget has decided, the last decision stays while a new read is under way, so it does not jump back and forth. An entry whose read failed or was refused is not empty (it shows its own line), so the widget stays. Only `items` count, not the header, the cover or the extra widget. In a Row its column is taken out of the layout too. Unset or false: drawn as before | boolean |
-| icon | no | icon displayed in the panel header | object |
+| icon | no | icon displayed in the panel header: in its top-right corner, or, when the header holds something there (`extra`, `extraRefId`, `legend`, or the help button of a card without a title), first beside it. | object |
 | icon.name | yes | name of the icon to display (font awesome icon name eg: `fa-inbox`) | string |
 | icon.color | no | color of the icon | string |
 | items | yes | list of resource references to display as main content in the panel | array |
@@ -665,7 +665,7 @@ Card is a container to display information
 | live | no | show a pulsing "Live" badge next to the card title (for cards backed by a live/SSE feed) | boolean |
 | maxWidth | no | the widest the card grows, in pixels; it fills its container up to that width. Absent: it fills its container | integer |
 | size | no | antd Card size | `default` \| `small` |
-| tags | no | list of string tags to be displayed in the footer | array |
+| tags | no | list of string tags, drawn in the footer row: beside the `footer` widgets when there are some, on their own when there are none. | array |
 | title | no | text to be displayed as the panel title | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
@@ -3718,7 +3718,7 @@ Paragraph is a simple component used to display a block of text
 | mark | no | antd Typography mark (highlight) | boolean |
 | disabled | no | antd Typography disabled | boolean |
 | copyable | no | antd Typography copyable | boolean |
-| ellipsis | no | antd Typography ellipsis | boolean |
+| ellipsis | no | keep the text to one line, cut with an ellipsis (…) where it does not fit. The line breaks in the text are not kept on that line. Omit it to let the text wrap. | boolean |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
 | watch[].apiVersion | yes | group/version, e.g. composition.krateo.io/v1alpha1 | string |
 | watch[].kind | yes | e.g. DemoClaim | string |
@@ -3964,12 +3964,12 @@ name of the k8s Custom Resource
 | items | yes | the items of the row | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 | items[].size | no | the number of cells that the item will occupy, from 0 (not displayed) to 24 (occupies all space) | integer |
-| items[].xs | no | antd Col xs span — responsive override of `size` at narrow widths / a shrunk content column (e.g. when the Autopilot rail is open) | integer |
-| items[].sm | no | antd Col sm span | integer |
-| items[].md | no | antd Col md span | integer |
-| items[].lg | no | antd Col lg span | integer |
-| items[].xl | no | antd Col xl span | integer |
-| items[].xxl | no | antd Col xxl span | integer |
+| items[].xs | no | the span of the item in windows below 576px, in place of `size`. Like every breakpoint field it holds only in its own band: at the widths above it the item takes `size` again (or the next breakpoint field that is set). | integer |
+| items[].sm | no | the span of the item in windows from 576px to 767px, in place of `size`; only in that band (see `xs`). | integer |
+| items[].md | no | the span of the item in windows from 768px to 991px, in place of `size`; only in that band (see `xs`). | integer |
+| items[].lg | no | the span of the item in windows from 992px to 1199px, in place of `size`; only in that band (see `xs`). | integer |
+| items[].xl | no | the span of the item in windows from 1200px to 1599px, in place of `size`; only in that band (see `xs`). | integer |
+| items[].xxl | no | the span of the item in windows from 1600px up, in place of `size`; only in that band (see `xs`). | integer |
 | items[].alignment | no | Krateo-only: horizontal alignment of the widget inside its cell (no antd Col equivalent; applied via flex justify-content). Default is 'left' | `center` \| `left` \| `right` |
 | items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
 | items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
@@ -4749,7 +4749,7 @@ Tabs display a set of tab items for navigation or content grouping
 | visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
 | visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | type | no | antd Tabs type | `line` \| `card` \| `editable-card` |
-| size | no | antd Tabs size | `small` \| `middle` \| `large` |
+| size | no | the size of the tabs: their height and the size of their labels. `small` for a dense area, `large` for the main tabs of a page; omit it for `middle`. | `small` \| `middle` \| `large` |
 | tabPlacement | no | antd Tabs tabPlacement | `top` \| `end` \| `bottom` \| `start` |
 | centered | no | antd Tabs centered | boolean |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
@@ -4788,7 +4788,7 @@ Tag displays a small categorical label
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | color | no | the pill's colour: a palette colour NAME (src/schemas/color.schema.json: success, warning, error, info, primary, gray, faint, green, orange, red, blue, violet, cyan, magenta, olive, slate), resolved for the light or dark mode and drawn as a soft-tint pill. Not an antd preset and not a hex: an unknown name draws gray and logs a warning. Free text until the portal has moved off `var(--…)` values (frontend#805) | string |
-| variant | no | antd Tag variant | `filled` \| `solid` \| `outlined` |
+| variant | no | how the pill is drawn. Without a `color`: antd's variants. With a `color`: `outlined` draws the colour's ink and edge on no tint; `filled` and `solid` both draw the soft-tint pill (a solid fill of the colour would leave the label in the colour's own ink unreadable). | `filled` \| `solid` \| `outlined` |
 | style | no | inline CSS style object passed through to the antd Tag (e.g. {"fontSize":"15px"}) | object |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
 | watch[].apiVersion | yes | group/version, e.g. composition.krateo.io/v1alpha1 | string |

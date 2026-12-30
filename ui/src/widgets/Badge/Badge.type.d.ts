@@ -64,7 +64,7 @@ export interface Badge {
        */
       count?: number
       /**
-       * the text shown next to a status dot
+       * the text shown next to the badge: the label of the status dot with `status` or `dot`, otherwise beside the `count`, on the same line.
        */
       text?: string
       /**

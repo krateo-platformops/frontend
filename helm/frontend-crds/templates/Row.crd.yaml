@@ -236,12 +236,12 @@ spec:
                               - right
                             type: string
                           lg:
-                            description: antd Col lg span
+                            description: the span of the item in windows from 992px to 1199px, in place of `size`; only in that band (see `xs`).
                             maximum: 24
                             minimum: 0
                             type: integer
                           md:
-                            description: antd Col md span
+                            description: the span of the item in windows from 768px to 991px, in place of `size`; only in that band (see `xs`).
                             maximum: 24
                             minimum: 0
                             type: integer
@@ -263,22 +263,22 @@ spec:
                             description: 'false: until this item''s own answer is there, nothing is drawn for it (no skeleton).'
                             type: boolean
                           sm:
-                            description: antd Col sm span
+                            description: the span of the item in windows from 576px to 767px, in place of `size`; only in that band (see `xs`).
                             maximum: 24
                             minimum: 0
                             type: integer
                           xl:
-                            description: antd Col xl span
+                            description: the span of the item in windows from 1200px to 1599px, in place of `size`; only in that band (see `xs`).
                             maximum: 24
                             minimum: 0
                             type: integer
                           xs:
-                            description: antd Col xs span — responsive override of `size` at narrow widths / a shrunk content column (e.g. when the Autopilot rail is open)
+                            description: the span of the item in windows below 576px, in place of `size`.
                             maximum: 24
                             minimum: 0
                             type: integer
                           xxl:
-                            description: antd Col xxl span
+                            description: the span of the item in windows from 1600px up, in place of `size`; only in that band (see `xs`).
                             maximum: 24
                             minimum: 0
                             type: integer

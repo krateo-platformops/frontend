@@ -20,6 +20,12 @@
   text-decoration: underline;
 }
 
+/* `ellipsis`: one line, cut with an ellipsis. Two classes, so it out-specifies `.paragraph`'s `pre-line`, which kept the text wrapping
+   (frontend#1536). The text's own line breaks are not kept on that one line. */
+.paragraph.ellipsis {
+  white-space: nowrap;
+}
+
 /* `size: small`: the smaller line for a note, a hint or a footnote, on any Paragraph (the field is additive: a Paragraph without it is
    drawn as before, and a secondary one keeps the small size its type gives it, below). The compound selector out-specifies antd's
    own font size. */

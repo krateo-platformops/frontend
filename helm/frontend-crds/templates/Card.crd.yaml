@@ -321,7 +321,7 @@ spec:
                       description: 'true: when every entry of `items` has nothing to show, the widget is not drawn at all, with no frame and no gap.'
                       type: boolean
                     icon:
-                      description: icon displayed in the panel header
+                      description: 'icon displayed in the panel header: in its top-right corner, or, when the header holds something there (`extra`, `extraRefId`, `legend`, or the help…'
                       properties:
                         color:
                           description: color of the icon
@@ -410,7 +410,7 @@ spec:
                         - small
                       type: string
                     tags:
-                      description: list of string tags to be displayed in the footer
+                      description: 'list of string tags, drawn in the footer row: beside the `footer` widgets when there are some, on their own when there are none.'
                       items:
                         type: string
                       type: array
