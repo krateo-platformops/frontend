@@ -17,6 +17,7 @@ import { newCodeVerifier, codeChallengeOf, newSocialLoginState, socialLoginURL }
 import { accountCannotReachLevel, AUTH_FAILURE_REASONS, authFailureCauseOf } from '../utils/authFailureCause'
 import { getUserInfo } from '../utils/getUserInfo'
 import { LOGIN_FAILURE_TITLE, loginFailureCauseOf, strategiesFailureOf } from '../utils/loginFailureCause'
+import { withLimit } from '../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
 
 import { holdCredential, STEP_UP_GROUP, stepUpClaimsOf } from './stepUpCredential'
@@ -156,19 +157,24 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
   verifier: string | null
 }): Promise<ExchangeResult> => {
   let response: Response
+  let body: unknown
   try {
-    response = await fetch(`${authnBase}${offer.path}?name=${encodeURIComponent(offer.name)}`, {
-      headers: {
-        'X-Auth-Code': code,
-        ...(verifier === null ? {} : { 'X-Code-Verifier': verifier }),
-      },
-      method: 'POST',
-    })
+    // Limited like the sign-in's own exchange, body included: without an answer the page that waits for it would wait for as long as the browser does.
+    ({ body, response } = await withLimit(async (signal) => {
+      const answer = await fetch(`${authnBase}${offer.path}?name=${encodeURIComponent(offer.name)}`, {
+        headers: {
+          'X-Auth-Code': code,
+          ...(verifier === null ? {} : { 'X-Code-Verifier': verifier }),
+        },
+        method: 'POST',
+        signal,
+      })
+      return { body: await answer.json().catch(() => null) as unknown, response: answer }
+    }))
   } catch {
     const cause = strategiesFailureOf({ kind: 'unreachable' }, 'callback')
     return { notice: { kind: 'failed', text: cause.text, title: LOGIN_FAILURE_TITLE[cause.action] }, ok: false, reason: 'unreachable' }
   }
-  const body: unknown = await response.json().catch(() => null)
 
   if (!response.ok) {
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })

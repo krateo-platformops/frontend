@@ -149,3 +149,42 @@ describe('LineChart slotField', () => {
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
   })
 })
+
+describe('LineChart slotField: the y range at the bounds the CR leaves open', () => {
+  // Nothing but zeros, and the slot still filling at 5: only the slots' own range reaches it.
+  const today = [{ t: at(8), v: 0 }, { t: at(9), v: 0 }, { slot: 'partial', t: at(10), v: 5 }]
+  const zeros = [{ t: at(8), v: 0 }, { slot: 'partial', t: at(9), v: 0 }]
+  const yOf = (data: Row[], y?: Record<string, unknown>) => draw({ data, ...(y ? { scale: { y } } : {}) }).scale?.y as { domain?: number[]; domainMax?: number; domainMin?: number }
+  const top = 5 + 5 * 0.12
+
+  it('only domainMin: the CR’s floor, and a top above the slot still filling', () => {
+    const y = yOf(today, { domainMin: 0 })
+    expect(y.domain).toEqual([0, top])
+    expect(y.domainMin).toBeUndefined()
+    expect(yOf(today, { domainMin: -2 }).domain).toEqual([-2, top])
+  })
+
+  it('only domainMax: the CR’s top, and the floor of the values', () => {
+    const y = yOf(today, { domainMax: 20 })
+    expect(y.domain).toEqual([0, 20])
+    expect(y.domainMax).toBeUndefined()
+  })
+
+  it('both bounds, or `domain`: the scale as the CR wrote it', () => {
+    const both = yOf(today, { domainMax: 20, domainMin: 1 })
+    expect(both).toMatchObject({ domainMax: 20, domainMin: 1 })
+    expect(both.domain).toBeUndefined()
+    expect(yOf(today, { domain: [0, 100] }).domain).toEqual([0, 100])
+  })
+
+  it('all zeros still have a range', () => {
+    const [low, high] = yOf(zeros, { domainMin: 0 }).domain ?? []
+    expect(low).toBe(0)
+    expect(high).toBeGreaterThan(0)
+  })
+
+  it('a named bound beyond the data stays, and the open end does not cross it', () => {
+    expect(yOf(today, { domainMin: 10 }).domain).toEqual([10, 11])
+    expect(yOf(today, { domainMax: -3 }).domain).toEqual([-4, -3])
+  })
+})

@@ -16,7 +16,7 @@
  * The children stay mounted while the container is undecided or empty (they have to be, to load and to report), the container's
  * own element is only not displayed. Only the children a container lists in `items` count: its header, cover and extra widgets do not.
  */
-import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 
 export type ChildState = 'empty' | 'loading' | 'shown'
@@ -72,9 +72,15 @@ export const useOwnState = (state: ChildState | undefined): void => {
 /** Wraps a rendered widget: reports `state` (or what the widget says about itself) to `onState`. */
 export const StateReport = ({ children, onState, state }: { children: ReactNode; onState?: (state: ChildState) => void; state: ChildState }) => {
   const [own, setOwn] = useState<ChildState | undefined>(undefined)
-  const final = own ?? state
-  useLayoutEffect(() => { onState?.(final) }, [onState, final])
-  return <OwnStateContext.Provider value={setOwn}>{children}</OwnStateContext.Provider>
+  // Also kept in a ref: a child's effects run before this one in the same commit, and `own` is only there at the next render. Without it
+  // the first report of a loading widget was `shown`, which a container that decides (and a `quiet` one above all) kept.
+  const latest = useRef<ChildState | undefined>(undefined)
+  const set = useCallback((next: ChildState | undefined) => {
+    latest.current = next
+    setOwn(next)
+  }, [])
+  useLayoutEffect(() => { onState?.(latest.current ?? state) }, [onState, own, state])
+  return <OwnStateContext.Provider value={set}>{children}</OwnStateContext.Provider>
 }
 
 /** One return point of the renderer that overrides its default reading (loading, hidden). */
@@ -99,13 +105,14 @@ export const useChildReporter = (registry: ChildRegistry | undefined): ((state: 
  * `empty` (not displayed) or `shown` (displayed, skeletons included). The container also reports its own state upward (its parent may be
  * asking the same question): `loading` until the first decision, then the decision.
  */
-export const useHideWhenEmpty = (enabled: boolean, expected: number): { registry: ChildRegistry; verdict: ChildState } => {
+export const useHideWhenEmpty = (enabled: boolean, expected: number, quiet = false): { registry: ChildRegistry; verdict: ChildState } => {
   const registry = useMemo(createRegistry, [])
   const now = useSyncExternalStore(registry.subscribe, () => registry.verdict(expected), () => 'loading' as const)
   const decided = useRef<ChildState | undefined>(undefined)
   if (now !== 'loading') { decided.current = now }
-  // the last decision stays while a child loads again; before any decision the container is drawn
-  const verdict: ChildState = now !== 'loading' ? now : (decided.current ?? 'shown')
+  // the last decision stays while a child loads again; before any decision the container is drawn, except a `quiet` one (only some
+  // entries decide, the others are headings): nothing of it is shown before one of the deciding entries has something.
+  const verdict: ChildState = now !== 'loading' ? now : (decided.current ?? (quiet ? 'empty' : 'shown'))
   useOwnState(enabled ? (decided.current ?? 'loading') : undefined)
   return { registry, verdict }
 }

@@ -247,7 +247,9 @@ break) stops the container at start with a message naming it; it is never writte
 
 `Cross-Origin-Opener-Policy` is not set on purpose: the step-up opens a popup and reads its answer, which a
 same-origin opener policy would cut off. HSTS belongs to the gateway, and the full content policy
-(`script-src`, `img-src`) is not part of this.
+(`script-src`, `img-src`) is not part of this. With a `script-src 'self'` set in front of it the portal
+works; only the first page's own message that the portal didn't load is not shown, because the script that
+shows it stands in the page itself.
 
 ### Security scanners
 

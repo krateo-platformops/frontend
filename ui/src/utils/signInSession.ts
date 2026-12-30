@@ -22,6 +22,7 @@ import { noteSignedIn } from '../otel/loadTimings'
 import type { AuthResponseType } from '../pages/Login/Login.types'
 
 import { getUserInfo } from './getUserInfo'
+import { getPreviousLogin, withPreviousLogin } from './previousLogin'
 import { storedSignInOf } from './storedSignIn'
 
 /** Keys (exact) that survive another person's sign-in. */
@@ -170,10 +171,12 @@ const dropTabState = (): void => {
  * the caller then LOADS the page it goes to (utils/landAfterSignIn) as the last thing it does, so nothing of the earlier person is left
  * on the page. This function never reloads: a reload here would win over the navigation that follows and load the old address.
  */
-export const writeSignIn = (answer: unknown): boolean => {
+export const writeSignIn = (answer: unknown, options: { renewal?: boolean } = {}): boolean => {
   const next = answer as Pick<AuthResponseType, 'user'>
   const after = next.user?.username
-  const storageOther = differsFrom(storedPerson(), after)
+  const storedPersonBefore = storedPerson()
+  const heldBefore = getPreviousLogin()
+  const storageOther = differsFrom(storedPersonBefore, after)
   const tabOther = differsFrom(tabPerson, after)
   // BEFORE anything is dropped or the tab takes the new person: from here to the load the tab saves nothing.
   // Set from what THIS write found, not only raised: the same person signing in after a write that failed leaves it as it is.
@@ -183,7 +186,9 @@ export const writeSignIn = (answer: unknown): boolean => {
   } else if (tabOther) {
     dropTabState()
   }
-  localStorage.setItem('K_user', JSON.stringify(storedSignInOf(answer)))
+  // A silent renewal of the SAME person's session keeps the time of their previous sign-in (utils/previousLogin); any other sign-in takes its own.
+  const sameSession = options.renewal === true && !storageOther && !tabOther && storedPersonBefore !== null
+  localStorage.setItem('K_user', JSON.stringify(withPreviousLogin(storedSignInOf(answer), heldBefore, sameSession)))
   tabPerson = after ?? ''
   // krateo.page.ready's signed_in_ms: this document took a sign-in (otel/loadTimings.ts).
   noteSignedIn()

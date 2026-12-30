@@ -75,9 +75,7 @@ const start = (queryClient: QueryClient, isWanted: () => boolean) => {
   const search = new URLSearchParams('q=x')
   prefetchPage(queryClient, PAGE, {
     baseUrl: 'http://sp.test',
-    childExtrasParam: (fragmentExtras) => buildExtrasParam(search, {}, undefined, undefined, false, undefined, fragmentExtras),
     extrasParam: buildExtrasParam(search, {}, undefined, undefined, false),
-    fragment: { pairs: new Map() },
     isWanted,
     liveRefresh: false,
     search,
@@ -113,7 +111,7 @@ describe('prefetchPage', () => {
   it('does nothing for a paged endpoint, or for a key already known', () => {
     const queryClient = client()
     const transport = renderHook(() => useWidgetTransport()).result.current
-    const context = { baseUrl: 'http://sp.test', childExtrasParam: () => '', extrasParam: '', fragment: { pairs: new Map() }, isWanted: () => true, liveRefresh: false, search: new URLSearchParams(), transport }
+    const context = { baseUrl: 'http://sp.test', extrasParam: '', isWanted: () => true, liveRefresh: false, search: new URLSearchParams(), transport }
     prefetchPage(queryClient, `${PAGE}&page=1&perPage=10`, context)
     expect(reads).toEqual([])
     queryClient.setQueryData(widgetQueryKey(PAGE, ''), { pageParams: [], pages: [] })

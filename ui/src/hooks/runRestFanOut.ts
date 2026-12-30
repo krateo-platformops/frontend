@@ -23,7 +23,7 @@ import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields
 
 import { fromFormFlag, reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
-import { recheckBeforeSend, type ReadAnswers } from './readFirst'
+import { looksOfSet, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -103,10 +103,10 @@ export const runRestFanOut = async (
   }
   const stampedAt = new Date()
   const ops = await buildOps(read, stampedAt)
-  const comparable = (list: readonly WriteOp[]): unknown => list.map(({ path, payload, verb: opVerb }) => ({ path, payload, verb: opVerb }))
+  const comparable = (list: readonly WriteOp[]): unknown[] => list.map(({ path, payload, verb: opVerb }) => ({ path, payload, verb: opVerb }))
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildOps(again, stampedAt)), comparable(ops)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
+  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...looksOfSet(action.readFirst, read, customPayload ?? {}, ctx, async (again) => comparable(await buildOps(again, stampedAt)), comparable(ops)), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

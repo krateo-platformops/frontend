@@ -13,12 +13,16 @@ import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSs
 import { usePublicSource } from '../../hooks/usePublicSource'
 import { useTimeSwitches } from '../../hooks/useTimeSwitches'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { EmptyWidgetAnswerError } from '../../hooks/widgetRequest'
 import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
+import { EmptyFrame } from '../../startPages/CrashPage'
+import { StartLoading } from '../../startPages/StartLoading'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { isAuthFailureHeldByResume } from '../../utils/authFailureHeldByResume'
 import { applyPublicSource, hiddenBySource, isHiddenByData, sourcePathOf } from '../../utils/publicSource'
+import { applySessionPick, sessionPickValues } from '../../utils/sessionPick'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import { OwnState, StateReport } from '../ChildReport'
@@ -150,6 +154,12 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
+/** A frame that is hidden, or an answer without content. An answer whose status is a text is an error the server names: it has its own message. */
+const hasNothingToDraw = (answer: { status?: unknown } | undefined, hidden: boolean): boolean => {
+  if (hidden || !answer?.status) { return true }
+  return typeof answer.status === 'object' && !(answer.status as { widgetData?: unknown }).widgetData
+}
+
 const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invisible = false, onLoadingChange, optional = false, prefix, skeleton = true, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
   // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
@@ -213,19 +223,34 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     },
     [widget, publicSource, locale],
   )
-  const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
+  // `sessionPick` (utils/sessionPick): counts only this browser can finish, from a value the session holds. Before the time switches and
+  // the keys, so that what it writes (a count, a `{moment:…}`) is read by both. `picked` is that value: a change of it re-applies.
+  const sourcedData = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
+  const picked = sessionPickValues(sourcedData)
+  const pickedData = useMemo(
+    () => applySessionPick(sourcedData, Date.now(), sourcedWidget?.sessionDayPart),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sourcedData, picked, sourcedWidget?.sessionDayPart],
+  )
+  const pickedWidget = useMemo(
+    () => (!sourcedWidget || pickedData === sourcedData || typeof sourcedWidget.status !== 'object'
+      ? sourcedWidget
+      : { ...sourcedWidget, status: { ...sourcedWidget.status, widgetData: pickedData } }),
+    [sourcedWidget, sourcedData, pickedData],
+  )
+  const dataToTime = pickedWidget && typeof pickedWidget.status === 'object' && pickedWidget.status !== null ? pickedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)
   const keyedWidget = useMemo(
     () => {
-      if (!sourcedWidget) { return sourcedWidget }
-      const timed = dataInTime === dataToTime || typeof sourcedWidget.status !== 'object'
-        ? sourcedWidget
-        : { ...sourcedWidget, status: { ...sourcedWidget.status, widgetData: dataInTime } }
+      if (!pickedWidget) { return pickedWidget }
+      const timed = dataInTime === dataToTime || typeof pickedWidget.status !== 'object'
+        ? pickedWidget
+        : { ...pickedWidget, status: { ...pickedWidget.status, widgetData: dataInTime } }
       // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
-      return resolveWidgetKeys(timed, `${sourcedWidget.kind} @ ${widgetEndpoint}`)
+      return resolveWidgetKeys(timed, `${pickedWidget.kind} @ ${widgetEndpoint}`)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sourcedWidget, dataInTime, dataToTime, widgetEndpoint, locale],
+    [pickedWidget, dataInTime, dataToTime, widgetEndpoint, locale],
   )
   const keyedData = keyedWidget && typeof keyedWidget.status === 'object' && keyedWidget.status !== null ? keyedWidget.status.widgetData : undefined
   const keyedDataInTime = useTimeSwitches(keyedData)
@@ -279,8 +304,8 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     if (widget && typeof widget.status === 'string') { return { status: widget.code } }
     return undefined
   })()
-  // The descendants' fragment extras, computed DURING render so a child's first read already has
-  // them — the root draws its children in this same render.
+  // The descendants' fragment extras (for a Form's own sends), computed DURING render so a Form has them from its
+  // first render — the root draws its children in this same render.
   const fragmentExtras = useMemo(
     () => (pageRoot && resolvedRoot ? pickFragment(pageRoot.fragment, fragmentKeysOf(resolvedRoot)) : undefined),
     [pageRoot, resolvedRoot],
@@ -317,6 +342,8 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // backoff gaps, so a not-yet-ready backend shows a skeleton — not the error
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
   if (isPending || (heldForResume && (!widget || bodyUnauthorized))) {
+    // The app's own frame has nothing around it yet: a placeholder alone would be a page with nothing to read.
+    if (frame) { return <OwnState state='loading'><StartLoading language={locale} /></OwnState> }
     return <OwnState state='loading'>{skeleton ? <WidgetLoading /> : null}</OwnState>
   }
 
@@ -339,6 +366,8 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     if (frame && status === 403) {
       return <FrameForbidden />
     }
+    // An answer that is no widget at all (nothing, or no JSON) is a frame without content, the same as the ones below that arrived empty.
+    if (frame && (error instanceof EmptyWidgetAnswerError || error instanceof SyntaxError)) { return <EmptyFrame onRetry={refetch} /> }
     if (inChromeSlot) {
       return <WidgetSlotNotice detail={detail} kind={slotFailureKind(status, timedOut)} />
     }
@@ -380,6 +409,10 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     const technical = detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
     return <WidgetError onRetry={() => { void refetch() }} technical={technical} />
   }
+
+  // The frame may not be hidden, nor come empty: everything the person could use is inside it, and what is left without it is an empty ground.
+  // Told by what arrived, since nothing is thrown. A widget inside a page keeps the rules below.
+  if (frame && hasNothingToDraw(widget, isHiddenByData(rawData) || hiddenBySource(rawData, publicSource))) { return <EmptyFrame onRetry={refetch} /> }
 
   if (!widget) {
     // P17: "widget" is our word, not the reader's. They are looking at a page that is missing
@@ -424,7 +457,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
       const params = new URLSearchParams(widgetEndpoint)
 
       return (
-        <WidgetError technical={t('app.common.widget-renderer.spec-error')}>
+        <WidgetError onRetry={frame ? () => { void refetch() } : undefined} technical={t('app.common.widget-renderer.spec-error')}>
           <div className={styles.content}>
             <pre className={styles.pre}>
               <b>{t('app.common.widget-renderer.spec.name')}</b> {params.get('name')}

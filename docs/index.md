@@ -32,7 +32,7 @@ plain-semver tag.
 - [log](./log.md) — curated history.
 - [adr/](./adr/0001-builders-as-crs.md) — architecture decisions; 0001 declares builders as
   `Builder` CRs that name code plugins.
-- [llms.txt](./llms.txt) — the version-pinned agent index of this bundle.
+- [llms.txt](./llms.txt) — the agent index of this bundle, read at the tag you run.
 
 ## The deep corpus (code-adjacent, authoritative for internals)
 

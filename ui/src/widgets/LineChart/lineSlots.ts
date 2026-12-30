@@ -72,6 +72,20 @@ export const valueDomain = (rows: readonly ChartRow[], slotField: string, yField
   return [floor, ceiling + (ceiling - floor) * HEADROOM]
 }
 
+/**
+ * The y scale with the slots' range (`valueDomain`) at every bound the CR leaves open: a bound it names (`domainMin`, `domainMax`)
+ * stays its own, and `domain` or both bounds leave the scale as written. An open end never crosses the named one.
+ */
+export const withSlotDomain = <Scale extends { y?: Record<string, unknown> }>(scale: Scale, [low, high]: [number, number]): Scale => {
+  const { domainMax, domainMin, ...y } = scale.y ?? {}
+  if (y.domain || (domainMin !== undefined && domainMax !== undefined)) { return scale }
+  let domain: [number, number] = [low, high]
+  if (typeof domainMin === 'number') { domain = [domainMin, high > domainMin ? high : domainMin + 1] }
+  if (typeof domainMax === 'number') { domain = [low < domainMax ? low : domainMax - 1, domainMax] }
+
+  return { ...scale, y: { nice: true, ...y, domain } }
+}
+
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
   const { colorField, slotField, titleOf, tooltip: tooltipOptions, words, xField, xTimeUnit, yField } = options
   const soFar = words?.partial ?? soFarText()

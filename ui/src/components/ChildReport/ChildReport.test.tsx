@@ -87,6 +87,24 @@ const renderBox = () => render(boxTree())
 const frame = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-hide-when-empty]')
 
 describe('a container with hideWhenEmpty', () => {
+  it('lets only the entries named in hideWhenEmptyDecidedBy decide', () => {
+    const box = flex(true, ['a', 'b'])
+    answers.box = { data: { ...box, status: { ...(box.status as object), widgetData: { hideWhenEmpty: true, hideWhenEmptyDecidedBy: ['b'], items: [{ resourceRefId: 'a' }, { resourceRefId: 'b' }] } } } }
+    answers.a = { data: paragraph('a', 'A heading') }
+    answers.b = { data: paragraph('b', '') }
+    const { container } = renderBox()
+    expect(frame(container)?.dataset.hideWhenEmpty).toBe('hidden')
+  })
+
+  it('shows no heading while the deciding entry is still loading', () => {
+    const box = flex(true, ['a', 'b'])
+    answers.box = { data: { ...box, status: { ...(box.status as object), widgetData: { hideWhenEmpty: true, hideWhenEmptyDecidedBy: ['b'], items: [{ resourceRefId: 'a' }, { resourceRefId: 'b' }] } } } }
+    answers.a = { data: paragraph('a', 'A heading') }
+    answers.b = { pending: true }
+    const { container } = renderBox()
+    expect(frame(container)?.dataset.hideWhenEmpty).toBe('hidden')
+  })
+
   it('is not displayed when every child has nothing to show', () => {
     answers.box = { data: flex(true, ['a', 'b']) }
     answers.a = { data: paragraph('a', '') }

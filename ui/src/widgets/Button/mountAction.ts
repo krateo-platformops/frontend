@@ -25,6 +25,8 @@ export const mayRunOnMount = (action: ActionLike, resourcesRefs: ResourcesRefs):
   if (action.type === 'copy') { return false }
   // A dismiss closes what the person has open: it never runs on its own.
   if (action.type === 'dismiss') { return false }
+  // A refresh on mount would read the page again each time it is drawn: it waits for a press.
+  if (action.type === 'refresh') { return false }
   // A change to a service never runs on mount, whatever it says: nobody pressed anything, and it carries the person's token.
   if (action.type === 'service') { return false }
   const ref = resourcesRefs?.items?.find(({ id }) => id === action.resourceRefId)

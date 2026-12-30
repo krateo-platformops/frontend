@@ -13,12 +13,11 @@
  * address leaves the page, the next level is simply not started. No timer decides anything.
  *
  * The key is `widgetQueryKey(endpoint, extrasParam)`, the root's key in useWidgetQuery: the page scope's
- * extras (search, route params, identity) and no fragment extras (the root is read before its own
- * declaration is known; PageRootContext). A paged endpoint keeps fetching on mount, like a paged child.
+ * extras (search, route params, identity). The root's children send the same: no action has run yet, and
+ * the values behind the `#` of the address are in no read (context/pageFragment.ts). A paged endpoint keeps fetching on mount, like a paged child.
  */
 import type { QueryClient } from '@tanstack/react-query'
 
-import { type CapturedFragment, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import type { WidgetTransport } from '../transport/widgetTransport'
 import { markTiming, TIMING_PAGE_ANSWER, TIMING_PAGE_READ_START } from '../utils/userTiming'
 
@@ -36,12 +35,8 @@ const isPaged = (endpoint: string): boolean => {
 
 export interface PageReadContext {
   readonly baseUrl: string
-  /** The extras the page root sends: what useWidgetQuery builds for the root at page scope. */
+  /** The extras the page root and its children send: what useWidgetQuery builds at page scope. */
   readonly extrasParam: string
-  /** The extras a child of the root sends, given the fragment extras the root's answer declares. */
-  readonly childExtrasParam: (fragmentExtras: Readonly<Record<string, string>>) => string
-  /** The fragment the page was opened with (PageRootProvider captures the same one on mount). */
-  readonly fragment: CapturedFragment
   /** Whether live refresh may be armed for a read (the install's switch and a signed-in transport). */
   readonly liveRefresh: boolean
   readonly search: URLSearchParams
@@ -71,12 +66,10 @@ export const prefetchPage = (queryClient: QueryClient, endpoint: string, context
     markTiming(TIMING_PAGE_READ_START, endpoint)
     const widget = await fetchWidgetPage(read, pageParam, signal)
     markTiming(TIMING_PAGE_ANSWER, endpoint)
-    const childFragment = typeof widget.status === 'object' ? pickFragment(context.fragment, fragmentKeysOf(widget)) : {}
-    const childExtrasInBody = Object.keys(childFragment).length > 0
     prefetchChildren(queryClient, widget, {
       baseUrl: context.baseUrl,
-      childExtrasParam: context.childExtrasParam(childFragment),
-      extrasInBody: childExtrasInBody,
+      childExtrasParam: context.extrasParam,
+      extrasInBody: false,
       isWanted: context.isWanted,
       liveRefresh: context.liveRefresh,
       search: context.search,

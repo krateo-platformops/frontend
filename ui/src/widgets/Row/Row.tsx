@@ -23,7 +23,7 @@ const justifyContentMap: Record<
 
 const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<RowWidgetData>) => {
   const { t } = useTranslation()
-  const { alignment, hideWhenEmpty, items } = widgetData
+  const { alignment, hideWhenEmpty, hideWhenEmptyDecidedBy, items } = widgetData
 
   // X8 — layout maths runs on the children that SURVIVE, not the ones declared. A denied ref
   // drops its whole column below, so counting it left dead grid space: four items with one
@@ -41,7 +41,9 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
     .map((item, index) => ({ index, item }))
     .filter(({ item }) => !['denied', 'repeat'].includes(refChildState(item.resourceRefId, resourcesRefs, deniedRefIds, failedRefs)))
 
-  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, visibleItems.length)
+  // `hideWhenEmptyDecidedBy`: when set, only the entries it names decide; the others report to no registry and are not expected by it.
+  const counts = (resourceRefId: string) => !!hideWhenEmpty && (hideWhenEmptyDecidedBy?.includes(resourceRefId) ?? true)
+  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, visibleItems.filter(({ item }) => counts(item.resourceRefId)).length, !!hideWhenEmptyDecidedBy)
 
   // A Row with nothing to show is not there. It rendered an empty `<div>` all the same, and inside a
   // vertical Flex that is one more gap on the page. A Row whose `items` a template resolves to `[]`
@@ -89,7 +91,7 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
                     deniedRefIds={deniedRefIds} failedRefs={failedRefs}
                     key={`${uid}-${index}`}
                     label={t('app.widgets.noun.column')}
-                    registry={hideWhenEmpty ? registry : undefined}
+                    registry={counts(resourceRefId) ? registry : undefined}
                     resourceRefId={resourceRefId}
                     resourcesRefs={resourcesRefs}
                     skeleton={skeleton}

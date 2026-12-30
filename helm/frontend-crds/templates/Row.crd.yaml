@@ -219,6 +219,11 @@ spec:
                     hideWhenEmpty:
                       description: 'true: when every entry of `items` has nothing to show, the widget is not drawn at all, with no frame and no gap.'
                       type: boolean
+                    hideWhenEmptyDecidedBy:
+                      description: 'with `hideWhenEmpty`: the `resourceRefId`s of `items` that decide.'
+                      items:
+                        type: string
+                      type: array
                     items:
                       description: the items of the row
                       items:

@@ -4,6 +4,7 @@
  * and a holder that registers here also makes the browser ask before the tab is closed or reloaded, by hand or by a button.
  */
 import { dirtyEntries } from './leaveGuard'
+import { isSessionEnding } from './sessionEnding'
 import { isLeaving } from './signInSession'
 
 const holders = new Set<() => boolean>()
@@ -14,8 +15,8 @@ export const hasUnsavedWork = (): boolean =>
 /** Say what `holds` answers, until the returned function is called. A form does not come here: it has its own entry and prompt. */
 export const registerUnsavedWork = (holds: () => boolean): (() => void) => {
   const warn = (event: BeforeUnloadEvent) => {
-    // As for forms (useFormLeaveGuard): another person signed in, and the earlier one's work goes with their page.
-    if (isLeaving() || !holds()) { return }
+    // As for forms (useFormLeaveGuard): another person signed in, or this one is signing out, and the work goes with the page.
+    if (isLeaving() || isSessionEnding() || !holds()) { return }
     event.preventDefault()
     event.returnValue = ''
   }

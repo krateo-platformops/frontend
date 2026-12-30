@@ -8,6 +8,9 @@
  * A reload THROWS AWAY what a person has made, so it is never made while there is unsaved work (utils/unsavedWork.ts: a changed
  * form, a Builder's draft not stored yet): the failure is left to its caller, nothing is consumed, and the next miss after the work is
  * saved or closed reloads. The page keeps working with the files it has.
+ *
+ * Nor is it ever made on the return of a sign-in (`/auth`): the address holds, or just held, a code that is good for one request. Loading it
+ * again sends the code a second time and loses the sign-in that was about to finish.
  */
 
 import { hasUnsavedWork } from './unsavedWork'
@@ -38,6 +41,7 @@ export function reloadOnceOnStaleChunk(error: unknown): boolean {
   if (!isChunkLoadError(error)) {
     return false
   }
+  if (/^\/auth\/?$/.test(window.location.pathname)) { return false }
   if (hasUnsavedWork()) {
     // eslint-disable-next-line no-console -- support breadcrumb
     console.info('Not reloading: there is unsaved work; the page keeps the files it has.')

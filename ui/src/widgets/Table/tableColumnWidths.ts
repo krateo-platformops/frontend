@@ -65,13 +65,18 @@ const cellText = (cell: Cell | undefined): string | undefined => {
   }
 }
 
+/** The `secondaryVariant`s drawn under the value (tableSecondary.tsx); the others stand beside it, on its line. */
+const WORDS_UNDER: ReadonlySet<string> = new Set(['line', 'note'])
+
 /**
  * Whether a column is numeric, decided by its cells' kind: every cell is a jsonSchemaType integer,
  * number or decimal (with a value or without), or a string holding a plain number. Empty and placeholder cells ("-", "null")
  * do not count either way, and a column needs at least one number. A `tag` cell is a status or a note
  * ("Measured, not billed") standing in for a number, so it counts like a blank: it neither proves nor
  * disproves the column numeric (a column of only tags has no number, so it is not numeric). Every other
- * kind still makes the column non-numeric. Numeric columns right-align and size to their content.
+ * kind still makes the column non-numeric, and so does a second line of words under a number (`secondaryText`,
+ * who set it): right-aligned, those words ran into the column beside them. A mark BESIDE the number ("changed")
+ * changes nothing, or the column would jump the moment one value gets it. Numeric columns right-align and size to their content.
  */
 export const isNumericColumn = (rows: Row[], valueKey: string): boolean => {
   let sawNumber = false
@@ -79,6 +84,7 @@ export const isNumericColumn = (rows: Row[], valueKey: string): boolean => {
     const cell = cellOf(row, valueKey)
     if (!cell || cell.kind === 'tag') { continue }
     if (cell.kind !== 'jsonSchemaType') { return false }
+    if (cell.secondaryText && WORDS_UNDER.has(cell.secondaryVariant ?? 'line')) { return false }
     if (cell.type === 'integer' || cell.type === 'number' || cell.type === 'decimal') {
       // A cell TYPED as a number is a number's place even with no value yet: a column of them, all
       // missing, still right-aligns its dashes (UX audit #48), as it does when one has a value.

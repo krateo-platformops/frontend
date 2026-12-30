@@ -110,3 +110,26 @@ describe('Form: the confirmation says the answers', () => {
     expect(sent.confirmation.title).toBe('The written title')
   })
 })
+
+describe('Form: a confirmation keeps the name of a choice that is no longer offered', () => {
+  const title = (value: string) => ({ const: value, title: `${value.toUpperCase()} · App` })
+  const moved = (field: string, offered: string[], list: boolean): FormWidgetData => {
+    const choice = { oneOf: offered.map(title), type: 'string' }
+    return {
+      ...form(field),
+      initialValues: { picked: list ? ['a', 'b'] : 'b' },
+      schema: { properties: { picked: list ? { items: choice, title: 'Apps', type: 'array' } : { ...choice, title: 'App' } }, type: 'object' },
+    }
+  }
+
+  it.each([
+    ['a single value', false, 'Type B · App (no longer available) to confirm'],
+    ['one of two in a list', true, 'Type A · App and B · App (no longer available) to confirm'],
+  ])('%s that the next schema version drops is named as before, and marked', async (_name, list, expected) => {
+    const view = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={moved('picked', ['a', 'b'], list)} />)
+    view.rerender(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={moved('picked', ['a', 'c'], list)} />)
+    fireEvent.click(screen.getByText('Submit'))
+    await waitFor(() => { expect(state.handleAction).toHaveBeenCalledTimes(1) })
+    expect((state.handleAction.mock.calls[0][0] as { confirmation: { title: string } }).confirmation.title).toBe(expected)
+  })
+})

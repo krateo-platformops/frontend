@@ -36,6 +36,8 @@ export type ResourcesRefs = {
 }
 
 export interface Widget<WidgetDataType = unknown> {
+  /** Not from the server's answer as it is: the second read of one day (utils/sessionPick), attached by hooks/widgetRequest. */
+  sessionDayPart?: { day: string; widgetData: unknown }
   apiVersion: string
   kind: string
   code?: number
@@ -82,9 +84,10 @@ type OpenDrawerAction = NonNullable<WidgetActions['openDrawer']>[number]
 type OpenModalAction = NonNullable<WidgetActions['openModal']>[number]
 type CopyAction = NonNullable<WidgetActions['copy']>[number]
 type DismissAction = NonNullable<WidgetActions['dismiss']>[number]
+type RefreshAction = NonNullable<WidgetActions['refresh']>[number]
 type ServiceAction = NonNullable<WidgetActions['service']>[number]
 
-export type WidgetAction = RestAction | NavigateAction | OpenDrawerAction | OpenModalAction | CopyAction | DismissAction | ServiceAction
+export type WidgetAction = RestAction | NavigateAction | OpenDrawerAction | OpenModalAction | CopyAction | DismissAction | RefreshAction | ServiceAction
 
 /** A rest action's own words for the write confirmation (actions.schema.json `confirmation`). */
 export type RestActionConfirmation = NonNullable<RestAction['confirmation']>

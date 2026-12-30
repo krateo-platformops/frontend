@@ -6,14 +6,15 @@ import { buildersStatus, isBuilderPath, subscribeBuilders } from '../../builders
 import BuildersUnavailable from '../../builders/host/BuildersUnavailable'
 import { PageRootProvider } from '../../context/PageRootContext'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { useLocale } from '../../i18n'
 import { useIconsWhenIdle } from '../../icons/useIconsWhenIdle'
 import { templatedRouteOf } from '../../otel/route'
 import { useCompositionOpenSpan } from '../../otel/useCompositionOpenSpan'
 import { usePageReadySpan } from '../../otel/usePageReadySpan'
 import Page404 from '../../pages/Page404'
+import { StartLoading } from '../../startPages/StartLoading'
 import PageSearch from '../PageSearch'
 import WidgetRenderer from '../WidgetRenderer'
-import { WidgetLoading } from '../WidgetStates'
 
 import NavigationUnavailable from './NavigationUnavailable'
 import { retryRouteSource, routeSourceKey, type RouteSourceState } from './routeSource'
@@ -54,6 +55,7 @@ const PAGE_SEARCH: Record<string, string> = {}
  * <Outlet/>, so only the content swaps as routes change.
  */
 export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: string }) => {
+  const locale = useLocale()
   const location = useLocation()
   const { menuRoutes, routes } = useRoutesContext()
   const currentRoute = menuRoutes.find(({ path }) => path === location.pathname)
@@ -124,7 +126,8 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
     // the read gives up after its timeout (clusterBuilders.ts), and the status is then `failed`.
     const buildersPending = builders.state === 'idle' || builders.state === 'loading'
     if (isFetchingRoutes || !routesPopulated || isHomeRedirect || buildersPending) {
-      return <WidgetLoading />
+      // The menu brings the pages, so until it is there this is still the start of the portal, and it is said so.
+      return <StartLoading language={locale} />
     }
     // A failed read means no builder route exists: on a builder's address, say why rather than blame
     // the address. Every other unknown address is a plain 404, whatever happened to the Builders.
@@ -139,7 +142,7 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
       <span hidden ref={pageMarker} />
       {searchPlaceholder ? <PageSearch placeholder={searchPlaceholder} /> : null}
       {/* The page root: it reads the fragment keys its CR declares (`krateo.io/fragment-keys`)
-          for its widgets, then clears them from the address bar (context/PageRootContext.tsx).
+          for its forms' own sends, then clears them from the address bar (context/PageRootContext.tsx).
           A page that declares none, or is opened without a fragment, is unaffected. */}
       <PageRootProvider endpoint={widgetEndpoint}>
         <WidgetRenderer key='content' widgetEndpoint={widgetEndpoint} />

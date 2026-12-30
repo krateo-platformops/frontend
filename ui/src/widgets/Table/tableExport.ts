@@ -53,7 +53,9 @@ export type ExportFormat = 'csv' | 'json' | 'pdf'
  * `(.valueKey)` and matched no `.[N]`, which a wrong root passes happily. The behavioural test is
  * in builder-gate, where a real gojq can evaluate it (test/exportPath.test.ts).
  */
-export const EXPORT_PATH = '[ .status.widgetData.dataSource[]? | map({ (.valueKey): ([.stringValue, .numberValue, .decimalValue, .booleanValue, .arrayValue] | map(select(. != null)) | first) }) | add ]'
+/** A widget that says its export is disabled (`exportDisabledReason` or its key) is refused too when the file is asked for: snowplow reads the widget again for the export, and this path ends in an error (answered 400) instead of an empty file. */
+export const EXPORT_REFUSED = 'export-refused:'
+export const EXPORT_PATH = `([.status.widgetData.exportDisabledReasonKey, .status.widgetData.exportDisabledReason] | map(select(. != null and . != "")) | first) as $refused | if $refused then error("${EXPORT_REFUSED}" + $refused) else [ .status.widgetData.dataSource[]? | map({ (.valueKey): ([.stringValue, .numberValue, .decimalValue, .booleanValue, .arrayValue] | map(select(. != null)) | first) }) | add ] end`
 
 /** Every column that can name a cell. A column with no `valueKey` cannot be exported; `notExported` leaves one out (`exportOnly` ones are drawn by nobody and exported by the export alone). */
 const exportable = (columns: Columns) => columns.filter((column) => typeof column.valueKey === 'string' && column.valueKey.length > 0 && !column.notExported)

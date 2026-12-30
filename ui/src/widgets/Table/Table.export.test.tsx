@@ -178,7 +178,7 @@ describe('what it asks snowplow for', () => {
     // the URL-length ceiling a large filter would hit.
     expect(params.get('extras')).toBeNull()
     expect(requestedInit[0]?.method).toBe('POST')
-    expect(JSON.parse(requestedInit[0].body)).toEqual({ extras: { q: 'nginx' } })
+    expect(JSON.parse(requestedInit[0].body)).toEqual({ extras: { export: 'true', q: 'nginx' } })
     await waitFor(() => expect(clicks).toEqual([{ download: 'export.csv' }]))
     await waitForIdle()
   })

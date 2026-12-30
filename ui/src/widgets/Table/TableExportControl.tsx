@@ -17,6 +17,7 @@ import { App, Button, Dropdown, Tooltip } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useStaleAnswer } from '../../context/StaleAnswerContext'
 import { useTranslation } from '../../i18n'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { useWidgetTransport } from '../../transport/widgetTransport'
@@ -38,10 +39,14 @@ interface TableExportControlProps {
   columns: Columns | undefined
   /** From WidgetProps — the hook that owns this widget's request assembly (url + extras). */
   exportRequestFor: (exportQuery: string) => { url: string; extras: string | null }
+  /** Non-empty: what the file will not hold (widgetData `exportIncompleteReason`), asked before it is saved. */
+  incompleteReason?: string
+  /** Non-empty: why nothing can be exported now (widgetData `exportDisabledReason`); the control is greyed and says it. */
+  lockedReason?: string
   onSessionExpired?: () => void
 }
 
-const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: TableExportControlProps) => {
+const TableExportControl = ({ columns, exportRequestFor, incompleteReason, lockedReason, onSessionExpired }: TableExportControlProps) => {
   const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -49,14 +54,20 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
   const { modal, notification } = App.useApp()
   // The export is a read, so it goes through the transport in scope like the table's own read.
   const transport = useWidgetTransport()
+  // While the rows on screen are the previous answer, the export would ask with the new filters and could differ from what is shown.
+  const stale = useStaleAnswer()
+  const locked = lockedReason || (stale ? t('app.widgets.table.export-not-yet') : '')
 
   // Part of the data could not be read, so the file may be incomplete: asked before it is saved, with Cancel the default.
-  const confirmIncomplete = () => new Promise<boolean>((resolve) => {
+  const confirmIncomplete = (failedStep: boolean) => new Promise<boolean>((resolve) => {
     modal.confirm({
       autoFocusButton: 'cancel',
       cancelButtonProps: dismissButtonProps,
       cancelText: t('app.common.action.cancel'),
-      content: t('app.widgets.table.export-incomplete-ask.text'),
+      content: <>
+        {incompleteReason ? <div>{incompleteReason}</div> : null}
+        {failedStep ? <div>{t('app.widgets.table.export-incomplete-ask.text')}</div> : null}
+      </>,
       okText: t('app.widgets.table.export-incomplete-ask.ok'),
       onCancel: () => { resolve(false) },
       onOk: () => { resolve(true) },
@@ -75,7 +86,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
     setRunning(format)
     try {
       const { extras, url } = exportRequestFor(request.params)
-      const outcome = await runExport(url, extras, format, exportFilename(format), { confirmIncomplete, fetch: transport.fetch, onSessionExpired })
+      const outcome = await runExport(url, extras, format, exportFilename(format), { confirmIncomplete, fetch: transport.fetch, knownIncomplete: Boolean(incompleteReason), onSessionExpired })
       // Both can be true of one file (part not readable for this person AND cut at the row bound): both are said, one line each.
       const said = outcome.ok ? [outcome.incomplete === 'denied' && t('app.widgets.table.export-denied-part'), outcome.truncated && t('app.widgets.table.export-truncated')].filter((line): line is string => typeof line === 'string') : []
       if (said.length > 0) {
@@ -94,6 +105,17 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
     } finally {
       setRunning(null)
     }
+  }
+
+  if (locked) {
+    return (
+      <Tooltip placement='topRight' title={locked}>
+        {/* A disabled button takes no focus: the wrapper does, so the reason is reachable from the keyboard. */}
+        <span aria-label={`${t('app.widgets.table.export')}: ${locked}`} role='group' tabIndex={0}>
+          <Button aria-label={t('app.widgets.table.export')} disabled icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />} size='small' type='text' />
+        </span>
+      </Tooltip>
+    )
   }
 
   return (

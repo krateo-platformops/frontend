@@ -1,9 +1,8 @@
 /**
  * The browser tab's icon: Agentiko's when the agent is licensed on this install, Krateo's otherwise.
  *
- * index.html declares the Krateo set, so the tab is right before any JavaScript runs and on an install
- * without the licence nothing changes. Once config.json is loaded, a licensed install swaps every icon
- * link for its Agentiko file. Decided from config alone, not from AgentikoProvider, because the provider
+ * index.html declares a plain symbol that is nobody's, because only config.json says whose portal this is. Once
+ * it is loaded, every icon link gets the Krateo file, or the Agentiko one on a licensed install. Decided from config alone, not from AgentikoProvider, because the provider
  * lives inside the signed-in shell and the login page should wear the same icon.
  */
 import { useEffect } from 'react'
@@ -41,10 +40,11 @@ export const applyFavicon = (brand: FaviconBrand, doc: Document = document): voi
 
 /** Keep the tab's icon in step with the licence that config.json declares. */
 export const useLicenceFavicon = (api: Partial<Config['api']> | null | undefined): void => {
+  const known = Boolean(api)
   const licensed = licensedByConfig(api)
   useEffect(() => {
-    applyFavicon(licensed ? 'agentiko' : 'krateo')
-  }, [licensed])
+    if (known) { applyFavicon(licensed ? 'agentiko' : 'krateo') }
+  }, [known, licensed])
 }
 
 const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

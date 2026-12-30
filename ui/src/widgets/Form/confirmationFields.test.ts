@@ -6,6 +6,7 @@ import type { WidgetAction } from '../../types/Widget'
 import { SECRET_MASK } from '../../utils/secretFields'
 
 import { secretFieldsNamedBy, withResolvedFields } from './confirmationFields'
+import { createOptionRegistry } from './fieldOptions'
 
 type RestAction = WidgetAction & { type: 'rest' | 'service' }
 type Fields = NonNullable<RestAction['confirmation']>['fields']
@@ -192,5 +193,32 @@ describe('before the submit, the title waits for the answer', () => {
     const drawn = draw([{ field: 'note', param: 'name' }])
     expect(titleOf(drawn)).toBe(LITERAL)
     expect(drawn.confirmation?.titleKey).toBe(TITLE_KEY)
+  })
+})
+
+describe('a choice that is no longer offered keeps its name when one is known', () => {
+  const schema: JSONSchema4 = {
+    properties: { many: { items: { type: 'string' }, type: 'array' }, one: { type: 'string' } },
+    type: 'object',
+  }
+  // Both fields list 'a' and 'b', then only 'a'. `named` says whether 'b' was ever shown with its label.
+  const registry = (named: boolean) => {
+    const out = createOptionRegistry()
+    for (const path of [['one'], ['many']]) {
+      out.record(path, [{ label: 'app-a', value: 'a' }, ...(named ? [{ label: 'app-x', value: 'b' }] : [])])
+      out.setClosed(path, [{ label: 'app-a', value: 'a' }])
+    }
+    return out
+  }
+  const said = (field: string, value: unknown, named: boolean) =>
+    titleOf(withResolvedFields(draw([{ field, param: 'name' }]), { [field]: value }, { optionLabels: registry(named), schema }))
+
+  it.each([
+    ['one', 'b', true, 'Type app-x (no longer available) to confirm'],
+    ['many', ['a', 'b'], true, 'Type app-a and app-x (no longer available) to confirm'],
+    ['one', 'b', false, 'Type A choice that is no longer available to confirm'],
+    ['many', ['a', 'b'], false, 'Type app-a and A choice that is no longer available to confirm'],
+  ] as const)('%s = %j, label known: %s', (field, value, named, expected) => {
+    expect(said(field, value, named)).toBe(expected)
   })
 })

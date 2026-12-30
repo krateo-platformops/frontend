@@ -10,6 +10,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
+import { refreshManager } from '../../hooks/refreshSse'
 import { signedInTransport } from '../../transport/signedInTransport'
 import { WidgetTransportProvider } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
@@ -116,6 +117,8 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup()
+  // The live list is one for the whole file: that of one test ends with it.
+  refreshManager.reset()
   vi.unstubAllGlobals()
   localStorage.clear()
 })
@@ -164,7 +167,11 @@ describe('the same form opened for another object', () => {
     fireEvent.change(getInput(), { target: { value: 'typed' } })
     title = 'second'
     await queryClient.refetchQueries()
-    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2)
+    // The portal also asks the platform what it can do, a moment after a widget is there: only the reads of this form count.
+    const called = vi.mocked(fetch).mock.calls.map(([input]) => new URL(input instanceof Request ? input.url : String(input)))
+    const readsOfForm = called.filter(({ pathname, searchParams }) => pathname === '/call' && searchParams.get('resource') === 'forms' && searchParams.get('name') === 'a')
+    expect(readsOfForm, `called: ${called.join(' | ')}`).toHaveLength(2)
+    expect(called.filter((url) => !readsOfForm.includes(url) && url.pathname !== '/capabilities').map(String)).toEqual([])
     await shows('typed')
   })
 })

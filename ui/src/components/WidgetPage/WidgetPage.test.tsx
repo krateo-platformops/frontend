@@ -22,6 +22,7 @@
  * (menuRoutes, isFetchingRoutes, location). WidgetRenderer is stubbed so a
  * resolved route renders an identifiable marker instead of touching the network.
  */
+import type * as ReactQuery from '@tanstack/react-query'
 import { act, fireEvent, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -47,7 +48,8 @@ vi.mock('../../context/RoutesContext', () => ({
   useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }),
 }))
 
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...await importOriginal<typeof ReactQuery>(),
   useIsFetching: () => mockIsFetchingRoutes,
   useQueryClient: () => ({ getQueryCache: () => ({ subscribe: () => () => undefined }) }),
 }))
@@ -63,8 +65,8 @@ vi.mock('../../pages/Page404', () => ({
   default: () => <div data-testid='page-404'>404</div>,
 }))
 
-vi.mock('../WidgetStates', () => ({
-  WidgetLoading: () => <div data-testid='widget-loading'>loading</div>,
+vi.mock('../../startPages/StartLoading', () => ({
+  StartLoading: () => <div data-testid='start-loading'>loading</div>,
 }))
 
 vi.mock('../WidgetRenderer', () => ({
@@ -112,41 +114,41 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('WidgetPage — post-login 404-flash guard', () => {
-  it('shows the loading skeleton (NOT 404) for `/` when routes have settled but menuRoutes is still empty', () => {
+  it('shows that the portal is loading (NOT 404) for `/` when routes have settled but menuRoutes is still empty', () => {
     // The exact race: layouts/menus queries done, but the Menu effect has not yet
     // populated menuRoutes and has not yet redirected `/`.
     mockMenuRoutes = []
     mockIsFetchingRoutes = 0
     const { queryByTestId } = renderAt('/')
 
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
   })
 
-  it('still shows the loading skeleton for `/` even once routes are populated (waits for the redirect, never 404s home)', () => {
+  it('still shows that the portal is loading for `/` even once routes are populated (waits for the redirect, never 404s home)', () => {
     mockMenuRoutes = [route('/dashboard')]
     mockIsFetchingRoutes = 0
     const { queryByTestId } = renderAt('/')
 
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
   })
 
-  it('shows the loading skeleton (NOT 404) for any unknown path while menuRoutes is still empty', () => {
+  it('shows that the portal is loading (NOT 404) for any unknown path while menuRoutes is still empty', () => {
     mockMenuRoutes = []
     mockIsFetchingRoutes = 0
     const { queryByTestId } = renderAt('/dashboard')
 
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
   })
 
-  it('shows the loading skeleton while the routes queries are still in flight', () => {
+  it('shows that the portal is loading while the routes queries are still in flight', () => {
     mockMenuRoutes = []
     mockIsFetchingRoutes = 1
     const { queryByTestId } = renderAt('/dashboard')
 
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
   })
 
@@ -156,7 +158,7 @@ describe('WidgetPage — post-login 404-flash guard', () => {
     const { queryByTestId } = renderAt('/this-page-does-not-exist')
 
     expect(queryByTestId('page-404')).not.toBeNull()
-    expect(queryByTestId('widget-loading')).toBeNull()
+    expect(queryByTestId('start-loading')).toBeNull()
   })
 
   it('renders the widget content when the current path resolves to a menu route', () => {
@@ -166,7 +168,7 @@ describe('WidgetPage — post-login 404-flash guard', () => {
 
     expect(queryByTestId('widget-content')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
-    expect(queryByTestId('widget-loading')).toBeNull()
+    expect(queryByTestId('start-loading')).toBeNull()
   })
 })
 
@@ -175,12 +177,12 @@ describe('WidgetPage — a builder route not mounted yet, or never', () => {
     act(() => { installBuilders(fixtureBuilders()) })
   })
 
-  it('shows the loading skeleton (NOT 404) for a path while the Builders are still being read — no 404 flash on /portal-builder/compose', () => {
+  it('shows that the portal is loading (NOT 404) for a path while the Builders are still being read — no 404 flash on /portal-builder/compose', () => {
     mockMenuRoutes = [route('/dashboard')]
     act(() => { markBuildersLoading() })
     const { queryByTestId } = renderAt('/portal-builder/compose')
 
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
   })
 
@@ -191,14 +193,14 @@ describe('WidgetPage — a builder route not mounted yet, or never', () => {
 
     expect(getByText('Builders could not be read from the cluster: you may not list Builders in krateo-system (403).')).not.toBeNull()
     expect(queryByTestId('page-404')).toBeNull()
-    expect(queryByTestId('widget-loading')).toBeNull()
+    expect(queryByTestId('start-loading')).toBeNull()
   })
 
   it('turns from loading into the sentence when the read fails while the page is open', () => {
     mockMenuRoutes = [route('/dashboard')]
     act(() => { markBuildersLoading() })
     const { getByText, queryByTestId } = renderAt('/portal-builder/compose')
-    expect(queryByTestId('widget-loading')).not.toBeNull()
+    expect(queryByTestId('start-loading')).not.toBeNull()
 
     act(() => { failBuilders('snowplow could not be reached (Failed to fetch).') })
     expect(getByText('Builders could not be read from the cluster: snowplow could not be reached (Failed to fetch).')).not.toBeNull()
@@ -251,7 +253,7 @@ describe('WidgetPage — the menu could not load (approved "When the sidebar men
     const { getByRole, getByTestId, getByText, queryByTestId } = renderAt('/dashboard')
 
     expect(getByTestId('navigation-unavailable-dependency')).not.toBeNull()
-    expect(queryByTestId('widget-loading')).toBeNull()
+    expect(queryByTestId('start-loading')).toBeNull()
     expect(getByText('The navigation could not load')).not.toBeNull()
     expect(getByText('restactions "nav-items" not found')).not.toBeNull()
     expect(getByText('menus · krateo-system/sidebar-nav · HTTP 424')).not.toBeNull()
@@ -294,7 +296,7 @@ describe('WidgetPage — the menu could not load (approved "When the sidebar men
     const { getByRole, getByTestId, queryByTestId } = renderAt('/dashboard')
 
     expect(getByTestId('navigation-unavailable-dependency')).not.toBeNull()
-    expect(queryByTestId('widget-loading')).toBeNull()
+    expect(queryByTestId('start-loading')).toBeNull()
     expect((getByRole('button', { name: /Checking/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 

@@ -1,10 +1,7 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { Spin } from 'antd'
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
 
-import appStyles from '../App.module.css'
 import { useConfigContext } from '../context/ConfigContext'
-import { FontAwesomeIcon } from '../icons/FontAwesomeIcon'
+import { StartLoading } from '../startPages/StartLoading'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
 
@@ -21,9 +18,9 @@ import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
  * not shown until the read has settled and `setLocale` has run. So there is no flash of another
  * language, and no cache of the language in the browser to be wrong about it.
  *
- * WHAT THE PERSON SEES WHILE IT WAITS is the app's own boot indicator, the spinner AppInitializer
- * (App.tsx) shows before the shell exists today (same Spin, same icon, App.module.css `.loading`),
- * over the hidden shell.
+ * WHAT THE PERSON SEES WHILE IT WAITS is the app's own boot indicator, the one AppInitializer (App.tsx)
+ * shows before the shell exists (startPages/StartLoading), over the hidden shell. Its text is in the
+ * browser's language, the best guess until the read has answered.
  *
  * A FAILED READ is not fatal and not silent: nothing is known (the Platform's default comes from the
  * same read), so the shell shows in English and the error is logged. The switcher is then disabled
@@ -137,9 +134,7 @@ export const LocaleBoot = ({ children }: { children: ReactNode }) => {
   const waiting = boot.status !== 'ready' || boot.identity !== username
   return (
     <>
-      {waiting ? <div className={`${appStyles.loading} ${styles.loading}`} data-testid='locale-boot-loading'>
-        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
-      </div> : null}
+      {waiting ? <div className={styles.loading} data-testid='locale-boot-loading'><StartLoading /></div> : null}
       <div className={styles.shell} inert={waiting || undefined} style={waiting ? { visibility: 'hidden' } : undefined}>{children}</div>
     </>
   )

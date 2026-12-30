@@ -141,7 +141,7 @@ export type StepUpRefusal =
 export const stepUpRefusalOf = (
   status: number,
   body: unknown,
-  sent?: { acr: string },
+  sent?: Pick<StepUpCredential, 'acr' | 'token'>,
   now: number = Date.now(),
 ): StepUpRefusal | null => {
   if (status === 403) {
@@ -156,6 +156,6 @@ export const stepUpRefusalOf = (
     return stepUpCredentialStillMissing(cause.reason).action === 'configuration-fault' ? { kind: 'dead-end' } : null
   }
   if (cause.action !== 'step-up') { return null }
-  if (sent) { dropCredential(sent.acr, now) }
+  if (sent) { dropCredential(sent, now) }
   return { acr: sent?.acr, expiredAt: sent ? now : undefined, kind: 'require' }
 }

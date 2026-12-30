@@ -375,6 +375,35 @@ spec:
                               - type
                             type: object
                           type: array
+                        refresh:
+                          description: 'refresh actions: read data again where it is shown, without reloading the page and without writing anything.'
+                          items:
+                            properties:
+                              id:
+                                description: unique identifier for the action
+                                type: string
+                              loading:
+                                description: Whether this action shows an in-flight indicator while it runs.
+                                properties:
+                                  display:
+                                    description: Show the in-flight indicator. Set false to run the action without one.
+                                    type: boolean
+                                required:
+                                  - display
+                                type: object
+                              resourceRefId:
+                                description: 'optional: the identifier of the button''s own resourcesRefs entry naming the widget to read again (the widget whose read failed).'
+                                type: string
+                              type:
+                                description: type of refresh action
+                                enum:
+                                  - refresh
+                                type: string
+                            required:
+                              - id
+                              - type
+                            type: object
+                          type: array
                         rest:
                           description: rest api call actions triggered by the widget
                           items:
@@ -1829,6 +1858,28 @@ spec:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `emptyTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
+                      type: object
+                    exportDisabledReason:
+                      description: Why this table cannot be exported now, one plain sentence, e.g. "The records were not read.".
+                      type: string
+                    exportDisabledReasonKey:
+                      description: the i18n message key for `exportDisabledReason`, as `<area>.<widget>.<field>`.
+                      type: string
+                    exportDisabledReasonParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `exportDisabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {#…'
+                      type: object
+                    exportIncompleteReason:
+                      description: What the exported file will be missing, one plain sentence, e.g. "The file holds the latest 200 records.".
+                      type: string
+                    exportIncompleteReasonKey:
+                      description: the i18n message key for `exportIncompleteReason`, as `<area>.<widget>.<field>`.
+                      type: string
+                    exportIncompleteReasonParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `exportIncompleteReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {#…'
                       type: object
                     exportable:
                       description: Whether the table offers its download (Export) control. On when omitted; set false to hide the control.

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import type { AppRoute } from '../context/RoutesContext'
 
-/** App default browser-tab title (mirrors index.html <title>). */
+/** App default browser-tab title, from the moment the settings are read (App.tsx); index.html's own says only that the portal is loading. */
 export const DEFAULT_DOCUMENT_TITLE = 'Krateo'
 
 const decodeSegment = (segment: string): string => {

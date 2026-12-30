@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { applyFavicon, applyIconHref, FAVICON_FILES, savedIconHref } from './favicon'
+import { applyFavicon, applyIconHref, FAVICON_FILES, savedIconHref, useLicenceFavicon } from './favicon'
 import { licensedByConfig } from './licence'
 
 const UI = join(__dirname, '..', '..', '..')
@@ -20,7 +21,16 @@ describe('the tab icon', () => {
     document.head.innerHTML = indexIconLinks()
   })
 
-  it('starts on the Krateo set declared in index.html', () => {
+  it('starts on a symbol that is nobody\'s, inside index.html: the settings say whose portal it is', () => {
+    expect(hrefs()).toHaveLength(3)
+    for (const href of hrefs()) { expect(href).toMatch(/^data:image\/(svg\+xml|png)/) }
+  })
+
+  it('leaves it alone until the settings are read', () => {
+    const before = hrefs()
+    const { rerender } = renderHook(({ api }: { api?: Record<string, string> }) => { useLicenceFavicon(api) }, { initialProps: {} })
+    expect(hrefs()).toEqual(before)
+    rerender({ api: {} })
     expect(hrefs()).toEqual(['/favicon.svg', '/favicon.png', '/apple-touch-icon.png'])
   })
 

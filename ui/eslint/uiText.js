@@ -43,6 +43,8 @@ export const UI_TEXT_MESSAGE = 'UI text belongs in the message catalog (src/i18n
 
 /** The selectors, by what they catch (exported so the guard test can check each one fires). */
 export const UI_TEXT_SELECTORS = {
+  // The same name written as an object key and spread onto an element: `{ 'aria-label': 'Diagram', role: 'region' }`.
+  ariaLabelKey: `Property[key.value='aria-label'] > :matches(Literal.value[value=${PROSE}], TemplateLiteral.value[quasis.0.value.raw=${PROSE}])`,
   childBranch: `${NOT_CODE} > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression) > Literal[value=/${WORDS}/]`,
   childExpression: `${NOT_CODE} > JSXExpressionContainer > Literal[value=/${WORDS}/]`,
   // A sentence that is the fallback of `||` or `??`: `label || 'Review →'`, `error?.message || 'The request did not

@@ -15,9 +15,21 @@ import { widgetIdentityOfUrl, withWidgetIdentity } from '../otel/widgetIdentity'
 import type { TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
 import { noteServerDate } from '../utils/clock'
+import { SESSION_DAY_EXTRA, sessionDayWanted } from '../utils/sessionPick'
 import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
-import { recordRefreshHeaders } from './refreshSse'
+import { markAnswerDropped, markDayLikeWidget, markPartUnserved, markReadUnanswered, noteAccepts, recordRefreshHeaders, recordRefusedRead, recordUnansweredDay, sessionDayWidgetId } from './refreshSse'
+
+/**
+ * The server answered 200 with nothing in it (`null`). Asked again like any failed read, and a TypeError, which is what reading it threw until
+ * it had a name: only the portal's own frame tells it from the rest (components/WidgetRenderer).
+ */
+export class EmptyWidgetAnswerError extends TypeError {
+  constructor() {
+    super('The widget answered without content')
+    this.name = 'EmptyWidgetAnswerError'
+  }
+}
 
 /** Error carrying the HTTP status so retry logic can tell transient from permanent failures. */
 export class WidgetFetchError extends Error {
@@ -69,7 +81,7 @@ const readErrorBody = async (res: Response): Promise<{ body: unknown; detail: st
 
 /**
  * A widget read with its extras in the BODY: POST /call/read, every other parameter left on the
- * query. Used only when the extras carry the page's fragment values, which must reach no URL.
+ * query. Used only when the extras carry what an action handed the page, which must reach no URL.
  *
  * Refuses an endpoint that is not a `/call` — there is no body-carrying form of anything else, and
  * falling back to the query would put the values in the very URL this exists to keep them out of.
@@ -77,7 +89,7 @@ const readErrorBody = async (res: Response): Promise<{ body: unknown; detail: st
 export const readWithBodyExtras = (read: TransportFetch, requestUrl: URL, extrasParam: string, signal?: AbortSignal): Promise<Response> => {
   const url = new URL(requestUrl.toString())
   if (!url.pathname.endsWith('/call')) {
-    throw new WidgetFetchError(`A widget with fragment extras must read through /call, not ${url.pathname}`)
+    throw new WidgetFetchError(`A widget with action extras must read through /call, not ${url.pathname}`)
   }
   url.pathname = `${url.pathname}/read`
   url.searchParams.delete('extras')
@@ -122,7 +134,7 @@ export interface WidgetRead {
   readonly url: string
   /** The extras envelope (buildExtrasParam): on the query, or in the body when `extrasInBody`. */
   readonly extrasParam: string
-  /** The page's fragment extras ride in the body (POST /call/read) and never reach a URL. */
+  /** The page's action extras ride in the body (POST /call/read) and never reach a URL. */
   readonly extrasInBody: boolean
   readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
   /** The widgetId this read records its live-refresh headers under; undefined when not armed. */
@@ -202,7 +214,8 @@ export const withDeadline = <T>(run: (signal: AbortSignal) => Promise<T>, outer:
   return Promise.race([run(controller.signal), ended]).finally(cleanup)
 }
 
-const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: number; perPage?: number }, signal: AbortSignal): Promise<Widget> => {
+/** The address one read goes to, its page and the extras of the query set. */
+const requestUrlOf = (read: WidgetRead, { page, perPage }: { page?: number; perPage?: number }): URL => {
   const requestUrl = new URL(read.url)
   if (typeof page === 'number') {
     requestUrl.searchParams.set('page', page.toString())
@@ -214,15 +227,37 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
     requestUrl.searchParams.set('extras', read.extrasParam)
   }
 
+  return requestUrl
+}
+
+const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage?: number }, signal: AbortSignal): Promise<Widget> => {
+  const requestUrl = requestUrlOf(read, params)
+
   // The span this request becomes (`krateo.widget.fetch`) names the widget it reads — its resource,
   // namespace and name, never the caller (otel/widgetIdentity.ts). A no-op when telemetry is off.
   // The deadline's combined `signal` rides on the SAME fetch call, so a deadline abort rejects the
   // fetch and the instrumentation ends the span as it ends any failed fetch.
-  const res = await withWidgetIdentity(widgetIdentityOfUrl(requestUrl), () => (read.extrasInBody
-    ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
-    : read.transport.fetch(requestUrl.toString(), { signal })))
+  let res: Response
+  try {
+    res = await withWidgetIdentity(widgetIdentityOfUrl(requestUrl), () => (read.extrasInBody
+      ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
+      : read.transport.fetch(requestUrl.toString(), { signal })))
+  } catch (error) {
+    // No answer, which says nothing about the part: it is read again. A read the page withdrew is not even that.
+    if (read.refreshWidgetId && (!signal.aborted || signal.reason instanceof WidgetReadTimeoutError)) { markReadUnanswered(read.refreshWidgetId) }
+    throw error
+  }
 
   if (!res.ok) {
+    if (read.refreshWidgetId) { noteAccepts(res.headers) }
+    // For the live list (refreshRecords.ts). A 401 is about the session, not the part: the sign-in that follows reads again.
+    if (read.refreshWidgetId && (res.status === 403 || res.status === 404)) {
+      recordRefusedRead(read.refreshWidgetId, requestUrl.searchParams, read.extrasInBody ? read.extrasParam : undefined)
+    } else if (read.refreshWidgetId && (res.status === 429 || res.status >= 500)) {
+      markReadUnanswered(read.refreshWidgetId)
+    } else if (read.refreshWidgetId && res.status !== 401) {
+      markPartUnserved(read.refreshWidgetId)
+    }
     // ONE read of the body, shared by the 401 classification and the thrown detail.
     const { body, detail } = await readErrorBody(res)
     if (res.status === 401) {
@@ -249,16 +284,73 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
     recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers, read.extrasInBody ? read.extrasParam : undefined)
   }
 
-  return (await res.json()) as Widget
+  let answer: unknown
+  try {
+    answer = await res.json()
+  } catch (error) {
+    // Only headers came, and the digest among them is of a body nobody has: no answer, whatever ended it.
+    if (read.refreshWidgetId) { markAnswerDropped(read.refreshWidgetId) }
+    throw error
+  }
+  if (typeof answer !== 'object' || answer === null) { throw new EmptyWidgetAnswerError() }
+  return answer as Widget
+}
+
+/**
+ * The read, and the second read of one day when the answer asks for it (`widgetData.sessionPick`, utils/sessionPick): the same widget
+ * with the UTC day of the session's value in the extra `sessionDay`, never the value. It is here so that every read of a widget, a
+ * parent's prefetch too, holds both. A day read that fails, or is too late, leaves `sessionDayPart.widgetData` null: the lines that need
+ * it are not drawn, the rest of the widget is.
+ *
+ * EACH READ HAS A DEADLINE OF ITS OWN: the widget's the whole one, the day's what is left of it, so both together never take longer
+ * than one, and a day read that hangs does not cost the widget's answer. Only the caller's cancel (`signal`) ends both.
+ */
+const readWithSessionDay = async (read: WidgetRead, params: { page?: number; perPage?: number }, signal: AbortSignal | undefined, deadlineMs: number): Promise<Widget> => {
+  const startedAt = performance.now()
+  let widget: Widget
+  try {
+    widget = await withDeadline((combined) => readWidgetPage(read, params, combined), signal, deadlineMs)
+  } catch (error) {
+    // The deadline rejects before the read it aborts has noted anything, or in the middle of an answer's body.
+    if (read.refreshWidgetId && error instanceof WidgetReadTimeoutError) { markReadUnanswered(read.refreshWidgetId) }
+    if (read.refreshWidgetId) { markDayLikeWidget(read.refreshWidgetId) }
+    throw error
+  }
+  const day = typeof widget.status === 'object' && widget.status !== null ? sessionDayWanted(widget.status.widgetData) : undefined
+  if (day === undefined) { return widget }
+  const extras = read.extrasParam ? JSON.parse(read.extrasParam) as Record<string, unknown> : {}
+  const dayRead: WidgetRead = {
+    ...read,
+    extrasParam: JSON.stringify({ ...extras, [SESSION_DAY_EXTRA]: day }),
+    refreshWidgetId: read.refreshWidgetId === undefined ? undefined : sessionDayWidgetId(read.refreshWidgetId),
+  }
+  try {
+    const left = Math.max(0, Math.round(deadlineMs - (performance.now() - startedAt)))
+    const answer = await withDeadline((combined) => readWidgetPage(dayRead, params, combined), signal, left)
+    const widgetData = typeof answer.status === 'object' && answer.status !== null ? answer.status.widgetData : null
+    return { ...widget, sessionDayPart: { day, widgetData } }
+  } catch (error) {
+    if (signal?.aborted) {
+      if (read.refreshWidgetId) { markAnswerDropped(read.refreshWidgetId) }
+      throw error
+    }
+    // Any other status is an answer, which readWidgetPage has noted.
+    const status = error instanceof WidgetFetchError ? error.status : undefined
+    if (dayRead.refreshWidgetId && (status === undefined || status === 429 || status >= 500)) {
+      recordUnansweredDay(dayRead.refreshWidgetId, requestUrlOf(dayRead, params).searchParams, read.extrasInBody ? dayRead.extrasParam : undefined)
+    }
+    console.error(error)
+    return { ...widget, sessionDayPart: { day, widgetData: null } }
+  }
 }
 
 /**
  * One page of a widget: the fetch every widget query (and every prefetch of one) makes. `signal` is
- * react-query's, so leaving the page still cancels the read; the deadline is added here.
+ * react-query's, so leaving the page still cancels the read; the deadline is added in readWithSessionDay.
  */
 export const fetchWidgetPage = (
   read: WidgetRead,
   params: { page?: number; perPage?: number },
   signal?: AbortSignal,
   deadlineMs: number = WIDGET_READ_DEADLINE_MS,
-): Promise<Widget> => withDeadline((combined) => readWidgetPage(read, params, combined), signal, deadlineMs)
+): Promise<Widget> => readWithSessionDay(read, params, signal, deadlineMs)

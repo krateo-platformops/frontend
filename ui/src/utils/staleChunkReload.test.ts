@@ -34,6 +34,14 @@ describe('reloadOnceOnStaleChunk', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it('never reloads on the return of a sign-in: the address carries a code that is good for one request', () => {
+    for (const pathname of ['/auth', '/auth/']) {
+      vi.stubGlobal('location', { ...window.location, pathname, reload })
+      expect(reloadOnceOnStaleChunk(chunkError())).toBe(false)
+    }
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('does not reload a second time in the same session for the same chunk', () => {
     reloadOnceOnStaleChunk(chunkError())
     expect(reloadOnceOnStaleChunk(chunkError())).toBe(false)

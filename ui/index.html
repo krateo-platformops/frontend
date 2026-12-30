@@ -1,15 +1,133 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-start>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>Krateo</title>
+    <!-- Nobody's symbol and no name until the settings are read: they say whose portal this is (App.tsx puts the real ones in). -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238a8a8a'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA+UlEQVR42u3bwQnEIBCFYWtKDdZgDdYipKv0YA3pQXAnwUNgs7uyuwfx/YF3Dc5HNB5mnOt4Ukreslo2y24pljpYSlvb1tbq3a+PvSRa8oDF9uZYe/ym8KVJ1kly1LL0Fh8G/cT/sUVCT/F18oR3n30RACi322GyPf/xTLg77atY4hUgCwLk6yWnisa7dmtSBVjVDr/nw7Ddn1UBdify7395J3DCxZ8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQD5Jin5Njn5Rkn5VlntZmn5dnkGJhiZYWiKsTkGJxmdZXhadnz+AVOiT1EcSVWcAAAAAElFTkSuQmCC" />
+    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA+UlEQVR42u3bwQnEIBCFYWtKDdZgDdYipKv0YA3pQXAnwUNgs7uyuwfx/YF3Dc5HNB5mnOt4Ukreslo2y24pljpYSlvb1tbq3a+PvSRa8oDF9uZYe/ym8KVJ1kly1LL0Fh8G/cT/sUVCT/F18oR3n30RACi322GyPf/xTLg77atY4hUgCwLk6yWnisa7dmtSBVjVDr/nw7Ddn1UBdify7395J3DCxZ8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQD5Jin5Njn5Rkn5VlntZmn5dnkGJhiZYWiKsTkGJxmdZXhadnz+AVOiT1EcSVWcAAAAAElFTkSuQmCC" />
+    <title>Loading the portal…</title>
+    <style>
+      /* THE START PAGE: what is on the screen before any of our files is there, and when they never come. It uses nothing but this file.
+         Every rule hangs on `data-start`, which goes with the program's first drawing, so none of it touches the portal. */
+      html[data-start] { --start-ground: #F7F6FB; --start-ink: #141414; --start-soft: #5E5873; --start-tile: #FFF6E0; --start-sign: #8A5C00; --start-on: #FFF; background: var(--start-ground); color-scheme: light; }
+      @media (prefers-color-scheme: dark) { html[data-start] { --start-ground: #07050C; --start-ink: #FFF; --start-soft: #A39DB5; --start-tile: #3D2900; --start-sign: #FFAA00; --start-on: #141414; color-scheme: dark; } }
+      html[data-start="light"] { --start-ground: #F7F6FB; --start-ink: #141414; --start-soft: #5E5873; --start-tile: #FFF6E0; --start-sign: #8A5C00; --start-on: #FFF; color-scheme: light; }
+      html[data-start="dark"] { --start-ground: #07050C; --start-ink: #FFF; --start-soft: #A39DB5; --start-tile: #3D2900; --start-sign: #FFAA00; --start-on: #141414; color-scheme: dark; }
+      html[data-start] body { margin: 0; }
+      html[data-start] .start-page { align-items: center; box-sizing: border-box; color: var(--start-ink); display: flex; flex-direction: column; font: 14px/1.57 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; height: 100vh; justify-content: center; overflow: auto; padding: 24px; text-align: center; }
+      /* Until the script below has chosen the language the text waits a moment, so an Italian visitor never reads English first; without the script it comes by itself. */
+      html[data-start=""] .start-page [role="status"] { animation: start-wait .3s step-end; }
+      @keyframes start-wait { from { visibility: hidden; } }
+      html[data-start] .start-spin { animation: start-turn 1s steps(8) infinite; flex: none; height: 32px; margin-bottom: 24px; width: 32px; }
+      @keyframes start-turn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { html[data-start] .start-spin { animation: none; } }
+      /* The size of the program's body text, in which it goes on writing. */
+      html[data-start] .start-page [role="status"] { font-size: 15px; }
+      html[data-start] .start-tile { align-items: center; background: var(--start-tile); border-radius: 4px; color: var(--start-sign); display: flex; flex: none; height: 64px; justify-content: center; margin-bottom: 24px; width: 64px; }
+      html[data-start] .start-tile svg { height: 30px; overflow: visible; }
+      html[data-start] .start-page h1 { font-size: 24px; font-weight: 700; line-height: 1.35; margin: 0 0 8px; text-wrap: balance; }
+      html[data-start] .start-page p { color: var(--start-soft); margin: 0 0 24px; max-width: 560px; text-wrap: balance; }
+      html[data-start] .start-page button { background: var(--start-ink); border: 0; border-radius: 4px; color: var(--start-on); cursor: pointer; flex: none; font: inherit; height: 36px; padding: 0 16px; }
+      html[data-start] .start-page button:focus-visible { outline: 2px solid var(--start-ink); outline-offset: 2px; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="start-page"><svg class="start-spin" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="28.00" cy="16.00" r="2.6" opacity="0.3"/><circle cx="24.49" cy="24.49" r="2.6" opacity="0.4"/><circle cx="16.00" cy="28.00" r="2.6" opacity="0.5"/><circle cx="7.51" cy="24.49" r="2.6" opacity="0.6"/><circle cx="4.00" cy="16.00" r="2.6" opacity="0.7"/><circle cx="7.51" cy="7.51" r="2.6" opacity="0.8"/><circle cx="16.00" cy="4.00" r="2.6" opacity="0.9"/><circle cx="24.49" cy="7.51" r="2.6" opacity="1.0"/></svg><div role="status">Loading the portal…</div></div></div>
+    <script>
+      /* Says "loading" in the look and the language this browser is known to want, and "didn't load" when the program does not come. It stands
+         alone: no file of ours, no request, no address, code or name in what it shows. The program talks to it through `window.krateoStart`
+         (src/startPages/startPage.ts). What it shows is a fixed sentence, so its words are here and not in the catalog; startPage.test.ts
+         compares the ones that are in both. */
+      (function () {
+        /* How long the program may take: the first drawing on a line of 3 Mbit/s, uncompressed, was measured at 28 s; this is twice that.
+           It is no verdict: a program that comes later still starts, in place of the message. */
+        var LIMIT_MS = 60000
+        var html = document.documentElement
+        var root = document.getElementById('root')
+        var stored = function (key) { try { return localStorage.getItem(key) } catch (denied) { return null } }
+
+        /* The same order as src/context/ThemeModeContext.tsx and src/i18n/startHint.ts: the choice made in this browser, else what it prefers. */
+        var look = stored('krateo-theme-mode')
+        if (look !== 'light' && look !== 'dark') { look = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }
+        var language = stored('krateo-visitor-locale')
+        if (language !== 'en' && language !== 'it') {
+          var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']
+          language = 'en'
+          for (var i = 0; i < wanted.length; i += 1) {
+            var primary = wanted[i].trim().toLowerCase().split(/[-_]/)[0]
+            if (primary === 'en' || primary === 'it') { language = primary; break }
+          }
+        }
+        var WORDS = {
+          en: { again: 'Try again', loading: 'Loading the portal…', signIn: 'Your sign-in wasn’t completed: try again to start a new one.', text: 'Check your connection and try again; if it keeps happening, tell an administrator.', title: 'The portal didn’t load' },
+          it: { again: 'Riprova', loading: 'Caricamento del portale…', signIn: 'L’accesso non è stato completato: riprova per avviarne uno nuovo.', text: 'Controlla la connessione e riprova; se continua a succedere, avvisa un amministratore.', title: 'Il portale non si è caricato' }
+        }[language]
+        html.setAttribute('data-start', look)
+        html.lang = language
+        document.title = WORDS.loading
+        root.querySelector('[role=status]').textContent = WORDS.loading
+
+        /* The return of a sign-in. Its address carries a code that is good for one request, so nothing here ever loads it again. */
+        var onReturn = /\/auth\/?$/.test(location.pathname)
+        var query = new URLSearchParams(location.search)
+        var signInUnfinished = onReturn && (query.has('code') || query.has('error'))
+        var held = null
+        var started = false
+        var leaving = false
+
+        var program = function () {
+          var scripts = document.querySelectorAll('script[type=module][src]')
+          return scripts.length ? scripts[scripts.length - 1].src : ''
+        }
+        var again = function () {
+          leaving = true
+          if (!onReturn) { location.reload(); return }
+          /* Beside the program's own folder, so a portal served under a path finds its sign-in page too. */
+          location.replace(new URL('../login', program() || location.href).href)
+        }
+        var didNotLoad = function () {
+          if (started || leaving) { return }
+          clearTimeout(timer)
+          /* Out of the address, so that loading the page again by hand does not send the code either; kept here for a program that is only late. */
+          if (onReturn && held === null && (location.search || location.hash)) {
+            held = location.href
+            history.replaceState(history.state, '', location.pathname)
+          }
+          document.title = WORDS.title
+          root.innerHTML = '<div class="start-page" role="alert"><div class="start-tile"><svg viewBox="0 0 640 512" fill="currentColor" aria-hidden="true"><path d="M192-32c17.7 0 32 14.3 32 32l0 96 128 0 0-96c0-17.7 14.3-32 32-32s32 14.3 32 32l0 96 64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l0 48.7c-98.6 8.1-176 90.7-176 191.3 0 27.3 5.7 53.3 16 76.9l0 3.1c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-66.7C165.2 398.1 96 319.1 96 224l0-64c-17.7 0-32-14.3-32-32S78.3 96 96 96l64 0 0-96c0-17.7 14.3-32 32-32zM496 256a144 144 0 1 1 0 288 144 144 0 1 1 0-288zm59.3 107.3c6.2-6.2 6.2-16.4 0-22.6s-16.4-6.2-22.6 0l-36.7 36.7-36.7-36.7c-6.2-6.2-16.4-6.2-22.6 0s-6.2 16.4 0 22.6l36.7 36.7-36.7 36.7c-6.2 6.2-6.2 16.4 0 22.6s16.4 6.2 22.6 0l36.7-36.7 36.7 36.7c6.2 6.2 16.4 6.2 22.6 0s6.2-16.4 0-22.6l-36.7-36.7 36.7-36.7z"/></svg></div><h1></h1><p></p><button type="button"></button></div>'
+          root.querySelector('h1').textContent = WORDS.title
+          root.querySelector('p').textContent = signInUnfinished ? WORDS.signIn : WORDS.text
+          var button = root.querySelector('button')
+          button.textContent = WORDS.again
+          button.addEventListener('click', again)
+        }
+        /* The program, or a file it needs, that cannot be fetched is an error of its <script>; one that is broken is an error in a file of its folder. */
+        var onError = function (event) {
+          var from = event.target
+          var folder = program().replace(/[^/]*$/, '')
+          if (from && from.tagName === 'SCRIPT' ? from.type === 'module' : folder && event.filename && event.filename.indexOf(folder) === 0) { didNotLoad() }
+        }
+        var timer = setTimeout(didNotLoad, LIMIT_MS)
+        addEventListener('error', onError, true)
+
+        window.krateoStart = {
+          /* The program is about to draw. False: the person is already on the way to another page, so it must not (a code would be used up unseen). */
+          begin: function () {
+            if (leaving) { return false }
+            started = true
+            clearTimeout(timer)
+            removeEventListener('error', onError, true)
+            if (held !== null) { history.replaceState(history.state, '', held); held = null }
+            html.lang = 'en'
+            return true
+          },
+          /* The program broke down so far that nothing of it is left on the screen. */
+          failed: function () { started = false; html.setAttribute('data-start', look); html.lang = language; didNotLoad() }
+        }
+      })()
+    </script>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>
