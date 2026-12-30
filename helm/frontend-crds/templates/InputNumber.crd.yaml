@@ -175,6 +175,10 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`.'
                       type: object
+                    precision:
+                      description: 'antd InputNumber `precision`: how many digits after the decimal point the value keeps. `0` takes whole numbers only: 2.5 typed is held as 3.'
+                      minimum: 0
+                      type: integer
                     publicSource:
                       description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>`…'
                       properties:

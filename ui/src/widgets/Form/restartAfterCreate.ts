@@ -23,12 +23,19 @@ export const createsOnly = (
 
 /**
  * The form's starting values again, when `creates`: the schema's defaults and the answer's `initialValues` (the newest one: a write that
- * created what the form shows has been read again already), minus the secrets. A field nothing seeds is emptied. A saved draft and an
- * agent draft are not part of them, so they do not come back.
+ * created what the form shows has been read again already), minus the secrets, and the default an input widget of a composed form
+ * fills in on its own field (`defaultValue`, which the reset puts back). A field nothing seeds is emptied. A saved draft and an agent
+ * draft are not part of them, so they do not come back.
  */
 export const useStartAgain = (
   form: FormInstance,
-  now: { initialValues?: Record<string, unknown>; jsonSchema?: Parameters<typeof getDefaultsFromSchema>[0]; secretPaths: SecretPath[] },
+  now: {
+    initialValues?: Record<string, unknown>
+    jsonSchema?: Parameters<typeof getDefaultsFromSchema>[0]
+    secretPaths: SecretPath[]
+    /** What the form was seeded with (the antd Form's `initialValues`: drafts included); a field it holds has no control default. */
+    seeded?: Record<string, unknown>
+  },
   /** What the Form does first once a write was accepted (it forgets its saved draft). */
   first: () => void,
 ): ((action: object | undefined, refs: Parameters<typeof createsOnly>[1]) => void) => {
@@ -37,11 +44,14 @@ export const useStartAgain = (
   return (action, refs) => {
     first()
     if (!createsOnly(action, refs)) { return }
-    const { initialValues, jsonSchema, secretPaths } = latest.current
+    const { initialValues, jsonSchema, secretPaths, seeded = {} } = latest.current
     const starting = omitSecretPaths({ ...(jsonSchema ? getDefaultsFromSchema(jsonSchema) : {}), ...initialValues }, secretPaths)
     form.resetFields()
-    const names = new Set([...Object.keys(form.getFieldsValue(true) as Record<string, unknown>), ...Object.keys(starting)])
-    form.setFields([...names].map((name) => ({ errors: [], name, touched: false, value: starting[name] })))
+    // After the reset a field holds the form's seed or, when the seed says nothing of it, its control's own default.
+    const reset = form.getFieldsValue(true) as Record<string, unknown>
+    const valueOf = (name: string): unknown => (name in starting || name in seeded ? starting[name] : reset[name])
+    const names = new Set([...Object.keys(reset), ...Object.keys(starting)])
+    form.setFields([...names].map((name) => ({ errors: [], name, touched: false, value: valueOf(name) })))
   }
 }
 

@@ -2899,6 +2899,7 @@ InputNumber is a form-control widget wrapping Ant Design InputNumber. It renders
 | min | no | antd InputNumber `min` | integer |
 | max | no | antd InputNumber `max` | integer |
 | step | no | antd InputNumber `step` | integer |
+| precision | no | antd InputNumber `precision`: how many digits after the decimal point the value keeps. `0` takes whole numbers only: 2.5 typed is held as 3. Unset, any number is taken. | integer |
 | size | no | antd InputNumber `size` | `small` \| `middle` \| `large` |
 | disabled | no | antd InputNumber `disabled` | boolean |
 
