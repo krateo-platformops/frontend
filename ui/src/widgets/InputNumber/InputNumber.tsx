@@ -7,9 +7,9 @@ import type { InputNumber as WidgetType } from './InputNumber.type'
 
 export type InputNumberWidgetData = WidgetType['spec']['widgetData']
 
-/** Faithful wrapper of antd `InputNumber` as a form control (Form.Item name binding). */
+/** Faithful wrapper of antd `InputNumber` as a form control (Form.Item name binding). `precision: 0` takes whole numbers only. */
 const InputNumber = ({ uid, widgetData }: WidgetProps<InputNumberWidgetData>) => {
-  const { defaultValue, disabled, label, max, min, name, placeholder, required, size, step } = widgetData
+  const { defaultValue, disabled, label, max, min, name, placeholder, precision, required, size, step } = widgetData
   useRegisterFieldLabel(widgetData.name, widgetData.label)
 
   return (
@@ -25,6 +25,7 @@ const InputNumber = ({ uid, widgetData }: WidgetProps<InputNumberWidgetData>) =>
         max={max}
         min={min}
         placeholder={placeholder}
+        precision={precision}
         size={size}
         step={step}
         style={{ width: '100%' }}

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { omitSecretPaths, type SecretPath } from '../../utils/secretFields'
 
+import { withControlDefaults } from './controlDefaults'
 import { changedValues, convertDayjsToISOString, readDraft, removeDraft, type StoredDraft, writeDraft } from './formDrafts'
 import { hiddenPaths, omitPaths } from './visibleWhen'
 
@@ -64,7 +65,10 @@ export const useFormDrafts = ({ draftOffered, form, owner, schema, secretPaths, 
   // A field touched afterwards makes the form measurable again.
   const sentRef = useRef(false)
   // `edits` and `baseline` are what re-render on a change; the count itself is read from the store.
-  const changedNow = () => (sent || (sentRef.current && !form.isFieldsTouched()) ? 0 : changedValues(snapshot(), baselineRef.current))
+  // The baseline is taken before a composed form's own controls have drawn: the default each fills in on its own field (`defaultValue`
+  // of an Input, a Slider, ...) raises no change, so it is added to the baseline here, as a field nobody has touched (controlDefaults.ts).
+  const measuredAgainst = () => (baselineRef.current ? withControlDefaults(form, baselineRef.current) : null)
+  const changedNow = () => (sent || (sentRef.current && !form.isFieldsTouched()) ? 0 : changedValues(snapshot(), measuredAgainst()))
   const changed = useMemo(changedNow, [edits, baseline, sent])
 
   useEffect(() => {

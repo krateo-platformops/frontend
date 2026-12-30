@@ -103,6 +103,10 @@ export interface InputNumber {
        */
       step?: number
       /**
+       * antd InputNumber `precision`: how many digits after the decimal point the value keeps. `0` takes whole numbers only: 2.5 typed is held as 3. Unset, any number is taken.
+       */
+      precision?: number
+      /**
        * antd InputNumber `size`
        */
       size?: 'small' | 'middle' | 'large'

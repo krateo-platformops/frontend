@@ -79,11 +79,17 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
     xhr.send(formData)
   }
 
+  // antd's `maxCount` only shortens the list it shows: it still sends every file chosen. The files it would not list (the earliest of a
+  // choice of more than `maxCount`) are left out here, so what is sent is what the list shows.
+  const beforeUpload: UploadProps['beforeUpload'] = (file, chosen) =>
+    (maxCount !== undefined && chosen.indexOf(file) < chosen.length - maxCount ? AntdUpload.LIST_IGNORE : true)
+
   const isCard = listType === 'picture-card' || listType === 'picture-circle'
 
   return (
     <AntdUpload
       accept={accept}
+      beforeUpload={beforeUpload}
       customRequest={customRequest}
       directory={directory}
       key={uid}

@@ -197,7 +197,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const [frameSummary, setFrameSummary] = useState<FrameSummary>({ allRequiredFilled: false, changed: 0 })
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
-  const attention = useFieldAttention({ form, formId, schema: jsonSchema, showFailed: setFailedFields })
+  const { fieldLabels, fieldLabelsVersion } = useFieldLabelRegistry()
+  const attention = useFieldAttention({ fieldLabels, fieldLabelsVersion, form, formId, schema: jsonSchema, showFailed: setFailedFields })
 
   const cooldown = useSubmitCooldown(submitCooldown)
 
@@ -255,7 +256,6 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const [optionRegistry] = useState(createOptionRegistry)
   // The schema's own labelled choices are remembered too: a later schema may no longer offer one a person has picked.
   useEffect(() => { recordSchemaLabels(jsonSchema, optionRegistry) }, [jsonSchema, optionRegistry])
-  const { fieldLabels, fieldLabelsVersion } = useFieldLabelRegistry()
   const formRefs = useMemo(() => ({ deniedRefIds, fieldLabels, options: optionRegistry, resourcesRefs }), [deniedRefIds, fieldLabels, optionRegistry, resourcesRefs])
 
   // A field whose options depend on another (`dependencies`) is cleared when the
@@ -291,7 +291,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // touched and would make the first server-side change freeze all future ones. The moment the
   // user has touched ANY field, refetched initialValues are never applied again: user input
   // wins, while fresh schema/options still flow in through the normal re-render.
-  const startFormAgain = useStartAgain(form, { initialValues, jsonSchema, secretPaths }, drafts.succeeded)
+  const startFormAgain = useStartAgain(form, { initialValues, jsonSchema, secretPaths, seeded: effectiveInitialValues }, drafts.succeeded)
   const lastSeededInitialsRef = useRef(effectiveInitialValues)
   // Before the browser paints, and the changes are counted again at once: a new answer is no change of the person's, not even for one frame.
   const [seeds, setSeeds] = useState(0)

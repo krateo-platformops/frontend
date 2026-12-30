@@ -1,6 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import type { FieldPath } from './fieldDependencies'
+import type { FieldLabelRegistry } from './fieldLabels'
 import { resolve } from './refusal'
 
 /** A field of the form that needs the person: where it is, and the name it is shown under. */
@@ -13,12 +14,13 @@ export interface AttentionField {
 export const pathKey = (path: FieldPath): string => path.join('.')
 
 /**
- * The fields holding an error, named as the form shows them. A path the schema resolves to no field
- * (a list row, a key inside an editor) is named by its last word, so it is still listed.
+ * The fields holding an error, named as the form shows them: by the schema's title, or, in a form composed of input widgets (it has
+ * no schema), by the label the widget drew (`labels`). A path neither names (a list row, a key inside an editor) is named by its
+ * last word, so it is still listed.
  */
-export const attentionFields = (paths: readonly FieldPath[], schema: JSONSchema4 | undefined): AttentionField[] =>
+export const attentionFields = (paths: readonly FieldPath[], schema: JSONSchema4 | undefined, labels?: FieldLabelRegistry): AttentionField[] =>
   paths.map((path) => ({
-    label: (schema ? resolve(schema, path)?.label : undefined) ?? String([...path].reverse().find((part) => typeof part === 'string') ?? path[path.length - 1] ?? ''),
+    label: (schema ? resolve(schema, path)?.label : undefined) ?? labels?.labelFor(path) ?? String([...path].reverse().find((part) => typeof part === 'string') ?? path[path.length - 1] ?? ''),
     path,
   }))
 

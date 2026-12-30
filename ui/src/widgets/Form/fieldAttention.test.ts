@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { errorsBySection } from './failedFields'
 import { attentionFields, firstLabels, nextField } from './fieldAttention'
+import { createFieldLabelRegistry } from './fieldLabels'
 
 const SCHEMA = {
   properties: {
@@ -22,6 +23,14 @@ describe('errorsBySection', () => {
 })
 
 describe('attentionFields', () => {
+  it('names a field of a form without a schema by the label its input widget drew, not by its name (#1542)', () => {
+    const labels = createFieldLabelRegistry()
+    labels.register(['contactEmail'], 'Who should we write to?')
+    expect(attentionFields([['contactEmail'], ['other']], undefined, labels)).toEqual([
+      { label: 'Who should we write to?', path: ['contactEmail'] },
+      { label: 'other', path: ['other'] },
+    ])
+  })
   it('names each failing field as the form shows it', () => {
     expect(attentionFields([['name'], ['storage', 'size']], SCHEMA)).toEqual([
       { label: 'Name', path: ['name'] },

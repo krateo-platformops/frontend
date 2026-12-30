@@ -147,6 +147,11 @@
               "type": "integer",
               "description": "antd InputNumber `step`"
             },
+            "precision": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "antd InputNumber `precision`: how many digits after the decimal point the value keeps. `0` takes whole numbers only: 2.5 typed is held as 3. Unset, any number is taken."
+            },
             "size": {
               "type": "string",
               "enum": [

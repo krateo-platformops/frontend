@@ -6,6 +6,7 @@ import { applyServerFieldErrors, type ServerFieldError } from './applyFieldError
 import { type AttentionField, attentionFields, nextField, pathKey } from './fieldAttention'
 import type { FieldPath } from './fieldDependencies'
 import { fieldDomId } from './fieldDomId'
+import type { FieldLabelRegistry } from './fieldLabels'
 import { revealFailedField } from './scrollFailedField'
 
 /** How many frames "Go to next" waits for a field's section to be shown. */
@@ -24,7 +25,11 @@ const erroring = (form: FormInstance): FieldPath[] => form.getFieldsError().filt
  * store on every field change (`sync`), and is set outright when a submit failed (`failed`) or a
  * refusal was marked (`sync` after `setFields`), because `setFields` raises no change of its own.
  */
-export const useFieldAttention = ({ form, formId, schema, showFailed }: {
+export const useFieldAttention = ({ fieldLabels, fieldLabelsVersion, form, formId, schema, showFailed }: {
+  /** The labels the form's input widgets drew: what a form without a schema names its fields by. */
+  fieldLabels?: FieldLabelRegistry
+  /** Bumped when a label arrives or changes (useFieldLabelRegistry). */
+  fieldLabelsVersion?: number
   form: FormInstance
   formId: string
   schema: JSONSchema4 | undefined
@@ -41,7 +46,11 @@ export const useFieldAttention = ({ form, formId, schema, showFailed }: {
   const applyErrors = useCallback((errors: readonly ServerFieldError[]) => {
     applyServerFieldErrors(form, errors, () => { setPaths(erroring(form)) })
   }, [form])
-  const fields = useMemo<AttentionField[]>(() => attentionFields(paths, schema), [paths, schema])
+  const fields = useMemo<AttentionField[]>(
+    () => attentionFields(paths, schema, fieldLabels),
+    // fieldLabelsVersion: the registry is mutable; the counter says a label arrived
+    [paths, schema, fieldLabels, fieldLabelsVersion],
+  )
 
   useEffect(() => {
     if (!target) { return }
