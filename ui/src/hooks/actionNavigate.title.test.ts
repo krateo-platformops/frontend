@@ -19,8 +19,8 @@ describe('a title written once for every row names the row that was clicked', ()
 
   it('fills ${field} from the row, in a drawer and in a dialog', () => {
     const { ctx, typed } = ctxOf()
-    runOpenDrawer(open('openDrawer', '${action} ${resource} · ${name}'), ref, typed, runtimeOf(ROW))
-    runOpenModal(open('openDrawer', '${action} ${resource} · ${name}') as never, ref, typed, runtimeOf(ROW))
+    void runOpenDrawer(open('openDrawer', '${action} ${resource} · ${name}'), ref, typed, runtimeOf(ROW))
+    void runOpenModal(open('openDrawer', '${action} ${resource} · ${name}') as never, ref, typed, runtimeOf(ROW))
     expect(ctx.openDrawer.mock.calls[0][0]).toMatchObject({ title: 'Delete secrets · db-credentials' })
     expect(ctx.openModal.mock.calls[0][0]).toMatchObject({ title: 'Delete secrets · db-credentials' })
   })
