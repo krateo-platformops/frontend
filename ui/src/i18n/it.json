@@ -8347,6 +8347,7 @@
   "app.widgets.header.live": "in tempo reale",
   "app.widgets.layout.menu": "Menu di navigazione",
   "app.widgets.layout.navigation": "Navigazione",
+  "app.widgets.list.group-other": "Altro",
   "app.widgets.list.installed-here": "Installato qui {version}",
   "app.widgets.list.remove-filter": "Rimuovi il filtro: {name}",
   "app.widgets.list.update-available": "aggiornamento {version}",

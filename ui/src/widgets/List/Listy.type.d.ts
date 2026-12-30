@@ -210,6 +210,45 @@ export interface Listy {
         position?: 'top' | 'bottom' | 'both'
       }
       /**
+       * optional: the items stand in groups, one per value of an item field, each under a heading that names it and counts its items ("Failed 3"). The groups follow `order`, then the other values in the order they first appear; an item with no value (absent, null or empty) stands in a last group headed `otherLabel`. Inside a group the items keep the order the data gives them. Each group is a list of its own: `pagination` pages each group, `grid` lays out each group, the `header` heads the first group's list and the `footer` ends the last one. The search and filters act before the grouping, so a group with no item left is not shown; a list with no item at all shows its one empty state (or nothing, with `hideWhenEmpty`). Omit it for one list, as before.
+       */
+      groupBy?: {
+        /**
+         * the item field whose value makes the group, e.g. `state`. A value that is not a string is grouped by its text (`true`, `3`).
+         */
+        field: string
+        /**
+         * optional: the item field holding the heading's words, read from the group's first item, e.g. `stateLabel`, so the heading can say "Needs attention" for the value `Failed`. A field of a name the catalog translates (`label` with `labelKey`) is shown in the viewer's language. Unset, or empty on that item, the heading is the value itself.
+         */
+        labelField?: string
+        /**
+         * optional: the values whose groups come first, in this order, e.g. `[Failed, Pending, Ready]`. A value listed with no item makes no group. Values not listed follow, in the order they first appear.
+         */
+        order?: string[]
+        /**
+         * optional: the heading of the group of items with no value. Unset, it is "Other" in the viewer's language (app.widgets.list.group-other).
+         */
+        otherLabel?: string
+        /**
+         * the i18n message key for `otherLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `otherLabel` is shown, so keep writing it.
+         */
+        otherLabelKey?: string
+        /**
+         * the values for the placeholders of the message `otherLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `otherLabelKey`; if the message needs a value that is not here, `otherLabel` is shown.
+         */
+        otherLabelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * optional: the level of the groups' headings, so they sit under the page's own (a list inside a Card titled at level 3 takes 4). Default 3.
+         */
+        headingLevel?: 2 | 3 | 4 | 5
+        /**
+         * optional: false leaves the count out of the headings. Default true.
+         */
+        showCount?: boolean
+      }
+      /**
        * antd List dataSource. Each element is a data object (rendered via itemTemplate) or { resourceRefId } (rendered as a child widget).
        */
       dataSource?: {

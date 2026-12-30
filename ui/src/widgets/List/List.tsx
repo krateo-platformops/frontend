@@ -7,6 +7,7 @@ import { useSseStream } from '../../hooks/useSseStream'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 
+import { GroupedListView } from './GroupedListView'
 import { ListView } from './ListView'
 import type { Listy as WidgetType } from './Listy.type'
 
@@ -16,7 +17,7 @@ const hasResourceRef = (item: unknown): item is { resourceRefId: string } =>
   !!item && typeof item === 'object' && typeof (item as { resourceRefId?: unknown }).resourceRefId === 'string'
 
 const List = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ListWidgetData>) => {
-  const { actions, bordered, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout, itemTemplate, loading, maxItems, pagination, prefix, size, split, sseEndpoint, sseTopic } = widgetData
+  const { actions, bordered, footer, footerNavigateTo, grid, groupBy, header, hideWhenEmpty, itemLayout, itemTemplate, loading, maxItems, pagination, prefix, size, split, sseEndpoint, sseTopic } = widgetData
 
   // `dataSource` is the antd-faithful field; `items` is accepted for back-compat with legacy DataGrid CRs.
   const dataSource = useMemo(
@@ -54,29 +55,29 @@ const List = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetPr
     return <WidgetLoading />
   }
 
-  return (
-    <ListView
-      actions={actions}
-      bordered={bordered}
-      deniedRefIds={deniedRefIds}
-      footer={footer}
-      footerNavigateTo={footerNavigateTo}
-      grid={grid}
-      header={header}
-      hideWhenEmpty={hideWhenEmpty}
-      itemLayout={itemLayout}
-      itemTemplate={itemTemplate}
-      items={filtered}
-      loading={loading}
-      pagination={pagination}
-      renderChild={renderChild}
-      resourcesRefs={resourcesRefs}
-      rowKey={uid}
-      size={size}
-      split={split}
-      widget={widget}
-    />
-  )
+  const view = {
+    actions,
+    bordered,
+    deniedRefIds,
+    footer,
+    footerNavigateTo,
+    grid,
+    header,
+    hideWhenEmpty,
+    itemLayout,
+    itemTemplate,
+    items: filtered,
+    loading,
+    pagination,
+    renderChild,
+    resourcesRefs,
+    rowKey: uid,
+    size,
+    split,
+    widget,
+  }
+  // `groupBy`: the same list, in groups under headings.
+  return groupBy ? <GroupedListView groupBy={groupBy} {...view} /> : <ListView {...view} />
 }
 
 export default List
