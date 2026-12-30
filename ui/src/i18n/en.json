@@ -3779,6 +3779,7 @@
   "app.common.actions.copy.empty": "There is nothing to copy here yet.",
   "app.common.actions.copy.failed-title": "Not copied",
   "app.common.actions.denied.description": "You do not have permission to perform the action \"{action}\".",
+  "app.common.actions.denied.reason": "Your role doesn’t allow this action.",
   "app.common.actions.denied.title": "Action not permitted",
   "app.common.actions.error-title": "Error while executing the action",
   "app.common.actions.event-timeout": "Timeout waiting for event {reason}",

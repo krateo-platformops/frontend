@@ -23,9 +23,16 @@ interface Rules {
   square?: boolean | undefined
 }
 
+/**
+ * The media types the control takes: the author's `accept`, or, when it is unset or empty, every type the control
+ * can tell from its bytes (#1537). Without this an unset `accept` refused every file and left its sentence empty.
+ */
+export const acceptedTypes = (accept: readonly string[] | undefined): readonly string[] =>
+  (accept && accept.length > 0 ? accept : Object.values(MEDIA_TYPES))
+
 /** "PNG or SVG": the accepted types in words, in the viewer's language. */
 const typesInWords = (accept: readonly string[] | undefined): string => {
-  const names = (accept ?? []).map((media) => kindLabel(kindOfMedia(media))).filter((name) => name !== '')
+  const names = acceptedTypes(accept).map((media) => kindLabel(kindOfMedia(media))).filter((name) => name !== '')
   return new Intl.ListFormat(getLocale(), { style: 'long', type: 'disjunction' }).format(names)
 }
 
@@ -100,7 +107,7 @@ export const judgeFile = async (file: File, rules: Rules): Promise<{ address: st
 
   const kind = kindOfBytes(bytes)
   const claimed = kindOfName(name)
-  const allowed = (accept ?? []).map(kindOfMedia)
+  const allowed = acceptedTypes(accept).map(kindOfMedia)
   if (kind === 'unknown' || !allowed.includes(kind) || (claimed !== 'unknown' && claimed !== kind)) {
     return { message: t('app.widgets.fileinput.wrong-type', { kind: t(KIND_WORDS[kind] as Parameters<typeof t>[0]), name, types: typesInWords(accept) }) }
   }
@@ -273,7 +280,7 @@ const FileControl = ({ accept, disabled, inspect, maxBytes, maxPixels, onChange,
         {held ? <Button disabled={disabled} onClick={remove} type='text'>{t('app.widgets.fileinput.remove')}</Button> : null}
       </div>
       <input
-        accept={(accept ?? []).join(',')}
+        accept={acceptedTypes(accept).join(',')}
         className={styles.input}
         data-testid='file-input'
         onChange={(event) => { void take(event.target.files?.[0]); event.target.value = '' }}

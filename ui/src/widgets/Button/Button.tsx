@@ -48,8 +48,12 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const cannotUse = useServiceUnavailable()(action)
   // Off while the open tab is a listed one (client-side, from the page's Tabs: no request); its reason takes the place of the authored one meanwhile.
   const offOnTab = useDisabledOnTabs(widgetData.disabledOnTabs)
-  const disabled = authoredDisabled || cannotUse !== undefined || offOnTab
-  const disabledReason = cannotUse ?? (offOnTab ? widgetData.disabledOnTabsReason : undefined) ?? authoredReason
+  // The action's ref was withheld from this person (snowplow's `allowed: false`, filtered by WidgetRenderer): a click
+  // would only say "Action not permitted" and send nothing, so the button says it first, disabled with the reason (#1530).
+  const deniedRef = action && 'resourceRefId' in action && action.resourceRefId ? deniedRefIds?.includes(action.resourceRefId) === true : false
+  const deniedReason = deniedRef ? t('app.common.actions.denied.reason') : undefined
+  const disabled = authoredDisabled || cannotUse !== undefined || deniedRef || offOnTab
+  const disabledReason = cannotUse ?? deniedReason ?? (offOnTab ? widgetData.disabledOnTabsReason : undefined) ?? authoredReason
 
   // `mountActionId`: an action that runs ONCE, when this widget mounts, without a click. It runs only when it
   // would not ask anything (mountAction.ts); otherwise it is skipped and logged. Once per mount, however many
