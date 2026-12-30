@@ -55,6 +55,19 @@ const CardIcon = ({ name }: { name?: string }) => {
   return <FontAwesomeIcon icon={resolved} />
 }
 
+/**
+ * The card's icon on its soft tint. Floated into the card's top-right corner when the header has nothing there; `inline`, first in the
+ * header's right side, beside the `extra` it would have covered there (frontend#1539).
+ */
+const CardIconBadge = ({ icon, inline = false }: { icon: { color?: string; name?: string }; inline?: boolean }) => (
+  <span
+    className={inline ? styles.iconInline : styles.iconFloat}
+    style={{ backgroundColor: `color-mix(in srgb, ${getColorCode(icon.color)} 14%, var(--light-color))`, color: getColorCode(icon.color) }}
+  >
+    <CardIcon name={icon.name} />
+  </span>
+)
+
 const FooterItem = ({ resourceRefId, resourcesRefs }: { resourceRefId: string; resourcesRefs: ResourcesRefs }) => {
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
   if (!endpoint) { return null }
@@ -284,7 +297,13 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
 
   // A card whose header holds everything (a title, a pill, a button) and that has no entry, icon, left header or footer draws no body:
   // an empty one still cost its padding, a strip under the header. The header's own padding then closes the card.
-  const hasBody = !!icon || !!headerLeft || !!footer || bodyItems.length > 0
+  // A header that holds anything at its right (the `extra` text, a widget, a legend or the help button) takes the icon beside it: floated
+  // into the corner, the icon was drawn on top of it (frontend#1539). Without one, the icon floats into the corner as before.
+  const hasExtra = !!extra || (!!tooltip && !title) || !!extraEndpoint || (!!legend && legend.length > 0)
+  const floatIcon = !!icon && !hasExtra
+  // The tags are drawn in the footer's row, with or without footer widgets: they waited for a footer before (frontend#1536).
+  const hasFooter = (!!footer && footer.length > 0) || (!!tags && tags.length > 0)
+  const hasBody = floatIcon || !!headerLeft || hasFooter || bodyItems.length > 0
 
   const card = (
     <AntdCard
@@ -297,9 +316,10 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
       // app header so the panel top isn't hidden under it. (issue #69 — summary bullets as a ToC.)
       extra={
-        (extra || (tooltip && !title) || extraEndpoint || (legend && legend.length > 0))
+        hasExtra
           ? (
             <>
+              {icon && <CardIconBadge icon={icon} inline />}
               {legend && legend.length > 0 && (
                 <div className={styles.legend}>
                   {legend.map((entry, index) => (
@@ -344,14 +364,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       }
       variant={variant}
     >
-      {icon && (
-        <span
-          className={styles.iconFloat}
-          style={{ backgroundColor: `color-mix(in srgb, ${getColorCode(icon.color)} 14%, var(--light-color))`, color: getColorCode(icon.color) }}
-        >
-          <CardIcon name={icon.name} />
-        </span>
-      )}
+      {icon && floatIcon && <CardIconBadge icon={icon} />}
       {hasBody && (
         <BrandFrameContext.Provider value={!!brand}>
           <div className={styles.content}>
@@ -368,7 +381,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
                 </CollapsibleBody>
               )
               : body}
-            {footer && panelFooter}
+            {hasFooter && panelFooter}
           </div>
         </BrandFrameContext.Provider>
       )}

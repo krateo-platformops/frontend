@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
+import { columnSpans } from './columnSpans'
 import styles from './Row.module.css'
 import type { Row as WidgetType } from './Row.type'
 
@@ -71,21 +72,14 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
           {visibleItems
             .map(({ index, item: { alignment, lg, md, resourceRefId, size, skeleton, sm, xl, xs, xxl } }) => {
               return (
-              // `size` is the base span; the optional xs/sm/md/lg/xl/xxl overrides let a row reflow
-              // responsively (e.g. when the Agentiko rail narrows the content column).
+              // `size` is the span everywhere; each optional xs/sm/md/lg/xl/xxl holds only in its own band of widths (columnSpans).
                 <AntdColumn
                   key={`${uid}-col-${index}`}
-                  lg={lg}
-                  md={md}
-                  sm={sm}
-                  span={size ?? defaultSize}
+                  {...columnSpans(size ?? defaultSize, { lg, md, sm, xl, xs, xxl })}
                   style={{
                     display: alignment ? 'flex' : undefined,
                     justifyContent: alignment ? justifyContentMap[alignment] : undefined,
                   }}
-                  xl={xl}
-                  xs={xs}
-                  xxl={xxl}
                 >
                   <RefChild
                     deniedRefIds={deniedRefIds} failedRefs={failedRefs}

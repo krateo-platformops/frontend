@@ -234,7 +234,7 @@ export interface Paragraph {
        */
       copyable?: boolean
       /**
-       * antd Typography ellipsis
+       * keep the text to one line, cut with an ellipsis (…) where it does not fit. The line breaks in the text are not kept on that line. Omit it to let the text wrap.
        */
       ellipsis?: boolean
       /**

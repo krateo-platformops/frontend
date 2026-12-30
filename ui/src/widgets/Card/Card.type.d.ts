@@ -174,7 +174,7 @@ export interface Card {
        */
       hideWhenEmpty?: boolean
       /**
-       * icon displayed in the panel header
+       * icon displayed in the panel header: in its top-right corner, or, when the header holds something there (`extra`, `extraRefId`, `legend`, or the help button of a card without a title), first beside it.
        */
       icon?: {
         /**
@@ -239,7 +239,7 @@ export interface Card {
        */
       size?: 'default' | 'small'
       /**
-       * list of string tags to be displayed in the footer
+       * list of string tags, drawn in the footer row: beside the `footer` widgets when there are some, on their own when there are none.
        */
       tags?: string[]
       /**

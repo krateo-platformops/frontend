@@ -150,14 +150,20 @@ const drawerTitle = (action: { title?: string; titleKeyField?: string; titlePara
   return keyedFields(action.titleKeyField, action.titleParamsField, row, written ?? '') || written
 }
 
-export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
+/**
+ * `requireConfirmation` asks before the drawer or the dialog opens, as it does before `navigate` goes (frontend#1536): it was read
+ * only for `navigate`, so on these two it changed nothing. Declined, nothing opens.
+ */
+export const runOpenDrawer = async (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): Promise<void> => {
   ctx.setLoading(false)
+  if (action.requireConfirmation && !(await ctx.confirm())) { return }
   const extras = openedExtras(action, runtime?.customPayload)
   ctx.openDrawer({ size: action.size, title: drawerTitle(action, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
 
-export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
+export const runOpenModal = async (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): Promise<void> => {
   ctx.setLoading(false)
+  if (action.requireConfirmation && !(await ctx.confirm())) { return }
   const extras = openedExtras(action, runtime?.customPayload)
   ctx.openModal({ customWidth: action.customWidth, size: action.size, title: titleFromRow(action.title, runtime?.customPayload), widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }

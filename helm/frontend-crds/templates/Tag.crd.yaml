@@ -181,7 +181,7 @@ spec:
                       type: object
                       x-kubernetes-preserve-unknown-fields: true
                     variant:
-                      description: antd Tag variant
+                      description: 'how the pill is drawn. Without a `color`: antd''s variants.'
                       enum:
                         - filled
                         - solid

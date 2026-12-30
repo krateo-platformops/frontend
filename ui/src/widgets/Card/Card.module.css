@@ -209,6 +209,20 @@
     width: 34px;
     z-index: 1;
   }
+
+  /* The same icon in the header's right side, first, when that side holds something the floated icon would cover (the `extra`
+     text, a widget, a legend): in the flow of the header's flex row, a gap from what follows (frontend#1539). */
+  .iconInline {
+    align-items: center;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: var(--krateo-text-body);
+    height: 34px;
+    justify-content: center;
+    pointer-events: none;
+    width: 34px;
+  }
 }
 
 /* Legend key in the card `extra` slot (widgetData.legend) — the reconciliation-rail

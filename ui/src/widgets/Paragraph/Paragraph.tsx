@@ -51,7 +51,9 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
   // group, or the line above a table. Page-header eyebrows no longer exist (the shell breadcrumb
   // carries that line), so every eyebrow left is a body caption and renders.
   // `size: small` is the smaller line on any Paragraph; a secondary one is small already, by its type.
-  const className = [styles.paragraph, variant === 'eyebrow' ? styles.eyebrow : '', size === 'small' ? styles.small : ''].filter(Boolean).join(' ')
+  // `ellipsis` keeps the text to one line: the paragraph's `pre-line` (which keeps the text's own line breaks) would otherwise win over
+  // antd's `nowrap`, and the text ran on over several lines (frontend#1536).
+  const className = [styles.paragraph, variant === 'eyebrow' ? styles.eyebrow : '', size === 'small' ? styles.small : '', ellipsis ? styles.ellipsis : ''].filter(Boolean).join(' ')
 
   // A `level` promotes the text to a Typography.Title (h1-h5); otherwise it
   // renders as a body Paragraph. Both share the same inline-style props.

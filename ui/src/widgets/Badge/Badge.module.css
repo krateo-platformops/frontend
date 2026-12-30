@@ -1,0 +1,6 @@
+/* A count with a text beside it (frontend#1539): the number's pill, a small gap, the text on the same line. */
+.countWithText {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}

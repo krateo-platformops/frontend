@@ -14,7 +14,7 @@ import type { ActionContext, ActionRuntime } from './useHandleActions'
 const ref = { path: '/call?resource=flexes&name=record' } as ResourceRef
 const titleOf = (action: Record<string, unknown>, row: Record<string, unknown> | undefined): unknown => {
   const ctx = { openDrawer: vi.fn(), setLoading: vi.fn() }
-  runOpenDrawer({ id: 'record', resourceRefId: 'record', type: 'openDrawer', ...action } as unknown as WidgetAction & { type: 'openDrawer' }, ref, ctx as unknown as ActionContext, { customPayload: row } as unknown as ActionRuntime)
+  void runOpenDrawer({ id: 'record', resourceRefId: 'record', type: 'openDrawer', ...action } as unknown as WidgetAction & { type: 'openDrawer' }, ref, ctx as unknown as ActionContext, { customPayload: row } as unknown as ActionRuntime)
   return (ctx.openDrawer.mock.calls[0][0] as { title: unknown }).title
 }
 /* eslint-disable-next-line no-template-curly-in-string -- a row placeholder, not a template literal */

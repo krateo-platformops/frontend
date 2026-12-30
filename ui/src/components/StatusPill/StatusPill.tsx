@@ -51,8 +51,15 @@ type StatusPillProps = {
   [key: string]: unknown
 }
 
+/**
+ * A coloured pill's `variant` (frontend#1536): the colour's inline style used to cover antd's variant, so the three looked alike.
+ * `outlined` keeps the ink and the edge on no tint. `filled` and `solid` both draw the soft tint: a solid fill of the colour would
+ * leave the label, in the colour's own ink, unreadable, and no one ink reads on every palette colour at a label's size.
+ */
+const pillStyle = (palette: CSSProperties, variant: unknown): CSSProperties => (variant === 'outlined' ? { ...palette, backgroundColor: 'transparent' } : palette)
+
 const StatusPill = ({ color, label, stateLabel, style, ...rest }: StatusPillProps) => {
-  const palette = color ? getTagStyle(color) : undefined
+  const palette = color ? pillStyle(getTagStyle(color), rest.variant) : undefined
   const merged = palette ? { ...palette, ...style } : style
 
   // Show the dot ONLY for coloured pills that don't set their own fontSize: the sized delta pills

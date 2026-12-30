@@ -118,7 +118,7 @@
               "type": "string"
             },
             "variant": {
-              "description": "antd Tag variant",
+              "description": "how the pill is drawn. Without a `color`: antd's variants. With a `color`: `outlined` draws the colour's ink and edge on no tint; `filled` and `solid` both draw the soft-tint pill (a solid fill of the colour would leave the label in the colour's own ink unreadable).",
               "enum": [
                 "filled",
                 "solid",

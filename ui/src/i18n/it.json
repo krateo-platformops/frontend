@@ -10519,5 +10519,7 @@
   "app.observability.trace.not-found": "Non trovata",
   "app.builders.configure.subtitle-generic": "Salva la credenziale con cui questo controller chiama la sua API, e la configurazione che la usa",
   "app.reviews.facts.branch": "Branch",
-  "app.reviews.facts.started": "Iniziata"
+  "app.reviews.facts.started": "Iniziata",
+  "app.widgets.stale-serve.title": "Questa parte potrebbe non essere aggiornata",
+  "app.widgets.stale-serve.text": "Non è stato possibile aggiornarla, quindi mostra quello che era stato letto prima. Le modifiche fatte da allora potrebbero mancare."
 }
