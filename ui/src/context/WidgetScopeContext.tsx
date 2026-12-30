@@ -30,13 +30,21 @@ import { createContext, useContext, type ReactNode } from 'react'
 export type WidgetScope = 'chrome' | 'page'
 
 // `page` is the default so every existing mount is unchanged by construction: a tree that never
-// hears about this context behaves exactly as it did.
-const WidgetScopeContext = createContext<WidgetScope>('page')
+// hears about this context behaves exactly as it did. The context itself holds `undefined` there, so
+// a widget can still tell a routed page's content (declared `page`) from a tree that declared nothing.
+const WidgetScopeContext = createContext<WidgetScope | undefined>(undefined)
 
 export const WidgetScopeProvider = ({ children, scope }: { children: ReactNode; scope: WidgetScope }) => (
   <WidgetScopeContext.Provider value={scope}>{children}</WidgetScopeContext.Provider>
 )
 
-export const useWidgetScope = (): WidgetScope => useContext(WidgetScopeContext)
+export const useWidgetScope = (): WidgetScope => useContext(WidgetScopeContext) ?? 'page'
+
+/**
+ * The widget is inside a routed page's content (the shell's outlet, a public page), not in the app's
+ * frame (the INIT layout: sider, nav, header). A Menu there is a page's own menu: it does not write the
+ * navigation's routes, which only the sidebar's Menu owns (frontend#1531).
+ */
+export const useInPageContent = (): boolean => useContext(WidgetScopeContext) === 'page'
 
 export default WidgetScopeContext

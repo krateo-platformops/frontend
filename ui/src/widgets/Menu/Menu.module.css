@@ -167,6 +167,13 @@
   }
 }
 
+/* A Menu inside a page's content (frontend#1548): none of the rail's colours above, which are made for the sidebar's
+   dark ground (--menuitem-color is light). antd draws it in the page's theme, light or dark as the widget's `theme` says,
+   on the page's own ground. */
+.pageMenu {
+  border-inline-end: 0 !important;
+}
+
 /* An entry's count: the label, then the badge at the row's trailing edge. */
 .navLabel {
   align-items: center;
