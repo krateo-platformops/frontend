@@ -16,6 +16,10 @@ export interface Row {
      */
     widgetData: {
       /**
+       * with `hideWhenEmpty`: the `resourceRefId`s of `items` that decide. The widget is not drawn when every one of THESE has nothing to show; the other entries, such as a heading, do not count, and nothing is drawn, not even a skeleton, until one of the deciding entries has something to show. Unset: every entry decides
+       */
+      hideWhenEmptyDecidedBy?: string[]
+      /**
        * true: when every entry of `items` has nothing to show, the widget is not drawn at all, with no frame and no gap. An entry has nothing to show when it is hidden (`hidden`), denied, or a widget that took itself away (`hideWhenEmpty`). An entry whose own answer is not there yet is not empty: the widget is drawn with that entry's skeleton, so a page is never blank while it loads. Once the widget has decided, the last decision stays while a new read is under way, so it does not jump back and forth. An entry whose read failed or was refused is not empty (it shows its own line), so the widget stays. Only `items` count, not the header, the cover or the extra widget. In a Row its column is taken out of the layout too. Unset or false: drawn as before
        */
       hideWhenEmpty?: boolean

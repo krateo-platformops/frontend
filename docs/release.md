@@ -91,8 +91,9 @@ sync lands in `helm/frontend-crds/templates/` in lockstep — a schema (image) /
 
 ## Docs
 
-`docs/llms.txt` pins this bundle to the release tag — update the pin (and
-[log](./log.md), when the release is notable) as part of the release PR.
+`docs/llms.txt` lists every file of this bundle and names no version: it is read at the tag of the running
+build. A release PR that adds or removes a documentation file changes its line there, and a notable release
+gets an entry in the [log](./log.md).
 
 ## Withdrawing a release
 

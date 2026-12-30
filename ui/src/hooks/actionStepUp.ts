@@ -93,10 +93,10 @@ export const stepUpBeforeSend = async (
  * on return; nothing was written, and no error is shown. False for every other refusal, which the caller shows
  * as it always has.
  *
- * `'again'` when nothing could reopen the action (a Form): going to the sign-in provider would lose what was
- * entered, so the caller runs the action once more, and its own confirm asks for the verification in place. The
- * refused write is remembered (`write`), so that try, and every later one, is decided as gated. Only an action
- * with a confirm (`write.confirms`) is run again: one without would be sent by itself.
+ * `'again'`: the caller runs the action once more, and its own confirm asks for the verification in place. Leaving the page
+ * would lose what a Form holds, and close the window a row stands in (nothing would be there to reopen it). The refused
+ * write is remembered (`write`), so that try, and every later one, is decided as gated. Only an action with a confirm
+ * (`write.confirms`) is run again: one without would be sent by itself.
  */
 export const stepUpOnRefusal = async (
   ctx: ActionContext,
@@ -107,7 +107,7 @@ export const stepUpOnRefusal = async (
   /** The write that was refused; absent for a change to a service, which says what it needs in its own entry. */
   write?: { confirms: boolean; method: string; url: string },
 ): Promise<boolean | 'again'> => {
-  const ask = ctx.stepUp ? stepUpRefusalOf(response.status, response.body, credential ? { acr: credential.acr } : undefined) : null
+  const ask = ctx.stepUp ? stepUpRefusalOf(response.status, response.body, credential) : null
   if (!ctx.stepUp || !ask) { return false }
   ctx.message.destroy()
   if (ask.kind === 'dead-end') {
@@ -115,12 +115,11 @@ export const stepUpOnRefusal = async (
 
     return true
   }
-  const reopen = await reopenableOf(action, runtime)
   if (write) {
     rememberRefusal(write.method, write.url, ask)
-    if (write.confirms && reopen === null && ask.acr !== undefined && !runtime.askedAgain) { return 'again' }
+    if (write.confirms && ask.acr !== undefined && !runtime.askedAgain) { return 'again' }
   }
-  await ctx.stepUp.require({ ...ask, action: reopen, ...fromFormFlag(runtime) })
+  await ctx.stepUp.require({ ...ask, action: await reopenableOf(action, runtime), ...fromFormFlag(runtime) })
 
   return true
 }

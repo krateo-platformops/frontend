@@ -92,7 +92,7 @@ describe('a Table export goes to snowplow POST /export', () => {
     expect(exported.searchParams.get('path')).toBe(new URLSearchParams(request!.params).get('path'))
     // `extras` rides in the body, never the query.
     expect(exported.searchParams.has('extras')).toBe(false)
-    expect(JSON.parse(sent[0].body)).toEqual({ extras: { q: 'nginx' } })
+    expect(JSON.parse(sent[0].body)).toEqual({ extras: { export: 'true', q: 'nginx' } })
   })
 
   it('keeps a cluster-scoped widget cluster-scoped: no namespace is invented', () => {

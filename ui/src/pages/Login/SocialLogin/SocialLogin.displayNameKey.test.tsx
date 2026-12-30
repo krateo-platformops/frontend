@@ -79,6 +79,40 @@ describe('social button label', () => {
     expect(buttonText()).toBe('Parent SSO')
   })
 
+  describe('a key whose message takes a value', () => {
+    const WITH = 'app.auth.social-login.sign-in-with'
+
+    it.each([['en', 'Sign in with Acme'], ['it', 'Accedi con Acme']] as const)('%s: the value stands in the sentence', async (locale, text) => {
+      await setLocale(locale)
+      render(<SocialLogin method={oidc({ displayNameKey: WITH, displayNameParams: { name: 'Acme' } })} />)
+      expect(buttonText()).toBe(text)
+    })
+
+    it.each([
+      ['en', 'no values at all', undefined],
+      ['it', 'no values at all', undefined],
+      ['en', 'values without the one it needs', { other: 'Acme' }],
+      ['it', 'values without the one it needs', { other: 'Acme' }],
+    ] as const)('%s, %s: the displayName, never a sentence with a hole', async (locale, _what, displayNameParams) => {
+      await setLocale(locale)
+      render(<SocialLogin method={oidc({ displayNameKey: WITH, displayNameParams })} />)
+      expect(buttonText()).toBe('Parent SSO')
+    })
+
+    it('values with an unknown key, or with no key: the displayName', () => {
+      render(<SocialLogin method={oidc({ displayNameKey: 'app.auth.social-login.no-such-key', displayNameParams: { name: 'Acme' } })} />)
+      expect(buttonText()).toBe('Parent SSO')
+      cleanup()
+      render(<SocialLogin method={oidc({ displayNameParams: { name: 'Acme' } })} />)
+      expect(buttonText()).toBe('Parent SSO')
+    })
+
+    it('values a message does not take change nothing', () => {
+      render(<SocialLogin method={oidc({ displayNameKey: KEY, displayNameParams: { name: 'Acme' } })} />)
+      expect(buttonText()).toBe('Sign in with your Krateo account')
+    })
+  })
+
   it('the visibility rule is unchanged: no displayName, no button, even with a key', () => {
     const { container } = render(<SocialLogin method={oidc({ displayName: '', displayNameKey: KEY })} />)
     expect(container.querySelector('button')).toBeNull()

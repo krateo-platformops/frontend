@@ -11,7 +11,7 @@ interface Input {
   /** bumps when a composed field registers its label, so the memo recomputes (see createFieldLabelRegistry) */
   fieldLabelsVersion: number
   fieldLabels: FieldLabelRegistry
-  /** `unsavedChangesBar` is set and the form is not in a drawer (whose footer counts its own) */
+  /** `unsavedChangesBar` or `submitDisabledWhenPristine` is set and the form is not in a drawer (whose footer counts its own) */
   enabled: boolean
   hide: readonly string[] | undefined
   /** what the form opened with */
@@ -23,7 +23,7 @@ interface Input {
   values: Record<string, unknown> | undefined
 }
 
-/** What differs from what the form opened with (changeModel.ts), for the bar of unsaved changes; null while it is off. */
+/** What differs from what the form opened with (changeModel.ts), for the bar of unsaved changes and the primary button; null while it is off. */
 export const useUnsavedChanges = ({ enabled, fieldLabels, fieldLabelsVersion, hide, initial, optionLabels, schema, secretPaths, values }: Input): ChangeModel | null =>
   useMemo(
     () => (enabled ? buildChanges({ fieldLabels, hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...values } }) : null),

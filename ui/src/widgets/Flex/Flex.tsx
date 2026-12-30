@@ -12,8 +12,10 @@ export type FlexWidgetData = WidgetType['spec']['widgetData']
 
 const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<FlexWidgetData>) => {
   const { t } = useTranslation()
-  const { align, ariaLabel, gap, hideWhenEmpty, items = [], justify, queryDefaults, role, vertical, wrap } = widgetData
-  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, items.length)
+  const { align, ariaLabel, gap, hideWhenEmpty, hideWhenEmptyDecidedBy, items = [], justify, queryDefaults, role, vertical, wrap } = widgetData
+  // `hideWhenEmptyDecidedBy`: when set, only the entries it names decide; the others report to no registry and are not expected by it.
+  const counts = (resourceRefId: string) => !!hideWhenEmpty && (hideWhenEmptyDecidedBy?.includes(resourceRefId) ?? true)
+  const { registry, verdict } = useHideWhenEmpty(!!hideWhenEmpty, items.filter(({ resourceRefId }) => counts(resourceRefId)).length, !!hideWhenEmptyDecidedBy)
 
   // A Flex with no items renders NOTHING, not an empty box: a parent Flex's `gap` is applied
   // between children, so an empty child still opened a gap (e.g. an incident page slot whose
@@ -34,7 +36,7 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
             deniedRefIds={deniedRefIds} failedRefs={failedRefs}
             key={`${uid}-${index}`}
             label={t('app.widgets.noun.item')}
-            registry={hideWhenEmpty ? registry : undefined}
+            registry={counts(resourceRefId) ? registry : undefined}
             resourceRefId={resourceRefId}
             resourcesRefs={resourcesRefs}
             skeleton={skeleton}

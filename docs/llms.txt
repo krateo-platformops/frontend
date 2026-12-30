@@ -1,14 +1,15 @@
-# frontend — LLM doc index (pinned: 1.4.3)
-# One line per file; regenerate the pin on release. Read files at the tag that matches
-# the running build (chart version == image tag == the repo tag; no v prefix).
+# frontend: LLM doc index. Read the files at the tag you run.
+# One line per file. The tag is the running build's version (chart version == image tag == repo tag, no v prefix).
 docs/index.md: the map — what frontend is + links to the whole bundle and the deep corpus
 docs/overview.md: what it does and how it works — the server-driven widget model, nginx runtime, charts, platform peers
 docs/usage.md: install via the Krateo installer pin or direct helm install oci://…; local render recipe; local dev + examples portal
 docs/configuration.md: the whole config surface — chart values, the rendered config.json contract, port wiring, preview sandbox
-docs/api.md: the 43 widget CRDs + the shared widget spec model; the container's HTTP surface
+docs/api.md: the widget CRDs + the shared widget spec model; the container's HTTP surface
 docs/examples.md: index of the runnable examples
 docs/release.md: how a release ships — one plain-semver tag drives image + both charts; the crds-subchart seam
+docs/observability.md: the browser telemetry spans the UI SLO is computed from, their boundaries and how they reach snowplow
 docs/log.md: curated history
+docs/adr/0001-builders-as-crs.md: decision record: a builder is a Builder CR that names code plugins of the frontend
 builder-gate/README.md: the builder gate — validate_draft MCP service (portal lint + secrets rule, references, snowplow jq; dry-run and data through snowplow as the caller) + helm/builder-gate
 builder-gate/docs/snowplow-contract.md: the assumed snowplow contract the gate's live steps call
 examples/hello-page/README.md: a convention Flex page (page-hello) with a Paragraph + Button; routes-as-data
@@ -21,10 +22,12 @@ ui/docs/architecture.md: how the SPA is built — widget registry, WidgetRendere
 ui/docs/behavior.md: runtime behavior — config.json contract, upstream contracts, auth/tokens, bootstrap, actions, events, live refresh
 ui/docs/gotchas.md: real runtime pitfalls grounded in the code/config
 ui/docs/widget-authoring.md: the schema.json → types/CRD pipeline, scaffolding, antd-fidelity rules
-ui/docs/widgets-api-reference.md: generated per-widget reference of all 43 kinds (npm run update-readme-widgets)
+ui/docs/widgets-api-reference.md: generated per-widget reference of every widget kind (npm run update-readme-widgets)
 ui/docs/docs.md: the widget concept — widgetData, widgetDataTemplate, actions, resourcesRefs(Template)
 ui/docs/form-values.md: Form initialValues semantics (precedence, drafts, re-seed)
 ui/docs/form-schema-extensions.md: the widgetData lists that configure a schema-driven Form's fields by name (autocomplete, dependencies, displayingDependencies, objectFields, suggestions, notice) and the options-RESTAction rules
+ui/docs/action-extras.md: how a rest action hands the page a small answer (onSuccessSetExtras, a Form's secondaryActions), for a check before a save
+ui/docs/service-actions.md: actions.service, a change to a configured service with the person's token
 ui/docs/restactions.md: pointer — RESTActions are snowplow's; how widgets consume them
 ui/docs/cr-migration-map.json: the hard-break CR migration map (legacy kinds/props → current; List/DataGrid → Listy)
 ui/docs/guides/simple-page/simple-page.md: worked guide — Button + convention Flex page + sidebar Menu item

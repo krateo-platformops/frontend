@@ -85,10 +85,10 @@ describe('first paint waits for the language read, which runs alongside the shel
     await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
     expect(mounted).toHaveBeenCalled()
     expect(shown()).toEqual({ hidden: true, inert: true })
-    // Not a blank page: the app's own boot spinner (App.tsx AppInitializer's Spin) is up for the whole wait.
-    const spinner = screen.getByTestId('locale-boot-loading')
-    expect(spinner.querySelector('.ant-spin')).not.toBeNull()
-    expect(spinner.closest('[inert]')).toBeNull()
+    // Not a blank page: the app's own boot indicator (startPages/StartLoading) is up for the whole wait.
+    const waiting = screen.getByTestId('locale-boot-loading')
+    expect(waiting.textContent).toBe('Loading the portal…')
+    expect(waiting.closest('[inert]')).toBeNull()
     expect(getLocale()).toBe('en')
 
     await act(() => {

@@ -179,6 +179,14 @@ describe('the way the person signed in cannot confirm a second factor', () => {
     expect(catchError).not.toHaveBeenCalled()
   })
 
+  it('a provider whose label is a sentence is named by the name in it, not by the sentence', async () => {
+    installFetchMock('SignInMethodNotAllowed', [GITHUB, { ...KEYCLOAK, graphics: { ...KEYCLOAK.graphics, displayNameKey: 'app.auth.social-login.sign-in-with', displayNameParams: { name: 'Acme' } } }])
+    renderCallback('oidc', 'github')
+
+    await waitFor(() => expect(screen.getByText('Sign in through Acme instead.')).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Sign in with Acme' })).toBeTruthy()
+  })
+
   it('with no such provider, says so without a name and goes back to the login page', async () => {
     installFetchMock('SignInMethodNotAllowed', [GITHUB])
     renderCallback('oidc', 'github')

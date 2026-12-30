@@ -47,6 +47,7 @@ const CRUMB_WORDS: Array<[shape: string[], at: number, word: AppMessageKey]> = [
   [['alerts', 'new'], 1, 'app.shell.breadcrumb.new'],
   [['clusters', 'register'], 1, 'app.shell.breadcrumb.register'],
   [['controller-builder', 'configure', NAME, NAME], 1, 'app.shell.breadcrumb.configure'],
+  [['controller-pools', NAME, NAME], 0, 'app.shell.breadcrumb.controller-pools'],
   [['observability', 'components', NAME], 1, 'app.shell.breadcrumb.components'],
   [['observability', 'traces', NAME], 1, 'app.shell.breadcrumb.traces'],
   [['resources', NAME, NAME, NAME, NAME, NAME], 0, 'app.shell.breadcrumb.resources'],

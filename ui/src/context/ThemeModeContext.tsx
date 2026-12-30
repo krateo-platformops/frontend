@@ -1,6 +1,8 @@
+import { RightOutlined } from '@ant-design/icons'
 import { ConfigProvider } from 'antd'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { t } from '../i18n'
 import { antdLocaleOf, useLocale } from '../i18n/locale'
 import { getAntdTheme, type ThemeSeeds } from '../theme/themeSeeds'
 import { cssVariables, type ThemeMode } from '../theme/tokens'
@@ -35,6 +37,8 @@ interface ThemeModeContextValue {
   /** True when the saved platform Theme fixes the mode: a switch to the other mode is put back at once, so no switch is drawn. Set by the Theme widget. */
   modeLocked: boolean
   setModeLocked: (locked: boolean) => void
+  /** The values the saved platform Theme gave, while its widget is there; undefined = the default brand. */
+  seeds: ThemeSeeds | undefined
   /** The values a saved platform Theme offers the antd theme (primary, page, card, border, text, font); undefined = the default brand. Set by the Theme widget. */
   setThemeSeeds: (seeds: ThemeSeeds | undefined) => void
   setMode: (mode: ThemeMode) => void
@@ -92,6 +96,7 @@ export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
   const value: ThemeModeContextValue = {
     mode,
     modeLocked,
+    seeds,
     setMode,
     setModeLocked,
     setThemeSeeds,
@@ -100,7 +105,15 @@ export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ThemeModeContext.Provider value={value}>
-      <ConfigProvider locale={antdLocaleOf(locale)} theme={antdTheme}>
+      {/* Words antd writes itself, outside its locale pack: the name of a close button, and the icon of a Collapse header
+          (the header already says whether it is open, so the icon is not read). */}
+      <ConfigProvider
+        collapse={{ expandIcon: ({ isActive }) => <RightOutlined aria-hidden rotate={isActive ? 90 : undefined} /> }}
+        drawer={{ closable: { 'aria-label': t('app.common.dialog.close') } }}
+        locale={antdLocaleOf(locale)}
+        modal={{ closable: { 'aria-label': t('app.common.dialog.close') } }}
+        theme={antdTheme}
+      >
         {children}
       </ConfigProvider>
     </ThemeModeContext.Provider>

@@ -127,16 +127,17 @@ describe('recordRefreshHeaders / getRefreshEntry', () => {
     expect(entry?.coords.class).toBe('widgetContent')
   })
 
-  it('clears the entry when the headers are absent (response not cache-keyed)', () => {
+  it('an answer without the headers (not cache-keyed) leaves a quiet entry: the last key as a name, which only a snowplow that takes names is sent', () => {
     recordRefreshHeaders('w2', sp, makeHeaders('k', 'widgets'))
     expect(getRefreshEntry('w2')).toBeDefined()
     recordRefreshHeaders('w2', sp, makeHeaders(null, null))
-    expect(getRefreshEntry('w2')).toBeUndefined()
+    expect(getRefreshEntry('w2')).toMatchObject({ key: 'k', quiet: true })
   })
 
-  it('ignores an unknown class value', () => {
+  it('does not take the key of an unknown class', () => {
     recordRefreshHeaders('w3', sp, makeHeaders('k', 'apistage'))
-    expect(getRefreshEntry('w3')).toBeUndefined()
+    expect(getRefreshEntry('w3')).toMatchObject({ quiet: true })
+    expect(getRefreshEntry('w3')?.key).toMatch(/^[0-9a-f]{64}$/)
   })
 
   it('keeps the same object reference across an identical refetch (stable effect dep)', () => {

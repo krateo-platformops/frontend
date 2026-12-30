@@ -813,6 +813,26 @@ export const CALLBACK_NO_ANSWER: LoginFailureCause = {
 }
 
 /*
+ * The exchange answered 200, and the answer holds no session (no body, a page of something in front of authn, no token). The code is spent and
+ * the next attempt meets the same answer, so it is the install's fault, like a /strategies that is no list. The portal's own cause name.
+ */
+export const CALLBACK_UNUSABLE_ANSWER: LoginFailureCause = {
+  action: 'escalate',
+  reason: 'CallbackUnusableAnswer',
+  get text() { return t(PLATFORM_FAULT) },
+}
+
+/*
+ * The sign-in worked, and this browser would not keep it: its storage is full or closed to this site. Nobody but the person can change that, so
+ * the sentence says what to do first and the way on is a new sign-in.
+ */
+export const SESSION_NOT_STORED: LoginFailureCause = {
+  action: 'restart',
+  reason: 'SessionNotStored',
+  get text() { return t('app.auth.login-failure.not-stored') },
+}
+
+/*
  * A strategy with no `path` cannot be signed in to: there is no route to send the credentials to.
  * authn always sets one, so this is a broken /strategies entry — configuration, never the person's
  * credentials. It used to say "Wrong username or password, try again with different credentials".

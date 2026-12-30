@@ -2,16 +2,15 @@
 /* this rules conflicts with react-query ordering required for correct type inference */
 
 import { useInfiniteQuery, useIsFetching, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
-import { usePageActionExtras } from '../context/PageActionExtrasContext'
+import { type ActionExtras, EMPTY_ACTION_EXTRAS, usePageActionExtras } from '../context/PageActionExtrasContext'
 import { EMPTY_PAGE_DEFAULTS, usePageDefaults, usePruneRetainedDefaults } from '../context/PageDefaultsContext'
-import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
-import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
+import { usePageRoot } from '../context/PageRootContext'
 import { useScopeExtras } from '../context/WidgetExtrasContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
@@ -22,7 +21,7 @@ import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 import type { WatchMatcher } from './liveRefresh'
 import { prefetchChildren } from './prefetchChildren'
 import { keepsPreviousAnswer } from './previousAnswer'
-import { getRefreshEntry, isWidgetLiveRefreshEnabled, wasRefetchEventTriggered } from './refreshSse'
+import { getRefreshEntry, isReadRepeated, isWidgetLiveRefreshEnabled, sessionDayWidgetId, wasRefetchEventTriggered } from './refreshSse'
 import { useLiveWatch } from './useLiveRefresh'
 import { useReadKeyGuard } from './useReadKeyGuard'
 import { useWidgetLiveRefresh } from './useWidgetLiveRefresh'
@@ -83,7 +82,7 @@ export const buildExtrasParam = (
   username?: string,
   injectIdentity: boolean = true,
   callerExtras: Readonly<Record<string, unknown>> = EMPTY_CALLER_EXTRAS,
-  fragmentExtras: Readonly<Record<string, string>> = EMPTY_FRAGMENT_EXTRAS,
+  actionExtras: ActionExtras = EMPTY_ACTION_EXTRAS,
   pageDefaults: Readonly<Record<string, string>> = EMPTY_PAGE_DEFAULTS,
 ): string => {
   // `tab` is PAGE STATE (which Tabs tab is open, utils/navigation PAGE_STATE_PARAMS), not an input
@@ -96,12 +95,12 @@ export const buildExtrasParam = (
   for (const [key, value] of Object.entries(pageDefaults)) {
     if (!(key in extras)) { extras[key] = value }
   }
-  // The page's FRAGMENT extras (context/pageFragment.ts) beat the query string and nothing else:
-  // a fragment is exactly as easy to type as a query, so it must not override the identity (which
-  // the query cannot either) or a route param. Precedence, extended: caller > route > identity >
-  // fragment > query. Empty for every page that declares no fragment keys, which writes nothing and
-  // leaves the string — the react-query key and the L1 cache cell key — byte-identical.
-  for (const [key, value] of Object.entries(fragmentExtras)) {
+  // The page's ACTION extras (context/PageActionExtrasContext) beat the query string and nothing else: they must not
+  // override the identity (which the query cannot either) or a route param. Precedence, extended: caller > route >
+  // identity > action > query. Empty until an action sets one, which writes nothing and leaves the string — the
+  // react-query key and the L1 cache cell key — byte-identical. The values behind the `#` of the address are never
+  // here: no read carries them (context/pageFragment.ts).
+  for (const [key, value] of Object.entries(actionExtras)) {
     extras[key] = value
   }
   // A page's route inputs are its NAMED params. `*` is react-router's splat, and it is how the shell
@@ -170,7 +169,7 @@ export const buildExtrasParam = (
  * fix (the render half is antd `virtual` in the Table widget).
  */
 /**
- * The extras a CHROME-scope widget (no route params, no query, no caller extras, no fragment) sends: what
+ * The extras a CHROME-scope widget (no route params, no query, no caller extras, no action extras) sends: what
  * `useWidgetQuery` builds for it. The one source of that string for a read started outside React
  * (hooks/prefetchNav), so its react-query key cannot drift from the widget's own.
  */
@@ -239,19 +238,13 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // caller extras to this widget AND to the children its answer prefetches; the widget's own `extras` option wins over them.
   const scopeExtras = useScopeExtras()
   const callerExtras = ownExtras ? { ...scopeExtras, ...ownExtras } : scopeExtras
-  // The page's fragment extras, when this widget is below a page root that declares fragment keys
-  // the page was opened with. They must never reach a URL — a fragment exists precisely so they
-  // reach no server log — so a widget that carries any reads through POST /call/read, with the
-  // whole extras envelope in the body (snowplow#186; same chain, same RBAC as GET /call).
-  // The page's ACTION extras (context/PageActionExtrasContext: what an action's `onSuccessSetExtras` handed the page) are
-  // held to the same rule: they can echo an address, so they ride in the body too. Chrome owns no page input, so takes none.
-  const pageFragmentExtras = useFragmentExtras()
-  const actionExtras = usePageActionExtras()
-  const fragmentExtras = useMemo(
-    () => (scope === 'chrome' || !Object.keys(actionExtras).length ? pageFragmentExtras : Object.freeze({ ...actionExtras, ...pageFragmentExtras })),
-    [scope, actionExtras, pageFragmentExtras],
-  )
-  const extrasInBody = Object.keys(fragmentExtras).length > 0
+  // The page's ACTION extras (context/PageActionExtrasContext: what an action's `onSuccessSetExtras` handed the page)
+  // must never reach a URL, because they can echo an address: a widget that carries any reads through POST /call/read, with
+  // the whole extras envelope in the body (snowplow#186; same chain, same RBAC as GET /call). Chrome owns no page input, so
+  // takes none. The values behind the `#` of the address are in no read at all: only a Form's own sends carry them.
+  const pageActionExtras = usePageActionExtras()
+  const actionExtras = scope === 'chrome' ? EMPTY_ACTION_EXTRAS : pageActionExtras
+  const extrasInBody = Object.keys(actionExtras).length > 0
   // Extras envelope snowplow forwards into the RESTAction jq dict (`?extras=<json>`):
   // route params (e.g. /compositions/:namespace/:name) + browser URL query (search `q`)
   // + login identity `displayName` (greeting) + `username` (per-user server state, e.g.
@@ -264,16 +257,12 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const injectIdentity = shouldInjectIdentity(config, transport)
   // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
   const pageDefaults = usePageDefaults(widgetEndpoint)
-  const wantedExtrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
+  const wantedExtrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, actionExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
   // The read-loop guard (utils/readKeyGuard): the key this widget reads with is the one it wants, unless the widget's
   // key has gone back and forth without anybody acting, and then it is the last key with content, and it reads no more.
   const readLoop = useReadKeyGuard(widgetEndpoint, wantedExtrasParam)
   const { extrasParam } = readLoop
   const queryClient = useQueryClient()
-  // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
-  // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the
-  // children prefetch must read them with those, not with the root's (none: the root is read before
-  // its declaration is known). Every other widget hands its own on unchanged.
   const pageRoot = usePageRoot()
   const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
 
@@ -354,16 +343,14 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     const widget = await fetchWidgetPage(read, pageParam, signal)
     if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
     // What a child rendered by RefChild sends: this widget's envelope without its own `extras` option (a
-    // child carries none), but with the drawer's or modal's scope extras, with the fragment extras the child will be handed.
-    const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? { ...actionExtras, ...pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) } : fragmentExtras
-    const childExtrasInBody = Object.keys(childFragment).length > 0
+    // child carries none), but with the drawer's or modal's scope extras and the page's action extras.
     // This widget's own query: still observed means still displayed (see ChildReadContext.isWanted).
     const ownKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
     prefetchChildren(queryClient, widget, {
       isWanted: () => (queryClient.getQueryCache().find({ exact: true, queryKey: ownKey })?.getObserversCount() ?? 0) > 0,
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
-      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, childFragment),
-      extrasInBody: childExtrasInBody,
+      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, actionExtras),
+      extrasInBody,
       liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live,
       search: widgetSearchParams,
       transport,
@@ -376,7 +363,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const addressScope = JSON.stringify([
     scope === 'chrome' ? '' : pathname,
     username ?? '',
-    buildExtrasParam(EMPTY_SEARCH_PARAMS, routeParams, displayName, username, injectIdentity, callerExtras, pageFragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults),
+    buildExtrasParam(EMPTY_SEARCH_PARAMS, routeParams, displayName, username, injectIdentity, callerExtras, EMPTY_ACTION_EXTRAS, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults),
   ])
   const queryKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
 
@@ -394,7 +381,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     // error "red cross" on first paint. See shouldRetryWidgetFetch.
     // Evaluated at failure time, not render time: the flag is only true while a frame-triggered
     // refetch is actually in flight, which is exactly the window this decision belongs to.
-    retry: (failureCount: number, error: unknown) => shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId), optional),
+    retry: (failureCount: number, error: unknown) => !isReadRepeated(widgetId) && shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId), optional),
     retryDelay: widgetFetchRetryDelay,
     initialPageParam: {
       page: initialPage,
@@ -502,7 +489,14 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // `isPlaceholderData` is read HERE: a kept answer (./previousAnswer) followed by an equal one changes neither `data` nor `isSuccess`,
   // so without it a caller that reads only those would not render again, and the widget would stay off the stream.
   const refreshEntry = refreshEnabled && !queryResult.isPlaceholderData ? getRefreshEntry(widgetId) : undefined
-  useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session, isQueryFetching)
+  // Not `isError`: a query without data drops its error at the start of every read.
+  const ended = `${queryResult.errorUpdateCount} ${queryResult.dataUpdatedAt}`
+  useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session, isQueryFetching, ended)
+  // A widget read a second time for one day (utils/sessionPick, widgetRequest) is subscribed for that read too: an event of either
+  // one reads the widget again, both reads. Only while the answer on screen has that part.
+  const dayWidgetId = sessionDayWidgetId(widgetId)
+  const dayEntry = refreshEntry && queryResult.data?.sessionDayPart ? getRefreshEntry(dayWidgetId) : undefined
+  useWidgetLiveRefresh(dayWidgetId, dayEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session, isQueryFetching, ended)
 
   // Classify the query error as a TIMEOUT (deadline exceeded / canceled / 503/504) vs a
   // hard error, reusing the Freshness layer's `isTimeoutError` classifier (WidgetStates).
@@ -512,8 +506,8 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
 
   // WHAT A FORM WAS OPENED FOR: its read key without what an action handed the page. That value is the answer to something the person
   // did on this very page, not another object, so a form keyed by this stays, with what is typed in it, when the value comes or goes.
-  const openedFor = scope !== 'chrome' && Object.keys(actionExtras).length > 0
-    ? JSON.stringify(widgetQueryKey(widgetEndpoint, buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, pageFragmentExtras, pageDefaults)))
+  const openedFor = extrasInBody
+    ? JSON.stringify(widgetQueryKey(widgetEndpoint, buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, EMPTY_ACTION_EXTRAS, pageDefaults)))
     : widgetId
 
   return {

@@ -36,6 +36,8 @@ export type ResourcesRefs = {
 }
 
 export interface Widget<WidgetDataType = unknown> {
+  /** Not from the server's answer as it is: the second read of one day (utils/sessionPick), attached by hooks/widgetRequest. */
+  sessionDayPart?: { day: string; widgetData: unknown }
   apiVersion: string
   kind: string
   code?: number

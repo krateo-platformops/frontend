@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fetchConfig } from './ConfigContext'
-import { readConfig, startEarlyConfigRead, takeEarlyConfigRead } from './configRead'
+import { CONFIG_LIMIT_MS, readConfig, startEarlyConfigRead, takeEarlyConfigRead } from './configRead'
 
 const PRESET = { api: { INIT: '/init' }, login: { name: 'Preset' }, params: {} }
 let answers: Record<string, () => Response>
@@ -45,6 +45,37 @@ describe('the start-up read of config.json and brand.json', () => {
     const read = readConfig()
     await expect(read.configJson).rejects.toThrow('Failed to fetch config')
     await expect(read.full).rejects.toThrow('Failed to fetch config')
+  })
+
+  it('a config.json that holds no settings is an error, not a portal without services', async () => {
+    for (const body of ['{}', 'null', '"text"', '<!DOCTYPE html>']) {
+      answers['/config/config.json'] = () => new Response(body, { status: 200 })
+      // eslint-disable-next-line no-await-in-loop -- one answer after the other, on purpose
+      await expect(readConfig().full).rejects.toThrow()
+    }
+  })
+
+  it('a config.json that never answers is given up, and its request ended; a brand.json that never answers is the default look', async () => {
+    vi.useFakeTimers()
+    try {
+      const signals: (AbortSignal | undefined)[] = []
+      let hangs = '/config/config.json'
+      vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
+        if (path !== hangs) { return Promise.resolve(answers[path]()) }
+        signals.push(init?.signal ?? undefined)
+        return new Promise(() => undefined)
+      }))
+      const given = expect(readConfig().full).rejects.toThrow('no answer in time')
+      await vi.advanceTimersByTimeAsync(CONFIG_LIMIT_MS)
+      await given
+      expect(signals[0]?.aborted).toBe(true)
+      hangs = '/config/brand.json'
+      const read = readConfig().full
+      await vi.advanceTimersByTimeAsync(CONFIG_LIMIT_MS)
+      expect(await read).toEqual(PRESET)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('the provider takes the early read once: two files for start-up and the provider together, and a later ask reads again', async () => {

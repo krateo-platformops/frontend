@@ -257,7 +257,7 @@ const PAGE_ADDRESSES = `
   /access-requests /agents /agents/{namespace}/{name} /agents/new /agents/policies /agents/policies/new /alerts /alerts/{namespace}/{name}
   /alerts/new /audit /blueprint-builder /blueprints /blueprints/{namespace}/{name} /blueprints/{namespace}/{name}/new /blueprints/onboard
   /clusters /clusters/{namespace}/{name} /clusters/register /compositions /compositions/{namespace}/{name} /controller-builder
-  /controller-builder/configure/{namespace}/{name} /dashboard /groups /groups/{id} /incidents /incidents/{namespace}/{name} /marketplace
+  /controller-builder/configure/{namespace}/{name} /controller-pools/{poolNamespace}/{poolName} /dashboard /groups /groups/{id} /incidents /incidents/{namespace}/{name} /marketplace
   /marketplace/{name} /marketplace/{name}/install /observability /observability/components/{name} /observability/traces/{traceId}
   /portal-builder /resources/{namespace}/{group}/{version}/{plural}/{name} /reviews /reviews/proposals/{name} /reviews/runs/{name} /search
   /service-desk /service-desk/{namespace}/{name} /service-desk/new /settings /settings/access/{username} /settings/access/{username}/change
@@ -266,8 +266,8 @@ const PAGE_ADDRESSES = `
 `.trim().split(/\s+/)
 
 describe('Breadcrumb — no word of a page address is drawn as it is in the address', () => {
-  // The first-level pages the nav labels. `resources` is none of them: it has no page of its own.
-  const sections = [...new Set(PAGE_ADDRESSES.map((address) => address.split('/')[1]))].filter((section) => section !== 'resources')
+  // The first-level pages the nav labels. `resources` and `controller-pools` are none of them: they have no page of their own.
+  const sections = [...new Set(PAGE_ADDRESSES.map((address) => address.split('/')[1]))].filter((section) => !['controller-pools', 'resources'].includes(section))
   const routes = sections.map((section) => route(`/${section}`, `The ${section} page`))
 
   it('names every fixed word of every address, and leaves every name alone', () => {
@@ -291,7 +291,7 @@ describe('Breadcrumb — no word of a page address is drawn as it is in the addr
       drawn += 1
       cleanup()
     }
-    expect(drawn).toBe(31)
+    expect(drawn).toBe(32)
     expect(raw).toEqual([])
   })
 })

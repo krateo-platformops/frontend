@@ -28,14 +28,15 @@
  * portal cached in this tab — read with a token, possibly showing more — can be served here.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 
 import LeaveGuard from '../components/LeaveGuard'
 import WidgetRenderer from '../components/WidgetRenderer'
 import { PublicPageNotShared, PublicPageUnavailable, PublicServingOff } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
-import { PageRootProvider } from '../context/PageRootContext'
+import { clearFragment } from '../context/pageFragment'
+import { PageRootProvider, useNewLink } from '../context/PageRootContext'
 import { WidgetScopeProvider } from '../context/WidgetScopeContext'
 import { t } from '../i18n'
 import { LanguageSwitchHere } from '../i18n/browserLocale'
@@ -63,6 +64,15 @@ const createPublicQueryClient = () => new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false, staleTime: 30 * 1000 } },
 })
 
+/**
+ * Beside a state that replaces the page, PageRoot included: the address is clean. It runs when the state
+ * appears, so a newer link, which takes the state away, is read before it is cleaned.
+ */
+const AddressCleaned = () => {
+  useLayoutEffect(() => { clearFragment('all') }, [])
+  return null
+}
+
 export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
   const { config } = useConfigContext()
   const [queryClient] = useState(createPublicQueryClient)
@@ -74,8 +84,19 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
     postAllowlist: parsePublicPostPaths(allowlist),
   }), [allowlist])
 
-  if (state === 'serving-off') { return <main className={styles.page}><LanguageSwitchHere /><PublicServingOff /></main> }
-  if (state === 'not-shared' || !endpoint) { return <main className={styles.page}><LanguageSwitchHere /><PublicPageNotShared /></main> }
+  // The root's renderer is unmounted while P3 shows. Resetting the cache puts its query back to
+  // pending, so the renderer mounts to its skeleton and reads the root again, rather than showing
+  // the 503 it remembers.
+  const retry = () => {
+    void queryClient.resetQueries()
+    setState('page')
+  }
+  // A newer link of this page, opened over one of the states below: it gets its own try. While the page
+  // itself shows, its PageRoot decides (context/PageRootContext.tsx).
+  useNewLink(() => state !== 'page' && !!endpoint, retry)
+
+  if (state === 'serving-off') { return <main className={styles.page}><AddressCleaned /><LanguageSwitchHere /><PublicServingOff /></main> }
+  if (state === 'not-shared' || !endpoint) { return <main className={styles.page}><AddressCleaned /><LanguageSwitchHere /><PublicPageNotShared /></main> }
 
   const onRootFailed = (status: number | undefined) => {
     if (status === 401) { setState('serving-off') }
@@ -84,14 +105,6 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
     // example mid-roll). Transient, and not a sign-in problem. Reached only after the widget
     // query's own retries (hooks/useWidgetQuery.ts), which a 503 gets.
     if (status === 503) { setState('unavailable') }
-  }
-
-  // The root's renderer is unmounted while P3 shows. Resetting the cache puts its query back to
-  // pending, so the renderer mounts to its skeleton and reads the root again, rather than showing
-  // the 503 it remembers.
-  const retry = () => {
-    void queryClient.resetQueries()
-    setState('page')
   }
 
   return (
@@ -146,10 +159,13 @@ export const PublicRoute = () => {
   const { namespace, slug } = useParams()
   const { config } = useConfigContext()
   const publicNamespace = config?.params.PUBLIC_NAMESPACE
-  if (namespace === undefined && !publicNamespace) {
-    return <main className={styles.page}><PublicPageNotShared subtitle={noPublicNamespace()} /></main>
-  }
   const endpoint = publicPageEndpoint(slug, namespace ?? publicNamespace)
+  // An address that names no page has none to start again: a newer link of it is only cleaned. Without a config
+  // nothing is known yet: the address keeps its values for a reload.
+  useNewLink(() => !endpoint && !!config, () => { clearFragment('all') })
+  if (namespace === undefined && !publicNamespace) {
+    return <main className={styles.page}>{config ? <AddressCleaned /> : null}<PublicPageNotShared subtitle={noPublicNamespace()} /></main>
+  }
   return <PublicPage endpoint={endpoint} key={`${namespace ?? ''}/${slug ?? ''}`} />
 }
 

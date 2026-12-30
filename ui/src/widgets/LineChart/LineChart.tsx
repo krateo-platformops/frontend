@@ -16,7 +16,7 @@ import { formatClock, formatDate, formatFull, formatFullDay } from '../../utils/
 
 import styles from './LineChart.module.css'
 import type { LineChart as WidgetType } from './LineChart.type'
-import { lineSlotLayers } from './lineSlots'
+import { lineSlotLayers, withSlotDomain } from './lineSlots'
 import { plainItems } from './lineTooltip'
 
 export type LineChartWidgetData = WidgetType['spec']['widgetData']
@@ -183,11 +183,8 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
     : undefined
   const tooltip = slots?.tooltip ?? timeTooltip
   const annotations = slots ? [...(timedAnnotations ?? []), ...slots.marks] : timedAnnotations
-  // The scale reads the values of the slots too (lineSlots `valueDomain`), unless the CR sets its own domain.
-  const slotY = (timeScale as { y?: Record<string, unknown> }).y
-  const drawnScale = slots?.yDomain && !slotY?.domain && slotY?.domainMax === undefined && slotY?.domainMin === undefined
-    ? { ...timeScale, y: { nice: true, ...slotY, domain: slots.yDomain } }
-    : timeScale
+  // The scale reads the values of the slots too (lineSlots `valueDomain`), except at a bound the CR sets itself (`withSlotDomain`).
+  const drawnScale = slots?.yDomain ? withSlotDomain(timeScale as { y?: Record<string, unknown> }, slots.yDomain) : timeScale
 
   // The plot is as tall as the author set it: a legend of several rows makes the box taller by the rows beyond the first.
   const legendNames = widgetData.legend === false || !widgetData.colorField ? [] : [...seriesOf(slots?.data ?? timedData, widgetData.colorField), ...Object.keys(widgetData.colorMap ?? {})].map((name) => seriesWord(words, name))

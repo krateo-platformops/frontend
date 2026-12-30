@@ -85,11 +85,12 @@ export const credentialStatus = (acr: string, sessionUsername: string | undefine
   return expiredAt === undefined ? { state: 'none' } : { expiredAt, state: 'expired' }
 }
 
-/** Drop a credential the server refused (an expired one that still looked valid to the clock). */
-export const dropCredential = (acr: string, now: number = Date.now()): void => {
-  const credential = held.get(acr)
-  held.delete(acr)
-  if (credential) { ranOut.set(acr, Math.min(credential.expiresAt, now)) }
+/** Drop the credential the server refused (an expired one that still looked valid to the clock). One held since for the same level stays. */
+export const dropCredential = (sent: Pick<StepUpCredential, 'acr' | 'token'>, now: number = Date.now()): void => {
+  const credential = held.get(sent.acr)
+  if (credential?.token !== sent.token) { return }
+  held.delete(sent.acr)
+  ranOut.set(sent.acr, Math.min(credential.expiresAt, now))
 }
 
 export const clearStepUpCredentials = (): void => {

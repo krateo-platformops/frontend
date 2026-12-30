@@ -12,9 +12,8 @@
  * submits the Form and picks a file for the Upload.
  *
  * The same render proves the rest of the contract: the page renders outside the signed-in shell
- * (no INIT layout is ever fetched, no redirect to /login), the declared fragment keys reach the
- * widgets through the request BODY and never a URL, and the address bar loses them while keeping
- * an anchor.
+ * (no INIT layout is ever fetched, no redirect to /login), the declared fragment keys are in no read,
+ * neither in its URL nor in its body, and the address bar loses them while keeping an anchor.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -275,28 +274,21 @@ describe('a public page in a browser that holds a session token', () => {
     expect(window.location.pathname).toBe('/public/demo')
   })
 
-  it('hands the declared fragment keys to the widgets in the request BODY, never in any URL, and clears them from the address bar', async () => {
+  it('puts the declared fragment keys in no read, neither in the URL nor in the body, and clears them from the address bar', async () => {
     await open('/public/demo#s=S1&t=T1&u=U1&anchor')
     await screen.findByRole('button', { name: /make a change/i })
 
-    // The root is read before its declaration is known: a plain GET with neither value.
-    const [root] = requestsTo('page-demo')
-    expect(root.method).toBe('GET')
-    expect(new URL(root.url).pathname).toBe('/call')
+    // The root and its children read as on any other page: a plain GET /call.
+    for (const name of ['page-demo', 'demo-button', 'demo-table', 'demo-form']) {
+      const [read] = requestsTo(name)
+      expect(read.method, name).toBe('GET')
+      expect(new URL(read.url).pathname, name).toBe('/call')
+    }
 
-    // A child reads through POST /call/read with s and t in the body — and not u, which the page
-    // never declared.
-    const [button] = requestsTo('demo-button')
-    expect(button.method).toBe('POST')
-    expect(new URL(button.url).pathname).toBe('/call/read')
-    const { extras } = JSON.parse(button.body ?? '{}') as { extras: Record<string, unknown> }
-    expect(extras.s).toBe('S1')
-    expect(extras.t).toBe('T1')
-    expect(extras.u).toBeUndefined()
-
+    expect(recorded.length).toBeGreaterThan(5)
     for (const request of recorded) {
-      for (const secret of ['S1', 'T1']) {
-        expect(request.url, `${request.method} ${request.url}`).not.toContain(secret)
+      for (const secret of ['S1', 'T1', 'U1']) {
+        expect(decodeURIComponent(JSON.stringify(request)), `${request.method} ${request.url}`).not.toContain(secret)
       }
     }
 
@@ -381,7 +373,7 @@ describe('what an anonymous read answered decides what the page shows', () => {
     expect(window.location.pathname).toBe('/public/demo')
   }, 30_000)
 
-  it('Retry on the 503 state reads the root again, and the page renders with the link\'s fragment inputs', async () => {
+  it('Retry on the 503 state reads the root again, and the page renders; its reads carry nothing of the link\'s fragment', async () => {
     statusFor['page-demo'] = 503
     await open('/public/demo#s=S1&anchor')
     await screen.findByText('This page is temporarily unavailable', undefined, AFTER_RETRIES)
@@ -393,10 +385,9 @@ describe('what an anonymous read answered decides what the page shows', () => {
     await screen.findByRole('button', { name: /make a change/i })
     expect(requestsTo('page-demo').length).toBeGreaterThan(rootReads)
     expect(screen.queryByText('This page is temporarily unavailable')).toBeNull()
-    // The failed root cleared the address bar; the page still had the value it was opened with.
     const [button] = requestsTo('demo-button')
-    const { extras } = JSON.parse(button.body ?? '{}') as { extras: Record<string, unknown> }
-    expect(extras.s).toBe('S1')
+    expect(button.method).toBe('GET')
+    expect(JSON.stringify(recorded)).not.toContain('S1')
   }, 30_000)
 
   it('503 on a CHILD: that child shows its own timeout state, with its own Retry, in place, and its siblings render', async () => {

@@ -12,6 +12,7 @@
  * WidgetRenderer stand-in prints the scope it is rendered in, and the INIT one projects the shell's
  * `content` slot, as the real Layout widget does when its CR leaves `content` unset.
  */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -63,13 +64,15 @@ const renderAt = (url: string) => {
   setViewportWidth(1440)
   localStorage.setItem('K_user', JSON.stringify({ user: { username: 'admin' } }))
   return render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route element={<ShellRoute />}>
-          <Route element={<WidgetRenderer widgetEndpoint='page-widget' />} path='/compositions/:namespace/:name' />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route element={<ShellRoute />}>
+            <Route element={<WidgetRenderer widgetEndpoint='page-widget' />} path='/compositions/:namespace/:name' />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 

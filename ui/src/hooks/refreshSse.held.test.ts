@@ -227,6 +227,8 @@ describe('snowplow#1324 — `held` stays out of the re-arm decision', () => {
     vi.stubGlobal('fetch', fetchMock)
     const armSpy = vi.spyOn(refreshManager, 'arm')
     const refetch = vi.fn()
+    // the hook also asks /capabilities, once
+    const openings = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/refreshes')).length
 
     recordRefreshHeaders('w', params('dashboard'), callHeaders('k1', DIGEST_A))
     const { rerender, unmount } = renderHook(
@@ -234,7 +236,7 @@ describe('snowplow#1324 — `held` stays out of the re-arm decision', () => {
     )
     await vi.advanceTimersByTimeAsync(500)
     expect(armSpy).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(openings()).toBe(1)
 
     // The refetch resolves with new bytes: new digest, same key and coords. The resolved query
     // re-renders the widget, which reads the entry again.
@@ -243,7 +245,7 @@ describe('snowplow#1324 — `held` stays out of the re-arm decision', () => {
     await vi.advanceTimersByTimeAsync(500)
 
     expect(armSpy).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(openings()).toBe(1)
 
     unmount()
   })

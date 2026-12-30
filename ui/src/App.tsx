@@ -1,8 +1,6 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { Spin } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { createBrowserRouter } from 'react-router'
 // The DOM build of the provider hands the router React's `flushSync`, which the landing redirect uses (components/Shell/NavRoutesPrefetch).
 import { RouterProvider } from 'react-router/dom'
@@ -19,8 +17,10 @@ import ToastHost from './components/ToastHost/ToastHost'
 import { ConfigProvider, useConfigContext } from './context/ConfigContext'
 import { useRoutesContext } from './context/RoutesContext'
 import { ROUTER_ROUTES, RoutesProvider } from './context/RoutesProvider'
-import { FontAwesomeIcon } from './icons/FontAwesomeIcon'
+import { DEFAULT_DOCUMENT_TITLE } from './hooks/useDocumentTitle'
 import { installIcons } from './icons/registry'
+import { SettingsUnreadable } from './startPages/SettingsUnreadable'
+import { StartLoading } from './startPages/StartLoading'
 import { onPersonChange } from './utils/signInSession'
 
 installIcons()
@@ -40,9 +40,14 @@ onPersonChange(() => { queryClient.clear() })
 
 export const AppInitializer: React.FC = () => {
   const { isLoading: isRoutesLoading } = useRoutesContext()
-  const { config, isLoading: isConfigLoading } = useConfigContext()
+  const { config, isLoading: isConfigLoading, refetch } = useConfigContext()
+  const hasConfig = config !== undefined
 
-  // Agentiko's icon in the tab when the agent is licensed, Krateo's otherwise (index.html's default).
+  // The tab carries no name before the settings are read (index.html). A layout effect, so it comes before the shell's own title (useDocumentTitle).
+  useLayoutEffect(() => {
+    if (hasConfig) { document.title = DEFAULT_DOCUMENT_TITLE }
+  }, [hasConfig])
+  // Agentiko's icon in the tab when the agent is licensed, Krateo's otherwise; nobody's until the settings are read (index.html).
   useLicenceFavicon(config?.api)
   // A logo or symbol saved in Settings has the last word on the tab icon.
   useSavedFavicon(config)
@@ -59,15 +64,14 @@ export const AppInitializer: React.FC = () => {
   const [router] = useState(() => createBrowserRouter(ROUTER_ROUTES))
 
   // /logout needs neither: it must work while the config is still being asked for, or cannot be read.
-  if ((isRoutesLoading || isConfigLoading) && window.location.pathname !== '/logout') {
-    return (
-      <div className={styles.loading}>
-        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
-      </div>
-    )
+  if (window.location.pathname !== '/logout') {
+    if (isRoutesLoading || isConfigLoading) { return <StartLoading /> }
+    // Before any page runs: every one of them reads the settings.
+    if (!hasConfig) { return <SettingsUnreadable onRetry={refetch} /> }
   }
 
-  return <RouterProvider router={router} />
+  // What broke is said by the route's own page (startPages/CrashPage) and logged once, by the root (index.tsx), so the router logs nothing.
+  return <RouterProvider onError={() => undefined} router={router} />
 }
 
 const App: React.FC = () => {

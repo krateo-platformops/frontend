@@ -71,6 +71,20 @@ const printConfigPlugin = () => ({
 export const renderBuiltUrl = (_filename: string, { hostType }: { hostType: 'css' | 'html' | 'js' }) =>
   (hostType === 'html' ? undefined : { relative: true })
 
+/*
+ * THE STYLESHEETS DO NOT HOLD BACK THE FIRST TEXT. A stylesheet named in the head stops the browser from drawing anything until it is there,
+ * the text index.html carries included: one that hangs left the previous page's colour on the screen, with nothing to read. So the built page
+ * asks for each at once (`preload`, the priority it had) and names it for print only, which holds nothing back. The program
+ * puts them in force and waits for them before it draws (src/startPages/startPage.ts), so the portal is never seen without its look; one that
+ * cannot be had is let go, as a browser does. The program does it, and not a handler on the tag, because a gateway's `script-src` may forbid
+ * those. The build only: the dev server puts the styles in through scripts. And only a page with the start page (`data-start`, index.html):
+ * on any other one (visual/index.html) nothing would put the stylesheets in force.
+ */
+export const releaseStylesheets = (html: string): string => (!/<html\b[^>]*\sdata-start\b/.test(html) ? html : html.replace(
+  /<link rel="stylesheet" crossorigin href="([^"]+)">/g,
+  (_tag, href: string) => `<link rel="preload" as="style" crossorigin href="${href}">\n    <link rel="stylesheet" crossorigin href="${href}" media="print" data-start-style>`,
+))
+
 // Optional upstream base for the dev-only Autopilot same-origin proxy (see server.proxy below).
 const autopilotProxyTarget = process.env.VITE_AUTOPILOT_PROXY_TARGET
 
@@ -118,6 +132,7 @@ export default defineConfig({
       },
     }),
     printConfigPlugin(),
+    { apply: 'build', name: 'release-stylesheets', transformIndexHtml: { handler: releaseStylesheets, order: 'post' } },
   ],
   server: {
     port: 4000,

@@ -80,6 +80,8 @@ export type AuthModeType = {
     displayName: string
     /** Optional catalog key authn passes through from the config (authn: only when set); resolved by strategyLabel. */
     displayNameKey?: string
+    /** Optional values for the message `displayNameKey` names (`{"name": "Corp"}` for "Sign in with {name}"). A value the message needs and does not get shows `displayName`. */
+    displayNameParams?: Record<string, string>
     textColor: string
     backgroundColor: string
   }

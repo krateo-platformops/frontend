@@ -16,7 +16,6 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { RouteObject } from 'react-router'
 
 import { mergeShellChildren } from '../../builders/host/builderRoutes'
-import { parseFragment } from '../../context/pageFragment'
 import { outsideReservedSpace } from '../../context/reservedSpace'
 import { normalizeRouteParameters, pageMatchAt, SHELL_ROUTE_ID } from '../../context/routePath'
 import { type AppRoute, createRoute, type DeniedRoute, substituteEndpointParams } from '../../context/RoutesContext'
@@ -96,9 +95,7 @@ export const startPageRead = (queryClient: QueryClient, routes: readonly AppRout
   const search = new URLSearchParams(targetQuery)
   prefetchPage(queryClient, endpoint, {
     baseUrl: env.baseUrl,
-    childExtrasParam: (fragmentExtras) => buildExtrasParam(search, page.params, env.displayName, env.username, env.injectIdentity, undefined, fragmentExtras),
     extrasParam: buildExtrasParam(search, page.params, env.displayName, env.username, env.injectIdentity),
-    fragment: parseFragment(here.hash),
     isWanted: () => {
       const now = where()
       // Still on `/` while the redirect to this page is on its way counts as showing it.

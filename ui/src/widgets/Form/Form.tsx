@@ -1,7 +1,7 @@
 import { Alert, Form as AntdForm, Result, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
@@ -19,6 +19,7 @@ import { AttentionStatus } from './AttentionStatus'
 import { ChangeReview } from './ChangeReview'
 import { withoutListedChanges, withResolvedChanges } from './confirmationChanges'
 import { withResolvedFields } from './confirmationFields'
+import { withControlDefaults } from './controlDefaults'
 import { DraftStatus, RestoredDraft } from './DraftStatus'
 import { DrawerFooter } from './DrawerFooter'
 import { EditRequestContext, type EditRequest } from './editRequest'
@@ -40,7 +41,7 @@ import { FooterNotice, FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { submittedValues } from './hiddenFields'
-import { labelledOptionsProblem } from './labelledOptions'
+import { labelledOptionsProblem, recordSchemaLabels } from './labelledOptions'
 import { isFramedSchema } from './outlineModel'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
@@ -252,6 +253,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // The RESTActions a field's `resourceRefId` can name (see useFieldOptions.ts), and
   // what those fields showed — the labels the Review prints, the closed lists values must be in.
   const [optionRegistry] = useState(createOptionRegistry)
+  // The schema's own labelled choices are remembered too: a later schema may no longer offer one a person has picked.
+  useEffect(() => { recordSchemaLabels(jsonSchema, optionRegistry) }, [jsonSchema, optionRegistry])
   const { fieldLabels, fieldLabelsVersion } = useFieldLabelRegistry()
   const formRefs = useMemo(() => ({ deniedRefIds, fieldLabels, options: optionRegistry, resourcesRefs }), [deniedRefIds, fieldLabels, optionRegistry, resourcesRefs])
 
@@ -290,17 +293,17 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // wins, while fresh schema/options still flow in through the normal re-render.
   const startFormAgain = useStartAgain(form, { initialValues, jsonSchema, secretPaths }, drafts.succeeded)
   const lastSeededInitialsRef = useRef(effectiveInitialValues)
-  useEffect(() => {
+  // Before the browser paints, and the changes are counted again at once: a new answer is no change of the person's, not even for one frame.
+  const [seeds, setSeeds] = useState(0)
+  useLayoutEffect(() => {
     if (lastSeededInitialsRef.current === effectiveInitialValues) { return }
     lastSeededInitialsRef.current = effectiveInitialValues
     if (edited()) { return }
     form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value }))); drafts.rebase()
+    setSeeds((count) => count + 1)
   }, [drafts, effectiveInitialValues, form, edited])
 
   useCheckOpenValues(form, { edited, sync: attention.sync, values: effectiveInitialValues })
-
-  // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, effectiveInitialValues, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
@@ -308,14 +311,22 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // The notice that stands in place of the source's texts has its own Try again, so the greyed Submit does not offer a second one.
   const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
   const liveValues = useMemo(
-    () => storeValues && convertDayjsToISOString(submittedValues(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema, secretPaths)),
-    [storeValues, form, jsonSchema, secretPaths],
+    () => storeValues && convertDayjsToISOString(submittedValues(form.getFieldsValue() as Record<string, unknown>, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema, secretPaths)),
+    // seeds, storeValues: the form is read here, and these two say that it holds something else
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seeds, storeValues, form, jsonSchema, secretPaths],
   )
-  const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
+  // One count of changes for the footer, the bar and the primary button (`submitDisabledWhenPristine`), against one opening state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- seeds, storeValues: as above
+  const openedWith = useMemo(() => (jsonSchema?.properties ? effectiveInitialValues : withControlDefaults(form, effectiveInitialValues)), [seeds, storeValues, effectiveInitialValues, form, jsonSchema])
+  const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: openedWith, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline, and the wait is over.
   const submitFailure = useSubmitFailure(uid, () => { setAwaitingEvent(false) })
-  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
+  const pageChanges = useUnsavedChanges({ enabled: (!!unsavedChangesBar || !!submitDisabledWhenPristine) && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: openedWith, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
+
+  // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
+  const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, pristine: !!submitDisabledWhenPristine && (liveChanges ?? pageChanges)?.changed === 0, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, typedConfirmation })
 
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
   useReportFormPhases(formId, { notOffered: !formResult && !!shownResult, result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
@@ -572,8 +583,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
-    if (barChanges && !reviewing) {
-      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={discarding(() => { form.resetFields() })} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry} />
+    if (unsavedChangesBar && pageChanges && !reviewing) {
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={pageChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={discarding(() => { form.resetFields() })} submitDisabled={submitBlocked} submitDisabledReason={submitDisabledReason} submitRetry={sourceUnavailable ? undefined : submitRetry} />
     }
   }
 

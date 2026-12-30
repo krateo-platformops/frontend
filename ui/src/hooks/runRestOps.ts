@@ -34,14 +34,14 @@ import { getResourceRef } from '../utils/utils'
 import { fromFormFlag, reopenableOf } from './actionStepUp'
 import type { AwaitStep } from './awaitStep'
 import { writeTargetName } from './callPath'
-import { recheckBeforeSend, type ReadAnswers } from './readFirst'
+import { looksOfSet, type ReadAnswers } from './readFirst'
 import { runRestSet, type WriteOp } from './runRestSet'
 import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { buildPayloadDetailed, interpolateRedirectUrl, templateBodyOf, updateNameNamespace } from './useHandleActions'
 
 /** What the person confirmed, to be compared with what is built again right before the send: the requests themselves, in order. */
-const comparable = (ops: readonly WriteOp[] | null): unknown => ops?.map(({ path, payload, verb }) => ({ path, payload, verb })) ?? null
+const comparable = (ops: readonly WriteOp[]): unknown[] => ops.map(({ path, payload, verb }) => ({ path, payload, verb }))
 
 export const runRestOps = async (
   action: WidgetAction & { type: 'rest' },
@@ -102,23 +102,19 @@ export const runRestOps = async (
   // An entry with `when` joins the set only where its expression is true for the submitted values (`.json`): one submit
   // can choose between sets of writes. Decided before anything is built or sent; an expression that cannot be
   // evaluated dispatches NOTHING, like any other config error.
+  const joins = async (op: (typeof ops)[number], answers: ReadAnswers | undefined): Promise<boolean> =>
+    !op.when || (await ctx.resolveJq(op.when, answers === undefined ? { json: customPayload ?? {} } : { json: customPayload ?? {}, read: answers })) === true
   const liveOps: typeof ops = []
   for (const op of ops) {
-    if (!op.when) {
-      liveOps.push(op)
-      continue
-    }
-    let verdict: unknown
     try {
       // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
-      verdict = await ctx.resolveJq(op.when, read === undefined ? { json: customPayload ?? {} } : { json: customPayload ?? {}, read })
+      if (await joins(op, read)) { liveOps.push(op) }
     } catch (error) {
       if (sessionEndedOf(error)) { throw error }
       fail(t('app.common.actions.ops.when-failed', { id: op.resourceRefId }))
 
       return
     }
-    if (verdict === true) { liveOps.push(op) }
   }
 
   // Resolve + validate EVERY entry's ref BEFORE building anything: a config error anywhere
@@ -147,11 +143,16 @@ export const runRestOps = async (
   // order): the entry's OWN payload/payloadToOverride (not the action's) build via the existing buildPayload
   // against the SAME submitted values (customPayload), the element standing in for the array field.
   // Built from the answers of `readFirst` (none without it); built again right before the send, with the same `at`, to be compared.
-  const buildWriteOps = async (again: ReadAnswers | undefined, at: Date): Promise<WriteOp[] | null> => {
+  // `from` on a second build: an entry with a write (or a wait) still to come decides its `when` again, and null says that it no longer joins;
+  // the entries that are done stay as they were.
+  const buildWriteOps = async (again: ReadAnswers | undefined, at: Date, from?: number): Promise<WriteOp[] | null> => {
     const writeOps: WriteOp[] = []
     for (const [index, op] of liveOps.entries()) {
       const target = targets[index]
+      const start = writeOps.length
       if (target === null) {
+        // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
+        if (from !== undefined && start > from && !(await joins(op, again))) { return null }
         // A wait goes right after the last write made before it. With none before it (an empty fan-out) nothing was sent that could be waited for: it is passed over.
         const lastWrite = writeOps.at(-1)
         if (lastWrite) { writeOps[writeOps.length - 1] = { ...lastWrite, waitAfter: [...(lastWrite.waitAfter ?? []), { before: again, json: customPayload ?? action.payload ?? {}, spec: op.await as AwaitStep['spec'] }] } }
@@ -184,6 +185,8 @@ export const runRestOps = async (
           : undefined
         writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(onError ? { onError } : {}), ...(op.okStatuses?.length ? { okStatuses: op.okStatuses.map(Number) } : {}), ...(secrets ? { secretValues: secrets } : {}) })
       }
+      // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
+      if (from !== undefined && writeOps.length > Math.max(start, from) && !(await joins(op, again))) { return null }
     }
     return writeOps
   }
@@ -197,8 +200,18 @@ export const runRestOps = async (
     return
   }
 
+  const rebuild = async (again: ReadAnswers, from: number): Promise<unknown[] | null> => {
+    // Before the first write an entry that was left out may join now: that is not what the person confirmed.
+    for (const op of from === 0 ? ops.filter((entry) => !liveOps.includes(entry)) : []) {
+      // eslint-disable-next-line no-await-in-loop -- one evaluation per entry, in order
+      if (await joins(op, again)) { return null }
+    }
+    const built = await buildWriteOps(again, stampedAt, from)
+
+    return built && comparable(built)
+  }
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...(action.readFirst && read !== undefined ? { beforeSend: () => recheckBeforeSend(action.readFirst!, customPayload ?? {}, ctx, async (again) => comparable(await buildWriteOps(again, stampedAt)), comparable(writeOps)) } : {}), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, ...fromFormFlag(runtime), reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr, ...looksOfSet(action.readFirst, read, customPayload ?? {}, ctx, rebuild, comparable(writeOps)), ...(action.successMessage ? { successMessage: { json: omitSecretPaths<Record<string, unknown>>(customPayload ?? {}, runtime.secretPaths ?? []), text: action.successMessage } } : {}) })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

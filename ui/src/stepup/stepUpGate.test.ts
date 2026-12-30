@@ -207,7 +207,7 @@ describe('stepUpRefusalOf', () => {
   })
 
   it('a 403 naming it after a step-up credential WAS sent is an ordinary refusal: no loop', () => {
-    expect(stepUpRefusalOf(403, demand, { acr: 'gold' })).toBeNull()
+    expect(stepUpRefusalOf(403, demand, { acr: 'gold', token: 't' })).toBeNull()
   })
 
   it('a 401 StepUpRequired enters the flow', () => {
@@ -221,11 +221,11 @@ describe('stepUpRefusalOf', () => {
 
   it('a 401 for a request that carried the step-up token is an expired step-up, even with no reason: ask again, saying when it ran out', () => {
     holdCredential({ acr: 'gold', expiresAt: NOW + 1, token: 't', username: 'u' })
-    expect(stepUpRefusalOf(401, {}, { acr: 'gold' }, NOW)).toEqual({ acr: 'gold', expiredAt: NOW, kind: 'require' })
+    expect(stepUpRefusalOf(401, {}, { acr: 'gold', token: 't' }, NOW)).toEqual({ acr: 'gold', expiredAt: NOW, kind: 'require' })
   })
 
   it('a SECOND StepUpRequired right after a verification is a dead end, not a third prompt', () => {
-    expect(stepUpRefusalOf(401, { details: { causes: [{ reason: 'StepUpRequired' }] } }, { acr: 'gold' })).toEqual({ kind: 'dead-end' })
+    expect(stepUpRefusalOf(401, { details: { causes: [{ reason: 'StepUpRequired' }] } }, { acr: 'gold', token: 't' })).toEqual({ kind: 'dead-end' })
   })
 
   it('other statuses are untouched', () => {

@@ -209,6 +209,23 @@ SpanName = 'krateo.agentiko.claim.unbacked'
 GROUP BY SpanAttributes['krateo.agentiko.claim.family'], SpanAttributes['krateo.agentiko.claim.outcome']
 ```
 
+## The counted span: `krateo.live.list.dropped`
+
+Outside the SLI. The live-update list the portal sends to snowplow's `/refreshes` has limits: 16,384 bytes and 512
+entries, or what snowplow names in `X-Snowplow-Refreshes-Max-Bytes` and `X-Snowplow-Refreshes-Max-Entries` (it has to
+list both in its CORS exposed headers where the portal is on another origin). Parts left out of the list get no events.
+The portal says so in the browser console and with one span per page and outcome, once the list
+has been the same for five seconds, under the tracer `krateo-live-list`:
+
+| attribute | values |
+|---|---|
+| `http.route` | the templated route |
+| `krateo.live.armed` | how many parts asked to be updated |
+| `krateo.live.subscribed` | how many are subscribed (0: the list was refused) |
+| `krateo.live.cause` | `bytes`, `entries`, `refused` |
+
+Status `ERROR`. snowplow forwards it only once its own allowlist names it.
+
 ## The A2A span: `krateo.agentiko.a2a`
 
 Outside the SLI. One span per JSON-RPC call the portal makes to Agentiko's A2A endpoint

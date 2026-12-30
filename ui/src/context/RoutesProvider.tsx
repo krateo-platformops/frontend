@@ -19,6 +19,7 @@ import Login from '../pages/Login'
 import Logout from '../pages/Logout'
 import Profile from '../pages/Profile'
 import PublicRoute, { PUBLIC_ROUTE_PATHS } from '../public/PublicPage'
+import { RouteCrash } from '../startPages/CrashPage'
 
 import { PageParamsProvider } from './PageParamsContext'
 import { outsideReservedSpace } from './reservedSpace'
@@ -92,11 +93,15 @@ const defaultRoutes: RouteObject[] = [
 
 /**
  * What the router is built from, once (App.tsx): the table above with the shell's children replaced
- * by ShellRoutes, which serves them, as the context's `routes` holds them at each render.
+ * by ShellRoutes, which serves them, as the context's `routes` holds them at each render. Each has the
+ * portal's own page for an error while it is drawn; without one the router shows its own, with program lines.
  */
-export const ROUTER_ROUTES: RouteObject[] = defaultRoutes.map((route) => (route.id === SHELL_ROUTE_ID
-  ? { ...(route as NonIndexRouteObject), children: [{ element: <ShellRoutes />, path: '*' }] }
-  : route))
+export const ROUTER_ROUTES: RouteObject[] = defaultRoutes.map((route) => ({
+  ...(route.id === SHELL_ROUTE_ID
+    ? { ...(route as NonIndexRouteObject), children: [{ element: <ShellRoutes />, path: '*' }] }
+    : route),
+  errorElement: <RouteCrash />,
+}))
 
 export const RoutesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [routes, setRoutes] = useState<RouteObject[]>(defaultRoutes)

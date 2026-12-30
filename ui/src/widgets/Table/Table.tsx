@@ -154,7 +154,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const serviceUnavailable = useServiceUnavailable()
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns: allColumns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns: allColumns = [], dataSource, emptyText, exportDisabledReason, exportIncompleteReason, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
   // The table's own width, which the text columns of a truncating table share (columnLayout).
   const { ref: measureRef, width: containerWidth } = useMeasuredWidth<HTMLDivElement>()
   // `exportOnly` columns are for the export alone: the table draws, measures and sizes the others.
@@ -303,7 +303,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // where it scrolled away with that column.
   const exportControl = exportable === false || !exportRequestFor || buildExportRequest(allColumns, 'csv') === null
     ? null
-    : <TableExportControl columns={allColumns} exportRequestFor={exportRequestFor} />
+    : <TableExportControl columns={allColumns} exportRequestFor={exportRequestFor} incompleteReason={exportIncompleteReason} lockedReason={exportDisabledReason} />
 
   // `rowActions` (#700) — only when the widget has a way to fire them (the Table wrapper below), so
   // a Table without them lays out, and renders, exactly as it did.

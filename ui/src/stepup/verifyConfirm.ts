@@ -35,6 +35,12 @@ export interface VerifyRequest {
   reopen: PendingAction | null
   /** The action fires from a Form (hooks/actionStepUp.ts fromFormOf): the blocked view says that going to the full page loses what was entered, and the way back says nothing was kept. */
   fromForm?: boolean
+  /** Ops of a write set already written before the one that asks (not rolled back): the dialog says so in place of "nothing was changed", and offers no full page (leaving would drop the ops still missing). */
+  applied?: number
+  /** Called when the dialog ends because the verification isn't possible, with another window saying why; never for a person who cancels or doesn't answer. */
+  onNotPossible?: () => void
+  /** Asked right before the dialog opens, which can be long after it was asked for (hooks/confirmTurn.ts): is the person who is to verify still the one signed in? */
+  samePerson?: () => boolean
 }
 
 /** The part of antd's `modal` this needs. */
@@ -59,14 +65,19 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
   typed?: { refresh?: () => void }
 }): Promise<boolean> => {
   let offer: StepUpOffer = await resolveStepUpOffer(authnBase)
+  if (request.samePerson?.() === false) { return false }
   if (!offer.ok && offer.reason === 'not-configured') {
+    request.onNotPossible?.()
     showStepUpNotice(noticeForNoOffer(offer))
     return false
   }
 
   return new Promise<boolean>((resolve) => {
     let settled = false
-    let view: VerifyView = offer.ok ? 'needs' : 'unreachable'
+    // A dialog that waited for its turn (hooks/confirmTurn.ts) can find the level verified meanwhile: it starts at the confirm step.
+    const alreadyHeld = credentialStatus(request.acr, getUserInfo().username).state === 'valid'
+    const unverified: VerifyView = offer.ok ? 'needs' : 'unreachable'
+    let view: VerifyView = alreadyHeld ? 'verified' : unverified
     let session: PopupSession | null = null
     const live: { timer?: ReturnType<typeof setTimeout>; instance?: ReturnType<ConfirmHost['confirm']> } = {}
     let username: string | undefined
@@ -81,9 +92,9 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
     const render = (): ModalFuncProps => {
       const status = credentialStatus(request.acr, getUserInfo().username)
       const verified = view === 'verified' && status.state === 'valid' ? verifiedLineOf(status.credential, getLocale()) : undefined
-      return verifyDialogProps(view, base(verified), { expiredAt: request.expiredAt, fromForm: request.fromForm, label: request.label, locale: getLocale(), username }, {
+      return verifyDialogProps(view, base(verified), { applied: request.applied, expiredAt: request.expiredAt, fromForm: request.fromForm, label: request.label, locale: getLocale(), username }, {
         onCancel: () => { handlers.cancel() },
-        onFullPage: () => { handlers.fullPage() },
+        ...(request.applied ? {} : { onFullPage: () => { handlers.fullPage() } }),
         onOk: (close) => { handlers.ok(close) },
       })
     }
@@ -105,7 +116,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
         live.instance?.destroy()
         settle(false)
         // Said, and held until closed: the dialog is gone, and what was filled in behind it is still there. Nothing was sent: this dialog never sends.
-        showTimeoutNotice('verify', { action: request.label })
+        showTimeoutNotice('verify', { action: request.label, ...(request.applied ? { applied: request.applied } : {}) })
       }, timeoutMs)
     }
     const show = (next: VerifyView) => {
@@ -118,6 +129,12 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
       settle(value)
     }
 
+    /** Another window says why the verification isn't possible. */
+    const endNotPossible = (close: () => void) => {
+      request.onNotPossible?.()
+      end(close, false)
+    }
+
     const refreshOffer = async (close: () => void) => {
       offer = await resolveStepUpOffer(authnBase)
       if (offer.ok) {
@@ -126,7 +143,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
       }
       if (offer.reason === 'not-configured') {
         showStepUpNotice(noticeForNoOffer(offer))
-        end(close, false)
+        endNotPossible(close)
         return
       }
       show('unreachable')
@@ -148,7 +165,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
         }
         if (outcome.kind === 'unavailable') {
           showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') })
-          end(close, false)
+          endNotPossible(close)
           return
         }
         switch (outcome.reason) {
@@ -158,13 +175,15 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
             return
           case 'not-configured':
           case 'cannot-reach':
-            showStepUpNotice({ kind: outcome.reason })
-            end(close, false)
+            showStepUpNotice(outcome.reason === 'cannot-reach' && request.applied
+              ? { kind: 'failed', text: t('app.stepup.cannot-reach.partial', { applied: request.applied }), title: t('app.stepup.cannot-reach.title') }
+              : { kind: outcome.reason })
+            endNotPossible(close)
             return
           case 'blocked':
             // The account is blocked: said once, with no Verify again, whatever the method.
             showStepUpNotice({ kind: 'failed', text: t('app.auth.login-failure.account-blocked'), title: t('app.auth.login-failure.title.escalate') })
-            end(close, false)
+            endNotPossible(close)
             return
           case 'session-ended':
             // The sign-in was ended: no Verify again. A signed-in page raises its sign-in surface (the transport's); a page
@@ -172,7 +191,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
             if (onSessionEnded) { onSessionEnded() } else {
               showStepUpNotice({ kind: 'failed', text: t('app.auth.login-failure.session-ended'), title: t('app.auth.failure.session-ended.title') })
             }
-            end(close, false)
+            endNotPossible(close)
             return
           case 'unreachable':
             show('unreachable')

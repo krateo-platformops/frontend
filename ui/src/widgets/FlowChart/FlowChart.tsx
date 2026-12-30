@@ -180,7 +180,7 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   // The canvas is as wide as the drawing the LAYOUT made (`drawn`, reported after each placement),
   // not architectureFit's arithmetic, which is under by a lane where an edge skips a rank.
   const scrollWidth = Math.ceil((drawn ? drawn[0] : (wrap ?? fit).size[0]) + 2 * NATURAL_PADDING)
-  const scrollProps = scrolls ? { 'aria-label': 'Diagram, scrolls horizontally', role: 'region', tabIndex: 0 } : {}
+  const scrollProps = scrolls ? { 'aria-label': t('app.widgets.flowchart.scrolls'), role: 'region', tabIndex: 0 } : {}
 
   if (empty) {
     return <WidgetEmpty description={t('app.widgets.flow.none')} />
