@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useConfigContext } from '../../context/ConfigContext'
 import { offerableRoutes } from '../../context/routePath'
 import { createRoute, useRoutesContext } from '../../context/RoutesContext'
+import { useInPageContent } from '../../context/WidgetScopeContext'
 import { useTranslation } from '../../i18n'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { spacing } from '../../theme/tokens'
@@ -106,6 +107,10 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   const { menuRoutes, registerRoutes, updateMenuRoutes } = useRoutesContext()
   const { config } = useConfigContext()
   const namespace = config?.params.FRONTEND_NAMESPACE
+  // A Menu inside a page's content is that page's own menu, not the navigation: it neither writes the routes nor redirects `/`.
+  // Two Menus writing one shared route list replaced each other's routes on every render, a loop that took the sidebar down
+  // (frontend#1531). It is drawn on the page's ground, not with the sidebar's colours made for the dark rail (frontend#1548).
+  const inPage = useInPageContent()
 
   // Nav data is inline on widgetData.items (the folded form) — the single route source.
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
@@ -117,7 +122,9 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   )
   // A path claimed by more than one page (the same page generated into each tenant's namespace) opens exactly one of them. One
   // message in the console names the path, the page that opens and the others, once per distinct claim and not on every render.
-  useEffect(() => { reportPathClaims(claims) }, [claims])
+  useEffect(() => {
+    if (!inPage) { reportPathClaims(claims) }
+  }, [claims, inPage])
   // The failed entry whose explanation is open. Not in the collapsed icon rail: antd's own tooltip
   // shows the label there, and the label carries the explanation.
   const [explained, setExplained] = useState<string>()
@@ -126,23 +133,23 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   }, [])
 
   useEffect(() => {
-    if (routes.length > 0) {
+    if (!inPage && routes.length > 0) {
       if (mayWritePersonalData()) { localStorage.setItem('routes', JSON.stringify(routes)) }
       updateMenuRoutes(routes, denied, landing)
       // Register param-capable React-Router routes from the nav — the INIT route
       // source that replaces the routes-loader. registerRoutes dedups by path.
       registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     }
-  }, [routes, denied, landing, updateMenuRoutes, registerRoutes])
+  }, [routes, denied, inPage, landing, updateMenuRoutes, registerRoutes])
 
   useEffect(() => {
-    if (location.pathname === '/' && menuRoutes.length > 0) {
+    if (!inPage && location.pathname === '/' && menuRoutes.length > 0) {
       // `/?projects=…` is a legitimate landing URL (a shared, project-scoped link), so the
       // redirect to the landing page must keep the scope rather than drop it on arrival.
       // With no declared landing, the first page this person is not known to be refused.
       void navigate(carryScopeParams(landing ?? (offerableRoutes(menuRoutes, denied)[0] ?? menuRoutes[0]).path))
     }
-  }, [denied, landing, location.pathname, menuRoutes, navigate])
+  }, [denied, inPage, landing, location.pathname, menuRoutes, navigate])
 
   const { t } = useTranslation()
   const menuItems: ItemType[] = useMemo(
@@ -180,7 +187,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   const nav = (
     <AntdMenu
       {...navRootProps}
-      className={styles.menu}
+      className={inPage ? styles.pageMenu : styles.menu}
       defaultSelectedKeys={firstNavKey ? [firstNavKey] : []}
       // antd writes this as the row's inline padding-left (indent × level, and every entry is level
       // one, grouped or not, since an item group adds no level). 8px inside the Sider's 16px padding

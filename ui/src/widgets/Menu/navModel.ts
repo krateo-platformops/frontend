@@ -1,6 +1,6 @@
 import type { AppRoute, DeniedRoute } from '../../context/RoutesContext'
-import type { RefFailure, ResourcesRefs } from '../../types/Widget'
-import { getResourceEndpoint, getResourceRef } from '../../utils/utils'
+import type { RefFailure, ResourceRef, ResourcesRefs } from '../../types/Widget'
+import { getResourceEndpoint } from '../../utils/utils'
 
 /** A folded nav entry on `Menu.widgetData.items` (inline nav data). */
 export interface InlineNavItem {
@@ -120,6 +120,28 @@ export const badgeOf = (value: unknown): number | undefined => {
 const routeSlug = (path: string): string =>
   path.replace(/\/?\{[^}]+\}/g, '').replace(/^\//, '').replace(/\//g, '-') || 'home'
 
+/** The namespace a resolved ref reads from, as its `/call` path names it. */
+const namespaceOfRef = (ref: ResourceRef): string | null => {
+  const [, query] = ref.path.split('?')
+  return query ? new URLSearchParams(query).get('namespace') : null
+}
+
+/**
+ * The ref a nav item points at. Pages in different namespaces may share a name, and the sidebar's RESTAction gives
+ * each ref the page's name as its id: two refs then answer to one `resourceRefId`, and the first one opened both
+ * pages (frontend#1522). Among refs with that id, the one in the item's own namespace wins; with none there, or no
+ * namespace on the item, the first.
+ */
+export const navRefOf = (item: InlineNavItem, resourcesRefs: ResourcesRefs): ResourceRef | undefined => {
+  const named = resourcesRefs?.items?.filter(({ id }) => id === item.resourceRefId) ?? []
+  if (named.length > 1 && item.namespace !== undefined) {
+    const own = named.find((ref) => namespaceOfRef(ref) === item.namespace)
+    if (own) { return own }
+  }
+  const [first] = named
+  return first
+}
+
 /**
  * Resolve a nav item's content endpoint, by precedence:
  *  1. `resourceRefId` → the Menu's own `resourcesRefs` (structured + RBAC-resolved
@@ -135,7 +157,7 @@ export const resolveContentEndpoint = (
   namespace: string,
 ): string => {
   if (item.resourceRefId) {
-    const ref = resourcesRefs?.items?.find(({ id }) => id === item.resourceRefId)
+    const ref = navRefOf(item, resourcesRefs)
     if (ref?.path) { return ref.path }
   }
   const slug = item.page ?? routeSlug(item.path ?? '')
@@ -366,7 +388,7 @@ export const buildNavModel = (
     .map((item) => ({
       endpoint: resolveContentEndpoint(item, resourcesRefs, namespace),
       path: item.path,
-      resourceRef: item.resourceRefId ? getResourceRef(item.resourceRefId, resourcesRefs) : undefined,
+      resourceRef: item.resourceRefId ? navRefOf(item, resourcesRefs) : undefined,
       resourceRefId: item.resourceRefId ?? '',
       ...(item.group ? { group: item.group } : {}),
       title: item.label,
