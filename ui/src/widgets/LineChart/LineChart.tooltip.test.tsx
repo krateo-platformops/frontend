@@ -45,7 +45,7 @@ afterEach(cleanup)
 describe('LineChart tooltip, without slots', () => {
   it('asks for nothing: G2\'s own tooltip, with only the y value written in the viewer\'s language (no item function, no filter)', () => {
     const drawn = draw({ data: DATA })
-    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', field: 'v', valueFormatter: expect.any(Function) as unknown }] })
     expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
   })
 

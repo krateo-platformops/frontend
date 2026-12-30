@@ -75,7 +75,7 @@ describe('BarChart words', () => {
   it('without words the chart is handed what it was: no label formatter, and a tooltip of nothing but G2\'s own rows with the y value written in the viewer\'s language (no title, no item function)', () => {
     const drawn = draw()
     expect(legendOf(drawn)).not.toHaveProperty('labelFormatter')
-    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', field: 'v', valueFormatter: expect.any(Function) as unknown }] })
   })
 })
 
@@ -154,6 +154,6 @@ describe('PieChart words', () => {
 
   it('without legendLabels the tooltip is G2\'s own, with only the value written in the viewer\'s language', () => {
     render(<PieChart resourcesRefs={{ items: [] }} uid='p' widget={{} as never} widgetData={{ angleField: 'v', colorField: 'k', data }} />)
-    expect(props.Pie.at(-1)).toHaveProperty('tooltip', { items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
+    expect(props.Pie.at(-1)).toHaveProperty('tooltip', { items: [{ channel: 'y', field: 'v', valueFormatter: expect.any(Function) as unknown }] })
   })
 })

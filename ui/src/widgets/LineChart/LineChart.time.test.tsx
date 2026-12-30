@@ -86,7 +86,7 @@ describe('LineChart on a time axis', () => {
     expect(drawn.data).toEqual([{ t: '11:00', v: 1 }])
     // No time axis: no x scale, no label formatter and no tooltip title; the tooltip is G2's own, with the y value in the viewer's language.
     expect([drawn.scale.x, drawn.axis.x.labelFormatter]).toEqual([undefined, undefined])
-    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', field: 'v', valueFormatter: expect.any(Function) as unknown }] })
   })
 })
 

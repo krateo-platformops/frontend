@@ -118,7 +118,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           scale={scale}
           title={widgetData.title}
           // The tooltip names the slice as the legend does; its colour is the slice's own.
-          tooltip={{ items: words?.legend ? [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: formatNumber(row[widgetData.angleField], locale) })] : [yValueTooltip(locale)] }}
+          tooltip={{ items: words?.legend ? [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: formatNumber(row[widgetData.angleField], locale) })] : [yValueTooltip(locale, widgetData.angleField)] }}
           width={width}
         />
       ) : null}

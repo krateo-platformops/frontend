@@ -27,6 +27,35 @@ export const NATURAL_PADDING = 16
 export type NaturalViewportGraph = Pick<G6.Graph, 'fitCenter' | 'getCanvas' | 'getSize' | 'getViewportByCanvas' | 'translateBy' | 'zoomTo'>
 
 /**
+ * How far is too far from where the graph should stand to leave it (px): under half a pixel nothing shows. And the step
+ * added to a correction, so the camera never has to reach exactly 0 again (below).
+ */
+const PLACED_WITHIN = 0.5
+const OFF_ZERO = 0.01
+
+/**
+ * Along one axis, the pan that puts the drawing where it belongs: pinned at `padding` when it overflows the box, else
+ * centred. `fitCenter` should already have centred it, but @antv/g-lite 2.7.0 cannot move its camera to exactly 0 on an
+ * axis (`createVec3` reads `x[1] || y`, so a 0 keeps the old position): a single row of cards is laid out around y 0, so
+ * it stayed centred on the box's top edge, its upper half cut off (#1545). A centred axis that is still off is moved the
+ * rest of the way, a hundredth of a pixel short of 0 so the camera takes it.
+ */
+interface AxisPlace {
+  box: number
+  /** where fitCenter's own bounds (the whole canvas) stand on this axis, and how long they are */
+  centred: { extent: number; start: number }
+  extent: number
+  padding: number
+  start: number
+}
+
+const axisOffset = ({ box, centred, extent, padding, start }: AxisPlace): number => {
+  if (extent + 2 * padding > box) { return padding - start }
+  const off = (box - centred.extent) / 2 - centred.start
+  return Math.abs(off) < PLACED_WITHIN ? 0 : off + OFF_ZERO
+}
+
+/**
  * Place the drawn graph at `zoom` (1 unless the caller asks for less) in its box. No animation: this
  * follows a layout or a resize, and a glide from where G6 left it would be motion that means nothing.
  * The bounds are in canvas coordinates, which the camera's zoom leaves alone, so the size on screen
@@ -39,9 +68,12 @@ export const placeAtNaturalSize = async (graph: NaturalViewportGraph, padding = 
   const bounds = graph.getCanvas().getBounds('elements')
   const [width, height] = graph.getSize()
   const [left, top] = graph.getViewportByCanvas([bounds.min[0], bounds.min[1]])
+  // What fitCenter centred: the whole canvas's bounds, not only the elements'.
+  const centred = graph.getCanvas().getBounds()
+  const [centredLeft, centredTop] = graph.getViewportByCanvas([centred.min[0], centred.min[1]])
   const offset: [number, number] = [
-    (bounds.max[0] - bounds.min[0]) * scale + 2 * padding > width ? padding - left : 0,
-    (bounds.max[1] - bounds.min[1]) * scale + 2 * padding > height ? padding - top : 0,
+    axisOffset({ box: width, centred: { extent: (centred.max[0] - centred.min[0]) * scale, start: centredLeft }, extent: (bounds.max[0] - bounds.min[0]) * scale, padding, start: left }),
+    axisOffset({ box: height, centred: { extent: (centred.max[1] - centred.min[1]) * scale, start: centredTop }, extent: (bounds.max[1] - bounds.min[1]) * scale, padding, start: top }),
   ]
   if (offset[0] || offset[1]) {
     await graph.translateBy(offset, false)

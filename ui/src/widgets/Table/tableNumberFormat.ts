@@ -1,3 +1,5 @@
+import { EMPTY_CELL } from './tableSorting'
+
 /**
  * A number cell's text. A whole number under no `numberFormat` is returned as it came (a port, a year, a replica count stay as
  * sent); `grouped` writes it with the viewer's thousands separators, in the portal's active locale. A number WITH decimals is a
@@ -25,4 +27,19 @@ export const decimalText = (numberFormat: 'grouped' | undefined, text: string, l
   const [, sign, whole, fraction] = match
   const shown = numberFormat === 'grouped' ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, mark('group', ',')) : whole
   return `${sign}${shown}${fraction === undefined ? '' : `${mark('decimal', '.')}${fraction}`}`
+}
+
+/**
+ * A `number` or `integer` cell's text: its `numberValue`, else its `decimalValue`, which the CRD documents as the value "if type =
+ * number or decimal" (`numberValue` is an integer there, so a fraction can only come as text), else the empty mark (#1538).
+ */
+export const numberCellText = ({ decimalValue, locale, numberFormat, numberValue }: {
+  decimalValue?: string | undefined
+  locale: string
+  numberFormat: 'grouped' | undefined
+  numberValue?: number | undefined
+}): number | string => {
+  if (numberValue !== undefined) { return groupedIf(numberFormat, numberValue, locale) }
+  if (decimalValue) { return decimalText(numberFormat, decimalValue, locale) }
+  return EMPTY_CELL
 }

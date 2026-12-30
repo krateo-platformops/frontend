@@ -85,6 +85,6 @@ describe('BarChart on a time axis', () => {
     expect(drawn.data).toEqual([{ x: 'Mon 14:00', y: 1 }])
     // No time axis: no label formatter and no tooltip title; the tooltip is G2's own, with the y value in the viewer's language.
     expect(drawn.axis.x.labelFormatter).toBeUndefined()
-    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', valueFormatter: expect.any(Function) as unknown }] })
+    expect(drawn.tooltip).toEqual({ items: [{ channel: 'y', field: 'y', valueFormatter: expect.any(Function) as unknown }] })
   })
 })

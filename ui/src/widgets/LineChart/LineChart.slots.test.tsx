@@ -145,7 +145,7 @@ describe('LineChart slotField', () => {
     expect(drawn.data[7].v).toBe(412)
     expect(drawn.annotations).toBeUndefined()
     expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
-    expect(drawn.tooltip?.items).toEqual([{ channel: 'y', valueFormatter: expect.any(Function) as unknown }])
+    expect(drawn.tooltip?.items).toEqual([{ channel: 'y', field: 'v', valueFormatter: expect.any(Function) as unknown }])
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
   })
 })
