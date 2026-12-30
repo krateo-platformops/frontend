@@ -14,6 +14,7 @@ import { chartWords, legendFormatter, seriesWord, xWord } from '../../utils/char
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay } from '../../utils/dateFormat'
 
+import { seriesAreaFill } from './lineArea'
 import styles from './LineChart.module.css'
 import type { LineChart as WidgetType } from './LineChart.type'
 import { lineSlotLayers, withSlotDomain } from './lineSlots'
@@ -34,21 +35,6 @@ export const shouldDrawIn = (element: Element | null): boolean => {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { return false }
   const box = element.getBoundingClientRect()
   return box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth
-}
-
-/**
- * Gradient area fill beneath the line when `widgetData.area` is true: the first categorical
- * chart colour at 0.30 alpha fading to transparent, so it matches the auto-assigned line colour
- * (chart-cat-01, read per mode). It used getColorCode('blue'), which equalled cat-01 only while
- * both were the Krateo blue; `blue` is now the Agentiko brand blue, and the chart palette is
- * Tier-2 locked. (G2 parses the CSS linear-gradient; rgba keeps
- * its colour parser happy — color-mix is not.)
- */
-const brandAreaFill = (): { style: { fill: string } } => {
-  const [hex] = getChartCatPalette()
-  const channel = (start: number) => parseInt(hex.slice(start, start + 2), 16)
-  const rgb = `${channel(1)},${channel(3)},${channel(5)}`
-  return { style: { fill: `linear-gradient(180deg, rgba(${rgb},0.30) 0%, rgba(${rgb},0) 100%)` } }
 }
 
 /**
@@ -174,7 +160,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   // Without slots the tooltip is G2's own, unless the CR asks for a value format or for extra rows (lineTooltip).
   const items = plainItems({ colorField: widgetData.colorField, fields: widgetData.tooltipFields, locale, valueFormat: widgetData.valueFormat, words, yField: widgetData.yField })
   const timeTitled = xTimeUnit || words?.x ? { title: (row: Record<string, unknown>) => xWord(words, row[xField]) ?? (xTimeUnit ? timeTitle(row[xField], xTimeUnit) : row[xField]) } : undefined
-  const timeTooltip = { ...timeTitled, items: items ?? [yValueTooltip(locale)] }
+  const timeTooltip = { ...timeTitled, items: items ?? [yValueTooltip(locale, widgetData.yField)] }
   // `slotField`: the slots still filling and the slots with no data, drawn as such (lineSlots). Without it the
   // chart is handed exactly what it was before.
   const { slotField } = widgetData
@@ -195,7 +181,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
         <Line
           animate={drawIn ? DRAW_IN : false}
           annotations={annotations}
-          area={widgetData.area ? brandAreaFill() : undefined}
+          area={widgetData.area ? seriesAreaFill({ colorField: widgetData.colorField, fallback: getChartCatPalette()[0], scale: (scale as { color?: { domain?: unknown[]; range?: unknown[] } }).color, series: seriesOf(slots?.data ?? timedData, widgetData.colorField) }) : undefined}
           autoFit
           axis={timeAxis}
           {...chartMargins}

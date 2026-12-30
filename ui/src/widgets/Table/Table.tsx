@@ -34,7 +34,7 @@ import { buildExportRequest } from './tableExport'
 import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
 import { foldedRowActions } from './tableFoldedActions'
-import { decimalText, groupedIf } from './tableNumberFormat'
+import { decimalText, numberCellText } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
@@ -573,7 +573,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       }
 
       case 'icon':
-        if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(color)} icon={stringValue as IconProp} /> }
+        if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(cellColor ?? color)} icon={stringValue as IconProp} /> }
         console.error('Table rendering error: icon value has incorrect format')
         return <span>{EMPTY_CELL}</span>
 
@@ -644,15 +644,18 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               sentence: wrapsAsSentence(secondaryText),
             }))
           }
+          // A cell's own `color` wins over its column's, as on every other kind of cell (#1538).
           case 'number':
           case 'integer':
-            return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
+            // `numberValue` is an integer in the CRD, so a `type: number` with a fraction comes as `decimalValue`
+            // ("value if type = number or decimal"), which was shown as a dash (#1538).
+            return <span style={{ color: resolveTextColor(cellColor ?? color) }}>{numberCellText({ decimalValue, locale, numberFormat, numberValue })}</span>
           case 'decimal':
-            return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
+            return <span style={{ color: resolveTextColor(cellColor ?? color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
           case 'boolean':
-            return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
+            return <span style={{ color: resolveTextColor(cellColor ?? color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
           case 'array':
-            return <span style={{ color: resolveTextColor(color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
+            return <span style={{ color: resolveTextColor(cellColor ?? color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
           case 'null':
             return <span>{EMPTY_CELL}</span>
           default:

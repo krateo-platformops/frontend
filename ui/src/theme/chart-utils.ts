@@ -261,5 +261,7 @@ export const everyNthLabel = (count: number, step: number) => (step > 1 ? (_labe
 /**
  * The tooltip item that writes the y value of a mark in the viewer's language (G2 keeps its own name and marker for the item and
  * hands the value to `valueFormatter`). A chart that has item functions of its own writes the value through `formatNumber` there.
+ * The value is read from the row's own `field`, not from the `y` channel: in a stacked chart (a pie is one) that channel holds the
+ * running total of the part and every part below it, so a part of 2 over a part of 3 read 5 (#1524).
  */
-export const yValueTooltip = (locale: string): { channel: 'y'; valueFormatter: (value: unknown) => unknown } => ({ channel: 'y', valueFormatter: countLabels(locale) })
+export const yValueTooltip = (locale: string, field: string): { channel: 'y'; field: string; valueFormatter: (value: unknown) => unknown } => ({ channel: 'y', field, valueFormatter: countLabels(locale) })

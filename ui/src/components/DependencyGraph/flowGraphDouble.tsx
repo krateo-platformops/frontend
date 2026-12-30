@@ -167,6 +167,9 @@ const logged = (call: string): Promise<void> => {
 const createGraph = (options: () => Options): FakeGraph => {
   // A setEdge holds until the next options replace it — as Graphin's setOptions would.
   let override: { edge: unknown; over: Options } | null = null
+  // Where the camera has moved the canvas's origin to, in the box (fitCenter, translateBy).
+  let shift: [number, number] = [0, 0]
+  let zoom = 1
   // G6 makes four canvas layers (main, background, label, transient) and leaves each focusable.
   graphDouble.canvases.splice(0, graphDouble.canvases.length, ...['main', 'background', 'label', 'transient'].map(() => {
     const element = document.createElement('canvas')
@@ -189,8 +192,12 @@ const createGraph = (options: () => Options): FakeGraph => {
       graphDouble.emitted.push(event)
       fire(event, payload)
     },
-    // A graph that fits its 800×360 box: placing it is a zoom and a centring, never a translate.
-    fitCenter: () => logged('fitCenter'),
+    // A graph that fits its 800×360 box: placing it is a zoom and a centring, never a translate. fitCenter moves the
+    // camera as G6's does, so the placement finds the drawing where G6 would have put it (`shift`).
+    fitCenter: () => {
+      shift = [(800 - graphDouble.boundsWidth * zoom) / 2, (360 - 100 * zoom) / 2]
+      return logged('fitCenter')
+    },
     getCanvas: () => ({
       getBounds: () => ({ max: [graphDouble.boundsWidth, 100, 0], min: [0, 0, 0] }),
       getLayers: () => Object.fromEntries(graphDouble.canvases.map((element, index) => [String(index), { getContextService: () => ({ getDomElement: () => element }) }])),
@@ -200,7 +207,7 @@ const createGraph = (options: () => Options): FakeGraph => {
       return override?.over === current ? { ...current, edge: override.edge } : current
     },
     getSize: () => [800, 360],
-    getViewportByCanvas: (point) => point,
+    getViewportByCanvas: ([x, y]) => [x * zoom + shift[0], y * zoom + shift[1]],
     on: (event, handler) => {
       handlers.set(event, [...(handlers.get(event) ?? []), handler])
     },
@@ -217,8 +224,14 @@ const createGraph = (options: () => Options): FakeGraph => {
       stateListeners.forEach((redraw) => redraw())
       return Promise.resolve()
     },
-    translateBy: (offset) => logged(`translateBy ${offset.join(',')}`),
-    zoomTo: (zoom) => logged(`zoomTo ${zoom}`),
+    translateBy: (offset) => {
+      shift = [shift[0] + offset[0], shift[1] + offset[1]]
+      return logged(`translateBy ${offset.join(',')}`)
+    },
+    zoomTo: (next) => {
+      zoom = next
+      return logged(`zoomTo ${next}`)
+    },
   }
   return graph
 }

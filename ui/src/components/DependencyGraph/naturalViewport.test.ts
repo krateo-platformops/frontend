@@ -8,31 +8,38 @@ import { describe, expect, it } from 'vitest'
 
 import { NATURAL_PADDING, placeAtNaturalSize, revealOffset, type NaturalViewportGraph } from './naturalViewport'
 
-/** A camera over content spanning [x0, x1] × [y0, y1], in a box of `size`, centred by fitCenter. */
-const viewport = (content: [number, number, number, number], size: [number, number]) => {
+/**
+ * A camera over content spanning [x0, x1] × [y0, y1], in a box of `size`, centred by fitCenter. The camera looks at `focus`
+ * (canvas coordinates) at `scale`: a canvas point stands at the box's middle plus its distance from the focus, times the zoom.
+ */
+const viewport = (content: [number, number, number, number], size: [number, number], { stuckY = false } = {}) => {
   const [x0, y0, x1, y1] = content
   const calls: string[] = []
-  let shift: [number, number] = [0, 0]
+  let focus: [number, number] = [size[0] / 2, size[1] / 2]
+  let scale = 1
+  const at = ([x, y]: number[]) => [size[0] / 2 + (x - focus[0]) * scale, size[1] / 2 + (y - focus[1]) * scale]
   const graph = {
     fitCenter: () => {
       calls.push('fitCenter')
-      shift = [size[0] / 2 - (x0 + x1) / 2, size[1] / 2 - (y0 + y1) / 2]
+      // `stuckY`: @antv/g-lite 2.7.0, asked to put its camera at exactly y 0, keeps the y it had (#1545).
+      focus = [(x0 + x1) / 2, stuckY ? focus[1] : (y0 + y1) / 2]
       return Promise.resolve()
     },
     getCanvas: () => ({ getBounds: () => ({ max: [x1, y1, 0], min: [x0, y0, 0] }) }),
     getSize: () => size,
-    getViewportByCanvas: ([x, y]: number[]) => [x + shift[0], y + shift[1]],
+    getViewportByCanvas: at,
     translateBy: ([dx, dy]: number[]) => {
       calls.push(`translateBy ${dx},${dy}`)
-      shift = [shift[0] + dx, shift[1] + dy]
+      focus = [focus[0] - dx / scale, focus[1] - dy / scale]
       return Promise.resolve()
     },
     zoomTo: (zoom: number) => {
       calls.push(`zoomTo ${zoom}`)
+      scale = zoom
       return Promise.resolve()
     },
   }
-  return { calls, graph: graph as unknown as NaturalViewportGraph, left: () => x0 + shift[0], top: () => y0 + shift[1] }
+  return { calls, graph: graph as unknown as NaturalViewportGraph, left: () => at([x0, y0])[0], top: () => at([x0, y0])[1] }
 }
 
 describe('placeAtNaturalSize — cards at the size they were designed at', () => {
@@ -82,6 +89,22 @@ describe('placeAtNaturalSize — at a zoom the caller asks for', () => {
     const { calls, graph } = viewport([0, 0, 156, 72], [780, 360])
     await placeAtNaturalSize(graph, NATURAL_PADDING, zoom)
     expect(calls[0]).toBe('zoomTo 1')
+  })
+})
+
+describe('placeAtNaturalSize — a centring the camera did not take (#1545)', () => {
+  it('a single row laid out around y 0, which fitCenter could not reach, is moved to the middle of the box', async () => {
+    // Three cards in one chain: 72px tall, laid out from -36 to 36.
+    const { calls, graph, top } = viewport([0, -36, 472, 36], [914, 360], { stuckY: true })
+    await placeAtNaturalSize(graph)
+    expect(top()).toBeCloseTo((360 - 72) / 2, 1)
+    expect(calls).toHaveLength(3)
+  })
+
+  it('CONTROL: a centring the camera took is left alone', async () => {
+    const { calls, graph } = viewport([0, -36, 472, 36], [914, 360])
+    await placeAtNaturalSize(graph)
+    expect(calls).toEqual(['zoomTo 1', 'fitCenter'])
   })
 })
 

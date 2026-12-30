@@ -1,25 +1,12 @@
-import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { createContext, useState, useContext, useEffect } from 'react'
 
 import { useEvents } from '../../hooks/useEvents'
 import type { TableWidgetData } from '../../widgets/Table/Table'
 
-export type FilterType = {
-  // Optional: when omitted (e.g. filters built from composed control widgets), the
-  // match strategy is inferred from the value type. Table-style filters still pass it.
-  fieldType?: 'string' | 'number' | 'boolean' | 'date' | 'daterange'
-  fieldName: string[]
-  fieldValue: unknown
-}
+import { type FilterType, matchesFilter } from './filterMatch'
 
-const inferFieldType = (value: unknown): NonNullable<FilterType['fieldType']> => {
-  if (dayjs.isDayjs(value)) { return 'date' }
-  if (Array.isArray(value) && dayjs.isDayjs(value[0])) { return 'daterange' }
-  if (typeof value === 'boolean') { return 'boolean' }
-  if (typeof value === 'number') { return 'number' }
-  return 'string'
-}
+export type { FilterType } from './filterMatch'
 
 type FilterMap = Record<string, FilterType[]>
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -42,7 +29,7 @@ type FilterEvent = {
 const FiltersContext = createContext<FiltersContextType | undefined>(undefined)
 
 const getTableValue = (cell: TableRow[number]): unknown => {
-  const { arrayValue, booleanValue, kind, numberValue, resourceRefId, stringValue, type } = cell
+  const { arrayValue, booleanValue, decimalValue, kind, numberValue, resourceRefId, stringValue, type } = cell
 
   switch (kind) {
     case 'icon':
@@ -58,7 +45,8 @@ const getTableValue = (cell: TableRow[number]): unknown => {
           return stringValue ?? null
         case 'number':
         case 'integer':
-          return numberValue ?? null
+          // A `number` with a fraction comes as `decimalValue` (#1538).
+          return numberValue ?? decimalValue ?? null
         case 'boolean':
           return booleanValue ?? null
         case 'array':
@@ -103,57 +91,6 @@ const FiltersProvider = ({ children }: { children: ReactNode }) => {
       off('clearFilters', ({ prefix }) => clearFilters(prefix))
     }
   }, [off, on])
-
-  const matchesFilter = (itemValue: unknown, filter: FilterType): boolean => {
-    const { fieldValue } = filter
-    const fieldType = filter.fieldType ?? inferFieldType(fieldValue)
-
-    if (itemValue === null || itemValue === undefined) {
-      return false
-    }
-
-    switch (fieldType) {
-      case 'string':
-        if (Array.isArray(itemValue)) {
-          return itemValue.filter((val: string) => val.toLowerCase().includes((fieldValue as string).toLowerCase())).length > 0
-        }
-
-        return (itemValue as string).toLowerCase().includes((fieldValue as string).toLowerCase())
-
-      case 'number': {
-        return Number(itemValue) === Number(fieldValue)
-      }
-
-      case 'boolean': {
-        const normalizedFilterValue = typeof fieldValue === 'boolean'
-          ? fieldValue
-          : fieldValue === 'true'
-
-        return Boolean(itemValue) === normalizedFilterValue
-      }
-
-      case 'date':
-        if (typeof itemValue === 'string' && dayjs.isDayjs(fieldValue)) {
-          return dayjs(itemValue).startOf('day').isSame(fieldValue.startOf('day'), 'day')
-        }
-        return true
-
-      case 'daterange': {
-        if (typeof itemValue === 'string' && Array.isArray(fieldValue) && dayjs.isDayjs(fieldValue[0]) && dayjs.isDayjs(fieldValue[1])) {
-          const date = dayjs(itemValue).startOf('day')
-
-          const fromValid = fieldValue[0] ? date.isSame(fieldValue[0].startOf('day')) || date.isAfter(fieldValue[0].startOf('day')) : true
-          const toValid = fieldValue[1] ? date.isSame(fieldValue[1].startOf('day')) || date.isBefore(fieldValue[1].startOf('day')) : true
-
-          return fromValid && toValid
-        }
-        return true
-      }
-
-      default:
-        return itemValue === fieldValue
-    }
-  }
 
   const getValueByPath = (obj: FilterableRow, path: string): unknown => {
     return path.split('.').reduce<unknown>((acc, part) => (acc as Record<string, unknown>)?.[part], obj)

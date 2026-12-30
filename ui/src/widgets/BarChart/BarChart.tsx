@@ -132,7 +132,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
     yField: widgetData.yField,
   })
   // The y value of a mark reads in the viewer's language; the chart's own item functions (above, and the slots') write it themselves.
-  const tooltip = slots.tooltip ?? { ...timeTooltip, items: timeTooltip?.items ?? [yValueTooltip(locale)] }
+  const tooltip = slots.tooltip ?? { ...timeTooltip, items: timeTooltip?.items ?? [yValueTooltip(locale, widgetData.yField)] }
 
   // The plot is as tall as the author set it: a legend of several rows makes the box taller by the rows beyond the first.
   const legendNames = widgetData.legend === false || !widgetData.colorField ? [] : [...seriesOf(slots.data, widgetData.colorField), ...Object.keys(widgetData.colorMap ?? {})].map((name) => seriesWord(words, name))

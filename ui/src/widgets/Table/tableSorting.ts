@@ -133,7 +133,9 @@ export const getCellSortValue = (cell: TableCell | undefined): boolean | number 
           return stringValue
         case 'integer':
         case 'number':
-          return numberValue
+          // A `number` with a fraction comes as `decimalValue` (#1538): it sorts by that.
+          if (numberValue !== undefined || decimalValue === undefined) { return numberValue }
+          return Number.isFinite(Number(decimalValue)) ? Number(decimalValue) : undefined
         case 'decimal': {
           if (decimalValue === undefined) { return undefined }
           const num = Number(decimalValue)
