@@ -99,6 +99,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">
                   <span>
@@ -2736,6 +2740,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">
                   <span>
@@ -3778,6 +3786,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">
                   <span>
@@ -4810,6 +4822,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
                 <span>
                   "Undo"
+            <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
             <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
@@ -5871,6 +5887,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-loading" type="button">
                   <span class="ant-btn-icon ant-btn-loading-icon">
@@ -6917,6 +6937,10 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
                 <span>
                   "Undo"
+            <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
             <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
@@ -8039,6 +8063,10 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
                   <span>
@@ -9143,6 +9171,10 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
                 <span>
                   "Publish"
@@ -9990,6 +10022,10 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
                 <span>
                   "Publish"
@@ -10631,6 +10667,10 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
                 <span>
                   "Undo"
+            <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
             <div class="ant-space-item">
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-loading" type="button">
                 <span class="ant-btn-icon ant-btn-loading-icon">

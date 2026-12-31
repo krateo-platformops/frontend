@@ -21,6 +21,8 @@
  *    so the greeting renders the name from the browser's own login state (localStorage `K_user`).
  *    A user with no display name is greeted by their username; with neither, the clause is dropped
  *    ("Buonasera", not "Buonasera, there": no fallback word exists in every language). See snowplow docs/definitive-cache-identity-architecture-2026-07-07.md §1.2/§4.2.
+ *  - {portalAddress}: the address the portal is open at (`https://portal.example.com`), which no server-side computation knows,
+ *    so a chart can show or copy the FULL address of one of its pages. The `copy` action fills it too.
  */
 
 import { t } from '../i18n'
@@ -31,6 +33,12 @@ export const LOCAL_TIME_OF_DAY_TOKEN = '{localTimeOfDay}'
 export const DISPLAY_NAME_TOKEN = '{displayName}'
 /** The whole greeting for the viewer's time of day, in the language of the portal ("Good evening", "Buonasera"). */
 export const GREETING_TOKEN = '{greeting}'
+
+/** The scheme and host the portal is open at, with no trailing slash. */
+export const PORTAL_ADDRESS_TOKEN = '{portalAddress}'
+export const withPortalAddress = (text: string): string => (
+  text.includes(PORTAL_ADDRESS_TOKEN) ? text.split(PORTAL_ADDRESS_TOKEN).join(window.location.origin) : text
+)
 
 /** Browser-local time-of-day bucket from the viewer's clock (injectable for tests). */
 export const localTimeOfDay = (now: Date = new Date()): string => {
@@ -74,7 +82,7 @@ export const resolveLocalTokens = (text: string | undefined): string | undefined
   if (typeof text !== 'string') {
     return text
   }
-  let out = text
+  let out = withPortalAddress(text)
   if (out.includes(LOCAL_TIME_OF_DAY_TOKEN)) {
     out = out.split(LOCAL_TIME_OF_DAY_TOKEN).join(localTimeOfDay())
   }

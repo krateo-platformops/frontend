@@ -390,6 +390,29 @@
                               "value": {
                                 "type": "string",
                                 "description": "the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row"
+                              },
+                              "when": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "field",
+                                  "values"
+                                ],
+                                "description": "optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{\"field\": \"replicas\", \"values\": [\"0\"]}` for a form that also stops something. With any other value the dialog is the plain confirmation. If the field has no plain value the name is asked: the gate is only left out when the value is known.",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "description": "the name of the field to look at"
+                                  },
+                                  "values": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "the values, as text, for which the name is asked"
+                                  }
+                                }
                               }
                             }
                           },
@@ -1646,6 +1669,29 @@
                               "value": {
                                 "type": "string",
                                 "description": "the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row"
+                              },
+                              "when": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "field",
+                                  "values"
+                                ],
+                                "description": "optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{\"field\": \"replicas\", \"values\": [\"0\"]}` for a form that also stops something. With any other value the dialog is the plain confirmation. If the field has no plain value the name is asked: the gate is only left out when the value is known.",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "description": "the name of the field to look at"
+                                  },
+                                  "values": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "the values, as text, for which the name is asked"
+                                  }
+                                }
                               }
                             }
                           },
@@ -2031,6 +2077,10 @@
                       "path": {
                         "description": "the identifier of the route to navigate to",
                         "type": "string"
+                      },
+                      "back": {
+                        "type": "boolean",
+                        "description": "go back one step in the app's own history, to the page the person came from; `path` is where it goes when there is none (the page was opened by a link or a bookmark), so give both"
                       },
                       "pathValueKey": {
                         "type": "string",

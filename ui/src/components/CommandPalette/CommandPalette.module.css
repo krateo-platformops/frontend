@@ -168,6 +168,12 @@
   white-space: nowrap;
 }
 
+/* The resource's state, only when it needs a look: the search page's own pill. */
+.resultState {
+  flex-shrink: 0;
+  margin-inline-end: 0;
+}
+
 /* The hit's entity type (composition / blueprint / cluster / incident). */
 .resultType {
   color: var(--gray-color);

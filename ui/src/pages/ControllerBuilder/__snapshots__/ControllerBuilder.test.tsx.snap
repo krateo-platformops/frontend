@@ -28,6 +28,10 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" type="button">
                   <span>
@@ -977,6 +981,10 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">
                   <span>
@@ -1715,6 +1723,10 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Undo"
             <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
+            <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">
                   <span>
@@ -2383,6 +2395,10 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
               <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
                 <span>
                   "Undo"
+            <div class="ant-space-item">
+              <button class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-default ant-btn-color-default ant-btn-variant-outlined" disabled="" type="button">
+                <span>
+                  "Redo"
             <div class="ant-space-item">
               <span class="_tooltipAnchor_61220e">
                 <button aria-describedby="id2" class="ant-btn css-dev-only-do-not-override-12q6fii css-var-id1 ant-btn-primary ant-btn-color-primary ant-btn-variant-solid" disabled="" type="button">

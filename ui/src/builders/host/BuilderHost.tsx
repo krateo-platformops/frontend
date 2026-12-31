@@ -10,7 +10,7 @@
  * - THE PREVIEW SURFACE CLAIM for the Builder's draft kind while mounted, so the Agentiko drawer
  *   does not open over the same draft — its close would tear down what this page still shows.
  * - THE HEADER. Title and copy from `spec.label` and the draft kind's words; the draft record's save
- *   indicator; Preview · Undo · Publish · Close draft. Preview renders (`preview.mode: render`) or
+ *   indicator; Preview · Undo · Redo · Publish · Close draft. Preview renders (`preview.mode: render`) or
  *   scrolls to the live result (`sandbox-apply`). Publish asks the provider with the one person-publish
  *   verb the Builder allows — the provider still runs the destination form and the blast-radius
  *   confirm a person answers — and shows its answer. Close draft is confirmed, in useCloseDraftCopy's
@@ -37,7 +37,7 @@ import DraftSaveIndicator, { useCloseDraftCopy } from '../../components/Agentiko
 import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
 import { claimPreviewSurface, onDraftChanged, requestDraftReplay, type DraftChangedDetail } from '../../components/Agentiko/previewDraftChanged'
 import { emitDraftClose, onDraftClose } from '../../components/Agentiko/previewDraftClose'
-import { emitDraftUndo } from '../../components/Agentiko/previewDraftUndo'
+import { emitDraftRedo, emitDraftUndo } from '../../components/Agentiko/previewDraftUndo'
 import { emitPublishRequest, onPublishConfirmed, onPublishResult, type PublishRequestDetail } from '../../components/Agentiko/previewPublishRequest'
 import { PreviewContent, type RestDefVerdicts } from '../../components/Agentiko/previewSurface'
 import { useDraftResume } from '../../components/Agentiko/useDraftResume'
@@ -150,6 +150,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   }, [spec.draftKind])
   const publishId = useRef<string | null>(null)
   // How many steps back are available — read from the history so the control cannot claim one.
+  const redoDepth = useSyncExternalStore(draftHistory.subscribe, draftHistory.redoDepth, draftHistory.redoDepth)
   const undoDepth = useSyncExternalStore(draftHistory.subscribe, draftHistory.depth, draftHistory.depth)
   const blockerId = useId()
   const closeCopy = useCloseDraftCopy(kind)
@@ -285,6 +286,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
     ? <Button loading={rendering} onClick={workbench.preview?.run}>{rendering ? t('app.builder.host.previewing') : t('app.builder.host.preview')}</Button>
     : <Button onClick={() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t('app.builder.host.preview')}</Button>
   const undoButton = <Button disabled={!undoDepth} onClick={() => emitDraftUndo()}>{t('app.builder.host.undo')}</Button>
+  const redoButton = <Button disabled={!redoDepth} onClick={() => emitDraftRedo()}>{t('app.builder.host.redo')}</Button>
   // How it gets built, under the head in every frame and state.
   const guide = <BuilderGuide builderName={builder.metadata.name} guide={spec.guide} />
 
@@ -327,6 +329,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
             <Space wrap>
               {previewButton}
               {undoButton}
+              {redoButton}
               {verbRefusal ? (
                 // Off, and why — the same anchor and read-aloud reason as the panes frame's gate.
                 <Tooltip title={verbRefusal}>
@@ -410,6 +413,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
           <Space wrap>
             {previewButton}
             {undoButton}
+            {redoButton}
             {/* The Tooltip holds a SPAN, not the button: it writes its own aria-describedby onto
                 its child (the popup's id, and only while open), which would replace the button's
                 reference to the always-present reason below. */}

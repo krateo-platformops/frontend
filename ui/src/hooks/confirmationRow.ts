@@ -208,10 +208,30 @@ const withAlertItemsFromRow = (confirmation: RestActionConfirmation, row: unknow
 }
 
 /**
+ * Whether the typed-name gate applies to this row: `when` leaves it out only for a KNOWN plain value that is not listed. A field that is
+ * missing, empty or not plain keeps the gate, so a page that names a wrong field asks once too often and never too little.
+ */
+const gateApplies = (when: { field: string; values: string[] } | undefined, row: unknown): boolean => {
+  if (!when) { return true }
+  const value = readPath(row, when.field, true)?.trim()
+
+  return !value || when.values.includes(value)
+}
+
+/** The confirmation as this row needs it: without the typed-name gate when its `when` does not hold. */
+const withGateForRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation => {
+  if (!confirmation.typeToConfirm || gateApplies(confirmation.typeToConfirm.when, row)) { return confirmation }
+  const { typeToConfirm: _left, ...rest } = confirmation
+
+  return rest
+}
+
+/**
  * The confirmation with the row's values in it, or `null` when `typeToConfirm.value` could not be filled
  * (or filled to nothing). A confirmation without a placeholder comes back as the same object.
  */
-export const fillConfirmationRow = (confirmation: RestActionConfirmation, row: unknown): RestActionConfirmation | null => {
+export const fillConfirmationRow = (asked: RestActionConfirmation, row: unknown): RestActionConfirmation | null => {
+  const confirmation = withGateForRow(asked, row)
   const typed = confirmation.typeToConfirm
   if (typed) {
     const { missing, text } = fillRowText(typed.value ?? '', row)

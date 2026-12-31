@@ -365,6 +365,26 @@ describe('CommandPalette — inline typeahead results', () => {
   })
 })
 
+describe('CommandPalette — what a resource row says', () => {
+  const answer = (row: Record<string, unknown>) => () => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: {
+    dataSource: [{ ...HIT_ROW, ...row }], itemTemplate: { extraTag: { color: { default: 'gray', map: { drift: 'orange' } }, text: '{state}' } } } } }), { status: 200 }))
+
+  it('marks the letters that matched and names a state that needs a look', async () => {
+    vi.stubGlobal('fetch', vi.fn(answer({ state: 'Drifting', stateKey: 'app.shared.composition-state.drift', tone: 'drift' })))
+    fireEvent.change(openPalette(), { target: { value: 'pay' } })
+    const option = await screen.findByRole('option', { name: /payments/ })
+    expect(option.querySelector('mark')?.textContent).toBe('pay')
+    expect(option.textContent).toContain('Drifting')
+  })
+
+  it('a resource that is fine has no state on its row', async () => {
+    vi.stubGlobal('fetch', vi.fn(answer({ state: '', stateKey: '', tone: 'healthy' })))
+    fireEvent.change(openPalette(), { target: { value: 'pay' } })
+    const option = await screen.findByRole('option', { name: /payments/ })
+    expect(option.querySelector('.ant-tag')).toBeNull()
+  })
+})
+
 describe('CommandPalette — accessible names (WCAG 2.5.3, 4.1.2)', () => {
   it('the header trigger is named by the text it shows, then the shortcut', () => {
     renderPalette()

@@ -316,7 +316,12 @@ export const NotificationsDrawer = () => {
   // Cap what we actually RENDER: a notifications drawer only needs the most relevant recent
   // events (warnings already sort first), and mounting 100+ antd List.Items at once was the
   // dominant cost (it froze the tab). The full set stays in cache; we render the top slice.
-  const visible = useMemo(() => deduped.slice(0, VISIBLE_LIMIT), [deduped])
+  // "Show older" adds the next slice; closing the drawer starts again from the first.
+  const [limit, setLimit] = useState(VISIBLE_LIMIT)
+  useEffect(() => {
+    if (!open) { setLimit(VISIBLE_LIMIT) }
+  }, [open])
+  const visible = useMemo(() => deduped.slice(0, limit), [deduped, limit])
 
   const groups = useMemo(() => groupByWarning(visible), [visible])
   const newCount = useMemo(() => visible.filter((row) => isNewSince(row.event, seenAt)).length, [visible, seenAt])
@@ -393,7 +398,7 @@ export const NotificationsDrawer = () => {
     )
   }
 
-  const olderCount = Math.max(0, deduped.length - VISIBLE_LIMIT)
+  const olderCount = Math.max(0, deduped.length - limit)
   const footer = deduped.length === 0 ? null : (
     <div className={styles.footer}>
       <div className={styles.footerActions}>
@@ -406,7 +411,11 @@ export const NotificationsDrawer = () => {
       </div>
       {olderCount > 0 && (
         <Text className={styles.cap} type='secondary'>
-          {t('app.shell.notifications.showing-recent-older', { limit: VISIBLE_LIMIT, older: olderCount, total: deduped.length })}
+          {t('app.shell.notifications.showing-of', { shown: limit, total: deduped.length })}
+          {' '}
+          <Button className={styles.older} onClick={() => setLimit((now) => now + VISIBLE_LIMIT)} size='small' type='link'>
+            {t('app.shell.notifications.show-older', { count: Math.min(olderCount, VISIBLE_LIMIT) })}
+          </Button>
         </Text>
       )}
     </div>

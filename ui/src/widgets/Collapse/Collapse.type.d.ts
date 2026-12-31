@@ -944,6 +944,21 @@ export interface Collapse {
                * the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
                */
               value: string
+              /**
+               * optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{"field": "replicas", "values": ["0"]}` for a form that also stops something. With any other value the dialog is the plain confirmation. If the field has no plain value the name is asked: the gate is only left out when the value is known.
+               */
+              when?: {
+                /**
+                 * the name of the field to look at
+                 */
+                field: string
+                /**
+                 * the values, as text, for which the name is asked
+                 *
+                 * @minItems 1
+                 */
+                values: [string, ...string[]]
+              }
             }
             /**
              * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
@@ -1822,6 +1837,21 @@ export interface Collapse {
                * the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
                */
               value: string
+              /**
+               * optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{"field": "replicas", "values": ["0"]}` for a form that also stops something. With any other value the dialog is the plain confirmation. If the field has no plain value the name is asked: the gate is only left out when the value is known.
+               */
+              when?: {
+                /**
+                 * the name of the field to look at
+                 */
+                field: string
+                /**
+                 * the values, as text, for which the name is asked
+                 *
+                 * @minItems 1
+                 */
+                values: [string, ...string[]]
+              }
             }
             /**
              * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
@@ -2073,6 +2103,10 @@ export interface Collapse {
            * the identifier of the route to navigate to
            */
           path?: string
+          /**
+           * go back one step in the app's own history, to the page the person came from; `path` is where it goes when there is none (the page was opened by a link or a bookmark), so give both
+           */
+          back?: boolean
           /**
            * the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.
            */

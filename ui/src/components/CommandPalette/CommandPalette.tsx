@@ -1,5 +1,5 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { Input, Modal } from 'antd'
+import { Input, Modal, Tag } from 'antd'
 import type { InputRef } from 'antd'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -9,10 +9,13 @@ import { offerableRoutes } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { useSignOut } from '../../hooks/useSignOut'
 import { useTranslation } from '../../i18n'
+import { resolveMessage } from '../../i18n/resolve'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
+import { getTagStyle } from '../../theme/palette'
 import { nowMs } from '../../utils/clock'
 import { formatAgo } from '../../utils/dateFormat'
 import { carryScopeParams } from '../../utils/navigation'
+import { highlightText } from '../HighlightedText'
 
 import styles from './CommandPalette.module.css'
 import type { PaletteKind, PaletteRow } from './paletteModel'
@@ -195,9 +198,10 @@ const CommandPalette = () => {
         <FontAwesomeIcon aria-hidden className={styles.rowIcon} icon={['fas', iconOf(row)] as IconProp}/>
         <span className={styles.resultText}>
           {/* P19: these names are arbitrary-length and the row truncates them: the full value rides on hover. */}
-          <span className={styles.resultTitle} title={row.title}>{row.title}</span>
-          {detail && <span className={styles.resultSubtitle}>{detail}</span>}
+          <span className={styles.resultTitle} title={row.title}>{row.kind === 'recent' || row.kind === 'seeAll' ? row.title : highlightText(row.title, query)}</span>
+          {detail && <span className={styles.resultSubtitle}>{row.kind === 'resource' ? highlightText(detail, query) : detail}</span>}
         </span>
+        {row.state && <Tag className={styles.resultState} style={getTagStyle(row.state.color)}>{row.state.key ? resolveMessage(row.state.key, { literal: row.state.text, source: 'app' }) : row.state.text}</Tag>}
         {word && <span className={styles.resultType}>{word}</span>}
       </button>
     )

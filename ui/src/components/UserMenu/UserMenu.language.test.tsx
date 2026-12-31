@@ -166,14 +166,14 @@ describe('disabled: no per-person store on this platform', () => {
     expect(title.getAttribute('aria-disabled')).toBe('true')
     // The reason is text inside the item (read by a screen reader with the label), not a tooltip,
     // in the language in force; the value is that language: the Platform's default.
-    expect(within(title).getByText('Le impostazioni personali non sono abilitate su questa piattaforma')).toBeTruthy()
+    expect(within(title).getByText('Le impostazioni personali non sono abilitate su questa piattaforma. Un amministratore può abilitarle.')).toBeTruthy()
     expect(title.textContent).toContain('Italiano')
   })
 
   it('says it in English with the English default, and never opens', async () => {
     renderMenu()
     await openAccountMenu()
-    expect(within(languageTitle()).getByText('Personal settings aren’t enabled on this platform')).toBeTruthy()
+    expect(within(languageTitle()).getByText('Personal settings aren’t enabled on this platform. An administrator can turn them on.')).toBeTruthy()
     fireEvent.mouseEnter(languageTitle())
     fireEvent.click(languageTitle())
     expect(document.querySelector('.ant-menu-submenu-open')).toBeNull()

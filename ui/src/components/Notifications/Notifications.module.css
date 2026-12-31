@@ -68,6 +68,12 @@
   justify-content: space-between;
 }
 
+.older {
+  font-size: inherit;
+  height: auto;
+  padding: 0;
+}
+
 .cap {
   font-size: var(--krateo-text-caption);
 }

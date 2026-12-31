@@ -38,7 +38,7 @@ import { type DraftChangedDetail, emitDraftChanged, onDraftReplayRequest } from 
 import { emitDraftClose, onDraftClose } from './previewDraftClose'
 import { onDraftReapply } from './previewDraftResume'
 import { onDraftStart } from './previewDraftStart'
-import { onDraftUndo } from './previewDraftUndo'
+import { onDraftRedo, onDraftUndo } from './previewDraftUndo'
 import { onFileAdd } from './previewFileAdd'
 import { onFileEdit } from './previewFileEdit'
 import { onFileRemove } from './previewFileRemove'
@@ -434,16 +434,35 @@ export const useDraftFileBuses = (
   // the whole history goes — every step below it is older still, and just as foreign.
   useEffect(() => onDraftUndo(() => {
     const previous = draftHistory.pop()
-    const kind = store.get()?.kind
-    if (!previous || !kind) {
+    const held = store.get()
+    if (!previous || !held) {
       return
     }
-    if (previous.kind !== kind) {
+    if (previous.kind !== held.kind) {
       draftHistory.clear()
       return
     }
     // An undo is an edit of the same draft: it keeps its build, and with it its record.
-    if (store.set(previous.files, kind, store.get()?.build).ok) {
+    if (store.set(previous.files, held.kind, held.build).ok) {
+      draftHistory.undone(held)
+      rearm()
+      scheduleReapply()
+    }
+  }), [rearm, scheduleReapply, store])
+
+  // REDO: the tree the last undo left, whole, under the same two rules as undo.
+  useEffect(() => onDraftRedo(() => {
+    const next = draftHistory.popUndone()
+    const held = store.get()
+    if (!next || !held) {
+      return
+    }
+    if (next.kind !== held.kind) {
+      draftHistory.clear()
+      return
+    }
+    if (store.set(next.files, held.kind, held.build).ok) {
+      draftHistory.redone(held)
       rearm()
       scheduleReapply()
     }

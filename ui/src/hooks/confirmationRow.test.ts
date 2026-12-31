@@ -181,3 +181,26 @@ describe('row-aware confirmation: a row entry\'s tag can name a catalog message 
     expect(list([{ label: 'a', tagKey: KEY, tagParams: { count: 2 } }])).toEqual([{ label: 'a', tag: '2 compositions' }])
   })
 })
+
+describe('typeToConfirm.when: the name is asked only for the listed values', () => {
+  const gate = confirmation({ message: 'm', title: 't', typeToConfirm: { value: 'api', when: { field: 'replicas', values: ['0'] } } })
+  const asks = (row: unknown): boolean => fillConfirmationRow(gate, row)?.typeToConfirm !== undefined
+
+  it('asks for a listed value, as a number or as text', () => {
+    expect(asks({ replicas: 0 })).toBe(true)
+    expect(asks({ replicas: '0' })).toBe(true)
+  })
+
+  it('does not ask for a known value that is not listed, and still confirms', () => {
+    expect(asks({ replicas: 3 })).toBe(false)
+    expect(fillConfirmationRow(gate, { replicas: 3 })?.title).toBe('t')
+  })
+
+  it('asks when the value is missing, empty or not plain: the gate is left out only for a known value', () => {
+    for (const row of [undefined, {}, { replicas: '' }, { replicas: null }, { replicas: { a: 1 } }, { replicas: [3] }]) { expect(asks(row)).toBe(true) }
+  })
+
+  it('without `when` it always asks', () => {
+    expect(fillConfirmationRow(confirmation({ message: 'm', title: 't', typeToConfirm: { value: 'api' } }), { replicas: 3 })?.typeToConfirm).toEqual({ value: 'api' })
+  })
+})

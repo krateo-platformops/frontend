@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
+import { appHistorySteps } from '../widgets/Form/cancelNavigation'
 import { keyedFields } from '../widgets/List/itemTemplate'
 
 import { withQueryKeys } from './actionQueryKeys'
@@ -64,6 +65,13 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
       description: t('app.common.actions.navigate.no-path'),
       message: t('app.common.actions.error-title'),
     })
+
+    return
+  }
+
+  // Back to where the person came from, when that was a page of this app (the same rule as a form's Cancel, cancelNavigation.ts).
+  if (action.back && ctx.goBack && appHistorySteps() > 0) {
+    if (!action.requireConfirmation || await ctx.confirm()) { ctx.goBack() }
 
     return
   }

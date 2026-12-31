@@ -27,6 +27,8 @@ export interface PaletteRow {
   kind: PaletteKind
   /** The resource type the search returned ("composition"), for the row's word and icon. */
   resourceType?: string
+  /** What the search says about the resource's state, when it needs a look ("Drifting"): its words, their catalog key and the colour name. */
+  state?: { color?: string; key?: string; text: string }
   subtitle?: string
   target: PaletteTarget
   title: string
@@ -86,7 +88,7 @@ export const matching = (rows: readonly PaletteRow[], term: string): PaletteRow[
  * would be a row that does nothing, so it is left out (and not counted). */
 export const resourceRowsOf = (hits: readonly SearchHit[]): PaletteRow[] => hits.flatMap((hit, index) => (
   hit.link
-    ? [{ id: `resource:${hit.link}:${index}`, kind: 'resource' as const, resourceType: hit.type, subtitle: hit.subtitle, target: { link: hit.link }, title: hit.title }]
+    ? [{ id: `resource:${hit.link}:${index}`, kind: 'resource' as const, resourceType: hit.type, ...(hit.state ? { state: { color: hit.stateColor, key: hit.stateKey, text: hit.state } } : {}), subtitle: hit.subtitle, target: { link: hit.link }, title: hit.title }]
     : []
 ))
 
