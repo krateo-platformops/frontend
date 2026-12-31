@@ -54,3 +54,29 @@
   evidence: >-
     0 of 16 Descriptions on the demo cluster and 0 of 16 on demo set the field, and the other cluster serves no such
     kind. Control: the same walk finds the field on 93 of 93 Flexes on demo.
+
+- path: "*"
+  pathSuffix: ".spec.widgetData.actions.navigate[]"
+  clause: properties
+  accepted: 2026-12-31
+  reason: >-
+    `resourceRefId` removed from a navigate action (frontend#1559). The runtime dropped that way of
+    navigating long ago: every click on such an action ends in "A navigate action must specify a path".
+    The CRD now requires `path` or `pathValueKey`, so the author learns at apply time, not the user at the click.
+  evidence: >-
+    Measured on portal main rendered with helm template (21 of 22 charts; builder-publish needs
+    required values): 2345 objects, 263 Buttons, 51 Forms, 205 Listies, 75 Tables, 9 Collapses.
+    0 navigate actions set resourceRefId and 0 lack both path and pathValueKey. Control: the same walk
+    finds 199 navigate actions (152 on Buttons, 28 on Listies, 19 on Tables). The frontend examples set it
+    twice and were moved to `path` in the same change. WHAT THIS DOES NOT PROVE: the local kind cluster
+    was down, so no live census of objects written outside the portal charts.
+
+- path: "cards.widgets.templates.krateo.io/v1beta1.spec.widgetData.widgetActions.navigate[]"
+  clause: properties
+  accepted: 2026-12-31
+  reason: >-
+    The same removal as on every other widget's navigate action (frontend#1559), on the Card's
+    `widgetActions`.
+  evidence: >-
+    265 Cards on portal main rendered with helm template set no navigate action under widgetActions
+    or actions; the census above covers the rest.
