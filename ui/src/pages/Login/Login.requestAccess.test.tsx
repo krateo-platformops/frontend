@@ -146,15 +146,26 @@ describe('the Request access link to this portal\'s own public page', () => {
     expect(publicReads(fetchMock)).toHaveLength(0)
   })
 
-  it('requests nothing when no link is configured, and a path outside /public/ is not requested either', async () => {
+  it('with no link configured, offers the portal\'s own page where the installation serves it', async () => {
     branding.login = undefined
-    let fetchMock = install(200)
+    install(200)
     await renderLogin()
+    expect((await screen.findByRole('link', { name: REQUEST_LINK })).getAttribute('href')).toBe('/public/request-access')
+  })
+
+  it.each([401, 403, 404, 503, 'unreachable' as const])('with no link configured, and the page answering %s: no link and no empty line', async (answer) => {
+    branding.login = undefined
+    const fetchMock = install(answer)
+    const { container } = await renderLogin()
+    await waitFor(() => { expect(publicReads(fetchMock)).toHaveLength(1) })
+    await act(async () => { await Promise.resolve() })
     expect(screen.queryByRole('link', { name: REQUEST_LINK })).toBeNull()
-    expect(publicReads(fetchMock)).toHaveLength(0)
-    cleanup()
+    expect(container.querySelector('main p[class*="requestAccountReserved"]')).toBeNull()
+  })
+
+  it('a configured path outside /public/ is shown and not requested', async () => {
     branding.login = { requestAccountUrl: '/accounts/request' }
-    fetchMock = install(200)
+    const fetchMock = install(200)
     await renderLogin()
     expect(screen.getByRole('link', { name: REQUEST_LINK })).toBeTruthy()
     expect(publicReads(fetchMock)).toHaveLength(0)

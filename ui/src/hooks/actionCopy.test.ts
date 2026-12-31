@@ -130,3 +130,14 @@ describe('the copy action', () => {
     expect(sent(ctx, 'error')[0].message).toBe('Not copied')
   })
 })
+
+describe('{portalAddress}', () => {
+  it('is the address the portal is open at, so what is copied opens from anywhere', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    stubClipboard(writeText)
+    const ctx = makeCtx()
+    await dispatchAction(copy('{portalAddress}/public/request-access'), { resourcesRefs: { items: [] } }, ctx)
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/public/request-access`)
+    expect(sent(ctx, 'success')).toHaveLength(1)
+  })
+})

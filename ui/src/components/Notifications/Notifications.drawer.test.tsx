@@ -155,7 +155,10 @@ describe('NotificationsDrawer — grouping and footer', () => {
     harness.notifications = Array.from({ length: 53 }, (_, index) => event({ name: `p${index}` }))
     renderDrawer()
 
-    expect(screen.getByText('Showing the 50 most recent of 53 events. The 3 older ones are not shown here.')).toBeTruthy()
+    expect(screen.getByText(/Showing the 50 most recent of 53 events\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3 older' }))
+    expect(screen.queryByText(/most recent of 53/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /older/ })).toBeNull()
   })
 })
 

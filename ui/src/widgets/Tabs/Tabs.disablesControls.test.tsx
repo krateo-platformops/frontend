@@ -95,7 +95,7 @@ describe('disabledOnTabs', () => {
     const stop = container.querySelector('button.ant-btn')!.parentElement!
     expect(stop.tabIndex).toBe(0)
     fireEvent.focus(stop)
-    expect((await screen.findAllByText('Le impostazioni personali non sono abilitate su questa piattaforma')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Le impostazioni personali non sono abilitate su questa piattaforma. Un amministratore può abilitarle.')).length).toBeGreaterThan(0)
   })
 
   it('tabs inside a tab do not speak for the page: the outer tab stays the open one, also when the inner ones go', () => {

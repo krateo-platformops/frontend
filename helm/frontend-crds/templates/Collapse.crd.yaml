@@ -197,6 +197,9 @@ spec:
                           description: client-side navigation actions
                           items:
                             properties:
+                              back:
+                                description: go back one step in the app's own history, to the page the person came from; `path` is where it goes when there is none (the page was opened by a…
+                                type: boolean
                               id:
                                 description: unique identifier for the action
                                 type: string
@@ -605,6 +608,22 @@ spec:
                                       value:
                                         description: the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
                                         type: string
+                                      when:
+                                        description: 'optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{"field": "replicas", "values": ["0"]}`…'
+                                        properties:
+                                          field:
+                                            description: the name of the field to look at
+                                            type: string
+                                          values:
+                                            description: the values, as text, for which the name is asked
+                                            items:
+                                              type: string
+                                            minItems: 1
+                                            type: array
+                                        required:
+                                          - field
+                                          - values
+                                        type: object
                                     required:
                                       - value
                                     type: object
@@ -1428,6 +1447,22 @@ spec:
                                       value:
                                         description: the exact text the person must type, e.g. the object's name, or `${name}` to take it from the clicked row
                                         type: string
+                                      when:
+                                        description: 'optional: ask for the name only when a value of the row, or of the submitting Form, is one of these, e.g. `{"field": "replicas", "values": ["0"]}`…'
+                                        properties:
+                                          field:
+                                            description: the name of the field to look at
+                                            type: string
+                                          values:
+                                            description: the values, as text, for which the name is asked
+                                            items:
+                                              type: string
+                                            minItems: 1
+                                            type: array
+                                        required:
+                                          - field
+                                          - values
+                                        type: object
                                     required:
                                       - value
                                     type: object

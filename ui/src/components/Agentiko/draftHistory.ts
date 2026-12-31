@@ -46,6 +46,8 @@ export interface Snapshot {
 const MAX_DEPTH = 20
 
 let stack: Snapshot[] = []
+/** The trees that were undone, the last one undone on top. Empty again with the next accepted edit: a step forward from a tree that has since changed would lose that change. */
+let undone: Snapshot[] = []
 const listeners = new Set<() => void>()
 
 const announce = (): void => {
@@ -57,10 +59,11 @@ const announce = (): void => {
 export const draftHistory = {
   /** A new draft is not answerable for the last one's history. */
   clear: (): void => {
-    if (!stack.length) {
+    if (!stack.length && !undone.length) {
       return
     }
     stack = []
+    undone = []
     announce()
   },
   /** How many steps back are available — what the control reads to know whether it is enabled. */
@@ -75,14 +78,37 @@ export const draftHistory = {
     announce()
     return previous
   },
+  /** The tree the last undo left, or null when there is none. Removes it. */
+  popUndone: (): Snapshot | null => {
+    const next = undone[undone.length - 1]
+    if (!next) {
+      return null
+    }
+    undone = undone.slice(0, -1)
+    announce()
+    return next
+  },
   /** Snapshot the tree as it is BEFORE an accepted mutation. Oldest steps fall off the bottom. */
   push: ({ files, kind }: Snapshot): void => {
     // Deep enough: the map is one level and its values are immutable strings.
+    stack = [...stack, { files: { ...files }, kind }].slice(-MAX_DEPTH)
+    undone = []
+    announce()
+  },
+  /** How many undone steps can be made again. */
+  redoDepth: (): number => undone.length,
+  /** After a step forward: the tree it left is one step back again, and the steps still ahead stay. */
+  redone: ({ files, kind }: Snapshot): void => {
     stack = [...stack, { files: { ...files }, kind }].slice(-MAX_DEPTH)
     announce()
   },
   subscribe: (listener: () => void): (() => void) => {
     listeners.add(listener)
     return () => { listeners.delete(listener) }
+  },
+  /** After a step back: the tree it left can be made again. */
+  undone: ({ files, kind }: Snapshot): void => {
+    undone = [...undone, { files: { ...files }, kind }].slice(-MAX_DEPTH)
+    announce()
   },
 }

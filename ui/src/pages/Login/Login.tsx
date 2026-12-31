@@ -61,6 +61,9 @@ const isLoginResponse = (body: unknown): body is AuthResponseType => (
   && 'accessToken' in body && typeof body.accessToken === 'string' && body.accessToken !== ''
 )
 
+/** The portal's own page for asking for an account. */
+const REQUEST_ACCESS_PATH = '/public/request-access'
+
 const Login = () => {
   const { t, tRich } = useTranslation()
   const navigate = useNavigate()
@@ -91,7 +94,10 @@ const Login = () => {
   const branding = config?.login
   const { installationName, logoAlt, logoSrc, ownName } = brandOf(branding)
   const pitch = pitchOf(branding)
-  const requestAccountUrl = branding?.requestAccountUrl
+  // With no address set, the portal's own request page is offered where the installation serves it to everyone
+  // (it names a public namespace, and the page answers): see requestAccountShown.
+  const configuredAccountUrl = branding?.requestAccountUrl
+  const requestAccountUrl = configuredAccountUrl ?? (config?.params?.PUBLIC_NAMESPACE ? REQUEST_ACCESS_PATH : undefined)
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
   // public page asks (an anonymous read of its root), without the form waiting for the answer. Only a clear
   // "not enabled" hides it; no answer keeps it. Any other address is shown as configured and never requested.
@@ -109,7 +115,8 @@ const Login = () => {
     })
     return () => { controller.abort() }
   }, [publicTarget, snowplowUrl, publicNamespace])
-  const requestAccountShown = !publicTarget || (publicServing !== 'pending' && publicServing !== 'off')
+  // Nobody asked for the default link, so only a clear "served" shows it.
+  const requestAccountShown = configuredAccountUrl ? !publicTarget || (publicServing !== 'pending' && publicServing !== 'off') : publicServing === 'served'
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
 
@@ -327,7 +334,7 @@ const Login = () => {
           {methods?.some(({ kind }) => kind === 'basic' || kind === 'ldap') && !pageFailure && (
             <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
           )}
-          {requestAccountUrl && (
+          {requestAccountUrl && (configuredAccountUrl || requestAccountShown) && (
             // While the answer is awaited (and when it says "not enabled") the line is there, empty, so the page does
             // not move when the link appears.
             <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>

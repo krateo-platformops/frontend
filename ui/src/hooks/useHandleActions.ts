@@ -91,6 +91,8 @@ export interface ActionContext extends ModalHost, ServiceContext {
   /** EVENTS_API_BASE_URL: `GET /events` there holds what the stream may not have delivered. Absent: the stream alone. */
   eventsReadUrl?: string
   navigate: (path: string) => void | Promise<void>
+  /** One step back in the app's history (a navigate action's `back`). */
+  goBack?: () => void
   /**
    * The HITL gate. When a `radius` is supplied (mutating verbs) the confirm modal renders
    * the structured BlastRadiusConfirm — the scalar verb+gvr+cluster/ns+count+diff shape, or
@@ -771,6 +773,7 @@ export const useHandleAction = () => {
     // ALL queries — a blank invalidate also refetched the SSE-maintained `events` cache
     // and everything else. Any widget may show the mutated resource, so refresh them all.
     // A `refresh` action that names a widget reads that widget alone (actionRefresh.ts).
+    goBack: () => { void navigate(-1) },
     invalidateQueries: (endpoints?: readonly string[]) => queryClient.invalidateQueries(endpoints ? { predicate: refreshMatcher(endpoints) } : { queryKey: ['widgets'] }),
     message,
     navigate: (path: string) => navigateOrExternal(navigate, path, resolveNavigationTarget),

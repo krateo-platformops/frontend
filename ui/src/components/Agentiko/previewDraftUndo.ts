@@ -20,3 +20,17 @@ export const onDraftUndo = (handler: () => void): (() => void) => {
   window.addEventListener(AGENTIKO_PREVIEW_DRAFT_UNDO_EVENT, listener)
   return () => window.removeEventListener(AGENTIKO_PREVIEW_DRAFT_UNDO_EVENT, listener)
 }
+
+export const AGENTIKO_PREVIEW_DRAFT_REDO_EVENT = 'agentikoPreviewDraftRedo'
+
+/** Ask for the step just undone, again. A no-op when nothing was undone since the last edit. */
+export const emitDraftRedo = (): void => {
+  window.dispatchEvent(new CustomEvent(AGENTIKO_PREVIEW_DRAFT_REDO_EVENT))
+}
+
+/** Subscribe. Returns the unsubscribe fn (React effect cleanup). */
+export const onDraftRedo = (handler: () => void): (() => void) => {
+  const listener = (): void => { handler() }
+  window.addEventListener(AGENTIKO_PREVIEW_DRAFT_REDO_EVENT, listener)
+  return () => window.removeEventListener(AGENTIKO_PREVIEW_DRAFT_REDO_EVENT, listener)
+}

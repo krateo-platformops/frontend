@@ -54,6 +54,7 @@ const CRD_HELP_KEY = /^app\.marketplace\.install\.crd\.(?:CompositionDefinition|
  * replaced keeps its old entry, listed here with what replaced it, until a release removes it on purpose.
  */
 const RETIRED_KEYS = new Set([
+  'app.shell.notifications.showing-recent-older',
   // Agentiko's context line no longer counts the widgets in the line: the count is in the tooltip (context.hide-with-count), the line is context.sees-page.
   'app.agentiko.rail.context.sees',
   'app.agentiko.rail.context.hide',

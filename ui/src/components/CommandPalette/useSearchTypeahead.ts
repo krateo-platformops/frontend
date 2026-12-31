@@ -41,6 +41,12 @@ export const TYPEAHEAD_MAX_RESULTS = 8
  * the search-results Listy `dataSource` (title, subtitle, type, link). */
 export type SearchHit = {
   link?: string
+  /** The hit's state in words ("Drifting"), when the search page draws one: only for what needs a look. */
+  state?: string
+  /** The colour name the search page gives that state. */
+  stateColor?: string
+  /** The catalog key of the state's words. */
+  stateKey?: string
   subtitle?: string
   title: string
   type?: string
@@ -59,12 +65,19 @@ export const extractHits = (widget: unknown, limit: number = TYPEAHEAD_MAX_RESUL
   if (!status || typeof status !== 'object') { return [] }
   const dataSource = (status.widgetData as { dataSource?: unknown } | undefined)?.dataSource
   if (!Array.isArray(dataSource)) { return [] }
+  // The state pill is the search page's own: its words and its colour are read from the same row and template, so the two never differ.
+  const colors = (status.widgetData as { itemTemplate?: { extraTag?: { color?: { default?: unknown; map?: Record<string, unknown> } } } } | undefined)?.itemTemplate?.extraTag?.color
+  const colorOf = (tone: unknown): string | undefined => {
+    const named = typeof tone === 'string' ? colors?.map?.[tone] ?? colors?.default : colors?.default
+    return typeof named === 'string' ? named : undefined
+  }
   const hits: SearchHit[] = []
   for (const row of dataSource as Record<string, unknown>[]) {
     if (hits.length >= limit) { break }
     if (!row || typeof row !== 'object' || typeof row.title !== 'string' || !row.title) { continue }
     hits.push({
       link: typeof row.link === 'string' ? row.link : undefined,
+      ...(typeof row.state === 'string' && row.state ? { state: row.state, stateColor: colorOf(row.tone), stateKey: typeof row.stateKey === 'string' ? row.stateKey : undefined } : {}),
       subtitle: typeof row.subtitle === 'string' ? row.subtitle : undefined,
       title: row.title,
       type: typeof row.type === 'string' ? row.type : undefined,
