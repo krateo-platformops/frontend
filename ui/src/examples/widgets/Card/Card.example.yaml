@@ -148,8 +148,8 @@ spec:
   resourcesRefs:
     items: []
 ---
-# navigate action - Navigation to another resource using `resourceRefId`
-# Target: navigate to another dashboard resource identified by its ref ID.
+# navigate action - Navigation to another page by its route (`path`)
+# Target: navigate to the dashboard page. A navigate action needs `path` or `pathValueKey`.
 # Expected behavior: clicking the panel triggers navigation to the target resource page.
 kind: Card
 apiVersion: widgets.templates.krateo.io/v1beta1
@@ -165,15 +165,9 @@ spec:
       navigate:
         - id: navigate-dashboard
           type: navigate
-          resourceRefId: dashboard-page
+          path: /dashboard
   resourcesRefs:
-    items:
-      - id: dashboard-page
-        apiVersion: widgets.templates.krateo.io/v1beta1
-        name: dashboard-page
-        namespace: krateo-system
-        resource: pages
-        verb: GET
+    items: []
 ---
 # navigate action - Navigation with confirmation prompt (`requireConfirmation: true`)
 # Target: prevent accidental navigation by requiring explicit user confirmation.

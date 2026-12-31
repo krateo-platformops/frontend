@@ -1409,10 +1409,6 @@ export interface Form {
             }
           }
           /**
-           * the identifier of the k8s custom resource that should be represented
-           */
-          resourceRefId?: string
-          /**
            * whether user confirmation is required before navigating
            */
           requireConfirmation?: boolean

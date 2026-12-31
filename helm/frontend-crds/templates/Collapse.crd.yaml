@@ -230,9 +230,6 @@ spec:
                               requireConfirmation:
                                 description: whether user confirmation is required before navigating
                                 type: boolean
-                              resourceRefId:
-                                description: the identifier of the k8s custom resource that should be represented
-                                type: string
                               type:
                                 description: type of navigation action
                                 enum:
@@ -242,6 +239,9 @@ spec:
                               - id
                               - type
                             type: object
+                            x-kubernetes-validations:
+                              - message: a navigate action needs `path` (the route to open) or `pathValueKey` (the row field that holds it)
+                                rule: has(self.path) || has(self.pathValueKey)
                           type: array
                         openDrawer:
                           description: actions to open side drawer components

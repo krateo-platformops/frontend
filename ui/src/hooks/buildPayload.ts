@@ -75,7 +75,10 @@ export const buildPayloadDetailed = async (
     if (entry.value !== payloadToOverride?.[index].value) { set(finalPayload, entry.name, entry.value) }
   }
 
-  if (payloadToOverride && payloadToOverride.length > 0 && customPayload) {
+  // A widget with no form (a Button, a Card) fires with no submitted values: its fixed values and `${…}` expressions
+  // are applied all the same, the expressions reading an empty object, as a `service` action does (frontend#1558).
+  const values = customPayload ?? {}
+  if (payloadToOverride && payloadToOverride.length > 0) {
     // 3. the values defined in payloadToOverride are interpolated. PLANNED FIRST, all of them,
     //    synchronously: an override that would need a secret field on the server throws here,
     //    before any override has been sent to /jq. A form with no secret fields plans every
@@ -84,7 +87,7 @@ export const buildPayloadDetailed = async (
       if (typeof value !== 'string' || !value.startsWith('${')) {
         return null
       }
-      const plan = planOverride(name, value, customPayload, secretPaths, { index: options.index, read: options.read })
+      const plan = planOverride(name, value, values, secretPaths, { index: options.index, read: options.read })
       // A secret never becomes identity: metadata is the object's name (the /call URL, the toast,
       // the audit record, every list that shows it), its labels and annotations.
       if (plan.mode === 'local' && plan.touchesSecret && toPath(name)[0] === 'metadata') {

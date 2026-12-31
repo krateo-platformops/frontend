@@ -45,10 +45,10 @@ describe('buildPayload {now}', () => {
     expect(await buildPayload(action, {}, { user: 'ada' }, resolveJq)).toEqual({ note: 'checked 2026-12-14T21:30:05.000Z by hand', who: 'jq:${.user}' })
   })
 
-  it('without the token an override is as it was (and without a form, still not applied)', async () => {
+  it('without the token an override is as it was, with or without a form (frontend#1558)', async () => {
     const action = restAction({ payloadToOverride: [{ name: 'plain', value: 'x' }] })
 
-    expect(await buildPayload(action, { keep: 1 }, undefined, resolveJq)).toEqual({ keep: 1 })
+    expect(await buildPayload(action, { keep: 1 }, undefined, resolveJq)).toEqual({ keep: 1, plain: 'x' })
     expect(await buildPayload(action, { keep: 1 }, {}, resolveJq)).toEqual({ keep: 1, plain: 'x' })
   })
 })
