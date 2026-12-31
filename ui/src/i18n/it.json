@@ -8699,6 +8699,7 @@
   "app.service-desk.priority-normal.label": "Normale",
   "app.service-desk.priority-high.label": "Alta",
   "app.service-desk.priority-urgent.label": "Urgente",
+  "app.service-desk.priority-none.label": "Senza priorità",
   "app.service-desk.kind-bug.label": "Bug",
   "app.service-desk.kind-feature-request.label": "Nuova funzione",
   "app.service-desk.kind-question.label": "Domanda",
