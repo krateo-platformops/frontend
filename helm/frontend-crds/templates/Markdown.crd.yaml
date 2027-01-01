@@ -154,6 +154,9 @@ spec:
                     downloadFileExtension:
                       description: if 'allowDownload' is set, this property allows to set an extension for the downloaded file. Default is .txt
                       type: string
+                    hideWhenFormNotOffered:
+                      description: hide this text while a Form on the same page is not offered (as a Steps with `hideWhenFormNotOffered` is hidden).
+                      type: boolean
                     markdown:
                       description: markdown string to be displayed, GitHub-flavoured (pipe tables, strikethrough, task lists, bare URLs as links).
                       type: string

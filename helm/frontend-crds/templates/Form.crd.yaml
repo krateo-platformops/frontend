@@ -1842,6 +1842,11 @@ spec:
                               textKey:
                                 description: the i18n message key for `text`, as `<area>.<widget>.<field>`.
                                 type: string
+                              textLocales:
+                                additionalProperties:
+                                  type: string
+                                description: 'the words per locale, for a link whose words an installation gives verbatim in each language (`{"en": "Read the privacy notice", "it": "Leggi…'
+                                type: object
                               textParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
@@ -2989,6 +2994,19 @@ spec:
                               - pick
                             type: object
                           type: array
+                        bodyViewerLanguage:
+                          description: the language the page is shown in, sent under a body key when the form's `publicSource` lists it.
+                          properties:
+                            key:
+                              description: the body key, e.g. `language`
+                              type: string
+                            whenListedIn:
+                              description: dotted path, in the `publicSource`, of the list of language tags the service accepts
+                              type: string
+                          required:
+                            - key
+                            - whenListedIn
+                          type: object
                         otherwise:
                           description: the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form."
                           properties:

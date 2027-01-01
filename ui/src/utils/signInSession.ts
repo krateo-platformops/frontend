@@ -221,4 +221,20 @@ const onStorage = (event: StorageEvent): void => {
   tabPerson = after ?? ''
   reloadTab()
 }
-if (typeof window !== 'undefined') { window.addEventListener('storage', onStorage) }
+
+/**
+ * For a page the browser put back whole (utils/pagePutBack.ts): when the person this tab was opened with is no longer the one signed in, the
+ * page is loaded again and the answer is true. The tab's own storage is left alone, because it may hold the new person's by now.
+ */
+export const leaveIfPersonGone = (): boolean => {
+  const now = storedPerson()
+  if (tabPerson === null || (now !== null && !differsFrom(tabPerson, now))) { return false }
+  leaving = true
+  reloadTab()
+
+  return true
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', onStorage)
+}

@@ -27,6 +27,7 @@ import { PageDefaultsProvider } from './PageDefaultsContext'
 import { type CapturedFragment, clearFragment, EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, parseFragment } from './pageFragment'
 import { PageLoopNoticeProvider } from './PageLoopNoticeContext'
 import { scopeIgnoredOf, usePageScopeReporter } from './PageScopeContext'
+import { StaleNoteScope } from './StaleNoteContext'
 
 export interface PageRoot {
   /** The root widget's endpoint — how its renderer recognises itself. */
@@ -144,5 +145,5 @@ export const PageRootProvider = ({ children, endpoint, onFailed }: {
   const value = useMemo<PageRoot>(() => ({ endpoint, failed, fragment, resolved }), [endpoint, failed, fragment, resolved])
   // The key: a new opening mounts everything below anew, so a form starts empty and has its values from its first render.
   // One registry of default extras per page root (PageDefaultsContext): a page's Select cannot leak into another's.
-  return <PageRootContext.Provider value={value}><PageDefaultsProvider key={opening.number}><PageActionExtrasProvider><PageLoopNoticeProvider>{children}</PageLoopNoticeProvider></PageActionExtrasProvider></PageDefaultsProvider></PageRootContext.Provider>
+  return <PageRootContext.Provider value={value}><PageDefaultsProvider key={opening.number}><PageActionExtrasProvider><StaleNoteScope page><PageLoopNoticeProvider>{children}</PageLoopNoticeProvider></StaleNoteScope></PageActionExtrasProvider></PageDefaultsProvider></PageRootContext.Provider>
 }

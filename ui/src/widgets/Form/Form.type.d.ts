@@ -1856,6 +1856,12 @@ export interface Form {
             [k: string]: number | string
           }
           /**
+           * the words per locale, for a link whose words an installation gives verbatim in each language (`{"en": "Read the privacy notice", "it": "Leggi l’informativa sulla privacy"}`). The viewer's locale picks the entry, else `en`, else `text`. Not read beside a `textKey`.
+           */
+          textLocales?: {
+            [k: string]: string
+          }
+          /**
            * the field of the chosen entry that holds the link's address
            */
           from?: string
@@ -3103,6 +3109,19 @@ export interface Form {
            */
           onlyWhenChecked?: string
         }[]
+        /**
+         * the language the page is shown in, sent under a body key when the form's `publicSource` lists it. The service's list is matched by the same tag, else by the same primary language (`it` meets `it-IT`), and what is sent is the list's own spelling. The key is left out while the source has no such list, was not read, or does not list the language, so a service that does not know the key never gets it. After a 400 to a request that carried it the source is read again, and nothing is sent by itself.
+         */
+        bodyViewerLanguage?: {
+          /**
+           * the body key, e.g. `language`
+           */
+          key: string
+          /**
+           * dotted path, in the `publicSource`, of the list of language tags the service accepts
+           */
+          whenListedIn: string
+        }
         /**
          * what each response means, tried in order (first match wins)
          */

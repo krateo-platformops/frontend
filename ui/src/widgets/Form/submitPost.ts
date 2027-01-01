@@ -1,5 +1,5 @@
 import { t } from '../../i18n'
-import type { PickState } from '../../utils/sourcePick'
+import { listedLanguage, type PickState } from '../../utils/sourcePick'
 
 import { resolveResult, type ResultSpec } from './FormResult'
 import { firstMatch, interpolate, type PostOutcome, type PostWhen, valueAt } from './postOutcome'
@@ -51,6 +51,12 @@ export interface BodyFromPick {
   pick: string
 }
 
+/** `submitPost.bodyViewerLanguage`: the language the page is shown in, under `key`, when the source lists it at `whenListedIn`. */
+export interface BodyViewerLanguage {
+  key: string
+  whenListedIn: string
+}
+
 export interface SubmitResponseSpec {
   changedSource?: ChangedSourceSpec
   when?: PostWhen
@@ -73,6 +79,7 @@ export interface SubmitPostSpec {
   path: string
   bodyExtras?: Record<string, string>
   bodyFromPicks?: BodyFromPick[]
+  bodyViewerLanguage?: BodyViewerLanguage
   requiresExtras?: RequiresExtrasSpec
   timeoutMs?: number
   responses?: SubmitResponseSpec[]
@@ -181,6 +188,12 @@ export const bodyFromPicks = (specs: readonly BodyFromPick[] | undefined, picks:
     if (value !== undefined) { body[key] = value }
   }
   return body
+}
+
+/** The body key `bodyViewerLanguage` names, in the source's own spelling; nothing when the source is not known or does not list the language. */
+export const bodyViewerLanguage = (spec: BodyViewerLanguage | undefined, source: unknown, viewerLanguage: string): Record<string, string> => {
+  const tag = spec ? listedLanguage(valueAt(source, spec.whenListedIn), viewerLanguage) : undefined
+  return spec && tag !== undefined ? { [spec.key]: tag } : {}
 }
 
 /** The names a `changedSource` answer lists, as the form's own field names (`fieldMap`, else as written), each once. */

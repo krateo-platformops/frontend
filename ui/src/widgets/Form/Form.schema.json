@@ -2687,6 +2687,13 @@
                         },
                         "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                       },
+                      "textLocales": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "the words per locale, for a link whose words an installation gives verbatim in each language (`{\"en\": \"Read the privacy notice\", \"it\": \"Leggi l’informativa sulla privacy\"}`). The viewer's locale picks the entry, else `en`, else `text`. Not read beside a `textKey`."
+                      },
                       "from": {
                         "type": "string",
                         "description": "the field of the chosen entry that holds the link's address"
@@ -4575,6 +4582,25 @@
                         "type": "string",
                         "description": "the name of a checkbox: the key is sent only while it is ticked"
                       }
+                    }
+                  }
+                },
+                "bodyViewerLanguage": {
+                  "type": "object",
+                  "description": "the language the page is shown in, sent under a body key when the form's `publicSource` lists it. The service's list is matched by the same tag, else by the same primary language (`it` meets `it-IT`), and what is sent is the list's own spelling. The key is left out while the source has no such list, was not read, or does not list the language, so a service that does not know the key never gets it. After a 400 to a request that carried it the source is read again, and nothing is sent by itself.",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "whenListedIn"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "the body key, e.g. `language`"
+                    },
+                    "whenListedIn": {
+                      "type": "string",
+                      "description": "dotted path, in the `publicSource`, of the list of language tags the service accepts"
                     }
                   }
                 },

@@ -15,7 +15,7 @@ import Drawer, { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import Modal, { closeModal, openModal } from '../widgets/Modal/Modal'
 
 vi.mock('./ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 const DESCRIPTIONS = '/call?resource=descriptions&apiVersion=widgets.templates.krateo.io/v1beta1&name=violation-facts&namespace=ns'

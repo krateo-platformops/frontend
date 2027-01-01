@@ -29,9 +29,6 @@ import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
 
 export interface NavReadContext {
   readonly baseUrl: string
-  readonly displayName: string | undefined
-  readonly username: string | undefined
-  readonly injectIdentity: boolean
   readonly liveRefresh: boolean
   readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
   /** Called with the Menu's answer, in the task that received it (or at once, for an answer already cached). */
@@ -39,8 +36,7 @@ export interface NavReadContext {
 }
 
 /** The NAV read's react-query key: what the Menu's own `useWidgetQuery(endpoint)` uses at chrome scope. */
-export const navQueryKey = (endpoint: string, context: Pick<NavReadContext, 'displayName' | 'username' | 'injectIdentity'>) =>
-  widgetQueryKey(endpoint, chromeExtrasParam(context.displayName, context.username, context.injectIdentity))
+export const navQueryKey = (endpoint: string) => widgetQueryKey(endpoint, chromeExtrasParam())
 
 /** The last page of an infinite-query entry, as `useWidgetQuery`'s `select` shows it. */
 const lastPageOf = (data: unknown): Widget | undefined => {
@@ -49,7 +45,7 @@ const lastPageOf = (data: unknown): Widget | undefined => {
 }
 
 export const prefetchNav = (queryClient: QueryClient, endpoint: string, context: NavReadContext): void => {
-  const queryKey = navQueryKey(endpoint, context)
+  const queryKey = navQueryKey(endpoint)
   // `onAnswer` runs once, whichever way the answer reaches us: this read's own queryFn (the same task as
   // the response), or the settled entry when another read of the key was already in flight.
   let delivered = false
@@ -72,7 +68,7 @@ export const prefetchNav = (queryClient: QueryClient, endpoint: string, context:
   }
   const read: WidgetRead = {
     extrasInBody: false,
-    extrasParam: chromeExtrasParam(context.displayName, context.username, context.injectIdentity),
+    extrasParam: chromeExtrasParam(),
     refreshWidgetId: context.liveRefresh ? JSON.stringify(queryKey) : undefined,
     transport: context.transport,
     url: `${context.baseUrl}${endpoint}`,

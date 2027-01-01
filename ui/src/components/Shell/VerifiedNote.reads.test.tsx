@@ -14,7 +14,7 @@ import { clearResume, requestResume } from '../../stepup/stepUpPending'
 import VerifiedNote from './VerifiedNote'
 
 vi.mock('../../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 const PAGE = '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page&namespace=krateo-system'

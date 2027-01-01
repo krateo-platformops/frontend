@@ -66,8 +66,7 @@ describe('viewerDisplayName (pure name-or-fallback)', () => {
   })
 })
 
-// A5 greeting client-render: under api.SNOWPLOW_IDENTITY_INJECTION the frontend stops volunteering
-// identity to snowplow, so the greeting name is resolved in the browser from the login state
+// No read sends the signed-in person's name, so the greeting's name is resolved in the browser from the login state
 // (localStorage `K_user` via getUserInfo). The node test env has no localStorage → stub getItem.
 const stubUser = (displayName?: string, username?: string) => {
   const raw = displayName === undefined && username === undefined ? null : JSON.stringify({ user: { displayName, username } })

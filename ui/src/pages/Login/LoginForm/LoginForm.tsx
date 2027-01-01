@@ -2,7 +2,9 @@ import type { InputRef } from 'antd'
 import { Alert, Button, Form, Input } from 'antd'
 import { useEffect, useId, useRef } from 'react'
 
+import BusyWait from '../../../components/BusyWait'
 import { useTranslation } from '../../../i18n'
+import { useSecondsUntil } from '../../../utils/signInHold'
 import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType, LoginFormAlert, LoginFormType } from '../Login.types'
 
@@ -57,12 +59,18 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
   const [form] = Form.useForm<LoginFormType>()
   const passwordRef = useRef<InputRef>(null)
   const handledAttempt = useRef<number | null>(null)
+  // After a busy answer the button is "Try again", locked for the wait the service named; the reason stands under it.
+  const waitId = useId()
+  const busy = alert?.busy === true
+  const wait = useSecondsUntil(alert?.retryAt)
+  const locked = wait > 0
 
   /*
    * authn refused the credentials: keep the username, clear the password and put the cursor in it,
    * so the next try is one retype rather than two. Waits for the form to be enabled again — the
    * failure is recorded while the sign-in call is still pending, and a disabled input cannot take
    * focus — and handles each attempt once, so re-renders do not wipe what the person types next.
+   * The same after a busy answer: the username stays, the password is never kept.
    */
   // The answer is brought into view, also where several forms make the page longer than the screen.
   const alertRef = useRef<HTMLDivElement>(null)
@@ -72,7 +80,7 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
   }, [attempt, isLoading])
 
   useEffect(() => {
-    if (!alert?.retype || isLoading || handledAttempt.current === alert.attempt) { return }
+    if (!(alert?.retype || alert?.busy) || isLoading || handledAttempt.current === alert.attempt) { return }
     handledAttempt.current = alert.attempt
     form.setFieldValue('password', '')
     passwordRef.current?.focus()
@@ -87,7 +95,7 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
         initialValues={fixedUsername ? { username: fixedUsername } : undefined}
         layout='vertical'
         name={loginFormNameOf(method)}
-        onFinish={onSubmit}
+        onFinish={(values) => { if (!locked) { onSubmit(values) } }}
         requiredMark={false}
       >
         {/* Above the fields: what went wrong is read before the fields are retyped, not after the button. */}
@@ -125,24 +133,28 @@ const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading
         <Form.Item>
           { method.kind === 'basic'
             ? (
-              <Button className={styles.button} htmlType='submit' size='large' type='primary'>
-                {t('app.auth.login.title')}
+              <Button aria-describedby={busy ? waitId : undefined} className={styles.button} disabled={isLoading || locked} htmlType='submit' size='large' type='primary'>
+                {busy ? t('app.auth.sign-in-busy.try-again') : t('app.auth.login.title')}
               </Button>
             ) : (
               <Button
+                aria-describedby={busy ? waitId : undefined}
                 className={styles.button}
+                disabled={isLoading || locked}
                 htmlType='submit'
                 size='large'
                 style={
-                  method.graphics?.backgroundColor && method.graphics?.textColor
+                  // A locked button is drawn as one: the method's own colours would make it look usable.
+                  !locked && method.graphics?.backgroundColor && method.graphics?.textColor
                     ? { backgroundColor: method.graphics.backgroundColor, color: method.graphics.textColor }
                     : undefined
                 }
               >
-                {strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')}
+                {busy ? t('app.auth.sign-in-busy.try-again') : strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')}
               </Button>
             )
           }
+          {busy && <BusyWait id={waitId} seconds={wait} />}
         </Form.Item>
       </Form>
     </section>

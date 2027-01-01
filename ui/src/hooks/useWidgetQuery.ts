@@ -24,6 +24,7 @@ import { keepsPreviousAnswer } from './previousAnswer'
 import { getRefreshEntry, isReadRepeated, isWidgetLiveRefreshEnabled, sessionDayWidgetId, wasRefetchEventTriggered } from './refreshSse'
 import { useLiveWatch } from './useLiveRefresh'
 import { useReadKeyGuard } from './useReadKeyGuard'
+import { useReadOldPageAgain } from './useReadOldPageAgain'
 import { useWidgetLiveRefresh } from './useWidgetLiveRefresh'
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
@@ -40,24 +41,19 @@ function parseNumberParam(param: string | null) {
 
 /**
  * Build the `?extras=` JSON envelope snowplow forwards into the RESTAction jq dict
- * (its `ParseExtras` reads only this query param; the caller's identity/route are
- * NOT otherwise exposed to RA jq). Sources, later-wins on key collision: the browser
- * URL query (e.g. /search?q=… → `extras.q`), the active route params
- * (e.g. /compositions/:namespace/:name → `extras.namespace`/`extras.name` — the
- * convention's param channel), and — ONLY when `injectIdentity` (the legacy default) —
- * the login-provided identity `displayName` + `username` (there is no runtime /me;
- * displayName feeds the greeting, username scopes per-user server state e.g. blueprint
- * drafts). Identity is applied LAST so a spoofed `?displayName=`/`?username=` URL param
- * can never override the authenticated value.
+ * (its `ParseExtras` reads only this query param). Sources, later wins on key collision: the page's
+ * default extras, the browser URL query (e.g. /search?q=… → `extras.q`), the page's action extras, the
+ * active route params (e.g. /compositions/:namespace/:name → `extras.namespace`/`extras.name`), the
+ * caller extras of the widget's host.
  *
- * `injectIdentity` gates the two identity merges behind the `api.SNOWPLOW_IDENTITY_INJECTION`
- * capability flag (resolved at the call site). Default `true` = legacy behavior, byte-identical
- * to before the flag existed. When snowplow injects identity server-side the caller passes
- * `false`, so NO identity keys enter extras and identity-independent widgets share one L1 cache
- * cell again (see snowplow docs/definitive-cache-identity-architecture-2026-07-07.md §0/§1.2).
+ * WHO IS SIGNED IN IS NOT HERE. snowplow knows the person from the read's own credential and gives the
+ * username (and the groups) to every widget that declares it (`spec.identityContext`), whatever a request
+ * says; the name shown in a greeting is filled in by the browser (utils/localTokens.ts). A `username` in
+ * this envelope is an input of the PAGE (`/settings/access/{username}`: the person the page is about).
  *
  * Returns '' when empty so the param — and the react-query key it feeds — stay stable
- * (same inputs → same string, no spurious refetch).
+ * (same inputs → same string, no spurious refetch). The same string for every person, so what separates two
+ * people in one tab is that everything held is dropped when the person changes (App.tsx, utils/signInSession.ts).
  */
 /**
  * The empty route inputs a chrome widget gets. Module-level singletons, not literals at the call
@@ -71,16 +67,9 @@ const EMPTY_SEARCH_PARAMS = new URLSearchParams()
 /** The caller extras of a widget that supplies none — frozen, so "nothing" is one object. */
 const EMPTY_CALLER_EXTRAS: Readonly<Record<string, unknown>> = Object.freeze({})
 
-/** Whether the browser volunteers the caller's identity in `?extras=` (the legacy default), or snowplow injects it. */
-export const shouldInjectIdentity = (config: { api: { SNOWPLOW_IDENTITY_INJECTION?: string | boolean } } | undefined, transport: { identity: string }): boolean =>
-  !config?.api.SNOWPLOW_IDENTITY_INJECTION && transport.identity === 'signed-in'
-
 export const buildExtrasParam = (
   searchParams: URLSearchParams,
   routeParams: Record<string, string | undefined> = {},
-  displayName?: string,
-  username?: string,
-  injectIdentity: boolean = true,
   callerExtras: Readonly<Record<string, unknown>> = EMPTY_CALLER_EXTRAS,
   actionExtras: ActionExtras = EMPTY_ACTION_EXTRAS,
   pageDefaults: Readonly<Record<string, string>> = EMPTY_PAGE_DEFAULTS,
@@ -96,8 +85,7 @@ export const buildExtrasParam = (
     if (!(key in extras)) { extras[key] = value }
   }
   // The page's ACTION extras (context/PageActionExtrasContext) beat the query string and nothing else: they must not
-  // override the identity (which the query cannot either) or a route param. Precedence, extended: caller > route >
-  // identity > action > query. Empty until an action sets one, which writes nothing and leaves the string — the
+  // override a route param. Precedence: caller > route > action > query > page default. Empty until an action sets one, which writes nothing and leaves the string — the
   // react-query key and the L1 cache cell key — byte-identical. The values behind the `#` of the address are never
   // here: no read carries them (context/pageFragment.ts).
   for (const [key, value] of Object.entries(actionExtras)) {
@@ -110,35 +98,10 @@ export const buildExtrasParam = (
   for (const [key, value] of Object.entries(routeParams)) {
     if (value !== undefined && key !== '*') { extras[key] = value }
   }
-  // Volunteer identity only when snowplow does NOT inject it server-side (capability flag).
-  //
-  // Identity still beats the QUERY string — a spoofed `?username=` can never override the
-  // authenticated value — but it must NOT beat a ROUTE param. Those are different inputs. A query
-  // key is anything the visitor cares to type; a route param exists only because the nav CR
-  // declared that path, and its value IS the page's subject.
-  //
-  // Overwriting both broke `/settings/access/{username}`, the one route in the nav whose param
-  // name collides with an identity key: every `/settings/access/<anyone>` URL rendered the logged
-  // -in user, because `extras.username` was replaced with the caller before it reached the
-  // access-grants RESTAction. The page title, the capability preview (a SubjectAccessReview on
-  // `.username`), the grant form and the Revoke button all resolved to the caller — so granting
-  // from alice's page wrote a grant for the admin, and Revoke deleted the admin's own, while the
-  // URL and the breadcrumb both said alice.
-  //
-  // This was never the authorization boundary: reads and writes run under the caller's own token,
-  // so whether the caller may see or change alice's grants is settled server-side.
-  //
-  // Written as a skip rather than a reorder so KEY ORDER is unchanged for every non-colliding
-  // input. The serialized string is the react-query key and the L1 cache cell key; reordering it
-  // would miss every warm cell in the fleet to fix one route.
-  if (injectIdentity) {
-    if (displayName && routeParams.displayName === undefined) { extras.displayName = displayName }
-    if (username && routeParams.username === undefined) { extras.username = username }
-  }
+  // A route param's value IS the page's subject: `/settings/access/{username}` is about that person, whoever looks. This was
+  // never the authorization boundary: reads and writes run under the caller's own token.
   // CALLER EXTRAS LAST, and they win (#493). A widget host that passes a key knows what it needs;
-  // the ambient inputs — route, query, identity — are what happened to be in scope. The precedence
-  // is therefore caller > route > identity > query, extending rather than disturbing the existing
-  // order (route already beat identity, identity already beat query).
+  // the ambient inputs — route, query — are what happened to be in scope.
   //
   // Applied last is also what keeps KEY ORDER intact, which matters because the serialized string
   // is the react-query key and the L1 cache cell key. A caller that passes nothing writes nothing,
@@ -173,8 +136,7 @@ export const buildExtrasParam = (
  * `useWidgetQuery` builds for it. The one source of that string for a read started outside React
  * (hooks/prefetchNav), so its react-query key cannot drift from the widget's own.
  */
-export const chromeExtrasParam = (displayName: string | undefined, username: string | undefined, injectIdentity: boolean): string =>
-  buildExtrasParam(EMPTY_SEARCH_PARAMS, EMPTY_ROUTE_PARAMS, displayName, username, injectIdentity)
+export const chromeExtrasParam = (): string => buildExtrasParam(EMPTY_SEARCH_PARAMS, EMPTY_ROUTE_PARAMS)
 
 export type UseWidgetQueryOptions = {
   defaultPageSize?: number
@@ -183,7 +145,7 @@ export type UseWidgetQueryOptions = {
    * the ⌘K palette's search term is the case that forced it (#493). Without this a caller needing
    * to add one key had to reimplement the hook's endpoint resolution, auth and caching wholesale.
    *
-   * Merged last and wins over route, identity and query. Keep the object STABLE across renders
+   * Merged last and wins over route and query. Keep the object STABLE across renders
    * (literal in a `useMemo`, or a module constant): it is part of the react-query key, so a fresh
    * object with the same contents is fine — the key is the serialized string, not the reference —
    * but a changing VALUE is a new cache cell, which is the point when the value is a search term.
@@ -247,17 +209,11 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const extrasInBody = Object.keys(actionExtras).length > 0
   // Extras envelope snowplow forwards into the RESTAction jq dict (`?extras=<json>`):
   // route params (e.g. /compositions/:namespace/:name) + browser URL query (search `q`)
-  // + login identity `displayName` (greeting) + `username` (per-user server state, e.g.
-  // blueprint drafts) — the identity pair ONLY when snowplow is not injecting it
-  // server-side (capability flag api.SNOWPLOW_IDENTITY_INJECTION). See buildExtrasParam.
-  const { displayName, username } = getUserInfo()
-  // Only a SIGNED-IN read volunteers an identity. A public page renders with the anonymous transport
-  // and is the page anyone sees, so the identity an earlier sign-in left in storage must not ride on
-  // its reads either — it would also tell the RESTActions who is looking.
-  const injectIdentity = shouldInjectIdentity(config, transport)
+  // and never who is signed in. See buildExtrasParam.
+  const { username } = getUserInfo()
   // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
   const pageDefaults = usePageDefaults(widgetEndpoint)
-  const wantedExtrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, actionExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
+  const wantedExtrasParam = buildExtrasParam(widgetSearchParams, routeParams, callerExtras, actionExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
   // The read-loop guard (utils/readKeyGuard): the key this widget reads with is the one it wants, unless the widget's
   // key has gone back and forth without anybody acting, and then it is the last key with content, and it reads no more.
   const readLoop = useReadKeyGuard(widgetEndpoint, wantedExtrasParam)
@@ -349,7 +305,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     prefetchChildren(queryClient, widget, {
       isWanted: () => (queryClient.getQueryCache().find({ exact: true, queryKey: ownKey })?.getObserversCount() ?? 0) > 0,
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
-      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, actionExtras),
+      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, scopeExtras, actionExtras),
       extrasInBody,
       liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live,
       search: widgetSearchParams,
@@ -363,7 +319,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const addressScope = JSON.stringify([
     scope === 'chrome' ? '' : pathname,
     username ?? '',
-    buildExtrasParam(EMPTY_SEARCH_PARAMS, routeParams, displayName, username, injectIdentity, callerExtras, EMPTY_ACTION_EXTRAS, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults),
+    buildExtrasParam(EMPTY_SEARCH_PARAMS, routeParams, callerExtras, EMPTY_ACTION_EXTRAS, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults),
   ])
   const queryKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
 
@@ -438,6 +394,8 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     },
   })
 
+  useReadOldPageAgain(widgetId, usesClassicPager ? serverPage : undefined, queryResult.refetch)
+
   // NOTE: Path B (task #188) — the unconditional auto-pagination useEffect
   // that previously lived here was deleted. It fired `fetchNextPage` on
   // every commit where `hasNextPage===true`, walking ALL pages eagerly
@@ -507,7 +465,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // WHAT A FORM WAS OPENED FOR: its read key without what an action handed the page. That value is the answer to something the person
   // did on this very page, not another object, so a form keyed by this stays, with what is typed in it, when the value comes or goes.
   const openedFor = extrasInBody
-    ? JSON.stringify(widgetQueryKey(widgetEndpoint, buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, EMPTY_ACTION_EXTRAS, pageDefaults)))
+    ? JSON.stringify(widgetQueryKey(widgetEndpoint, buildExtrasParam(widgetSearchParams, routeParams, callerExtras, EMPTY_ACTION_EXTRAS, pageDefaults)))
     : widgetId
 
   return {

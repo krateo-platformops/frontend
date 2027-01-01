@@ -26,7 +26,7 @@ import { useWidgetQuery } from './useWidgetQuery'
 
 // A base URL WITH a path: the export route sits under the snowplow base, as `/call` does.
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test/snowplow', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test/snowplow', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 // The widget's own read. It resolves, so the hook settles; the export request is what is asserted.

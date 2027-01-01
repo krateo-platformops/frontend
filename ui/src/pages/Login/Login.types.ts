@@ -111,7 +111,10 @@ export type LoginFormAlert = {
   attempt: number
   title: string
   text: string
-  /** A warning, not an error: the person did nothing wrong (a session another device just ended). */
+  /** The sign-in service was busy: the password is cleared, and the form's button says "Try again", locked until `retryAt` when there is one. */
+  busy?: boolean
+  retryAt?: number
+  /** A warning, not an error: the person did nothing wrong (a session another device just ended, a busy service). */
   warning?: boolean
   /** authn refused the credentials: clear the password and put the cursor back in it. */
   retype: boolean

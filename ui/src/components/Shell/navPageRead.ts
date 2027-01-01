@@ -58,9 +58,6 @@ export const landingTarget = (routes: readonly AppRoute[], landing: string | und
 
 export interface PageReadEnv {
   readonly baseUrl: string
-  readonly displayName: string | undefined
-  readonly username: string | undefined
-  readonly injectIdentity: boolean
   readonly liveRefresh: boolean
   readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
   /** The address, read when called. Defaults to the window's. */
@@ -95,7 +92,7 @@ export const startPageRead = (queryClient: QueryClient, routes: readonly AppRout
   const search = new URLSearchParams(targetQuery)
   prefetchPage(queryClient, endpoint, {
     baseUrl: env.baseUrl,
-    extrasParam: buildExtrasParam(search, page.params, env.displayName, env.username, env.injectIdentity),
+    extrasParam: buildExtrasParam(search, page.params),
     isWanted: () => {
       const now = where()
       // Still on `/` while the redirect to this page is on its way counts as showing it.

@@ -428,3 +428,42 @@ describe('the step-up trip, back', () => {
     expect(credentialStatus('gold', 'admin@example.com').state).toBe('valid')
   })
 })
+
+describe('the sign-in service is busy when the step-up comes back', () => {
+  beforeEach(reset)
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const busy = (reason: string, retryAfter: string | null) => () => Promise.resolve(new Response(JSON.stringify({ details: { causes: [{ message: 'raw text', reason }] }, message: 'raw text' }), { headers: retryAfter === null ? {} : { 'Retry-After': retryAfter }, status: 503 }))
+  const back = () => handleStepUpReturn({ code: 'code-1', error: null, state: `${STEP_UP_STATE_PREFIX}abc` }, AUTHN)
+
+  it('the action is kept for the next trip, which stays what this one was, and may start once the wait is over', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const fetchMock = serve(busy('SignInLimitReached', '5'))
+    savePending(pending({ redone: true, secondRound: true }))
+    const before = Date.now()
+    const { notice, returnTo } = await back()
+    expect(returnTo).toBe('/access-requests?tab=waiting')
+    expect(notice).toMatchObject({
+      kind: 'busy',
+      retry: { acr: 'gold', action: pending().action, redone: true, returnTo: '/access-requests?tab=waiting', secondRound: true },
+      text: 'Too many people are signing in right now. Try again in a few seconds.',
+      title: 'Verification not completed',
+    })
+    expect(notice?.retryAt).toBeGreaterThanOrEqual(before + 5000)
+    expect(exchangeCalls(fetchMock)).toHaveLength(1)
+    // Nothing is verified and nothing reopens yet.
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('a certificate that did not come in time has its own sentence; with no Retry-After there is no wait', async () => {
+    serve(busy('SignerTimeout', null))
+    savePending(pending())
+    const { notice } = await back()
+    expect(notice?.text).toBe('The platform couldn’t finish your verification in time. It’s not because of anything you did. Try again in a few seconds.')
+    expect(notice?.retryAt).toBeUndefined()
+  })
+})

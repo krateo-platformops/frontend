@@ -263,8 +263,10 @@ const runService = async (action: ServiceAction, runtime: ActionRuntime, ctx: Ac
     const sentence = refusal.own ? refusal.description : plain
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
     ctx.message.destroy()
-    // What stands in the way, with the link the action says each one has. The service's own words are never in it.
-    const causes: FailureCause[] = causesOfRefusal(answer).map((cause) => {
+    // What stands in the way, with the link the action says each one has. A cause that names nothing (no `field`) is only the reason of the
+    // refusal: when the action says the refusal in its own sentence, that sentence already says it, and the service's text is not put under it.
+    const inTheWay = causesOfRefusal(answer).filter((cause) => cause.field !== '' || !refusal.own || causeLabel(cause, action.causeLinks) !== null)
+    const causes: FailureCause[] = inTheWay.map((cause) => {
       // An entry's own sentence replaces the field, and then the service's English message is not repeated beside it.
       const own = causeLabel(cause, action.causeLinks)
 

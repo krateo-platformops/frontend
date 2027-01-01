@@ -29,9 +29,13 @@ export interface PluginRef {
   plugin: string
 }
 
+/** A `<field>Key` names the catalog message for `<field>`; the literal is shown when there is none (builderText.ts). */
 export interface StartField {
   name: string
   label: string
+  labelKey?: string
+  helpKey?: string
+  placeholderKey?: string
   required: boolean
   pattern?: string
   help?: string
@@ -42,13 +46,14 @@ export interface StartField {
 export type PreviewMode = 'sandbox-apply' | 'render'
 export type PublishBuilder = 'page' | 'blueprint' | 'controller'
 
-export interface GuideStep { title: string; description: string; icon?: string }
+export interface GuideStep { title: string; description: string; icon?: string; titleKey?: string; descriptionKey?: string }
 
-export interface BuilderGuideSpec { title: string; steps: GuideStep[] }
+export interface BuilderGuideSpec { title: string; steps: GuideStep[]; titleKey?: string }
 
 export interface BuilderSpec {
   route: string
   label: string
+  labelKey?: string
   draftKind: string
   start: { fields: StartField[]; maxDraftBytes: number }
   palette: { plugin: string; restActionRef?: NamespacedRef }
@@ -85,7 +90,7 @@ export type BuilderParseResult =
 
 /** The spec's keys, and which are required — exported so the test can hold them to the CRD's. */
 export const BUILDER_SPEC_KEYS = [
-  'canvas', 'draftKind', 'files', 'gates', 'guide', 'inspector', 'label', 'lint', 'palette', 'parser',
+  'canvas', 'draftKind', 'files', 'gates', 'guide', 'inspector', 'label', 'labelKey', 'lint', 'palette', 'parser',
   'portal', 'preview', 'publish', 'route', 'start', 'summarizer', 'verbs',
 ] as const
 export const BUILDER_SPEC_REQUIRED = [
@@ -258,6 +263,9 @@ const pluginRef = (read: ReturnType<typeof reader>, key: string, required: boole
   return plugin === undefined ? undefined : { plugin }
 }
 
+/** An optional catalog key beside a text: any string, as the CRD has it. */
+const messageKey = (read: ReturnType<typeof reader>, name: string): string | undefined => read.string(name, { max: 253, min: 1 })
+
 const guideStep = (value: unknown, path: string, problems: string[]): GuideStep | undefined => {
   if (!isObject(value)) {
     problems.push(`${path} must be an object`)
@@ -267,8 +275,17 @@ const guideStep = (value: unknown, path: string, problems: string[]): GuideStep 
   const title = read.string('title', { max: 63, min: 1, required: true })
   const description = read.string('description', { max: 500, min: 1, required: true })
   const icon = read.string('icon', { max: 63, min: 1 })
+  const titleKey = messageKey(read, 'titleKey')
+  const descriptionKey = messageKey(read, 'descriptionKey')
   read.done()
-  return title === undefined || description === undefined ? undefined : { description, title, ...(icon !== undefined ? { icon } : {}) }
+  if (title === undefined || description === undefined) { return undefined }
+  return {
+    description,
+    title,
+    ...(icon !== undefined ? { icon } : {}),
+    ...(titleKey !== undefined ? { titleKey } : {}),
+    ...(descriptionKey !== undefined ? { descriptionKey } : {}),
+  }
 }
 
 const startField = (value: unknown, path: string, problems: string[]): StartField | undefined => {
@@ -284,6 +301,9 @@ const startField = (value: unknown, path: string, problems: string[]): StartFiel
   const help = read.string('help', { max: 253 })
   const placeholder = read.string('placeholder', { max: 253 })
   const initialValue = read.string('initialValue', { max: 253 })
+  const labelKey = messageKey(read, 'labelKey')
+  const helpKey = messageKey(read, 'helpKey')
+  const placeholderKey = messageKey(read, 'placeholderKey')
   read.done()
   if (pattern !== undefined) {
     try {
@@ -302,6 +322,9 @@ const startField = (value: unknown, path: string, problems: string[]): StartFiel
     ...(help !== undefined ? { help } : {}),
     ...(placeholder !== undefined ? { placeholder } : {}),
     ...(initialValue !== undefined ? { initialValue } : {}),
+    ...(labelKey !== undefined ? { labelKey } : {}),
+    ...(helpKey !== undefined ? { helpKey } : {}),
+    ...(placeholderKey !== undefined ? { placeholderKey } : {}),
   }
 }
 
@@ -312,6 +335,7 @@ const parseSpec = (spec: Obj, problems: string[]): BuilderSpec | null => {
   const route = read.string('route', { max: 253, pattern: ROUTE, required: true })
   const label = read.string('label', { max: 63, min: 1, required: true })
   const draftKind = read.string('draftKind', { max: 20, pattern: PLUGIN_NAME, required: true })
+  const labelKey = messageKey(read, 'labelKey')
 
   let start: BuilderSpec['start'] | undefined
   const startRaw = read.object('start', true)
@@ -430,6 +454,7 @@ const parseSpec = (spec: Obj, problems: string[]): BuilderSpec | null => {
     const inner = reader(guideRaw, 'spec.guide', problems)
     const title = inner.string('title', { max: 63, min: 1, required: true })
     const stepsRaw = inner.take('steps')
+    const titleKey = messageKey(inner, 'titleKey')
     inner.done()
     if (stepsRaw === undefined) {
       problems.push('spec.guide.steps is required')
@@ -438,7 +463,7 @@ const parseSpec = (spec: Obj, problems: string[]): BuilderSpec | null => {
     } else {
       const steps = stepsRaw.map((step, index) => guideStep(step, `spec.guide.steps[${index}]`, problems))
       const complete = steps.filter((step): step is GuideStep => step !== undefined)
-      if (title !== undefined && complete.length === steps.length) { guide = { steps: complete, title } }
+      if (title !== undefined && complete.length === steps.length) { guide = { steps: complete, title, ...(titleKey !== undefined ? { titleKey } : {}) } }
     }
   }
 
@@ -465,6 +490,7 @@ const parseSpec = (spec: Obj, problems: string[]): BuilderSpec | null => {
     start,
     verbs,
     ...(guide ? { guide } : {}),
+    ...(labelKey !== undefined ? { labelKey } : {}),
     ...(parser ? { parser } : {}),
     ...(summarizer ? { summarizer } : {}),
   }

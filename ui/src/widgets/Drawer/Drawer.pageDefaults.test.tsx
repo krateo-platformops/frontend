@@ -17,7 +17,7 @@ import Select from '../Select/Select'
 import Drawer, { closeDrawer, openDrawer } from './Drawer'
 
 vi.mock('../../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 // The drawer's widget is a reader of its own endpoint: what it sends is what a widget inside would.
 vi.mock('../../components/WidgetRenderer', () => {

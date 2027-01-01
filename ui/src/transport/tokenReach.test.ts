@@ -212,6 +212,7 @@ const MAY_READ_TOKEN: Record<string, string> = {
   'pages/PageBuilder/placeableWidgets.ts': 'a Builder, a shell route',
   'transport/signedInTransport.tsx': 'THE signed-in transport, provided only by the shell',
   'utils/getAccessToken.ts': 'the getter itself',
+  'utils/pagePutBack.ts': 'the page the browser put back: compares the held token with the stored one and drops it, sends nothing',
 }
 
 describe('the widget tree takes its credential from the transport', () => {

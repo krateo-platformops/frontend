@@ -5,15 +5,22 @@
  *
  * The login page uses it to decide whether to show a link to one of the portal's own public pages
  * (`login.requestAccountUrl`): a link that ends at "Public pages aren't enabled on this installation"
- * is worse than none. Only that answer hides the link: a page that is not shared (403, 404), a server
- * that is slow, down or unreachable says nothing about whether the pages are served, and a slow
- * start must not take away a way in.
+ * is worse than none. So is one that ends at a page whose form is not offered here: when the root answers,
+ * the page's form is asked too (formOffered.ts), with the condition the form itself follows. Only those two
+ * answers hide the link: a page that is not shared (403, 404), a server that is slow, down or unreachable
+ * says nothing about whether the pages are served, and a slow start must not take away a way in.
  */
 import { anonymousFetch } from './anonymousTransport'
 import { publicPageEndpoint } from './publicPageEndpoint'
 
-/** What the read found: `off` is the only answer that hides a link. */
-export type PublicServing = 'served' | 'off' | 'unknown'
+/** What the read found: `off` (no public pages) and `not-offered` (the page is there, its form is not) hide a link. */
+export type PublicServing = 'served' | 'off' | 'not-offered' | 'unknown'
+
+/** What the page's form is asked with: the viewer's language, and the parsed `PUBLIC_POST_PATHS` its source is read under. */
+export interface FormQuestion {
+  allowlist: readonly string[]
+  locale: string
+}
 
 /** The page of this portal a link names under `/public/`, or null for any other address. */
 export interface PublicTarget {
@@ -49,6 +56,7 @@ export const readPublicServing = async (
   snowplowBase: string,
   publicNamespace: string | undefined,
   target: PublicTarget,
+  form: FormQuestion,
   signal?: AbortSignal,
 ): Promise<PublicServing> => {
   const endpoint = publicPageEndpoint(target.slug, target.namespace ?? publicNamespace)
@@ -60,7 +68,15 @@ export const readPublicServing = async (
   try {
     const response = await anonymousFetch(`${snowplowBase}${endpoint}`, { signal: timeout.signal })
     if (response.status === 401) { return 'off' }
-    return response.ok ? 'served' : 'unknown'
+    if (!response.ok) { return 'unknown' }
+    try {
+      // Loaded only here: the login page of an installation without such a link does not carry the form's code.
+      const { isFormOffered } = await import('./formOffered')
+      return await isFormOffered({ ...form, root: await response.json(), signal: timeout.signal, snowplowBase }) ? 'served' : 'not-offered'
+    } catch {
+      // The page answered, and nothing clear is known about its form.
+      return 'served'
+    }
   } catch {
     return 'unknown'
   } finally {

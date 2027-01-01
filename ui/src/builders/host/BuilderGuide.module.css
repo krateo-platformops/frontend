@@ -4,6 +4,11 @@
   flex-shrink: 0;
 }
 
+/* A title is longer in another language: on a narrow screen it wraps beside "Hide guide", it is never cut. */
+.guide :global(.ant-card-head-title) {
+  white-space: normal;
+}
+
 /* The eyebrow title the portal's cards wear (Card `titleVariant: eyebrow`). */
 .title {
   color: var(--gray-color);

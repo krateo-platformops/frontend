@@ -28,6 +28,7 @@
 
 import { type AppMessageKey, t } from '../i18n'
 
+import { retryAtOf } from './signInHold'
 import type { StrategiesFailure } from './strategies'
 
 /** The failure body authn sends: a Kubernetes `Status`. Only the fields this reads. */
@@ -70,8 +71,11 @@ export type LoginFlow = 'password' | 'redirect'
  * administrator to repair — what is missing is a grant, and only the person can go and ask for it.
  * authn's own guidance for it is "Ask for access". Folding it into `escalate` told that person the
  * platform could not check their credentials and to retry shortly — wrong on both counts.
+ *
+ * `busy` is a sign-in the service turned away, or could not finish in time, because it has too much to do just now. Nothing is wrong
+ * with the person, the account or the setup: the same sign-in works in a moment, and the page offers it as "Try again" after the wait.
  */
-export type LoginFailureAction = 'escalate' | 'method-not-allowed' | 'policy-refused' | 'request-access' | 'restart' | 'retype' | 'second-factor'
+export type LoginFailureAction = 'busy' | 'escalate' | 'method-not-allowed' | 'policy-refused' | 'request-access' | 'restart' | 'retype' | 'second-factor'
 
 /**
  * The heading for each action, shared by the callback page's <Result> and both pages'
@@ -87,6 +91,7 @@ export type LoginFailureAction = 'escalate' | 'method-not-allowed' | 'policy-ref
  */
 export const LOGIN_FAILURE_TITLE: Record<LoginFailureAction, string> = {
   // Getters, so the text is read when it is shown, in the locale then in force, not once at import.
+  get busy() { return t('app.auth.login-failure.title.restart') },
   get escalate() { return t('app.auth.login-failure.title.escalate') },
   get 'method-not-allowed'() { return t('app.auth.method-not-allowed.title') },
   get 'policy-refused'() { return t('app.auth.login-failure.title.policy-refused') },
@@ -101,6 +106,8 @@ export interface LoginFailureCause {
   action: LoginFailureAction
   /** authn's cause, when it sent one. Null when the body carried none — see `causeOf`. */
   reason: string | null
+  /** Only for `busy`: the moment (epoch ms) "Try again" becomes active. Absent when the service named no wait: it is active at once. */
+  retryAt?: number
   /** What to show the person. Never authn's own `message`: see below. */
   text: string
   /** A heading of its own, in place of the one the action has (`failureTitleOf`). */
@@ -446,6 +453,18 @@ const policyCodeOf = (body: unknown): string | null => {
   return typeof code === 'string' ? code : null
 }
 
+/*
+ * The two 503 of a busy sign-in service (authn 0.113.0), on every sign-in route and on the step-up, both with a Retry-After:
+ *   SignInLimitReached  it already works on as many sign-ins as it takes at a time: nothing was checked, done or stored.
+ *   SignerTimeout       the person was authenticated, and the certificate of the sign-in was not issued in time: nothing is stored, and the
+ *                       code of a redirect sign-in is used up. "Too many people" would be a guess, so it has a sentence of its own.
+ * Read by the reason alone, never by the wording of the answer.
+ */
+const BUSY_BY_REASON: Record<string, AppMessageKey> = {
+  SignInLimitReached: 'app.auth.sign-in-busy.limit',
+  SignerTimeout: 'app.auth.sign-in-busy.signer-timeout',
+}
+
 const REFUSED: AppMessageKey = 'app.auth.login-failure.refused'
 const PLATFORM: AppMessageKey = 'app.auth.login-failure.platform'
 /*
@@ -527,6 +546,11 @@ export const loginFailureCauseOf = (
   signIn?: { retryAfter?: number },
 ): LoginFailureCause => {
   const reason = causeOf(body)
+
+  if (reason !== null && Object.hasOwn(BUSY_BY_REASON, reason)) {
+    const retryAt = retryAtOf(signIn?.retryAfter)
+    return { action: 'busy', reason, ...(retryAt === undefined ? {} : { retryAt }), text: t(BUSY_BY_REASON[reason]) }
+  }
 
   /*
    * authn#255, a second factor at sign-in. Both are 403, and both are checked BEFORE the status fall-through, which on the

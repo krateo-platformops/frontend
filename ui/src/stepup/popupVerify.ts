@@ -37,7 +37,8 @@ export type PopupOutcome =
   | { kind: 'verified' }
   /** The window was closed before a message arrived. */
   | { kind: 'closed' }
-  | { kind: 'failed'; reason: ExchangeFailure }
+  /** `busy` comes with `reason: 'busy'`: the sentence to show, and when a new attempt may start (epoch ms), if the service named a wait. */
+  | { kind: 'failed'; busy?: { retryAt?: number; text: string }; reason: ExchangeFailure }
   /** The page this window was meant to open could not be prepared (no PKCE in this browser). */
   | { kind: 'unavailable' }
 
@@ -129,7 +130,14 @@ export const openVerifyPopup = (
     exchanging = true
     closePopup()
     void exchangeStepUpCode({ acr, authnBase, code, offer, redone, secondRound, sessionUsername: username, verifier: sentVerifier })
-      .then((result) => { settle(result.ok ? { kind: 'verified' } : { kind: 'failed', reason: result.reason }) })
+      .then((result) => {
+        if (result.ok) {
+          settle({ kind: 'verified' })
+          return
+        }
+        const { notice, reason } = result
+        settle({ ...(reason === 'busy' ? { busy: { retryAt: notice.retryAt, text: notice.text ?? '' } } : {}), kind: 'failed', reason })
+      })
   }
 
   poll.timer = setInterval(() => {

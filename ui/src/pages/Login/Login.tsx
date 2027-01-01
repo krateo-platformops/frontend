@@ -5,9 +5,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
-import { useTranslation } from '../../i18n'
+import { useLocale, useTranslation } from '../../i18n'
 import { LanguageSwitchHere } from '../../i18n/browserLocale'
 import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
+import { parsePublicPostPaths } from '../../transport/allowlistedPost'
 import { SESSION_RESUME_NEXT_FOR_KEY } from '../../utils/carriedNext'
 import { credentialRequestOf } from '../../utils/credentialRequest'
 import type { CredentialRequest, CredentialRequestResult } from '../../utils/credentialRequest'
@@ -100,23 +101,26 @@ const Login = () => {
   const requestAccountUrl = configuredAccountUrl ?? (config?.params?.PUBLIC_NAMESPACE ? REQUEST_ACCESS_PATH : undefined)
   // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
   // public page asks (an anonymous read of its root), without the form waiting for the answer. Only a clear
-  // "not enabled" hides it; no answer keeps it. Any other address is shown as configured and never requested.
+  // "not enabled", or a page whose own form is not offered here, hides it; no answer keeps it. Any other address
+  // is shown as configured and never requested.
   const publicTarget = useMemo(() => publicTargetOf(requestAccountUrl, window.location.origin), [requestAccountUrl])
   const [publicServing, setPublicServing] = useState<PublicServing | 'pending'>('pending')
-  // The two values it asks with, not the config object: a new object with the same content is no reason to ask again.
+  // The values it asks with, not the config object: a new object with the same content is no reason to ask again.
   // Read only for a link to a public page: a config without these sections still gets its login page.
   const snowplowUrl = publicTarget ? config?.api.SNOWPLOW_API_BASE_URL : undefined
   const publicNamespace = publicTarget ? config?.params.PUBLIC_NAMESPACE : undefined
+  const publicPaths = parsePublicPostPaths(publicTarget ? config?.api.PUBLIC_POST_PATHS : undefined).join(',')
+  const locale = useLocale()
   useEffect(() => {
     if (!publicTarget || snowplowUrl === undefined) { return undefined }
     const controller = new AbortController()
-    void readPublicServing(snowplowUrl, publicNamespace, publicTarget, controller.signal).then((answer) => {
+    void readPublicServing(snowplowUrl, publicNamespace, publicTarget, { allowlist: parsePublicPostPaths(publicPaths), locale }, controller.signal).then((answer) => {
       if (!controller.signal.aborted) { setPublicServing(answer) }
     })
     return () => { controller.abort() }
-  }, [publicTarget, snowplowUrl, publicNamespace])
+  }, [publicTarget, snowplowUrl, publicNamespace, publicPaths, locale])
   // Nobody asked for the default link, so only a clear "served" shows it.
-  const requestAccountShown = configuredAccountUrl ? !publicTarget || (publicServing !== 'pending' && publicServing !== 'off') : publicServing === 'served'
+  const requestAccountShown = configuredAccountUrl ? !publicTarget || publicServing === 'served' || publicServing === 'unknown' : publicServing === 'served'
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
 
@@ -335,7 +339,7 @@ const Login = () => {
             <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
           )}
           {requestAccountUrl && (configuredAccountUrl || requestAccountShown) && (
-            // While the answer is awaited (and when it says "not enabled") the line is there, empty, so the page does
+            // While the answer is awaited (and when it says that there is nothing to link to) the line is there, empty, so the page does
             // not move when the link appears.
             <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>
               {requestAccountShown

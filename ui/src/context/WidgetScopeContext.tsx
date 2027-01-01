@@ -17,9 +17,8 @@
  * is byte-identical before and after this change. That is the property to protect: re-keying page
  * cells would miss every warm cell in the fleet to fix a header.
  *
- * Identity is NOT route input and is unaffected. `displayName` and `username` still enter the
- * envelope exactly as before (when snowplow is not injecting them server-side), because the header
- * greeting needs them and they are not something the page owns.
+ * Identity is NOT route input, and it is in no envelope: a widget that needs the caller's username
+ * declares it with `identityContext` and the server adds it. A `username` in the envelope is the route's own.
  *
  * Declaring the keys in the chart instead would be the wrong fix: the header would then partition
  * its cache per composition, which is the opposite of what it needs.

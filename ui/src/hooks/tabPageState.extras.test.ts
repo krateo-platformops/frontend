@@ -12,17 +12,17 @@ const query = (qs: string) => new URLSearchParams(qs)
 
 describe('tab is page state, left out of widget extras', () => {
   it('drops ?tab and keeps every other query key, in order', () => {
-    expect(buildExtrasParam(query('range=24h&tab=Telemetry&latencyBy=controller'), {}, undefined, undefined, false))
+    expect(buildExtrasParam(query('range=24h&tab=Telemetry&latencyBy=controller'), {}))
       .toBe('{"range":"24h","latencyBy":"controller"}')
   })
 
   it('gives the same key with or without ?tab', () => {
-    const without = buildExtrasParam(query('range=1h'), { name: 'x' }, 'Jordan', 'jordan', true)
-    const withTab = buildExtrasParam(query('tab=Traces&range=1h'), { name: 'x' }, 'Jordan', 'jordan', true)
+    const without = buildExtrasParam(query('range=1h'), { name: 'x' })
+    const withTab = buildExtrasParam(query('tab=Traces&range=1h'), { name: 'x' })
     expect(withTab).toBe(without)
   })
 
   it('a URL holding only ?tab is the empty envelope', () => {
-    expect(buildExtrasParam(query('tab=Telemetry'), {}, undefined, undefined, false)).toBe('')
+    expect(buildExtrasParam(query('tab=Telemetry'), {})).toBe('')
   })
 })

@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWidgetQuery } from './useWidgetQuery'
 
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 const THEME = '/call?resource=themes&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-theme&namespace=krateo-system'

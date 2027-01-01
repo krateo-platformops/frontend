@@ -112,6 +112,14 @@ export const raiseSessionExpired = (cause: AuthFailureCause = DEFAULT_CAUSE): Pr
   return promise
 }
 
+/** Window CustomEvent: the pending resume is over without the dialog, because the browser already has a newer sign-in of the same person. */
+export const SESSION_RESTORED_EVENT = 'sessionRestored'
+
+/** Close an open dialog as if the person had signed in on it (utils/pagePutBack.ts). The held token must be dropped first. Nothing pending: nothing happens. */
+export const announceSessionRestored = (): void => {
+  if (pending) { window.dispatchEvent(new CustomEvent(SESSION_RESTORED_EVENT)) }
+}
+
 /** Test-only: reset the module-level store so each test starts clean. */
 export const __resetSessionResume = (): void => {
   pending = null

@@ -11,6 +11,8 @@ import RefChild from '../../components/RefChild'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { StaleMark } from '../../components/WidgetRenderer/StaleMark'
+import { StaleGroupProvider, useStaleGroup } from '../../context/StaleNoteContext'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
 import { literalOf } from '../../i18n/resolveKeys'
@@ -305,7 +307,11 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const hasFooter = (!!footer && footer.length > 0) || (!!tags && tags.length > 0)
   const hasBody = floatIcon || !!headerLeft || hasFooter || bodyItems.length > 0
 
-  const card = (
+  // What may be out of date in the card, or the card's own answer: one dot in the title row (or, without a title, in the corner). A card
+  // without a title inside another card leaves it to that one.
+  const { group, label: staleLabel } = useStaleGroup(t('app.widgets.stale-serve.part.card'), !title)
+
+  const cardFrame = (
     <AntdCard
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''}`, frameClasses].filter(Boolean).join(' ')}
       classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: hasBody ? styles.header : `${styles.header} ${styles.headerOnly}`, title: styles.title }}
@@ -351,6 +357,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
         title
           ? (
             <div className={`${styles.title} ${titleVariant === 'eyebrow' ? styles.eyebrow : ''}`}>
+              {staleLabel && <StaleMark label={staleLabel} />}
               <div className={styles.text}>
                 <Tooltip title={title}>
                   {title}
@@ -364,6 +371,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       }
       variant={variant}
     >
+      {staleLabel && !title && hasBody && <StaleMark corner label={staleLabel} />}
       {icon && floatIcon && <CardIconBadge icon={icon} />}
       {hasBody && (
         <BrandFrameContext.Provider value={!!brand}>
@@ -387,6 +395,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       )}
     </AntdCard>
   )
+  const card = <StaleGroupProvider value={group}>{cardFrame}</StaleGroupProvider>
 
   if (!hasSlot) { return <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>{card}</HideWhenEmptyFrame> }
 

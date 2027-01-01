@@ -36,6 +36,13 @@ describe('the second read of one day', () => {
     expect(widget.sessionDayPart).toEqual({ day: '2026-12-20', widgetData: { sessionPick: [] } })
   })
 
+  it('may be out of date by itself, and then the widget is', async () => {
+    localStorage.setItem('K_user', JSON.stringify({ previousLogin: PREVIOUS }))
+    const headers = { 'X-Snowplow-Refresh-Digest': 'v1.day.old', 'X-Snowplow-Refresh-Key': 'k-day' }
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(overview))).mockResolvedValueOnce(new Response(JSON.stringify(dayPart), { headers }))
+    expect(await fetchWidgetPage(read(fetch), {})).toMatchObject({ mayBeOld: true, sessionDayPart: { day: '2026-12-20' } })
+  })
+
   it('is not made without a previous sign-in', async () => {
     const fetch = answering(overview)
     expect((await fetchWidgetPage(read(fetch), {})).sessionDayPart).toBeUndefined()

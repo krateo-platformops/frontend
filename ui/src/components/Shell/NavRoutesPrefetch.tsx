@@ -33,10 +33,9 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { prefetchNav } from '../../hooks/prefetchNav'
 import { isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
-import { shouldInjectIdentity, useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { useWidgetQuery } from '../../hooks/useWidgetQuery'
 import { useLocale } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
-import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { getResourceEndpoint } from '../../utils/utils'
 
@@ -97,19 +96,15 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
 
   useEffect(() => {
     if (!config) { return }
-    const { displayName, username } = getUserInfo()
-    const injectIdentity = shouldInjectIdentity(config, transport)
     const liveRefresh = isWidgetLiveRefreshEnabled(config) && transport.live
     const baseUrl = config.api.SNOWPLOW_API_BASE_URL
     prefetchNav(queryClient, endpoint, {
       baseUrl,
-      displayName,
-      injectIdentity,
       liveRefresh,
       onAnswer: (menu) => {
         const model = navModelOf(menu, config.params.FRONTEND_NAMESPACE)
         if (!model) { return }
-        startPageRead(queryClient, model.routes, model.landing, { baseUrl, displayName, injectIdentity, liveRefresh, table: tableRef.current, transport, username })
+        startPageRead(queryClient, model.routes, model.landing, { baseUrl, liveRefresh, table: tableRef.current, transport })
         // `/` is not a page: leave it for the landing NOW, synchronously, once the page's read is on its way.
         // The redirect from an effect (NavRoutesFromMenu, the Menu) is a router TRANSITION, which the shell's
         // own query updates keep restarting, so the landing page was drawn only after they had settled
@@ -131,7 +126,6 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
         })
       },
       transport,
-      username,
     })
     // Once per shell: a re-render with a new transport object starts nothing (the key is known).
   }, [config, endpoint, navigate, queryClient, registerRoutes, transport, updateMenuRoutes])

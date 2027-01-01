@@ -185,9 +185,9 @@ describe('what each fixture says about its own builder', () => {
  * Changing a fixture means changing its pin AND copying the new bytes into the portal chart.
  */
 const PORTAL_CHART_SHA256: Record<string, string> = {
-  'blueprint-builder.builder.yaml': '224948052ddaa854d8b870181837179f0a24a705ec386957e3ac168df6c8bbd2',
-  'controller-builder.builder.yaml': 'bf407c54b30a87997bfb75ef8e71f002e4cd3165e8d0654ed53853fff118e4f5',
-  'portal-builder.builder.yaml': '1a00f25521c7cf282751ab80f583a88dda608f8da8223d4faf0518f59050986e',
+  'blueprint-builder.builder.yaml': 'b68a9d1755e9537e1576ccbfa7fe63dbc26fd8d4279e7835eb5ad80e3c859cd5',
+  'controller-builder.builder.yaml': '4ac7b5e6be9b51fa606112080bda1f5a867a2aec3cadf4a875b8126b4eaa7740',
+  'portal-builder.builder.yaml': '8278c5570b2ed115e9396f68bdfff5ff12ef2dd0aa92f21cad8f09b1e241065b',
 }
 
 const isTestOnly = (path: string): boolean =>

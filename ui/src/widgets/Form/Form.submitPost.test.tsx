@@ -7,7 +7,7 @@
  */
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FragmentExtrasProvider } from '../../context/PageRootContext'
@@ -17,7 +17,7 @@ import { type WidgetTransport, WidgetTransportProvider } from '../../transport/w
 
 import { CONFIRM_FORM, INTAKE, REQUEST_FORM } from './checkPostFixtures'
 import Form, { type FormWidgetData } from './Form'
-import { useAnyFormResult } from './resultPhase'
+import { useAnyFormNotOffered, useAnyFormResult } from './resultPhase'
 
 const spies = vi.hoisted(() => ({
   handleAction: { calls: 0 },
@@ -436,6 +436,23 @@ describe('submitPost.requiresExtras: a link the page was not opened with', () =>
     confirm()
     await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(1) })
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ submission: 'SUB-123', token: 'TOK-456', username: 'jane-doe' })
+  })
+
+  // What a trail beside the form follows (Steps `hideWhenFormNotOffered`).
+  const notOffered = () => renderHook(() => useAnyFormNotOffered()).result.current
+
+  it('opened without the extras the form counts as not offered', () => {
+    renderForm(GUARDED)
+    expect(notOffered()).toBe(true)
+  })
+
+  it('opened with them it is offered, also once the answer is that the link expired', async () => {
+    reply(200, { status: 'expired' })
+    renderForm({ ...GUARDED, fieldChecks: undefined }, { extras: LINK })
+    expect(notOffered()).toBe(false)
+    confirm()
+    await waitFor(() => { expect(shown()).not.toBeNull() })
+    expect(notOffered()).toBe(false)
   })
 
   it('a form without requiresExtras is unchanged by missing extras', () => {

@@ -18,7 +18,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAccessToken, invalidateAccessTokenCache } from '../../utils/getAccessToken'
-import { __resetSessionResume, isSessionResumePending, raiseSessionExpired } from '../../utils/sessionResume'
+import { __resetSessionResume, announceSessionRestored, isSessionResumePending, raiseSessionExpired } from '../../utils/sessionResume'
 
 import SessionResumeModal from './SessionResumeModal'
 
@@ -296,5 +296,19 @@ describe('SessionResumeModal — while the sign-in methods load', () => {
     act(() => { answer(new Response(JSON.stringify([BASIC_STRATEGY]), { status: 200 })) })
     await waitFor(() => { expect(screen.queryByRole('status')).toBeNull() })
     expect(document.querySelector('[role="dialog"] input')).toBeTruthy()
+  })
+
+  it('a newer sign-in of the same person is there already (the page was put back): the dialog goes, the wait ends as resumed, the page reads again', async () => {
+    installFetchMock({})
+    renderModal()
+    const refetch = vi.spyOn(queryClient, 'invalidateQueries')
+    const { outcome } = await raiseAndOpen()
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    act(() => { announceSessionRestored() })
+    await expect(outcome).resolves.toBe('resumed')
+    await waitFor(() => { expect(document.querySelector('[role="dialog"]')).toBeNull() })
+    expect(isSessionResumePending()).toBe(false)
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(forceLogout).not.toHaveBeenCalled()
   })
 })

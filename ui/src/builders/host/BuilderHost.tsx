@@ -50,6 +50,7 @@ import { startPagePublish, type InteractionSpan } from '../../otel/interactions'
 import { SplitDivider } from '../../pages/PageBuilder/SplitDivider'
 import { registryUnavailable } from '../builderRegistry'
 import type { Builder } from '../builderSpec'
+import { builderLabel } from '../builderText'
 import { findDraftKindPlugin, type DraftKindPlugin } from '../draftKinds'
 import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
@@ -254,9 +255,9 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   const publishVerb = publishVerbs.length === 1 ? publishVerbs[0] : null
   let verbRefusal: string | null = null
   if (!publishVerbs.length) {
-    verbRefusal = t('app.builder.host.no-publish-verb', { label: spec.label })
+    verbRefusal = t('app.builder.host.no-publish-verb', { label: builderLabel(spec) })
   } else if (publishVerbs.length > 1) {
-    verbRefusal = t('app.builder.host.many-publish-verbs', { count: publishVerbs.length, first: publishVerbs[0], label: spec.label, second: publishVerbs[1], third: publishVerbs[2] ?? '' })
+    verbRefusal = t('app.builder.host.many-publish-verbs', { count: publishVerbs.length, first: publishVerbs[0], label: builderLabel(spec), second: publishVerbs[1], third: publishVerbs[2] ?? '' })
   }
   const publish = () => {
     if (!publishVerb) { return }
@@ -500,7 +501,7 @@ export const BuilderHost = ({ builder, name }: { builder: Builder | undefined; n
     )
   }
   if (!resolved.ok) {
-    return <Refused label={builder.spec.label} problems={resolved.problems} />
+    return <Refused label={builderLabel(builder.spec)} problems={resolved.problems} />
   }
   // Keyed by the Builder: another Builder is another workbench, whose hooks are its own.
   return <Mounted builder={builder} key={builder.metadata.name} parts={resolved.parts} />

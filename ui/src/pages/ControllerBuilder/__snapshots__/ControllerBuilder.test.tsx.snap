@@ -101,7 +101,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                 <span class="_barTitle_39bb4a">
                   "Preview and publish"
                 <span class="_barDescription_39bb4a">
-                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder’s page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -1048,7 +1048,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span class="_barTitle_39bb4a">
                   "Preview and publish"
                 <span class="_barDescription_39bb4a">
-                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder’s page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -1675,7 +1675,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span class="_barTitle_39bb4a">
                   "Preview and publish"
                 <span class="_barDescription_39bb4a">
-                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder’s page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_empty_2dde71">
@@ -1804,7 +1804,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span class="_barTitle_39bb4a">
                   "Preview and publish"
                 <span class="_barDescription_39bb4a">
-                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder’s page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -2463,7 +2463,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span class="_barTitle_39bb4a">
                   "Preview and publish"
                 <span class="_barDescription_39bb4a">
-                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder’s page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">

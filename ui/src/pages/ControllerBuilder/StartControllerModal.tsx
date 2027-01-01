@@ -22,6 +22,7 @@ import { Alert, Button, Checkbox, Form, Input, Modal, Radio, Space, Upload } fro
 import { useId, useMemo, useState } from 'react'
 
 import type { StartField } from '../../builders/builderSpec'
+import { startFieldTexts } from '../../builders/builderText'
 import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useTranslation } from '../../i18n'
@@ -57,7 +58,10 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const [submitted, setSubmitted] = useState(false)
   const ids = { apiGroup: useId(), baseUrl: useId(), name: useId(), spec: useId(), url: useId() }
 
-  const field = (name: string): StartField | undefined => fields.find((entry) => entry.name === name)
+  const field = (name: string): StartField | undefined => {
+    const declared = fields.find((entry) => entry.name === name)
+    return declared && startFieldTexts(declared)
+  }
   const label = (name: string, fallback: string): string => field(name)?.label ?? fallback
 
   const spec = useMemo(() => readSpec(input.spec, input.baseUrl), [input.spec, input.baseUrl])

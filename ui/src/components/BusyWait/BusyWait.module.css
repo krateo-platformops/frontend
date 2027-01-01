@@ -1,0 +1,10 @@
+/* The line keeps its height when the wait is over: nothing around it may move at the moment the button becomes active. */
+.wait {
+  color: var(--krateo-color-text-secondary);
+  margin: var(--spacing-sm) 0 0;
+  text-align: center;
+}
+
+.start {
+  text-align: start;
+}

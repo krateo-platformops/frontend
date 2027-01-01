@@ -469,6 +469,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A tag in a stacked value has the phone's narrow column and nothing to hover: its text wraps inside the tag instead of being cut with an ellipsis. */
+.stackedPart .tagCell {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* A string cell with `secondaryLines`: the cell as it was, then a few short muted lines, one per entry, in the mono label size. On a wide table
    each is ONE line, cut with an ellipsis (its full text is its title); nothing is drawn for a cell without entries. */
 .withLines {

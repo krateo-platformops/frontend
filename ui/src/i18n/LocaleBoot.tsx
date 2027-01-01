@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
 import { useConfigContext } from '../context/ConfigContext'
 import { StartLoading } from '../startPages/StartLoading'
 import { useWidgetTransport } from '../transport/widgetTransport'
-import { getUserInfo } from '../utils/getUserInfo'
+import { signedInPerson } from '../utils/signInSession'
 
 import { getLocale, setLocale } from './locale'
 import styles from './LocaleBoot.module.css'
@@ -66,13 +66,14 @@ export const noteLocaleChosen = (locale: LocaleRead['personal']): void => {
 export const resetLocaleBoot = (): void => { publish(INITIAL) }
 
 /** The read in flight, one per person, so a remount joins it rather than reading again. */
-let inFlight: { identity: string; done: Promise<void> } | null = null
+let inFlight: { identity: string | null; done: Promise<void> } | null = null
 
 export interface BootInput {
   fetchImpl: Parameters<typeof readLocale>[0]
   snowplowBaseUrl: string | undefined
   endpoint: string | undefined
-  username: string
+  /** The account name, '' for a sign-in without one, null when nobody is signed in. */
+  username: string | null
 }
 
 /**
@@ -93,9 +94,11 @@ export const bootLocale = (input: BootInput): Promise<void> => {
   publish({ identity, read: null, status: 'pending' })
   const done = (async () => {
     let read: LocaleRead | null = null
-    if (input.snowplowBaseUrl && input.endpoint) {
+    // Only for somebody signed in: the read needs a sign-in, and with nobody there is no choice of theirs to read. A sign-in without an
+    // account name has no choice of its own either, but the Platform's default comes from the same read.
+    if (input.snowplowBaseUrl && input.endpoint && identity !== null) {
       try {
-        read = await readLocale(input.fetchImpl, input.snowplowBaseUrl, input.endpoint, input.username)
+        read = await readLocale(input.fetchImpl, input.snowplowBaseUrl, input.endpoint, identity)
       } catch (error) {
         console.error('language: the read failed, so the Platform default (or English) applies and the switcher is off:', error)
       }
@@ -119,7 +122,7 @@ export const bootLocale = (input: BootInput): Promise<void> => {
 export const LocaleBoot = ({ children }: { children: ReactNode }) => {
   const { config } = useConfigContext()
   const transport = useWidgetTransport()
-  const { username = '' } = getUserInfo()
+  const username = signedInPerson()
   const boot = useLocaleBootState()
 
   useEffect(() => {

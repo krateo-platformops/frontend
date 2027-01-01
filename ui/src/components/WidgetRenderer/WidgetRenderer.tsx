@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useReducer } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 
 import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
@@ -8,6 +8,7 @@ import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../contex
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
 import { StaleAnswerProvider } from '../../context/StaleAnswerContext'
+import { OwnStaleProvider, StalePartReport, useInStaleGroup, useStaleScopeKind } from '../../context/StaleNoteContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { usePublicSource } from '../../hooks/usePublicSource'
@@ -39,11 +40,25 @@ import { PartWithoutAddress, WidgetDependencyMissing, WidgetError, WidgetErrorBo
 import type { SlotFailureKind } from '../WidgetStates'
 
 import { LoopStoppedNote } from './LoopStoppedNote'
-import { StaleServeNote, useLastingStaleServe } from './StaleServeNote'
+import { stalePartName } from './stalePartName'
+import { StaleServeNote } from './StaleServeNote'
 import styles from './WidgetRenderer.module.css'
 
 /** What a read hook that says nothing about the read-loop guard (a stand-in in a test) means: not stopped. */
 const NOT_STOPPED = { retry: () => undefined, stopped: false }
+
+/** A part whose rows are cards of their own side by side, with no heading above them (List's `rowVariant`). */
+const drawsCards = (data: { dataSource?: unknown; header?: unknown; headerKey?: unknown; items?: unknown; itemTemplate?: unknown } | undefined): boolean => {
+  const { rowVariant } = (data?.itemTemplate ?? {}) as { rowVariant?: unknown }
+  const rows = data?.dataSource ?? data?.items
+  return (rowVariant === 'card' || rowVariant === 'statistic') && !data?.header && !data?.headerKey && Array.isArray(rows) && rows.length > 0
+}
+
+/** Kinds that carry one mark for everything in them (context/StaleNoteContext `useStaleGroup`). */
+const MARKS_FOR_ITS_PARTS = new Set(['Card', 'PageHeader'])
+
+/** Kinds drawn as a small control beside others: their mark sits on the frame, not in the gutter (WidgetRenderer.module.css). */
+const CONTROLS = new Set(['Button', 'ButtonGroup', 'Checkbox', 'DatePicker', 'Dropdown', 'Input', 'InputNumber', 'Radio', 'RangePicker', 'Segmented', 'Select', 'Switch', 'Tag'])
 
 type WidgetRendererProps = {
   /** A container with `hideWhenEmpty` listens: what this widget drew, once known (ChildReport). */
@@ -194,8 +209,9 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   const { exportRequestFor, isFetchingResourcesRefs, openedFor, queryResult, readLoop = NOT_STOPPED, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const pageSpeaks = useReportStopped(readLoop.stopped, readLoop.retry)
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isPlaceholderData, isStale, refetch } = queryResult
-  // An answer snowplow kept serving because it could not read it again says so once it has stood a while (frontend#1525).
-  const lastingStale = useLastingStaleServe(widget?.staleServe === true && !isPlaceholderData, dataUpdatedAt)
+  const staleScope = useStaleScopeKind()
+  const partBox = useRef<HTMLDivElement>(null)
+  const inStaleGroup = useInStaleGroup()
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
   // each of the 37 doing it (and the next one forgetting). It runs AFTER the fetch, on the data: the
@@ -487,6 +503,21 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     return <OwnState state='empty' />
   }
 
+  const ownData = typeof widget.status === 'object' ? widget.status.widgetData as { dataSource?: unknown; header?: unknown; headerKey?: unknown; items?: unknown; itemTemplate?: unknown; queryParam?: unknown; title?: unknown; titleKey?: unknown } | undefined : undefined
+  const holdsWidgets = Array.isArray(ownData?.items) && ownData.items.some((item) => typeof item === 'object' && item !== null && 'resourceRefId' in item)
+  // An answer that may be out of date (`mayBeOld`, hooks/widgetRequest) is said for as long as it is the one shown, also while a new filter's
+  // answer is on its way, by the page in one line (context/StaleNoteContext); the part itself is only marked. A card and a page header mark
+  // for everything in them, themselves included. One that merely arranges other widgets shows nothing of its own to mark; one with a title
+  // does. The frame's parts carry no mark: the line names the menu and the header.
+  const saysStale = widget.mayBeOld === true && !invisible && !readLoop.stopped
+  const ownStale = saysStale && staleScope === 'content'
+  const isMarkable = ownStale && !MARKS_FOR_ITS_PARTS.has(kind) && (!holdsWidgets || !!ownData?.title || !!ownData?.titleKey)
+  const resolvedData = isMarkable && typeof resolvedInTime?.status === 'object' ? resolvedInTime.status.widgetData as { label?: unknown; title?: unknown } | undefined : undefined
+  const partName = isMarkable ? stalePartName(kind, resolvedData) : undefined
+  const marked = isMarkable && !inStaleGroup
+  // One dot beside several cards would seem to mean the first of them: each card gets it instead, in its corner.
+  const marksCards = marked && drawsCards(ownData)
+
   // Wrapped in a boundary so a render-time throw from THIS widget shows this widget's error card
   // instead of taking the page with it. React 19 unmounts the whole tree on an uncaught render
   // error, and the app had no boundary anywhere — so malformed `widgetDataTemplate` output (which
@@ -501,7 +532,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
         <StaleAnswerProvider value={isPlaceholderData}>
           {/* A form belongs to what it was read for (`openedFor`: address, route, query, drawer's object; not what an action handed the page). For another one it
               starts afresh, so nothing typed for the first is shown or sent; React would otherwise keep it when the other answer is cached. */}
-          {kind === 'Form' ? <Fragment key={openedFor}>{parsed}</Fragment> : parsed}
+          <OwnStaleProvider value={marksCards ? 'cards' : ownStale}>{kind === 'Form' ? <Fragment key={openedFor}>{parsed}</Fragment> : parsed}</OwnStaleProvider>
         </StaleAnswerProvider>
       </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
@@ -524,8 +555,6 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // THE PREVIOUS SELECTION'S ANSWER (hooks/previousAnswer): marked busy, and dimmed and out of reach of the pointer
   // where it is this widget's own content. A widget that holds other widgets is not dimmed (each of them says for
   // itself), and a control that writes the address is not either: it is what the person is using.
-  const ownData = typeof widget.status === 'object' ? widget.status.widgetData as { items?: unknown; queryParam?: unknown } | undefined : undefined
-  const holdsWidgets = Array.isArray(ownData?.items) && ownData.items.some((item) => typeof item === 'object' && item !== null && 'resourceRefId' in item)
   const dimmed = isPlaceholderData && !holdsWidgets && !ownData?.queryParam
 
   const withFreshness = (content: React.ReactNode): React.ReactNode => {
@@ -545,7 +574,10 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
     return (
       <div
         aria-busy={isPlaceholderData || undefined}
-        className={[styles.freshnessWrap, showBadge && styles.freshnessWrapActive, dimmed && styles.previousAnswer].filter(Boolean).join(' ')}
+        className={[styles.freshnessWrap, showBadge && styles.freshnessWrapActive, dimmed && styles.previousAnswer, marked && !marksCards && styles.stalePart, marked && CONTROLS.has(kind) && styles.staleControl].filter(Boolean).join(' ')}
+        ref={partBox}
+        role={marked ? 'group' : undefined}
+        title={marked && partName ? t('app.widgets.stale-serve.mark', { parts: partName }) : undefined}
       >
         {content}
         {showBadge
@@ -585,11 +617,14 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // A widget the read-loop guard stopped keeps its last content. On a page the page says so once for all of them (context/PageLoopNoticeContext); with no page around it, it says so under itself. The fragment is
   // there whether or not the line is, so the widget's own subtree never changes shape when it appears.
   // One warning at most: a widget the read-loop guard stopped is not read again, so whether its last answer was stale is beside the point.
-  // A widget that holds other widgets does not say it for them: each of them says it for itself.
+  // With a page, a drawer or a window around it, a part that may be out of date is said there, once for all (context/StaleNoteContext);
+  // that counts the widgets that hold others too (the menu is one). Without, it says it under itself, and one that holds others leaves it to them.
   let stoppedLine: React.ReactNode = null
   if (readLoop.stopped && !pageSpeaks) {
     stoppedLine = <LoopStoppedNote onRetry={readLoop.retry} />
-  } else if (!readLoop.stopped && lastingStale && !invisible && !holdsWidgets) {
+  } else if (saysStale && staleScope) {
+    stoppedLine = <StalePartReport box={partBox} name={partName} onRetry={refetch} part={widgetId} />
+  } else if (saysStale && !holdsWidgets) {
     stoppedLine = <StaleServeNote onRetry={() => { void refetch() }} />
   }
 

@@ -40,9 +40,8 @@ def title_for(key: str) -> str:
 # SNOWPLOW_IDENTITY_INJECTION MUST stay `string`: the krateo installer's config plumbing
 # (chart-inspector) emits ONLY strings, and a boolean CRD field both rejects every installer value
 # ("got string, want boolean") AND denies the krateofrontends v1-1-8 -> v1-2-0 composition migration
-# ("expected boolean, got string"), wedging it in an infinite retry. The frontend runtime coerces
-# natively (injectIdentity = !config.api.SNOWPLOW_IDENTITY_INJECTION, JS truthiness): ""/absent ->
-# inject ON (legacy rollout hold-off, safe default), "true" -> inject OFF. Do NOT retype to boolean.
+# ("expected boolean, got string"), wedging it in an infinite retry. The key has no
+# effect any more and is kept so that a values file that sets it stays valid. Do NOT retype to boolean.
 # See docs/frontend-1.2.0-config-type-conflict-spec-2026-07-07.md §4.
 TYPE_OVERRIDES = {"SNOWPLOW_IDENTITY_INJECTION": "string"}
 

@@ -4,7 +4,9 @@ import { textWithLinks } from '../../components/AppLink/textWithLinks'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { StaleMark } from '../../components/WidgetRenderer/StaleMark'
 import { PageLoopNotice, usePageNoticeSlot } from '../../context/PageLoopNoticeContext'
+import { StaleGroupProvider, useStaleGroup } from '../../context/StaleNoteContext'
 import { useTranslation } from '../../i18n'
 import { literalOf } from '../../i18n/resolveKeys'
 import type { WidgetProps } from '../../types/Widget'
@@ -39,7 +41,9 @@ export type PageHeaderWidgetData = NonNullable<WidgetType['spec']>['widgetData']
  * because only the author knows which one a page is for. The layout affords exactly one.
  */
 const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWidgetData>) => {
-  useTranslation()
+  const { t } = useTranslation()
+  // What may be out of date in the header, its buttons included: one dot before the title.
+  const { group, label: staleLabel } = useStaleGroup(t('app.widgets.stale-serve.part.header'))
   // The page's one warning about parts that stopped (context/PageLoopNoticeContext) is said under the title, by the first header on the page.
   const holdsPageNotice = usePageNoticeSlot()
   const { counter, counterLabel, items, note, progress, subtitle, subtitleLinks, tags, tagsPlacement, title } = widgetData
@@ -56,7 +60,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
   // from the catalog: "Good evening" / "Buonasera") or the older `{localTimeOfDay}`, and
   // `{displayName}` LITERALLY and expects the browser to substitute them — server-side they would
   // be wrong, because snowplow caches a no-apiRef widget's rendered output with `now` frozen and
-  // the frontend no longer volunteers identity in `?extras=`.
+  // no read sends the signed-in person's name.
   //
   // This is not defensive: the dashboard greeting shipped through this widget reading
   // "Good {localTimeOfDay}, {displayName}" on screen, because the migration assumed a PageHeader
@@ -90,54 +94,57 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
   const belowSubtitlePills = pillsAt('belowSubtitle')
 
   return (
-    <div className={styles.header} key={uid}>
-      {/* P26: two columns. The text block (title line, subtitle under it) on the left; the actions on
-          the right, one row, centred on the WHOLE block — between the title and the subtitle when
-          there is one, level with the title when there is not. When the line is tight the text
-          wraps first; only past that do the actions drop under it, still one row, still right. */}
-      <Flex align='center' className={styles.top} gap='middle' justify='space-between' wrap>
-        <div className={styles.text}>
-          <Flex align='center' className={styles.titleLine} gap='small' wrap>
-            <Typography.Title className={styles.title} level={1}>
-              {resolvedTitle}
-              {counter !== undefined && (
-              // Beside the title and on its type step — a count is part of the title, not a
-              // separate fact competing with it.
-              //
-              // `counterLabel` goes INSIDE the brackets rather than after them, because the noun
-              // belongs to the number: "(23 blueprints)", not "(23) blueprints". The Statistic
-              // widget spells the same idea `suffix`, following antd; this one pairs with
-              // `counter`, which is not an antd name either.
-                <span className={styles.counter}>({counter}{counterLabel ? ` ${counterLabel}` : ''})</span>
+    <StaleGroupProvider value={group}>
+      <div className={styles.header} key={uid}>
+        {/* P26: two columns. The text block (title line, subtitle under it) on the left; the actions on
+            the right, one row, centred on the WHOLE block — between the title and the subtitle when
+            there is one, level with the title when there is not. When the line is tight the text
+            wraps first; only past that do the actions drop under it, still one row, still right. */}
+        <Flex align='center' className={styles.top} gap='middle' justify='space-between' wrap>
+          <div className={styles.text}>
+            <Flex align='center' className={styles.titleLine} gap='small' wrap>
+              {staleLabel && <StaleMark label={staleLabel} />}
+              <Typography.Title className={styles.title} level={1}>
+                {resolvedTitle}
+                {counter !== undefined && (
+                // Beside the title and on its type step — a count is part of the title, not a
+                // separate fact competing with it.
+                //
+                // `counterLabel` goes INSIDE the brackets rather than after them, because the noun
+                // belongs to the number: "(23 blueprints)", not "(23) blueprints". The Statistic
+                // widget spells the same idea `suffix`, following antd; this one pairs with
+                // `counter`, which is not an antd name either.
+                  <span className={styles.counter}>({counter}{counterLabel ? ` ${counterLabel}` : ''})</span>
+                )}
+              </Typography.Title>
+
+              {titlePills}
+
+              {note?.text && (
+              // Quiet by design: the pills stay true and keep their colour; this only says they are
+              // about to change (e.g. a status that still describes the previous version of a spec).
+                <Tooltip title={note.tooltip}>
+                  <span className={styles.note} tabIndex={note.tooltip ? 0 : undefined}>{note.text}</span>
+                </Tooltip>
               )}
-            </Typography.Title>
+            </Flex>
+            {/* `placement: belowTitle`: the pill on a line of its own under the title. */}
+            {belowTitlePills.length > 0 && <Flex align='center' className={styles.tagsBelowTitle} gap='small' wrap>{belowTitlePills}</Flex>}
+            {progress && <HeaderProgress progress={progress} />}
+            {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{textWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
+            {/* `tagsPlacement: below` (or a tag's `placement: belowSubtitle`): the pills on a row of their own under the text, where they are read after it. */}
+            {belowSubtitlePills.length > 0 && <Flex align='center' className={styles.tagsBelow} gap='small' wrap>{belowSubtitlePills}</Flex>}
+          </div>
 
-            {titlePills}
-
-            {note?.text && (
-            // Quiet by design: the pills stay true and keep their colour; this only says they are
-            // about to change (e.g. a status that still describes the previous version of a spec).
-              <Tooltip title={note.tooltip}>
-                <span className={styles.note} tabIndex={note.tooltip ? 0 : undefined}>{note.text}</span>
-              </Tooltip>
-            )}
-          </Flex>
-          {/* `placement: belowTitle`: the pill on a line of its own under the title. */}
-          {belowTitlePills.length > 0 && <Flex align='center' className={styles.tagsBelowTitle} gap='small' wrap>{belowTitlePills}</Flex>}
-          {progress && <HeaderProgress progress={progress} />}
-          {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{textWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
-          {/* `tagsPlacement: below` (or a tag's `placement: belowSubtitle`): the pills on a row of their own under the text, where they are read after it. */}
-          {belowSubtitlePills.length > 0 && <Flex align='center' className={styles.tagsBelow} gap='small' wrap>{belowSubtitlePills}</Flex>}
-        </div>
-
-        {actions.length > 0 && (
-          <Flex align='center' className={styles.actions} data-page-header='actions' gap='small' justify='flex-end' wrap>
-            {actions}
-          </Flex>
-        )}
-      </Flex>
-      {holdsPageNotice && <PageLoopNotice />}
-    </div>
+          {actions.length > 0 && (
+            <Flex align='center' className={styles.actions} data-page-header='actions' gap='small' justify='flex-end' wrap>
+              {actions}
+            </Flex>
+          )}
+        </Flex>
+        {holdsPageNotice && <PageLoopNotice />}
+      </div>
+    </StaleGroupProvider>
   )
 }
 

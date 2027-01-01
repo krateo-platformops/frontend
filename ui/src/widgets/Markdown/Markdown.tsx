@@ -12,6 +12,7 @@ import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import type { WidgetProps } from '../../types/Widget'
 import { timeFormOf } from '../../utils/dateFormat'
 import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
+import { useAnyFormNotOffered } from '../Form/resultPhase'
 
 import styles from './Markdown.module.css'
 import type { Markdown as WidgetType } from './Markdown.type'
@@ -92,7 +93,7 @@ const CodeBlock = ({ children }: { children?: ReactNode }) => {
   )
 }
 
-const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
+const MarkdownText = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
   const { t } = useTranslation()
   const { align, allowCopy, allowDownload, downloadFileExtension = 'txt', markdown, plain, tone } = widgetData
 
@@ -204,6 +205,12 @@ const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
       )}
     </div>
   )
+}
+
+/** A line that belongs to a Form on the page (`hideWhenFormNotOffered`) goes while the form is not offered; the decision is the Form's own (resultPhase.ts). */
+const Markdown = (props: WidgetProps<MarkdownWidgetData>) => {
+  const formNotOffered = useAnyFormNotOffered()
+  return formNotOffered && props.widgetData.hideWhenFormNotOffered ? null : <MarkdownText {...props} />
 }
 
 export default Markdown

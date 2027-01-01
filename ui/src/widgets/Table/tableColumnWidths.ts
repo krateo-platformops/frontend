@@ -22,11 +22,16 @@ export const NUM_GLYPH_EM = 0.65
 /** Average advance of a text glyph in a cell, in em. Only weighs how the text columns share space. */
 export const TEXT_GLYPH_EM = 0.55
 
+/** The letter-spacing of a header, in em of its font size (Table.module.css `.headerWrap`). */
+export const HEADER_SPACING_EM = 0.08
+
 /**
- * Advance width of one header glyph, in em of the header's font size: the header is JetBrains Mono
- * (0.6em) with the design's 0.08em letter-spacing (Table.module.css `.headerWrap`).
+ * Width (px) of one header glyph with the space after it: JetBrains Mono (TAG_GLYPH_EM) and the design's
+ * letter-spacing. The glyph is rounded up to a whole pixel, because a browser that places text on whole
+ * pixels draws it that wide: at 11px that is 7px a letter, not 6.6, and a header of one long word lost its
+ * last letter under the sort arrows. Where text is placed on fractions the column is a few px roomy.
  */
-export const HEADER_GLYPH_EM = 0.68
+export const headerGlyphWidth = (fontSize: number): number => Math.ceil(fontSize * TAG_GLYPH_EM) + fontSize * HEADER_SPACING_EM
 
 /** The antd Table and Tag tokens column widths are built from. */
 export type ColumnTokens = {
@@ -126,7 +131,7 @@ export const headerLineChars = (title: string): number => {
 
 /** The width (px) a column needs for its header to read in full on at most two lines, sorter included. */
 export const headerWidth = (column: Column, tokens: ColumnTokens): number => (
-  Math.ceil(headerLineChars(column.title) * tokens.headerFontSize * HEADER_GLYPH_EM + tokens.sorterWidth + tokens.cellPadding)
+  Math.ceil(headerLineChars(column.title) * headerGlyphWidth(tokens.headerFontSize) + tokens.sorterWidth + tokens.cellPadding)
 )
 
 /** Longest rendered value of a column, in characters, over the cells `accept` keeps. */

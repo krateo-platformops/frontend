@@ -10,13 +10,15 @@ import { useOwnState } from '../../components/ChildReport'
 import FitFigure, { figureText } from '../../components/FitFigure/FitFigure'
 import { IconTile } from '../../components/IconTile'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
+import { StaleCardCorner } from '../../components/WidgetRenderer/StaleMark'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useMarksOwnCards } from '../../context/StaleNoteContext'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t, useLocale, useTranslation } from '../../i18n'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
-import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
+import { navigateOrExternal } from '../../utils/navigation'
 import { formatCount, formatWrittenNumber, separatorsOf } from '../../utils/numberSeparators'
 import { pagerRange } from '../../utils/pagerRange'
 
@@ -27,6 +29,7 @@ import fitGrid from './fitGrid'
 import { itemAsShown, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
 import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
+import { RowLink } from './RowLink'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
 import { clipped, clippedText, isDetailRow, joinedTitle, rowDescription, slotLine, slotNode, subPrimaryNode, termFor, textNode, titleWithEnd } from './rowSlots'
@@ -47,43 +50,6 @@ const BAR_GRID_GAP = 12
 
 /** Below this list width (px) the pager shows fewer page buttons: the range, prev, next and a page or two. Table's pager uses the same width. */
 const NARROW_PAGER_WIDTH = 480
-
-/**
- * The way into a row that navigates: a real link.
- *
- * A row used to be the control: `role="button"` and a tab stop on the `<li>` itself. A list item
- * may not take a role (axe `aria-allowed-role`), and once it does it is no longer a `listitem`, so
- * its `<ul>` holds a non-`<li>` child (axe `list`); a card tile that carries action buttons was a
- * button around buttons (axe `nested-interactive`). The row stays a plain `<li>` / card, and its
- * title is a link whose `::after` covers the whole row (the stretched-link pattern, ListView.module.css
- * `.rowLink`): the whole row is still the click target, and the keyboard, a screen reader and
- * "open in new tab" meet an ordinary link. Controls inside the row (the kebab, a card's buttons) sit
- * above the cover and keep their own click and key.
- *
- * A plain left click goes through the router (or opens an external URL in a new tab, as everywhere
- * else); a modified click or middle click is left to the browser, which is what an `href` is for.
- * A row with NO destination renders no link, so it is not a tab stop that does nothing. A row with a
- * destination but no title of its own gets a link with no visible text that covers the row (`.rowCover`),
- * named by the next text the row has (see `coverLabel`).
- */
-const RowLink = ({ children, className, go, label, to }: { children?: ReactNode; className?: string; go: (path: string) => void; label?: string; to: string }) => {
-  const external = isExternalUrl(to)
-  return (
-    <a
-      aria-label={label}
-      className={className ? `${styles.rowLink} ${className}` : styles.rowLink}
-      href={to}
-      onClick={(event) => {
-        if (external || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return }
-        event.preventDefault()
-        go(to)
-      }}
-      {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
-    >
-      {children}
-    </a>
-  )
-}
 
 /** A field of a List item's data (what a row action's `visibleWhenKey` reads); an item that is not an object has none. */
 const rowField = (item: unknown, key: string): unknown => {
@@ -180,6 +146,7 @@ export const ListView = ({
   useTranslation()
   // `hideWhenEmpty` draws nothing; a container that asks (hideWhenEmpty on a Card, Flex or Row) is told, so it can go too.
   useOwnState(hideWhenEmpty && !loading && !items.length ? 'empty' : undefined)
+  const marksCards = useMarksOwnCards()
   const locale = useLocale()
   const serviceUnavailable = useServiceUnavailable()
   const navigate = useNavigate()
@@ -440,9 +407,11 @@ export const ListView = ({
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
           // A tile that leads somewhere shows it at rest, not only on hover: a small arrow after the title (decoration; the link is the title).
           const goCue = navigates && row.primaryText ? <span aria-hidden className={styles.statGo}>→</span> : null
+          // One run of text, so the arrow follows the last word also when the title takes two lines.
+          const words = <span className={styles.statWords}>{linked(row.navigateTo, row.primaryText)}{goCue}</span>
           const title = row.icon
-            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}{goCue}</span>
-            : <span className={styles.statTitle}>{linked(row.navigateTo, row.primaryText)}{goCue}</span>
+            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{words}</span>
+            : <span className={styles.statTitle}>{words}</span>
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
@@ -454,6 +423,7 @@ export const ListView = ({
                 style={framed ? { borderColor: `color-mix(in srgb, ${accentCode ?? 'var(--text-color)'} 45%, var(--border-color))` } : undefined}
                 {...(borderless ? { variant: 'borderless' as const } : {})}
               >
+                {marksCards && <StaleCardCorner />}
                 {coverLink}
                 <Statistic
                   {...separatorsOf(locale)}
@@ -515,6 +485,7 @@ export const ListView = ({
                 hoverable={navigates}
                 size='small'
               >
+                {marksCards && <StaleCardCorner />}
                 {coverLink}
                 <div className={tileSpansTitles ? `${styles.cardTop} ${styles.cardTopTwoLine}` : styles.cardTop}>
                   {avatar}

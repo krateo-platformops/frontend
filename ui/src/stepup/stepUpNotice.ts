@@ -20,6 +20,8 @@ export type StepUpNoticeKind =
   | 'second-factor'
   /** The second round was refused too (the service did not report a second factor). Says to try once more, then to ask the administrator; a button starts again from the beginning. */
   | 'second-factor-refused'
+  /** The sign-in service was busy. Try again repeats the trip from the beginning, once its wait is over. */
+  | 'busy'
   /** The return did not match a trip this tab started. A toast, not a dialog. */
   | 'not-used'
   /** The exchange failed for a reason that is not the person's: authn's classified text. */
@@ -27,9 +29,11 @@ export type StepUpNoticeKind =
 
 export interface StepUpNotice {
   kind: StepUpNoticeKind
-  /** For `stale`, `second-factor` and `second-factor-refused`: what a repeat needs. */
+  /** For `busy`, `stale`, `second-factor` and `second-factor-refused`: what a repeat needs. */
   retry?: { acr: string; action: PendingAction | null; after?: AfterReturn; returnTo: string; redone?: boolean; secondRound?: boolean }
-  /** For `failed`: the classified title and text. */
+  /** For `busy`: the moment (epoch ms) "Try again" becomes active. Absent when the service named no wait. */
+  retryAt?: number
+  /** For `busy` and `failed`: the classified title and text. */
   title?: string
   text?: string
   /** Bumped per notice so an identical one shows again. */

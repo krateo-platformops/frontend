@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { chooseLocale, localeReadUrl, parseLocaleRead, readLocale, writePersonalLocale } from './personalLocale'
+import { chooseLocale, parseLocaleRead, readLocale, writePersonalLocale } from './personalLocale'
 
 /** What snowplow `/call` really answers for a RESTAction: the object itself, the filter's output under `.status`. */
 const envelope = (status: Record<string, unknown>) => ({
@@ -41,11 +41,13 @@ describe('the read', () => {
   it('refuses the flat body: /call answers the RESTAction, so a bare {state, ...} was never a real answer', () => {
     expect(() => parseLocaleRead(flat({ personal: 'it' }))).toThrow(/shape/)
   })
-  it('carries the username as the lookup key and nothing else', () => {
-    const url = new URL(localeReadUrl('https://snowplow.test/', '/call?resource=restactions&name=user-locale&namespace=krateo-system', 'test-user'))
-    expect(url.pathname).toBe('/call')
-    expect(url.searchParams.get('name')).toBe('user-locale')
-    expect(JSON.parse(url.searchParams.get('extras') ?? '')).toEqual({ username: 'test-user' })
+  it('carries the username as the lookup key, in the body and in no address', async () => {
+    const fetchImpl = respond(answer())
+    await readLocale(fetchImpl, 'https://snowplow.test/', '/call?resource=restactions&name=user-locale&namespace=krateo-system', 'test-user')
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://snowplow.test/call/read?resource=restactions&name=user-locale&namespace=krateo-system')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ extras: { username: 'test-user' } })
   })
   it('reads through the given fetch and returns the parsed answer', async () => {
     const fetchImpl = respond(answer({ personal: 'it' }))

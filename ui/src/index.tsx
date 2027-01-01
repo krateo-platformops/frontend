@@ -18,9 +18,11 @@ import { bootstrapTracing } from './otel/bootstrapTracing.ts'
 import { CrashBoundary } from './startPages/CrashBoundary.tsx'
 import { logCrash, rememberOpenedAddress } from './startPages/crashFacts.ts'
 import { beginStart, startDrawn, startFailed, stylesheetsThere } from './startPages/startPage.ts'
+import { installPagePutBack } from './utils/pagePutBack.ts'
 import { installStaleChunkReload } from './utils/staleChunkReload.ts'
 
 installStaleChunkReload()
+installPagePutBack()
 
 /** The first drawing is on the screen, whatever it is: index.html's own page has done its part. */
 const Drawn = () => {

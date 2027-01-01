@@ -67,18 +67,17 @@ describe('clearing the address bar', () => {
 })
 
 describe('fragment extras in the extras envelope', () => {
-  it('beat the query string, and lose to identity and to a route param', () => {
+  it('beat the query string, and lose to a route param', () => {
     const query = new URLSearchParams('s=from-query&q=search')
-    const extras = JSON.parse(buildExtrasParam(query, { username: 'route-user' }, 'Ada', 'ada', true, {}, { displayName: 'spoof', s: 'from-fragment', username: 'spoof' })) as Record<string, string>
+    const extras = JSON.parse(buildExtrasParam(query, { username: 'route-user' }, {}, { s: 'from-fragment', username: 'from-action' })) as Record<string, string>
     expect(extras.s).toBe('from-fragment')
     expect(extras.q).toBe('search')
-    expect(extras.displayName).toBe('Ada')
     expect(extras.username).toBe('route-user')
   })
 
   it('an empty fragment leaves the envelope byte-identical to before it existed', () => {
     const query = new URLSearchParams('range=24h')
-    expect(buildExtrasParam(query, { name: 'n' }, 'Ada', 'ada', true)).toBe(buildExtrasParam(query, { name: 'n' }, 'Ada', 'ada', true, undefined, EMPTY_FRAGMENT_EXTRAS))
+    expect(buildExtrasParam(query, { name: 'n' })).toBe(buildExtrasParam(query, { name: 'n' }, undefined, EMPTY_FRAGMENT_EXTRAS))
   })
 
   it('a read carrying them is POST /call/read with the envelope in the body and none of it in the URL', async () => {

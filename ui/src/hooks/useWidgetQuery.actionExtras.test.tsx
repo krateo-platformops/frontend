@@ -17,7 +17,7 @@ import { refreshManager } from './refreshSse'
 import { useWidgetQuery } from './useWidgetQuery'
 
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: true } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: true } } }),
 }))
 
 const PANEL = '/call?resource=alerts&apiVersion=widgets.templates.krateo.io/v1beta1&name=probe-result&namespace=krateo-system'

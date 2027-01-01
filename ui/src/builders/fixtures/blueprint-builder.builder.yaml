@@ -16,6 +16,7 @@ metadata:
   name: blueprint-builder
 spec:
   label: Blueprint Builder
+  labelKey: app.builder.blueprint.label
   # RoutesContext.tsx mounts it as a shell child once the Builders are read (builderRoutes.tsx).
   route: /blueprint-builder/compose
   # draftRecord.ts: `draft-blueprint-<owner>-<slug>`, label krateo.io/draft-kind=blueprint.
@@ -25,17 +26,22 @@ spec:
     fields:
       - name: name
         label: Chart name
+        labelKey: app.builder.blueprint.field-name
         required: true
         help: Lower-case, dashes. It becomes the repository name and the OCI chart name.
+        helpKey: app.builder.blueprint.field-name-help
         placeholder: builder-publish
       - name: version
         label: Version
+        labelKey: app.builder.blueprint.field-version
         required: true
         initialValue: '0.1.0'
       - name: description
         label: Description
+        labelKey: app.builder.blueprint.field-description
         required: false
         placeholder: What a consumer gets when they install it
+        placeholderKey: app.builder.blueprint.field-description-placeholder
     # blueprintDraftStore.ts BLUEPRINT_DRAFT_MAX_BYTES.
     maxDraftBytes: 524288
   # blueprintPalette.ts: the portal's blueprint-palette RESTAction, run as the person over /call.
@@ -91,19 +97,28 @@ spec:
   # How it gets built, above the canvas; a person can hide it.
   guide:
     title: How a blueprint gets built
+    titleKey: app.builder.blueprint.guide-title
     steps:
       - title: "Start from a name"
+        titleKey: app.builder.blueprint.step-name-title
         icon: fa-file-circle-plus
         description: "Name the chart and the kind it registers. The builder scaffolds a Helm chart that registers with Krateo as that kind."
+        descriptionKey: app.builder.blueprint.step-name-text
       - title: "Add resources and what each waits on"
+        titleKey: app.builder.blueprint.step-resources-title
         icon: fa-diagram-project
         description: "Place each resource the chart creates and what it waits on. architecture.yaml draws the graph, and every file stays editable as a file."
+        descriptionKey: app.builder.blueprint.step-resources-text
       - title: "Shape the install form"
+        titleKey: app.builder.blueprint.step-form-title
         icon: fa-list-check
         description: "Choose the fields people fill to install it. values.schema.json is generated from them, and core-provider builds the form from that schema."
+        descriptionKey: app.builder.blueprint.step-form-text
       - title: "Preview and publish"
+        titleKey: app.builder.blueprint.step-publish-title
         icon: fa-code-pull-request
         description: "Render the chart for real, then publish it as a change request. Once it is merged, install it from the Blueprint Builder's page and it shows on the Blueprints page."
+        descriptionKey: app.builder.blueprint.step-publish-text
   # The portal chart's /blueprint-builder hub.
   portal:
     draftsCard:

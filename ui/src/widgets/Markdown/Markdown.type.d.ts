@@ -85,6 +85,10 @@ export interface Markdown {
        */
       markdownKey?: string
       /**
+       * hide this text while a Form on the same page is not offered (as a Steps with `hideWhenFormNotOffered` is hidden). For a line that only makes sense beside the form. Unset, the text stays.
+       */
+      hideWhenFormNotOffered?: boolean
+      /**
        * `secondary`: the text in the secondary text colour at the small size, as a muted line (links keep the link colour). Absent: the body text colour and size
        */
       tone?: 'secondary'

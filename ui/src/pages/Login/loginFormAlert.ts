@@ -33,10 +33,11 @@ export const loginFormAlertOf = ({ attempt, cause, method, methods, retype = fal
     : cause.text
   return {
     attempt,
+    ...(cause.action === 'busy' ? { busy: true, retryAt: cause.retryAt } : {}),
     method,
     retype,
     text: retype ? t(WRONG_CREDENTIALS.text) : text,
     title: retype ? t(WRONG_CREDENTIALS.title) : failureTitleOf(cause),
-    warning: !retype && cause.reason === 'SessionEnded',
+    warning: !retype && (cause.action === 'busy' || cause.reason === 'SessionEnded'),
   }
 }

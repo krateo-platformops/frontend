@@ -122,7 +122,8 @@ const mock = async (context: BrowserContext, authn: Authn) => {
     if (bearer !== '' && authn.ended.has(bearer)) {
       return route.fulfill({ body: refused('SessionEnded'), contentType: 'application/json', status: 401 })
     }
-    if (request.method() === 'POST') {
+    // A read whose values travel in the body is a POST too, and no write.
+    if (request.method() === 'POST' && !url.pathname.endsWith('/call/read')) {
       authn.writes.push(bearer)
 
       return route.fulfill({ body: JSON.stringify({ apiVersion: 'core.krateo.io/v1alpha1', kind: 'CompositionDefinition', metadata: { name: 'golden-path', namespace: 'krateo-system' } }), contentType: 'application/json', status: 201 })

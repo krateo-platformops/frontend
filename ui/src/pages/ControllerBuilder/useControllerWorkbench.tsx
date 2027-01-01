@@ -21,6 +21,7 @@
 import { Alert } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { builderLabel } from '../../builders/builderText'
 import type { HostDraft, Workbench } from '../../builders/host/hostTypes'
 import { draftDisplayName } from '../../components/Agentiko/blueprintDraft'
 import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
@@ -189,7 +190,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
   const workbench: Workbench<typeof slots> = {
     empty: (
       <>
-        <ControllerEmptyState builder={builder.spec.label} held={host.held.kind ?? null} onDiscard={emitDraftClose} onStart={() => setStartOpen(true)} parked={mode === 'parked'} />
+        <ControllerEmptyState builder={builderLabel(builder.spec)} held={host.held.kind ?? null} onDiscard={emitDraftClose} onStart={() => setStartOpen(true)} parked={mode === 'parked'} />
         <StartControllerModal
           fields={host.spec.start.fields}
           onCancel={() => setStartOpen(false)}

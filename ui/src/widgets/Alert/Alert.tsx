@@ -71,7 +71,7 @@ const Details = ({ text }: { text: string }) => {
 /** One line of the rows: text, and a link when `rowItems[].href` is set (the same rule as `detailsItems[].href`, one component). */
 interface RowLine {
   href?: string
-  text: string
+  text: ReactNode
 }
 
 /**
@@ -89,7 +89,7 @@ const Rows = ({ fold, mono, rows }: { fold?: RowsFold; mono?: boolean; rows: Row
     : <div className={styles.rowsBlock}>{list}</div>
 }
 
-// `title` and `description` may carry time tokens ({ago:<ISO>}…, components/TimeText/withTimeTokens), written
+// `title`, `description` and the `text` of a `rowItems` line may carry time tokens ({ago:<ISO>}…, components/TimeText/withTimeTokens), written
 // in the browser in the viewer's zone. Text without one is passed through as the same string.
 /**
  * The buttons drawn inside the alert, at its end: each `actions` entry names a widget in
@@ -102,6 +102,15 @@ const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetP
     return endpoint ? [<WidgetRenderer key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />] : []
   })
   return buttons.length > 0 ? <span className={styles.actions}>{buttons}</span> : undefined
+}
+
+/**
+ * The title's text as ONE element. The title is a row with a gap between the text and the tag; a title with a time token is several
+ * pieces, and each piece would be an item of that row, with a gap inside the sentence. Text without one is one piece already.
+ */
+const TitleText = ({ title }: { title: AlertWidgetData['title'] }) => {
+  const text = withTimeTokens(title)
+  return typeof text === 'string' ? text : <span>{text}</span>
 }
 
 interface CompactArgs {
@@ -142,7 +151,7 @@ const compactAlert = ({ action, description, details, detailsItems, hasRows, res
       <span className={styles.compactClip}>
         <span className={styles.compactRow}>
           <span className={styles.compactTitle}>
-            {withTimeTokens(rest.title)}
+            <TitleText title={rest.title} />
             {tag && <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>}
           </span>
           {description && <span className={styles.compactDescription}>{description}</span>}
@@ -156,9 +165,10 @@ const compactAlert = ({ action, description, details, detailsItems, hasRows, res
 
 const AlertBox = ({ below, resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData> & { below: boolean }) => {
   const { actions: actionRefs, actionsPlacement: _placement, compact, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
-  // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
+  // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones. A keyed line is a
+  // sentence, so its time tokens are written as in the description; a plain line can be raw output and is shown as it is.
   const rows: RowLine[] | undefined = rowItems?.length
-    ? [...(plainRows ?? []).map((text) => ({ text })), ...rowItems.map(({ href, text }) => ({ href, text }))]
+    ? [...(plainRows ?? []).map((text) => ({ text })), ...rowItems.map(({ href, text }) => ({ href, text: withTimeTokens(text) }))]
     : plainRows?.map((text) => ({ text }))
   const action = actionsSlot(actionRefs, resourcesRefs, uid)
   const withActions = below ? `${styles.withActions} ${styles.actionsBelow}` : styles.withActions
@@ -179,7 +189,7 @@ const AlertBox = ({ below, resourcesRefs, uid, widgetData }: WidgetProps<AlertWi
   const title = tag
     ? (
       <span className={styles.title}>
-        {withTimeTokens(rest.title)}
+        <TitleText title={rest.title} />
         <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>
       </span>
     )

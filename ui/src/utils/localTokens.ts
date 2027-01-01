@@ -15,10 +15,8 @@
  *    clock AND TZ on every render, immune to snowplow's render cache. See snowplow-cache-coherence.
  *  - {greeting}: the same bucket as {localTimeOfDay}, but the WHOLE phrase from the catalog
  *    (app.common.greeting.*), so a language that greets differently ("Buonasera") is translated, not patched.
- *  - {displayName}: the greeting is the ONLY server-side consumer of the login displayName. Under
- *    the identity-injection migration the frontend stops volunteering identity in `?extras=` (see
- *    hooks/useWidgetQuery buildExtrasParam + the api.SNOWPLOW_IDENTITY_INJECTION capability flag),
- *    so the greeting renders the name from the browser's own login state (localStorage `K_user`).
+ *  - {displayName}: no read sends the signed-in person's name (hooks/useWidgetQuery buildExtrasParam), and
+ *    snowplow does not know it, so the name comes from the browser's own login state (localStorage `K_user`).
  *    A user with no display name is greeted by their username; with neither, the clause is dropped
  *    ("Buonasera", not "Buonasera, there": no fallback word exists in every language). See snowplow docs/definitive-cache-identity-architecture-2026-07-07.md §1.2/§4.2.
  *  - {portalAddress}: the address the portal is open at (`https://portal.example.com`), which no server-side computation knows,

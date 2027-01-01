@@ -123,6 +123,11 @@ spec:
                             maxLength: 500
                             minLength: 1
                             type: string
+                          descriptionKey:
+                            description: Names the message of the portal's catalog for `description`, shown in the person's language. Absent or unknown, `description` is shown as written.
+                            maxLength: 253
+                            minLength: 1
+                            type: string
                           icon:
                             description: A Font Awesome icon name (e.g. fa-eye).
                             maxLength: 63
@@ -130,6 +135,11 @@ spec:
                             type: string
                           title:
                             maxLength: 63
+                            minLength: 1
+                            type: string
+                          titleKey:
+                            description: Names the message of the portal's catalog for `title`, shown in the person's language. Absent or unknown, `title` is shown as written.
+                            maxLength: 253
                             minLength: 1
                             type: string
                         required:
@@ -141,6 +151,11 @@ spec:
                       type: array
                     title:
                       maxLength: 63
+                      minLength: 1
+                      type: string
+                    titleKey:
+                      description: Names the message of the portal's catalog for `title`, shown in the person's language. Absent or unknown, `title` is shown as written.
+                      maxLength: 253
                       minLength: 1
                       type: string
                   required:
@@ -161,6 +176,11 @@ spec:
                 label:
                   description: The builder's name as a person reads it.
                   maxLength: 63
+                  minLength: 1
+                  type: string
+                labelKey:
+                  description: Names the message of the portal's catalog for `label`, shown in the person's language. Absent or unknown, `label` is shown as written.
+                  maxLength: 253
                   minLength: 1
                   type: string
                 lint:
@@ -329,12 +349,22 @@ spec:
                           help:
                             maxLength: 253
                             type: string
+                          helpKey:
+                            description: Names the message of the portal's catalog for `help`, shown in the person's language. Absent or unknown, `help` is shown as written.
+                            maxLength: 253
+                            minLength: 1
+                            type: string
                           initialValue:
                             description: What the field holds when the form opens (a value the author wrote, not a schema default).
                             maxLength: 253
                             type: string
                           label:
                             maxLength: 63
+                            minLength: 1
+                            type: string
+                          labelKey:
+                            description: Names the message of the portal's catalog for `label`, shown in the person's language. Absent or unknown, `label` is shown as written.
+                            maxLength: 253
                             minLength: 1
                             type: string
                           name:
@@ -348,6 +378,11 @@ spec:
                             type: string
                           placeholder:
                             maxLength: 253
+                            type: string
+                          placeholderKey:
+                            description: Names the message of the portal's catalog for `placeholder`, shown in the person's language. Absent or unknown, `placeholder` is shown as written.
+                            maxLength: 253
+                            minLength: 1
                             type: string
                           required:
                             type: boolean

@@ -36,6 +36,13 @@ A Builder declares a builder, such as the Portal or Blueprint Builder, and names
 plugins the frontend ships. See [ADR 0001](./adr/0001-builders-as-crs.md). Nothing reads
 it yet.
 
+**The texts of a Builder** can be translated like a widget's. Beside each text a person sees (`spec.label`, a start
+field's `label`, `help` and `placeholder`, the guide's `title` and each step's `title` and `description`) an optional
+`<field>Key` names a message of the frontend's catalog: `labelKey`, `helpKey`, `placeholderKey`, `titleKey`,
+`descriptionKey`. The text written in `<field>` is shown when there is no key or the catalog does not know it, so a
+Builder with no keys reads as written. A Builder carrying keys needs a frontend and `frontend-crds` of 1.8.255 or later:
+an older CRD drops the keys, and an older frontend refuses a field it does not know.
+
 ### The shared widget spec model
 
 Every widget `spec` has the same five properties (full semantics:

@@ -2,6 +2,7 @@ import { Modal as AntDModal } from 'antd'
 import { useEffect, useState } from 'react'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { StaleNoteScope } from '../../context/StaleNoteContext'
 import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
 
 import styles from './Modal.module.css'
@@ -87,7 +88,9 @@ const Modal = () => {
     >
       <ModalProvider>
         <WidgetExtrasProvider extras={extras}>
-          <WidgetRenderer alone key={'modal'} widgetEndpoint={widgetEndpoint} />
+          <StaleNoteScope>
+            <WidgetRenderer alone key={'modal'} widgetEndpoint={widgetEndpoint} />
+          </StaleNoteScope>
         </WidgetExtrasProvider>
       </ModalProvider>
     </AntDModal>

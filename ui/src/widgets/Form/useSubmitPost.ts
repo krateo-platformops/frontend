@@ -2,7 +2,7 @@ import type { FormInstance } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useFragmentExtras } from '../../context/PageRootContext'
-import { t } from '../../i18n'
+import { getLocale, t } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { PickState } from '../../utils/sourcePick'
 
@@ -10,7 +10,7 @@ import type { ServerFieldError } from './applyFieldErrors'
 import type { FieldCheckEnv } from './fieldCheck'
 import type { ResultSpec } from './FormResult'
 import { firstMatch, type PostAnswer, pickBodyExtras, sendPost } from './postOutcome'
-import { bodyFromPicks, changedFieldNames, mapSubmitOutcome, resultForMissingExtras, type ShownAlert, type SubmitPostSpec } from './submitPost'
+import { bodyFromPicks, bodyViewerLanguage, changedFieldNames, mapSubmitOutcome, resultForMissingExtras, type ShownAlert, type SubmitPostSpec } from './submitPost'
 
 /**
  * A Form's `submitPost` and what its `fieldChecks` need: the allow-listed post of the transport in
@@ -26,8 +26,8 @@ export const useSubmitPost = (
   applyErrors: (errors: readonly ServerFieldError[]) => void,
   spec?: SubmitPostSpec,
   onAnswer?: (answer: PostAnswer) => void,
-  /** what a `sourcePicks` pick chose (sent by `bodyFromPicks`), and a fresh read of the source for a `changedSource` answer */
-  source?: { picks: Readonly<Record<string, PickState>>; reload?: () => Promise<unknown> },
+  /** what a `sourcePicks` pick chose (sent by `bodyFromPicks`), the source itself (`bodyViewerLanguage`), and a fresh read of it for an answer that says it has changed */
+  source?: { data?: Record<string, unknown>; picks: Readonly<Record<string, PickState>>; reload?: () => Promise<unknown> },
 ) => {
   const { post } = useWidgetTransport()
   const extras = useFragmentExtras()
@@ -45,7 +45,8 @@ export const useSubmitPost = (
     setPosting(true)
     setAlert(null)
     // The page's extras win over a field of the same name: they are what the link carried.
-    const body = { ...values, ...bodyFromPicks(spec.bodyFromPicks, source?.picks ?? {}, values), ...pickBodyExtras(spec.bodyExtras, extras) }
+    const language = bodyViewerLanguage(spec.bodyViewerLanguage, source?.data, getLocale())
+    const body = { ...values, ...bodyFromPicks(spec.bodyFromPicks, source?.picks ?? {}, values), ...language, ...pickBodyExtras(spec.bodyExtras, extras) }
     const outcome = await sendPost(post, spec.path, body, { signal: controller.signal, timeoutMs: spec.timeoutMs })
     // Unmounted meanwhile: nothing to show, and no one to show it to.
     if (outcome.kind === 'aborted') { return }
@@ -55,6 +56,8 @@ export const useSubmitPost = (
     inFlight.current = null
     setPosting(false)
     if (outcome.kind === 'answer') { onAnswer?.(outcome) }
+    // The service may have gone back to a version that does not know the language key: read again what it lists, so that the person's next press fits it.
+    if (outcome.kind === 'answer' && outcome.status === 400 && Object.keys(language).length > 0) { void source?.reload?.() }
     // What the form showed has changed (a text the source updated meanwhile): clear exactly the named fields, keep every other value,
     // read the source again so the new text and its version are drawn, and say so once. No other effect of the same entry applies.
     const changed = outcome.kind === 'answer' ? firstMatch(spec.responses, outcome)?.changedSource : undefined
@@ -100,5 +103,5 @@ export const useSubmitPost = (
     if (clear) { form.resetFields() }
   }
 
-  return { alert, checkEnv, posting, reopen, result: missingResult ?? result, submit }
+  return { alert, checkEnv, lacksExtras: missingResult !== undefined, posting, reopen, result: missingResult ?? result, submit }
 }

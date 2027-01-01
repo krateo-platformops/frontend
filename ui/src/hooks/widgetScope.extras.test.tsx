@@ -21,8 +21,6 @@ const useEnvelope = () => {
   return buildExtrasParam(
     scope === 'chrome' ? new URLSearchParams() : searchParams,
     scope === 'chrome' ? {} : matched,
-    'Jordan',
-    'jordan',
   )
 }
 
@@ -47,17 +45,15 @@ describe('widget extras scope (snowplow#777)', () => {
     const { result } = at('/compositions/krateo-system/publish-spring-boot-app?range=24h')
     const extras = JSON.parse(result.current) as Record<string, string>
     expect(extras).toEqual({
-      displayName: 'Jordan',
       name: 'publish-spring-boot-app',
       namespace: 'krateo-system',
       range: '24h',
-      username: 'jordan',
     })
   })
 
   it('a CHROME widget inherits neither the params nor the query', () => {
     const { result } = at('/compositions/krateo-system/publish-spring-boot-app?range=24h', CHROME)
-    expect(JSON.parse(result.current)).toEqual({ displayName: 'Jordan', username: 'jordan' })
+    expect(result.current).toBe('')
   })
 
   it('chrome keeps ONE envelope across pages — this is the 74 declines', () => {
@@ -72,10 +68,5 @@ describe('widget extras scope (snowplow#777)', () => {
     const wrapped = at(url, (children) => <WidgetScopeProvider scope='page'>{children}</WidgetScopeProvider>).result.current
     // Not just deep-equal: the SAME STRING, because key order is the cache key.
     expect(wrapped).toBe(bare)
-  })
-
-  it('identity is not route input, so chrome still carries it', () => {
-    const { result } = at('/compositions/krateo-system/x', CHROME)
-    expect(JSON.parse(result.current)).toHaveProperty('username', 'jordan')
   })
 })

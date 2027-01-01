@@ -405,7 +405,7 @@ describe('timedOut — useWidgetQuery classifies the query error via the Freshne
 describe('buildExtrasParam — request/user values forwarded into the RA jq dict', () => {
   const sp = (query: string) => new URLSearchParams(query)
 
-  it('returns empty string when there is no query, no route params, no identity', () => {
+  it('returns empty string when there is no query, no route params', () => {
     // Empty → '' (not '{}') so the param and the queryKey stay absent/stable.
     expect(buildExtrasParam(sp(''))).toBe('')
   })
@@ -426,83 +426,17 @@ describe('buildExtrasParam — request/user values forwarded into the RA jq dict
     expect(buildExtrasParam(sp('q=foo'), { name: undefined })).toBe('{"q":"foo"}')
   })
 
-  it('forwards the login displayName when present (greeting)', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Jordan')).toBe('{"displayName":"Jordan"}')
-  })
-
-  it('merges query, route params, and identity', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan')).toBe('{"q":"foo","namespace":"demo","displayName":"Jordan"}')
-  })
-
-  it('identity overrides a spoofed displayName URL param', () => {
-    // A URL like ?displayName=evil must NOT override the authenticated identity.
-    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Jordan')).toBe('{"displayName":"Jordan"}')
-  })
-
-  it('forwards the login username when present (per-user server state, e.g. drafts)', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Jordan', 'jordan.lee')).toBe('{"displayName":"Jordan","username":"jordan.lee"}')
-  })
-
-  it('identity overrides a spoofed username URL param', () => {
-    // A URL like ?username=evil must NOT override the authenticated identity — drafts
-    // are keyed by username, so a spoof must not let one user write another's state.
-    // (The `username` key keeps the position of its first sighting in the query, but
-    // its value is overwritten by the authenticated identity — value wins, not order.)
-    expect(buildExtrasParam(sp('username=evil'), {}, 'Jordan', 'jordan.lee')).toBe('{"username":"jordan.lee","displayName":"Jordan"}')
+  it('merges query and route params, in that order (the string is the cache cell key)', () => {
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' })).toBe('{"q":"foo","namespace":"demo"}')
   })
 
   it('is stable for the same inputs (so the react-query key does not churn)', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan')).toBe(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan'))
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' })).toBe(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }))
   })
 
-  // A5 (SNOWPLOW_IDENTITY_INJECTION): when snowplow injects identity server-side the call
-  // site passes injectIdentity=false, and the browser must emit NO identity keys.
-  it('flag SET (injectIdentity=false) — emits no identity keys even when displayName+username are present', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Jordan', 'jordan.lee', false)).toBe('')
-  })
-
-  it('flag SET — still forwards genuinely client-side extras (query + route params); only identity is dropped', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee', false))
-      .toBe('{"q":"foo","namespace":"demo"}')
-  })
-
-  it('flag SET — does not re-inject identity on top of a spoofed ?displayName= (server-side injection is the source of truth, §1.3)', () => {
-    // The identity anti-spoof merge is gated off; a URL ?displayName= passes through as opaque
-    // query, but snowplow quarantines client identity keys and injects the authenticated value,
-    // so the forwarded 'evil' is ignored server-side. The frontend simply stops volunteering.
-    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Jordan', 'jordan.lee', false)).toBe('{"displayName":"evil"}')
-  })
-
-  // A ROUTE param named `username` is the page's subject, not a spoof attempt. Identity must not
-  // clobber it — `/settings/access/{username}` is the one nav route where the names collide, and
-  // it rendered the logged-in user for every persona URL until this was fixed.
-  it('a route param beats identity — /settings/access/{username} resolves the SUBJECT, not the caller', () => {
-    // `displayName` is still the CALLER's — no route param collides with it, and nothing on this
-    // page reads it. Only the colliding key changes hands.
-    expect(buildExtrasParam(sp(''), { username: 'alice' }, 'Admin', 'admin'))
-      .toBe('{"username":"alice","displayName":"Admin"}')
-  })
-
-  it('a spoofed ?username= is STILL overridden by identity (the anti-spoof this protects)', () => {
-    expect(buildExtrasParam(sp('username=evil'), {}, 'Admin', 'admin'))
-      .toBe('{"username":"admin","displayName":"Admin"}')
-  })
-
-  it('route param wins over BOTH a spoofed query key and identity', () => {
-    expect(buildExtrasParam(sp('username=evil'), { username: 'alice' }, 'Admin', 'admin'))
-      .toBe('{"username":"alice","displayName":"Admin"}')
-  })
-
-  it('key ORDER is unchanged for non-colliding inputs (the string is the cache cell key)', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee'))
-      .toBe('{"q":"foo","namespace":"demo","displayName":"Jordan","username":"jordan.lee"}')
-  })
-
-  it('flag ABSENT default is byte-identical to explicit injectIdentity=true (legacy protection)', () => {
-    const legacyDefault = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee')
-    const explicitTrue = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee', true)
-    expect(legacyDefault).toBe(explicitTrue)
-    expect(legacyDefault).toBe('{"q":"foo","namespace":"demo","displayName":"Jordan","username":"jordan.lee"}')
+  // A route param named `username` is the page's subject (`/settings/access/{username}`), whoever looks.
+  it('a page about a person carries that person, over a query key of the same name', () => {
+    expect(buildExtrasParam(sp('username=other'), { username: 'alice' })).toBe('{"username":"alice"}')
   })
 })
 

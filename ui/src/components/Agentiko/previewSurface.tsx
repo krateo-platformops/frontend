@@ -22,6 +22,7 @@
 import { Alert, Button, Collapse, Drawer, Empty, Input, Space, Tabs, Tag, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { StaleNoteScope } from '../../context/StaleNoteContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
 import { renderDiagnostic } from '../../pages/ControllerBuilder/diagnostic'
@@ -615,7 +616,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
     ...(payload.liveEndpoint
       // The REAL renderer on the REAL served endpoint: snowplow resolves the sandbox drafts
       // (templates, apiRef data, children) like any page; its own loading/error states are honest.
-      ? [{ children: <div className={styles.live}><WidgetRenderer widgetEndpoint={payload.liveEndpoint} /></div>, key: 'live', label: t('app.agentiko.preview.tab.rendered-live') }]
+      ? [{ children: <div className={styles.live}><StaleNoteScope><WidgetRenderer widgetEndpoint={payload.liveEndpoint} /></StaleNoteScope></div>, key: 'live', label: t('app.agentiko.preview.tab.rendered-live') }]
       : []),
     ...(filesBody ? [{ children: filesBody, key: 'files', label: payload.filesLabel ?? t('app.agentiko.preview.tab.files') }] : []),
     { children: sourceBody, key: 'source', label: t('app.agentiko.preview.tab.source') },
