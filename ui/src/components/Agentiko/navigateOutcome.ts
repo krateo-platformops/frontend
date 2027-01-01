@@ -19,6 +19,7 @@
 import { matchPath } from 'react-router'
 
 import { builderRegistry, type BuildersStatus } from '../../builders/builderRegistry'
+import { builderLabel } from '../../builders/builderText'
 import type { AppRoute } from '../../context/RoutesContext'
 import { t } from '../../i18n'
 
@@ -103,7 +104,8 @@ export const setNavigateMenuRoutes = (routes: readonly AppRoute[]): void => { me
 export const pageTitleOf = (route: string): string | null => {
   const path = pageOf(route)
   const nav = menuRoutes.find((entry) => entry.title && matchPath(entry.path, path) !== null)
-  return nav?.title ?? builderRegistry.get({ route: path })?.spec.label ?? null
+  const spec = builderRegistry.get({ route: path })?.spec
+  return nav?.title ?? (spec ? builderLabel(spec) : null)
 }
 
 /** How a page is named in a sentence: its title, or the path in backticks (the rail draws those as code). */

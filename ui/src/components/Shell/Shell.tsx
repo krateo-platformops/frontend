@@ -10,6 +10,7 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { PageScopeProvider, usePageScopeIgnored } from '../../context/PageScopeContext'
 import { homeRoute } from '../../context/routePath'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { FrameStaleLine, FrameStaleScope } from '../../context/StaleNoteContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
@@ -181,7 +182,7 @@ export const ShellRoute = () => {
           <LiveRefreshFirehose />
           <ShellSlotsProvider value={{
             // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
-            content: <><SignedInNote /><VerifiedNote /><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+            content: <><SignedInNote /><VerifiedNote /><Breadcrumb className={styles.contentCrumb} /><FrameStaleLine /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
             header: <HeaderChrome />,
             routeKey: pathname,
             // The brand mark in the sidebar links home, in-app (no reload), named like the 404 page's button.
@@ -206,7 +207,7 @@ export const ShellRoute = () => {
                   <WidgetScopeProvider scope='chrome'>
                     {/* The route map, read in parallel with INIT rather than after the sider renders. */}
                     <NavRoutesPrefetch />
-                    <WidgetRenderer frame key='shell' widgetEndpoint={config!.api.INIT} />
+                    <FrameStaleScope><WidgetRenderer frame key='shell' widgetEndpoint={config!.api.INIT} /></FrameStaleScope>
                   </WidgetScopeProvider>
                 </AgentikoShell>
                 <Drawer />

@@ -110,4 +110,56 @@ describe('the verifying dialog on the real antd modal', () => {
     expect(await result).toBe(false)
     expect(popup.close).toHaveBeenCalled()
   })
+
+  it('a busy sign-in service: the dialog stays with the action, Try again unlocks after the wait, and a later success sends on ONE click', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const popups = [fakePopup(), fakePopup()]
+    const open = vi.fn().mockReturnValueOnce(popups[0]).mockReturnValueOnce(popups[1])
+    vi.stubGlobal('open', open)
+    let exchanges = 0
+    vi.stubGlobal('fetch', vi.fn((input: string) => {
+      if (input.endsWith('/strategies')) { return Promise.resolve(new Response(JSON.stringify([OIDC]), { status: 200 })) }
+      exchanges += 1
+      return Promise.resolve(exchanges === 1
+        ? new Response(JSON.stringify({ details: { causes: [{ message: 'raw text', reason: 'SignInLimitReached' }] } }), { headers: { 'Retry-After': '1' }, status: 503 })
+        : new Response(JSON.stringify({ accessToken: stepUpToken('admin@example.com') }), { status: 200 }))
+    }))
+    render(<App><Capture /></App>)
+    const settled = vi.fn()
+    void runVerifyingConfirm({
+      authnBase: 'https://authn.example.com',
+      base: () => ({ okText: 'Approve', title: 'Approve this request?' }),
+      host: host as ConfirmHost,
+      request: { acr: 'gold', reopen: null },
+      returnTo: '/',
+      timeoutMs: 60_000,
+    }).then(settled)
+    const answer = async (popup: ReturnType<typeof fakePopup>) => {
+      await waitFor(() => { expect(popup.location.href).toContain('state=stepup.') })
+      const state = new URL(popup.location.href).searchParams.get('state')
+      act(() => { window.dispatchEvent(new MessageEvent('message', { data: { code: 'c', state, type: STEP_UP_MESSAGE }, origin: window.location.origin, source: popup as unknown as MessageEventSource })) })
+    }
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Verify' }))
+    await answer(popups[0])
+    const tryAgain = await screen.findByRole<HTMLButtonElement>('button', { name: 'Try again' })
+    expect(screen.getByText('Too many people are signing in right now. Try again in a few seconds.')).toBeTruthy()
+    expect(screen.getByText('You can try again in 1 second.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('raw text')
+    expect(tryAgain.disabled).toBe(true)
+    await waitFor(() => { expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Try again' }).disabled).toBe(false) }, { timeout: 3000 })
+    // Nothing went on by itself.
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(settled).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(open).toHaveBeenCalledTimes(2)
+    // The lock does not stay behind in the next steps.
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Bring the window back' })).disabled).toBe(false)
+    await answer(popups[1])
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    await waitFor(() => { expect(settled).toHaveBeenCalledTimes(1) })
+    expect(settled).toHaveBeenCalledWith(true)
+    vi.mocked(Math.random).mockRestore()
+  })
 })

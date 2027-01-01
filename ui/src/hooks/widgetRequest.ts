@@ -18,6 +18,7 @@ import { noteServerDate } from '../utils/clock'
 import { SESSION_DAY_EXTRA, sessionDayWanted } from '../utils/sessionPick'
 import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
+import { REFRESH_HEADER_DIGEST, REFRESH_HEADER_KEY } from './refreshRecords'
 import { markAnswerDropped, markDayLikeWidget, markPartUnserved, markReadUnanswered, noteAccepts, recordRefreshHeaders, recordRefusedRead, recordUnansweredDay, sessionDayWidgetId } from './refreshSse'
 
 /**
@@ -230,8 +231,15 @@ const requestUrlOf = (read: WidgetRead, { page, perPage }: { page?: number; perP
   return requestUrl
 }
 
-/** How snowplow served a widget's answer: `fresh`, `stale` or `cold` (snowplow customer_serves.go, `ServeOutcomeHeader`). */
-export const SERVE_OUTCOME_HEADER = 'X-Snowplow-Serve-Outcome'
+/** How the digest of an answer ends that says of itself that it may be out of date (snowplow refresh_digest.go, `readAsOldSuffix`). */
+const MAY_BE_OLD_SUFFIX = '.old'
+
+/**
+ * Whether an answer says of itself that it may be out of date: THE one place the ending is read. It counts only beside the key a live
+ * refresh comes under. The digest itself is echoed as it came, ending included (./refreshRecords).
+ */
+export const saysMayBeOld = (headers: Headers): boolean =>
+  !!headers.get(REFRESH_HEADER_KEY) && (headers.get(REFRESH_HEADER_DIGEST)?.endsWith(MAY_BE_OLD_SUFFIX) ?? false)
 
 const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage?: number }, signal: AbortSignal): Promise<Widget> => {
   const requestUrl = requestUrlOf(read, params)
@@ -296,9 +304,8 @@ const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage
     throw error
   }
   if (typeof answer !== 'object' || answer === null) { throw new EmptyWidgetAnswerError() }
-  // An answer snowplow served from its store although what it was made of has changed since (its refresh failed, or has not run yet):
-  // marked so the widget can say that what it shows may be out of date (frontend#1525, components/WidgetRenderer/StaleServeNote).
-  if (res.headers.get(SERVE_OUTCOME_HEADER) === 'stale') { return { ...(answer as Widget), staleServe: true } }
+  // Marked, so the page can say it (context/StaleNoteContext).
+  if (saysMayBeOld(res.headers)) { return { ...(answer as Widget), mayBeOld: true } }
   return answer as Widget
 }
 
@@ -334,7 +341,8 @@ const readWithSessionDay = async (read: WidgetRead, params: { page?: number; per
     const left = Math.max(0, Math.round(deadlineMs - (performance.now() - startedAt)))
     const answer = await withDeadline((combined) => readWidgetPage(dayRead, params, combined), signal, left)
     const widgetData = typeof answer.status === 'object' && answer.status !== null ? answer.status.widgetData : null
-    return { ...widget, sessionDayPart: { day, widgetData } }
+    // Both answers are on screen: the widget may be out of date when either says so.
+    return { ...widget, ...(answer.mayBeOld ? { mayBeOld: true } : {}), sessionDayPart: { day, widgetData } }
   } catch (error) {
     if (signal?.aborted) {
       if (read.refreshWidgetId) { markAnswerDropped(read.refreshWidgetId) }

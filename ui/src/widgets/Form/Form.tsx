@@ -134,7 +134,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, publicSource, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, sourcePicks, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitNeedsSource, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
   // `sourcePicks`: the entry of the public source's list for the viewer's language, per pick (sourcePicks.ts). No picks, no read.
-  const { pending: sourcePending, picks: sourcePicksState, reload: reloadSource, retry: retrySource, unavailable: sourceUnavailable, verdict: sourceVerdict } = useSourcePicks(publicSource?.path, sourcePicks)
+  const { data: sourceData, pending: sourcePending, picks: sourcePicksState, reload: reloadSource, retry: retrySource, unavailable: sourceUnavailable, verdict: sourceVerdict } = useSourcePicks(publicSource?.path, sourcePicks, submitPost?.bodyViewerLanguage !== undefined)
   // `sourceUnavailable`: the texts of the ticks are not known (the read ended with no data, whatever the reason). No tick is drawn, so the form is not sent without them.
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -204,7 +204,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
 
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer, { picks: sourcePicksState, reload: reloadSource })
+  const { alert: submitAlert, checkEnv, lacksExtras, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer, { data: sourceData, picks: sourcePicksState, reload: reloadSource })
   // A tick belongs to the text it was given for: when the text a checkbox draws changes, the box is unticked (sourcePicks.ts).
   useUntickOnTextChange(form, checkboxes ?? [], sourcePicksState)
   // A checkbox's `withoutLinkResult`: with no link to draw (decided once the source was read) this Result stands in place of the form.
@@ -329,7 +329,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, submitDisabledReason, submitHeld, submitRetry, typed } = useSubmitGate(form, { actions, postCheck: { needsSource: submitNeedsSource, path: submitPost?.path, sourcePath: publicSource?.path }, primaryDanger: buttonConfig?.primary?.danger, pristine: !!submitDisabledWhenPristine && (liveChanges ?? pageChanges)?.changed === 0, submitActionId, submitDisabledByData: submitDisabledByData || sourceUnavailable || cooldown.remaining > 0, typedConfirmation })
 
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
-  useReportFormPhases(formId, { notOffered: !formResult && !!shownResult, result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
+  // Opened without the extras it needs, the form was never there either: nothing was started.
+  useReportFormPhases(formId, { notOffered: lacksExtras || (!formResult && !!shownResult), result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
 
   // The actions of the answer the form was opened with (useOpenedWrite.ts).
   const allActions = Object.values(opened().actions ?? {}).flat()

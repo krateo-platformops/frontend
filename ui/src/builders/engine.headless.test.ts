@@ -55,6 +55,7 @@ const stubBuilder = (): Builder => {
     spec: {
       ...spec,
       label: 'Stub Builder',
+      labelKey: undefined,
       lint: ['chart-lint'],
       publish: { ...(spec.publish as object), targetKey: 'AUTOPILOT_PAGE_BUILDER_REPO' },
       route: '/stub-builder/compose',

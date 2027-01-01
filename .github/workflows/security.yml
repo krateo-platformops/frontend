@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   security:
-    uses: krateo-platformops/.github/.github/workflows/security.yml@20ecfd632376bf053ed6cb9750971395a2be0d80 # 3.12.1
+    uses: krateo-platformops/.github/.github/workflows/security.yml@4b8b94435baffc071bab4578099b6e14605bd46f # 3.20.0
 
   # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
   # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`

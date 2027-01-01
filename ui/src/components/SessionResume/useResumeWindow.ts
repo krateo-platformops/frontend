@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AuthModeType, AuthResponseType } from '../../pages/Login/Login.types'
 import { startSocialSignIn } from '../../pages/Login/SocialLogin/SocialLogin'
 
-import { openResumeWindow, type ResumeSession } from './resumeWindow'
+import { openResumeWindow, type ResumeBusy, type ResumeSession } from './resumeWindow'
 
 /** Where the sign-in in a window stands, for the dialog to say: nothing started, waiting for the window, or why it did not finish. */
 export type ResumeWindowState = 'blocked' | 'closed' | 'failed' | 'idle' | 'second-step' | 'waiting'
@@ -14,11 +14,12 @@ const STATE_OF = { closed: 'closed', failed: 'failed', 'second-step': 'second-st
 /**
  * The session dialog's sign-in in a small window (resumeWindow.ts) as dialog state. `start` is called from the click itself. A session that
  * comes back is handed to `onSignedIn`; everything else leaves the dialog where it was, with the reason in `state` (and a refusal's own sentence
- * in `refusal`), and `redirect` as the second way: the page's own sign-in, which leaves the page.
+ * in `refusal`; `busy` when the service was, with the moment a new attempt may start), and `redirect` as the second way: the page's own sign-in, which leaves the page.
  */
 export const useResumeWindow = ({ authnBase, onSignedIn }: { authnBase: string | undefined; onSignedIn: (login: AuthResponseType, method: AuthModeType) => void }) => {
   const [state, setState] = useState<ResumeWindowState>('idle')
   const [refusal, setRefusal] = useState<string | null>(null)
+  const [busy, setBusy] = useState<ResumeBusy | null>(null)
   const [method, setMethod] = useState<AuthModeType | null>(null)
   const current = useRef<ResumeSession | null>(null)
 
@@ -33,6 +34,7 @@ export const useResumeWindow = ({ authnBase, onSignedIn }: { authnBase: string |
     if (!authnBase) { return }
     setMethod(next)
     setRefusal(null)
+    setBusy(null)
     const session = openResumeWindow(next, authnBase)
     if (session === null) {
       setState('blocked')
@@ -51,6 +53,7 @@ export const useResumeWindow = ({ authnBase, onSignedIn }: { authnBase: string |
         return
       }
       if (outcome.kind === 'failed' && outcome.refusal) { setRefusal(outcome.refusal) }
+      if (outcome.kind === 'failed' && outcome.busy) { setBusy(outcome.busy) }
       setState(STATE_OF[outcome.kind])
     })
   }, [authnBase, onSignedIn])
@@ -68,5 +71,5 @@ export const useResumeWindow = ({ authnBase, onSignedIn }: { authnBase: string |
     session?.cancel()
   }, [])
 
-  return { cancel, method, redirect, refusal, start, state }
+  return { busy, cancel, method, redirect, refusal, start, state }
 }

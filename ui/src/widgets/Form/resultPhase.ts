@@ -43,7 +43,7 @@ export const useAnyFormResult = (): boolean => useFormResultPhase() !== 'none'
 
 /**
  * Is a Form on this page standing down because it is NOT OFFERED (a checkbox's `withoutLinkResult`: with nothing to link the tick to,
- * a sentence takes the form's place)? Different from a Result after a submit: nobody started anything, so a wizard's trail above it
+ * a sentence takes the form's place; or `submitPost.requiresExtras`: the page was opened without the link the form needs)? Different from a Result after a submit: nobody started anything, so a wizard's trail above it
  * (a Steps with `hideWhenFormNotOffered`) has no step to show. Keyed by form id like the Result, cleared when the Form unmounts.
  */
 const notOffered = new Set<string>()

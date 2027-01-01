@@ -781,19 +781,29 @@
   gap: var(--spacing-xs);
 }
 
-/* The arrow of a tile that leads somewhere: at rest in the muted ink, in the primary colour and a step right when the tile is hovered or focused. */
+.statWords {
+  min-width: 0;
+}
+
+/* The arrow of a tile that leads somewhere: at rest in the muted ink, in the primary colour and a step right when the tile is hovered or focused.
+   It is part of the title's text (inline, with no space before it), so it stays with the last word when the title wraps; the step is an offset,
+   because a transform does nothing to inline text. A click on it goes to the link's cover beneath. */
 .statGo {
   color: var(--ant-color-text-description);
   font-size: var(--krateo-text-body);
   font-weight: var(--font-weight-bold);
+  inset-inline-start: 0;
   line-height: 1;
-  transition: transform 0.12s ease, color 0.12s ease;
+  margin-inline-start: var(--spacing-xs);
+  pointer-events: none;
+  position: relative;
+  transition: inset-inline-start 0.12s ease, color 0.12s ease;
 }
 
 .statCard:hover .statGo,
 .statCard:focus-within .statGo {
   color: var(--krateo-color-text-brand, var(--primary-color));
-  transform: translateX(2px);
+  inset-inline-start: 2px;
 }
 
 /* A stat tile's title reads at a glance (portal review, Dashboard: "Open incidents" was hard to

@@ -68,4 +68,20 @@ describe('the step-up notices', () => {
     expect(await screen.findByText('Sign-in failed')).toBeTruthy()
     expect(screen.getByText('authn is down')).toBeTruthy()
   })
+
+  it('a busy sign-in service: Try again is locked with the seconds left, repeats the same trip once pressed, and never by itself', async () => {
+    mount()
+    const retry = { acr: 'gold', action: { actionId: 'approve', widget: 'Table:krateo-system/requests' }, returnTo: '/access-requests' }
+    act(() => { showStepUpNotice({ kind: 'busy', retry, retryAt: Date.now() + 900, text: 'Too busy just now', title: 'Verification not completed' }) })
+    expect(await screen.findByText('Too busy just now')).toBeTruthy()
+    const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Try again' })
+    expect(button().disabled).toBe(true)
+    expect(screen.getByText('You can try again in 1 second.')).toBeTruthy()
+    await waitFor(() => { expect(button().disabled).toBe(false) }, { timeout: 3000 })
+    expect(started).not.toHaveBeenCalled()
+    await userEvent.click(button())
+    await waitFor(() => { expect(started).toHaveBeenCalledWith(expect.objectContaining({ ok: true }), retry) })
+    expect(started).toHaveBeenCalledTimes(1)
+    await waitFor(() => { expect(screen.queryByText('Too busy just now')).toBeNull() })
+  })
 })

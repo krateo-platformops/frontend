@@ -243,18 +243,8 @@ config:
   # runtime object's shape, not a Helm path (ui/src/otel/endpoint.ts: OTEL_TRACES_ENDPOINT, a key
   # this chart does not render, wins over this one when both are set).
   OTEL_COLLECTOR_URL: ""
-  # Capability flag (chart-authored, NOT an operator knob) — STRING-typed on purpose: the krateo
-  # installer's config plumbing (chart-inspector) emits only strings, and a boolean field wedges the
-  # krateofrontends composition version migration (v1-1-8 -> v1-2-0). Pinned to string in
-  # gen-config-schema.py TYPE_OVERRIDES. The frontend runtime coerces it via JS truthiness
-  # (injectIdentity = !config.api.SNOWPLOW_IDENTITY_INJECTION):
-  #   ""/absent → falsy → inject ON  = LEGACY (frontend volunteers identity in ?extras=). Shipped
-  #                                    ROLLOUT HOLD-OFF, safe-by-default.
-  #   "true"    → truthy → inject OFF = frontend stops volunteering; snowplow injects server-side.
-  # The flip to "true" is the LAST rollout step (A6 §6), driven by the installer AFTER portal 1.5.0's
-  # identityContext declarations land — so the chart ships "" (hold-off), not "true". ("false" is a
-  # trap: JS !"false" is falsy, so "false" would mean inject OFF — never set it; use "" for hold-off.)
-  # See snowplow docs/frontend-1.2.0-config-type-conflict-spec-2026-07-07.md + A6 §1.2/§4.1.
+  # No effect any more: the browser never sends who is signed in, and snowplow takes it from the read's own credential.
+  # Kept, as a string (gen-config-schema.py TYPE_OVERRIDES), so that a values file that sets it stays valid.
   SNOWPLOW_IDENTITY_INJECTION: ""
   # W0-3 provenance for every gated portal write (human or agent). Where snowplow advertises
   # `call.provenance`, the write carries an X-Krateo-Provenance header and snowplow records it;

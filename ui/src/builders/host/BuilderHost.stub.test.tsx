@@ -72,6 +72,7 @@ const stubBuilder = (): Builder => {
     spec: {
       ...raw.spec,
       label: 'Stub Builder',
+      labelKey: undefined,
       route: STUB_ROUTE,
       verbs: { allowed: ['chartPut', 'previewBlueprint', 'publishBlueprint'] },
     },
@@ -268,7 +269,7 @@ describe('a stub Builder, end to end in the builder host', () => {
 
   it('the split frame: a Publish that is off gives its reason, as the panes frame does', () => {
     const raw = yaml.load(readFileSync(join(__dirname, '..', 'fixtures', 'portal-builder.builder.yaml'), 'utf8')) as { spec: Record<string, unknown> }
-    const parsed = parseBuilder({ ...raw, metadata: { name: 'stub-pages' }, spec: { ...raw.spec, label: 'Stub Pages', route: '/stub-pages/compose', verbs: { allowed: ['composeAdd', 'previewPage'] } } })
+    const parsed = parseBuilder({ ...raw, metadata: { name: 'stub-pages' }, spec: { ...raw.spec, label: 'Stub Pages', labelKey: undefined, route: '/stub-pages/compose', verbs: { allowed: ['composeAdd', 'previewPage'] } } })
     if (!parsed.ok) { throw new Error(parsed.problems.join('; ')) }
     const back = swapBuildersForTest([parsed.builder])
     try {

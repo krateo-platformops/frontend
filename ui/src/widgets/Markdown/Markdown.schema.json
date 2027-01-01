@@ -124,6 +124,10 @@
               "type": "string",
               "description": "the i18n message key for `markdown`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `markdown` is shown, so keep writing it."
             },
+            "hideWhenFormNotOffered": {
+              "type": "boolean",
+              "description": "hide this text while a Form on the same page is not offered (as a Steps with `hideWhenFormNotOffered` is hidden). For a line that only makes sense beside the form. Unset, the text stays."
+            },
             "tone": {
               "type": "string",
               "description": "`secondary`: the text in the secondary text colour at the small size, as a muted line (links keep the link colour). Absent: the body text colour and size",

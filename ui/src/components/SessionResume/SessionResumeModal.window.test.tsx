@@ -48,7 +48,7 @@ interface FakeWindow { close: ReturnType<typeof vi.fn>; closed: boolean; focus: 
 let popup: FakeWindow
 let openMock: ReturnType<typeof vi.fn>
 let assignMock: ReturnType<typeof vi.fn>
-let exchangeAnswer: { body: unknown; status: number }
+let exchangeAnswer: { body: unknown; headers?: Record<string, string>; status: number }
 let queryClient: QueryClient
 let unregister: (() => void) | null = null
 
@@ -60,7 +60,7 @@ const addressOf = (input: RequestInfo | URL): string => {
 const installFetch = () => vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
   const url = addressOf(input)
   if (url.endsWith('/strategies')) { return Promise.resolve(new Response(JSON.stringify([SSO]), { status: 200 })) }
-  return Promise.resolve(new Response(JSON.stringify(exchangeAnswer.body), { status: exchangeAnswer.status }))
+  return Promise.resolve(new Response(JSON.stringify(exchangeAnswer.body), { headers: exchangeAnswer.headers ?? {}, status: exchangeAnswer.status }))
 }))
 
 /** The page behind the dialog: a form being filled in, so there is typed text to lose. */
@@ -296,5 +296,30 @@ describe('when the window does not finish', () => {
     delete after.K_sessionResumeNext
     expect(JSON.stringify(after)).toBe(before)
     expect(popup.close).toHaveBeenCalled()
+  })
+})
+
+describe('the sign-in service is busy', () => {
+  it('the dialog stays and says so; both ways to start again wait as long as the service asked, and then a new window opens', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    exchangeAnswer = { body: { details: { causes: [{ message: 'raw text', reason: 'SignInLimitReached' }] } }, headers: { 'Retry-After': '1' }, status: 503 }
+    renderPage()
+    await raise()
+    await pressSignIn()
+    await comeBack()
+
+    expect(await screen.findByText('Too many people are signing in right now. Try again in a few seconds.')).toBeTruthy()
+    const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+    expect(button('Try again').disabled).toBe(true)
+    expect(button('Sign in on this page instead').disabled).toBe(true)
+    expect(screen.getByText('You can try again in 1 second.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('raw text')
+
+    await waitFor(() => { expect(button('Try again').disabled).toBe(false) }, { timeout: 3000 })
+    expect(button('Sign in on this page instead').disabled).toBe(false)
+    expect(openMock).toHaveBeenCalledTimes(1)
+    fireEvent.click(button('Try again'))
+    expect(openMock).toHaveBeenCalledTimes(2)
+    vi.mocked(Math.random).mockRestore()
   })
 })

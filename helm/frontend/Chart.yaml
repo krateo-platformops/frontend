@@ -17,8 +17,10 @@ annotations:
   # The browser's krateo.page.ready span (otel/pageReady.ts) reaches the collector only through snowplow's RUM
   # ingest, which forwards it from 1.12.95 (snowplow #1834); an older snowplow drops every one of them, so the
   # page-speed objective would read no in-app navigation at all.
-  krateo.io/requires-snowplow: ">= 1.12.95"
-  krateo.io/requires-snowplow-reason: "1.12.95: snowplow's RUM ingest forwards the browser's krateo.page.ready span (snowplow #1834); an older snowplow drops it, so the page-speed objective reads no in-app navigation"
+  # A read has the same address for everybody, so its answer must not be kept under that address: snowplow says so on
+  # every read (Cache-Control: no-store) from 1.12.101.
+  krateo.io/requires-snowplow: ">= 1.12.101"
+  krateo.io/requires-snowplow-reason: "1.12.101: a read has the same address for everybody, and snowplow answers it with Cache-Control: no-store; 1.12.95: snowplow's RUM ingest forwards the browser's krateo.page.ready span (snowplow #1834); an older snowplow drops it, so the page-speed objective reads no in-app navigation"
   # The node agent's span-metrics connector turns that span into the page-speed figures, with
   # krateo.navigation.type and krateo.page.incomplete as dimensions, from 0.1.53 (observability #353).
   krateo.io/requires-otel-collector-daemonset: ">= 0.1.53"

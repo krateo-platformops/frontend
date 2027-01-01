@@ -162,6 +162,21 @@ describe('snowplow#1324 — `held` on the subscription', () => {
     mgr.reset()
   })
 
+  it('echoes the digest as it came, an `.old` at its end included', async () => {
+    const fetchMock = vi.fn<FetchFn>(() => Promise.resolve(openStream()))
+    vi.stubGlobal('fetch', fetchMock)
+    const mgr = new RefreshManager()
+    mgr.configure('https://portal.example/content', CRED)
+
+    recordRefreshHeaders('w0', params('dashboard'), callHeaders('k0', `${DIGEST_A}.old`))
+    armFromEntry(mgr, 'w0')
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(sentBody(fetchMock, 0)[0].held).toBe(`${DIGEST_A}.old`)
+
+    mgr.reset()
+  })
+
   it('also carries `held` on the GET ?sub= fallback to a server without the body transport', async () => {
     const fetchMock = vi.fn<FetchFn>((url) => Promise.resolve(url.includes('?sub=')
       ? openStream()

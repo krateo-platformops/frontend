@@ -39,10 +39,9 @@ export interface Widget<WidgetDataType = unknown> {
   /** Not from the server's answer as it is: the second read of one day (utils/sessionPick), attached by hooks/widgetRequest. */
   sessionDayPart?: { day: string; widgetData: unknown }
   /**
-   * Not from the server's answer as it is: true when snowplow served it marked `stale` (`X-Snowplow-Serve-Outcome`), an answer it kept
-   * although what it was made of has changed since. Attached by hooks/widgetRequest; the widget says it may be out of date.
+   * Not from the server's answer as it is: true when the answer's headers say it may be out of date (hooks/widgetRequest `saysMayBeOld`).
    */
-  staleServe?: boolean
+  mayBeOld?: boolean
   apiVersion: string
   kind: string
   code?: number

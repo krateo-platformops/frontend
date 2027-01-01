@@ -7,7 +7,8 @@ import { type PickSpec, type PickState, resolvePick } from '../../utils/sourcePi
 
 /**
  * A Form's `sourcePicks` (schema): the entry of the `publicSource` list that fits the viewer's language, per pick name, and a way to read
- * the source again. Without `sourcePicks` this reads nothing and returns no picks, so a form that does not use them is exactly what it was.
+ * the source again. Without `sourcePicks` this returns no picks, and it reads nothing
+ * unless `needed` says that something else of the form does (`submitPost.bodyViewerLanguage`), so a form that uses neither is exactly what it was.
  */
 const specsOf = (raw: unknown): PickSpec[] => (Array.isArray(raw)
   ? raw.filter((spec): spec is PickSpec => !!spec && typeof spec === 'object' && typeof (spec as PickSpec).name === 'string' && typeof (spec as PickSpec).block === 'string' && typeof (spec as PickSpec).from === 'string')
@@ -15,9 +16,9 @@ const specsOf = (raw: unknown): PickSpec[] => (Array.isArray(raw)
 
 const UNAVAILABLE: PickState = { state: 'unavailable' }
 
-export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown): { pending: boolean; picks: Record<string, PickState>; reload: (() => Promise<unknown>) | undefined; retry: (() => void) | undefined; unavailable: boolean; verdict: SourceVerdict | undefined } => {
+export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown, needed = false): { data: Record<string, unknown> | undefined; pending: boolean; picks: Record<string, PickState>; reload: (() => Promise<unknown>) | undefined; retry: (() => void) | undefined; unavailable: boolean; verdict: SourceVerdict | undefined } => {
   const specs = useMemo(() => specsOf(rawSpecs), [rawSpecs])
-  const read = usePublicSourceRead(specs.length ? sourcePath : undefined)
+  const read = usePublicSourceRead(specs.length || needed ? sourcePath : undefined)
   const locale = useLocale()
   const data = read?.data
   // The read has ended and gave nothing (404, a 5xx, no answer, busy, not JSON): no text is known, so none is drawn and nothing of ours stands in for it.
@@ -26,7 +27,7 @@ export const useSourcePicks = (sourcePath: string | undefined, rawSpecs: unknown
     () => Object.fromEntries(specs.map((spec) => [spec.name, gaveNothing ? UNAVAILABLE : resolvePick(spec, data, locale)])),
     [specs, data, locale, gaveNothing],
   )
-  return { pending: specs.length > 0 && read === undefined, picks, reload: read?.reload, retry: read?.retry, unavailable: gaveNothing && specs.length > 0, verdict: read?.verdict }
+  return { data, pending: specs.length > 0 && read === undefined, picks, reload: read?.reload, retry: read?.retry, unavailable: gaveNothing && specs.length > 0, verdict: read?.verdict }
 }
 
 /** What a tick was given for: the version of the entry that is drawn (else its text), or the state of the pick when there is none. */

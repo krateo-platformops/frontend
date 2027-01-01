@@ -1,0 +1,32 @@
+/* The dot that says something here may be out of date: small, in the warning's text colour (it has to be seen on the page's ground and on a
+   card in both modes). Always out of flow, so nothing moves when it comes or goes, and in the free strip before the text, never on it. */
+.mark::before {
+  background: var(--krateo-color-status-warning-text);
+  border-radius: 50%;
+  content: '';
+  height: 7px;
+  inset-block-start: 4.5px;
+  inset-inline-start: 4px;
+  position: absolute;
+  width: 7px;
+}
+
+/* In a title row (a card's, the page header's): a box as wide as the card's own padding, so it can be hovered, ending where the title
+   starts. With no offsets of its own it stays at the row's start, centred on it, and no box around the title can cut it. */
+.mark {
+  height: 16px;
+  margin-inline-start: -16px;
+  position: absolute;
+  width: 16px;
+}
+
+/* A card without a title has no such row: the dot sits in the card's corner, inside its padding. */
+.corner {
+  inset: 0 auto auto 0;
+  margin-inline-start: 0;
+}
+
+/* Decoration over a card that is a link: the click goes to the card. */
+.quiet {
+  pointer-events: none;
+}

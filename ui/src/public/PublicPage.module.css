@@ -15,9 +15,19 @@
   width: 100%;
 }
 
+/* The line about parts that may be out of date is the first thing on the page, and the top corner holds the language choice: the line starts
+   below it, so neither its text nor its button is covered. The page's own gutter counts as part of the way down. */
+.page [data-stale-line] {
+  margin-block-start: var(--spacing-lg);
+}
+
 @media (width <= 575px) {
   .page {
     padding: var(--spacing-md);
+  }
+
+  .page [data-stale-line] {
+    margin-block-start: calc(2 * var(--spacing-md));
   }
 }
 

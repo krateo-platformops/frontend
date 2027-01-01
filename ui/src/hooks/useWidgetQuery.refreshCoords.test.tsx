@@ -19,11 +19,11 @@ import { __resetRefreshEntries, getRefreshEntry } from './refreshSse'
 import { useWidgetQuery } from './useWidgetQuery'
 
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: true } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: true } } }),
 }))
 
 const FORM = '/call?resource=forms&apiVersion=widgets.templates.krateo.io/v1beta1&name=fix-tag&namespace=ns'
-const answer = () => new Response(JSON.stringify({ kind: 'Form', metadata: { name: 'fix-tag' }, status: { widgetData: {} } }), {
+const answer = (spec: Record<string, unknown> = {}) => new Response(JSON.stringify({ kind: 'Form', metadata: { name: 'fix-tag' }, spec, status: { widgetData: {} } }), {
   headers: { 'Content-Type': 'application/json', 'X-Snowplow-Refresh-Class': 'widgets', 'X-Snowplow-Refresh-Key': 'k' },
   status: 200,
 })
@@ -74,6 +74,20 @@ describe('refresh coordinates carry the read\'s extras', () => {
     cleanup()
     const second = await armed({ rowName: 'web-2' })
     expect(first.entry.coords.extras).not.toEqual(second.entry.coords.extras)
+  })
+
+  it.each([
+    ['declares identityContext', { identityContext: ['username'] }],
+    ['declares nothing', {}],
+  ])('who is signed in is in neither the read nor the subscription: a widget that %s', async (_name, spec) => {
+    localStorage.setItem('K_user', JSON.stringify({ accessToken: 'x', user: { displayName: 'Zqada Lovelace', username: 'zq-ada' } }))
+    fetchMock.mockImplementation(() => Promise.resolve(answer(spec)))
+    const { entry, sent } = await armed({ rowName: 'web-1' })
+    // The control: what the page did hand over is in both.
+    expect(sent).toBe('{"rowName":"web-1"}')
+    expect(entry.coords.extras).toEqual({ rowName: 'web-1' })
+    expect(JSON.stringify([fetchMock.mock.calls, entry.coords])).not.toMatch(/zq-ada|Zqada|displayName|username/)
+    localStorage.clear()
   })
 
   it('a page widget subscribes with no extras, as before', async () => {

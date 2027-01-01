@@ -14,6 +14,7 @@ import type { ModalFuncProps } from 'antd/es/modal/interface'
 import type { VerifiedAs } from '../hooks/confirmModalProps'
 import { getLocale, t } from '../i18n'
 import { getUserInfo } from '../utils/getUserInfo'
+import { secondsUntil } from '../utils/signInHold'
 
 import { openVerifyPopup, type PopupSession } from './popupVerify'
 import { credentialStatus } from './stepUpCredential'
@@ -23,6 +24,9 @@ import { showStepUpNotice } from './stepUpNotice'
 import { afterOf, type PendingAction } from './stepUpPending'
 import { showTimeoutNotice } from './timeoutNotice'
 import { type VerifyView, verifyDialogProps } from './verifyDialogProps'
+
+/** How often the dialog counts down the wait of a busy sign-in service. */
+const COUNTDOWN_MS = 250
 
 /** What the confirm needs to know to offer Verify. */
 export interface VerifyRequest {
@@ -79,7 +83,9 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
     const unverified: VerifyView = offer.ok ? 'needs' : 'unreachable'
     let view: VerifyView = alreadyHeld ? 'verified' : unverified
     let session: PopupSession | null = null
-    const live: { timer?: ReturnType<typeof setTimeout>; instance?: ReturnType<ConfirmHost['confirm']> } = {}
+    // The sign-in service was busy: its sentence, and when a new window may be opened. The dialog stays, and with it the action.
+    let busy: { retryAt?: number; text: string } | undefined
+    const live: { countdown?: ReturnType<typeof setInterval>; timer?: ReturnType<typeof setTimeout>; instance?: ReturnType<ConfirmHost['confirm']> } = {}
     let username: string | undefined
     // A `StaleAuthentication` earns ONE redo: the next window is made as that redo, and a second Stale from it is the
     // administrator's (stepUpFlow.exchangeStepUpCode), never another "Verify again".
@@ -92,7 +98,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
     const render = (): ModalFuncProps => {
       const status = credentialStatus(request.acr, getUserInfo().username)
       const verified = view === 'verified' && status.state === 'valid' ? verifiedLineOf(status.credential, getLocale()) : undefined
-      return verifyDialogProps(view, base(verified), { applied: request.applied, expiredAt: request.expiredAt, fromForm: request.fromForm, label: request.label, locale: getLocale(), username }, {
+      return verifyDialogProps(view, base(verified), { applied: request.applied, busy: busy && { seconds: secondsUntil(busy.retryAt), text: busy.text }, expiredAt: request.expiredAt, fromForm: request.fromForm, label: request.label, locale: getLocale(), username }, {
         onCancel: () => { handlers.cancel() },
         ...(request.applied ? {} : { onFullPage: () => { handlers.fullPage() } }),
         onOk: (close) => { handlers.ok(close) },
@@ -102,11 +108,13 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
       if (settled) { return }
       settled = true
       clearTimeout(live.timer)
+      clearInterval(live.countdown)
       resolve(value)
     }
     // Deny on silence, like every other confirm: an unanswered dialog does not hold the next action hostage. The five minutes run from the
     // person's LAST step, not from the dialog's opening: every view the dialog shows starts them again, and they do not run while the verification
-    // window is open (the person is typing the code there; closing the window shows 'closed', which starts them again).
+    // window is open (the person is typing the code there; closing the window shows 'closed', which starts them again). A wait the person cannot
+    // shorten (`busy`) comes on top.
     const arm = (next: VerifyView) => {
       clearTimeout(live.timer)
       if (next === 'waiting') { return }
@@ -117,12 +125,19 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
         settle(false)
         // Said, and held until closed: the dialog is gone, and what was filled in behind it is still there. Nothing was sent: this dialog never sends.
         showTimeoutNotice('verify', { action: request.label, ...(request.applied ? { applied: request.applied } : {}) })
-      }, timeoutMs)
+      }, timeoutMs + (next === 'busy' ? secondsUntil(busy?.retryAt) * 1000 : 0))
     }
     const show = (next: VerifyView) => {
       view = next
       live.instance?.update(render())
       arm(next)
+      clearInterval(live.countdown)
+      if (next === 'busy' && secondsUntil(busy?.retryAt) > 0) {
+        live.countdown = setInterval(() => {
+          live.instance?.update(render())
+          if (secondsUntil(busy?.retryAt) === 0) { clearInterval(live.countdown) }
+        }, COUNTDOWN_MS)
+      }
     }
     const end = (close: () => void, value: boolean) => {
       close()
@@ -193,6 +208,11 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
             }
             endNotPossible(close)
             return
+          case 'busy':
+            // The next window keeps what this one was (`stale`, `secondRound`): the service decided nothing about it.
+            busy = outcome.busy
+            show('busy')
+            return
           case 'unreachable':
             show('unreachable')
             return
@@ -227,6 +247,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, onSessionEnde
         void refreshOffer(close)
         return
       }
+      if (view === 'busy' && secondsUntil(busy?.retryAt) > 0) { return }
       // THE CLICK: the window is opened here, before anything is awaited, or a popup blocker takes it.
       const popup = openVerifyPopup(offer, request.acr, authnBase, undefined, stale, secondRound)
       if (popup === null) {

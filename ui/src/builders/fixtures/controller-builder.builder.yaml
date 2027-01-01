@@ -23,6 +23,7 @@ metadata:
   name: controller-builder
 spec:
   label: Controller Builder
+  labelKey: app.builder.controller.label
   # builderRoutes.tsx serves it: its three plugins ship.
   route: /controller-builder/compose
   # draftRecord.ts: `draft-controller-<owner>-<slug>`, label krateo.io/draft-kind=controller. The
@@ -35,22 +36,30 @@ spec:
     fields:
       - name: name
         label: Controller name
+        labelKey: app.builder.controller.field-name
         required: true
         help: Lower-case, dashes. It becomes the chart, the repository and the CompositionDefinition name.
+        helpKey: app.builder.controller.field-name-help
         placeholder: petstore
       - name: apiGroup
         label: API group
+        labelKey: app.builder.controller.field-api-group
         required: true
         help: The group the Kinds are served in, as <group>/v1alpha1.
+        helpKey: app.builder.controller.field-api-group-help
         placeholder: petstore.example.io
       - name: spec
         label: OpenAPI spec
+        labelKey: app.builder.controller.field-spec
         required: true
         help: Paste it, upload it, or read it from a URL. It is held in the chart's ConfigMap, verbatim.
+        helpKey: app.builder.controller.field-spec-help
       - name: baseUrl
         label: Base URL the controller calls
+        labelKey: app.builder.controller.field-base-url
         required: true
         help: Written into the document's servers entry — every request the controller sends goes here.
+        helpKey: app.builder.controller.field-base-url-help
         placeholder: https://petstore3.swagger.io/api/v3
     # Mirrors blueprintDraftStore.ts BLUEPRINT_DRAFT_MAX_BYTES, which is what the store enforces for
     # every draft kind; the store does not read this value.
@@ -134,19 +143,28 @@ spec:
   # How it gets built, above the canvas; a person can hide it.
   guide:
     title: How a controller gets built
+    titleKey: app.builder.controller.guide-title
     steps:
       - title: "Point at an OpenAPI document"
+        titleKey: app.builder.controller.step-openapi-title
         icon: fa-file-code
         description: "Give the document by URL or upload it. The builder lists the operations it describes."
+        descriptionKey: app.builder.controller.step-openapi-text
       - title: "Map operations to kinds"
+        titleKey: app.builder.controller.step-map-title
         icon: fa-arrows-left-right
         description: "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+        descriptionKey: app.builder.controller.step-map-text
       - title: "Identity and credentials"
+        titleKey: app.builder.controller.step-identity-title
         icon: fa-key
         description: "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+        descriptionKey: app.builder.controller.step-identity-text
       - title: "Preview and publish"
+        titleKey: app.builder.controller.step-publish-title
         icon: fa-code-pull-request
         description: "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+        descriptionKey: app.builder.controller.step-publish-text
   # The portal chart's /controller-builder hub (portal#274).
   portal:
     draftsCard:

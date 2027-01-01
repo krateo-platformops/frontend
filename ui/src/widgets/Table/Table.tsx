@@ -26,7 +26,7 @@ import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import TableCellTooltip from './TableCellTooltip'
-import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
+import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, measureHeaderWidths, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { conditionPills } from './tableConditions'
 import { columnHasNoValues, dimEmptyCells, dimmedHeader } from './tableDimEmpty'
@@ -45,6 +45,7 @@ import { splitStacked, stackedParts } from './tableStacked'
 import { breakable } from './tableWrapBreaks'
 import { useButtonLabelWidth } from './useButtonLabelWidth'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
+import { useRowKey } from './useRowKey'
 import { useTableServerSort } from './useTableServerSort'
 import { withCellLink } from './withCellLink'
 
@@ -109,16 +110,6 @@ const HEADER_FONT_SIZE = 11
 /** Every header cell carries a resize handle (#556). Module-level, so antd sees the same components each render. */
 const TABLE_COMPONENTS = { header: { cell: TableResizableHeaderCell } }
 
-/** Each header cell's rendered width, px, by the column key TableResizableHeaderCell sets on its th. */
-const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
-  const widths: ColumnWidths = {}
-  table?.querySelectorAll<HTMLElement>('th[data-column-key]').forEach((th) => {
-    const key = th.dataset.columnKey
-    if (key && widths[key] === undefined) { widths[key] = Math.round(th.getBoundingClientRect().width) }
-  })
-  return widths
-}
-
 /**
  * The room a table with row actions keeps for its data, px, before the actions fold into a menu: about
  * one identifying column (a username, a name) at its readable width. Narrower than that beside the
@@ -163,6 +154,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // every fact in the row instead of scrolling sideways to it.
   const { columns, stackHost, stackedColumns } = splitStacked(allColumns, containerWidth, dataSource?.[0])
   const data = dataSource ?? []
+  const rowKey = useRowKey(dataSource)
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
   const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
@@ -819,6 +811,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // text wrapped ("1–8 of" / "48") and the buttons squeezed beside it (UX audit #63).
       pagination={paginationProp && { ...paginationProp, className: styles.pager, showLessItems: containerWidth > 0 && containerWidth < NARROW_PAGER_WIDTH }}
       ref={tableRef}
+      // Only the virtual list reads a row by its key (useRowKey); a plain table draws every row in its place, as it always has.
+      rowKey={virtual ? rowKey : undefined}
       scroll={scroll}
       size={size ?? 'middle'}
       tableLayout={resized ? 'fixed' : undefined}

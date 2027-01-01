@@ -10,6 +10,7 @@ import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { ConfigContext } from '../../context/ConfigContext'
+import { SilentStaleScope } from '../../context/StaleNoteContext'
 import { t as translate, useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
@@ -233,7 +234,7 @@ const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<Layo
   return (
     <ShellSlotsProvider value={EMPTY_SHELL_SLOTS}>
       <HeaderContextEndpointProvider value={headerContextEndpoint}>
-        {effectNodes.length > 0 ? <div style={{ display: 'none' }}>{effectNodes}</div> : null}
+        {effectNodes.length > 0 ? <div style={{ display: 'none' }}><SilentStaleScope>{effectNodes}</SilentStaleScope></div> : null}
         {layout}
         {navDrawer}
       </HeaderContextEndpointProvider>

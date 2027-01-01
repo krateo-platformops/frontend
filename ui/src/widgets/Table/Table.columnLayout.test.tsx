@@ -39,7 +39,7 @@ vi.mock('../../components/FiltesProvider/FiltersProvider', () => ({
 
 import Table from './Table'
 import type { TableWidgetData } from './Table'
-import { columnLayout, HEADER_GLYPH_EM, headerLineChars, headerWidth, isNumericColumn, isSentence, NUM_GLYPH_EM, SENTENCE_CHARS, squeezeSlack, TAG_GLYPH_EM } from './tableColumnWidths'
+import { columnLayout, headerLineChars, headerWidth, isNumericColumn, isSentence, NUM_GLYPH_EM, SENTENCE_CHARS, squeezeSlack, TAG_GLYPH_EM } from './tableColumnWidths'
 import { VIRTUAL_ROW_THRESHOLD } from './tablePagination'
 
 afterEach(cleanup)
@@ -82,7 +82,8 @@ describe('headerLineChars', () => {
   })
 
   it('a header width holds the widest line, the sorter and the cell padding', () => {
-    expect(header('CPU request (m)')).toBe(Math.ceil(11 * 11 * HEADER_GLYPH_EM + 16 + 16))
+    // 11 letters at 11px: 7px each (6.6 on a whole pixel) and 0.88 of letter-spacing.
+    expect(header('CPU request (m)')).toBe(Math.ceil(11 * (7 + 0.88) + 16 + 16))
   })
 })
 

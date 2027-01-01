@@ -37,6 +37,9 @@ export interface ResumeMessage {
 
 export const isResumeState = (state: string | null): boolean => state !== null && state.startsWith(RESUME_STATE_PREFIX)
 
+/** The sign-in service was busy: when a new attempt may start (epoch ms), or at once when it named no wait. */
+export interface ResumeBusy { retryAt?: number }
+
 export type ResumeOutcome =
   | { kind: 'signed-in'; login: AuthResponseType }
   /** The window was closed before a message arrived. */
@@ -44,7 +47,7 @@ export type ResumeOutcome =
   /** The sign-in needs a second step, which cannot finish in the window. */
   | { kind: 'second-step' }
   /** Refused, unreachable, or not a session. `refusal` is the plain sentence of a refusal the person must read (a cluster policy), never a status. */
-  | { kind: 'failed'; refusal?: string }
+  | { kind: 'failed'; busy?: ResumeBusy; refusal?: string }
   /** The window could not be prepared (no PKCE in this browser, or no authorization address). */
   | { kind: 'unavailable' }
 
@@ -120,6 +123,7 @@ export const openResumeWindow = (method: AuthModeType, authnBase: string, deps: 
       if (ok) { return isLogin(parsed) ? { kind: 'signed-in', login: parsed } : { kind: 'failed' } }
       const cause = loginFailureCauseOf(status, parsed, 'redirect', { retryAfter })
       if (cause.reason === 'SecondFactorRequired') { return { kind: 'second-step' } }
+      if (cause.action === 'busy') { return { busy: { retryAt: cause.retryAt }, kind: 'failed', refusal: cause.text } }
       // A session another device had just ended: said as the page says it, its title and its one sentence, with the way on the dialog already has.
       if (cause.reason === 'SessionEnded') { return { kind: 'failed', refusal: `${failureTitleOf(cause)}. ${cause.text}` } }
       return cause.action === 'policy-refused' ? { kind: 'failed', refusal: cause.text } : { kind: 'failed' }

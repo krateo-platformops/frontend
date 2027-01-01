@@ -247,6 +247,16 @@ describe('what a refusal says', () => {
     expect(document.body.textContent).toContain('Declared by <b>y in x')
   })
 
+  it('a cause that names nothing (no field) is not listed under the action’s own sentence, and the service’s text stays out', async () => {
+    const body = { details: { causes: [{ message: 'SECRET-SERVICE-SENTENCE', reason: 'last_one' }] }, kind: 'Status', message: 'last_one: SECRET-SERVICE-SENTENCE' }
+    const ctx = await refuse(409, body, { ...del, errorMessage: 'This is the last one.' })
+    expect(shown(errorTitle(ctx)?.description)).toBe('This is the last one.')
+    expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('duration')
+    // control: a cause that names something is listed under the same sentence
+    const named = { details: { causes: [{ field: 'orders/readers', message: 'names it', reason: 'RoleBinding' }] }, kind: 'Status', message: 'in_use: x' }
+    expect(shown(errorTitle(await refuse(409, named, { ...del, errorMessage: 'It is in use.' }))?.description)).toContain('orders/readers: names it')
+  })
+
   it('a refusal with no causes closes by itself, like any other', async () => {
     const ctx = await refuse(409, { message: 'in_use: x' })
     expect((ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0]).not.toHaveProperty('duration')

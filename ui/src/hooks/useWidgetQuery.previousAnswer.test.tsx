@@ -14,7 +14,7 @@ import { WidgetTransportProvider, type WidgetTransport } from '../transport/widg
 import { useWidgetQuery } from './useWidgetQuery'
 
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true' } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test' } } }),
 }))
 
 const TABLE = '/call?resource=tables&apiVersion=widgets.templates.krateo.io/v1beta1&name=rows&namespace=ns'

@@ -17,6 +17,8 @@ import { newCodeVerifier, codeChallengeOf, newSocialLoginState, socialLoginURL }
 import { accountCannotReachLevel, AUTH_FAILURE_REASONS, authFailureCauseOf } from '../utils/authFailureCause'
 import { getUserInfo } from '../utils/getUserInfo'
 import { LOGIN_FAILURE_TITLE, loginFailureCauseOf, strategiesFailureOf } from '../utils/loginFailureCause'
+import { parseRetryAfter } from '../utils/retryAfter'
+import { retryAtOf } from '../utils/signInHold'
 import { withLimit } from '../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
 
@@ -131,7 +133,7 @@ const noticeForExchangeFailure = (
 }
 
 /** Why a code could not be turned into a held credential. */
-export type ExchangeFailure = 'unreachable' | 'refused' | 'blocked' | 'session-ended' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
+export type ExchangeFailure = 'busy' | 'unreachable' | 'refused' | 'blocked' | 'session-ended' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale' | 'second-factor' | 'second-factor-refused'
 
 export type ExchangeResult =
   | { ok: true }
@@ -177,12 +179,24 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, 
   }
 
   if (!response.ok) {
+    // The service was busy (utils/loginFailureCause.ts, `busy`): nothing was decided about the person, the level or the trip, so the repeat
+    // keeps what this one was (a redo, a second round) and what it was for. Its code is not sent again: the repeat is a new trip.
+    const classified = loginFailureCauseOf(response.status, body, 'redirect')
+    if (classified.action === 'busy') {
+      const trip = { ...(retry ?? { acr, action: null, returnTo: '/' }), ...(redone ? { redone } : {}), ...(secondRound ? { secondRound } : {}) }
+      const text = classified.reason === 'SignerTimeout' ? t('app.stepup.dialog.signer-timeout.text') : classified.text
+      return {
+        notice: { kind: 'busy', retry: trip, retryAt: retryAtOf(parseRetryAfter(response.headers.get('Retry-After'))), text, title: t('app.stepup.dialog.closed.title') },
+        ok: false,
+        reason: 'busy',
+      }
+    }
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
     // Two causes that no second verification can change, said once and never offered again: the account is blocked (403
     // AccountBlocked), or the sign-in itself was ended (401 SessionEnded). This module only names them: what happens next is
     // the caller's, and through the transport in context (a signed-in page raises its sign-in surface, a public page only
     // shows the notice), because the session resume must not be reachable from here. Nothing is retried by itself.
-    const refusal = loginFailureCauseOf(response.status, body, 'redirect').reason
+    const refusal = classified.reason
     if (response.status === 403 && refusal === 'AccountBlocked') { return { notice, ok: false, reason: 'blocked' } }
     if (response.status === 401 && refusal === 'SessionEnded') { return { notice, ok: false, reason: 'session-ended' } }
     // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not

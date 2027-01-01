@@ -17,6 +17,7 @@
  * sentence where the draft would have been — never a crash.
  */
 import { builderOf } from '../../builders/builderRegistry'
+import { builderLabel } from '../../builders/builderText'
 import { draftKindOf } from '../../builders/draftKinds'
 import { draftNoun, sentenceCase } from '../../builders/draftNoun'
 import { t } from '../../i18n'
@@ -116,7 +117,7 @@ export const readDraftRecordByName = async (
  */
 export const wrongBuilderMessage = (record: Pick<DraftRecordBody, 'kind' | 'name'>): string => {
   const builder = builderOf(record.kind)
-  return t('app.agentiko.draft-resume.wrong-builder', { artifact: draftNoun(draftKindOf(record.kind), 'artifact'), builder: builder.label, name: record.name, route: builder.route })
+  return t('app.agentiko.draft-resume.wrong-builder', { artifact: draftNoun(draftKindOf(record.kind), 'artifact'), builder: builderLabel(builder), name: record.name, route: builder.route })
 }
 
 /**

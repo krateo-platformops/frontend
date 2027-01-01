@@ -13,3 +13,10 @@
   max-width: 560px;
   min-width: 0;
 }
+
+/* "Try again" with the seconds left under it. */
+.busy {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+}

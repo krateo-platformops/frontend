@@ -28,6 +28,9 @@
  * is the defect reported on four separate pages across five findings. */
 .titleLine {
   min-width: 0;
+
+  /* The mark before the title (StaleMark) is placed against this row, so it scrolls with it. */
+  position: relative;
 }
 
 /* The page title is the display role (Syne); the body around it is Inter. */

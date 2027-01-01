@@ -47,12 +47,14 @@ import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { parseRetryAfter } from '../../utils/retryAfter'
-import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESTORED_EVENT, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { clearSignedInNote, writeSignedInNote } from '../../utils/signedInNote'
+import { useSecondsUntil } from '../../utils/signInHold'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { reloadTab, writeSignIn } from '../../utils/signInSession'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
+import BusyWait from '../BusyWait'
 import UserAvatar from '../UserAvatar'
 
 import { useResumeWindow } from './useResumeWindow'
@@ -182,6 +184,8 @@ const SessionResumeModal = () => {
   }, [queryClient])
   const resumeWindow = useResumeWindow({ authnBase: authBaseUrl, onSignedIn })
   const { cancel: cancelWindow } = resumeWindow
+  // A busy sign-in service: both ways to start again wait for as long as it asked, and the seconds left stand under them.
+  const busyWait = useSecondsUntil(resumeWindow.busy?.retryAt)
 
   const onLogout = useCallback(() => {
     cancelWindow()
@@ -191,6 +195,19 @@ const SessionResumeModal = () => {
     // Explicit user choice → the old hard wipe (clean session, back to login).
     void forceLogout('/login', { force: true })
   }, [cancelWindow])
+
+  // The page was put back by the browser and a newer sign-in of the same person is there (utils/pagePutBack.ts): nothing is left to ask.
+  useEffect(() => {
+    const onRestored = () => {
+      cancelWindow()
+      setOpen(false)
+      try { localStorage.removeItem(SESSION_RESUME_NEXT_KEY) } catch { /* ignore */ }
+      settleSessionResume('resumed')
+      void queryClient.invalidateQueries()
+    }
+    window.addEventListener(SESSION_RESTORED_EVENT, onRestored)
+    return () => { window.removeEventListener(SESSION_RESTORED_EVENT, onRestored) }
+  }, [cancelWindow, queryClient])
 
   // In-place resume for the credential strategies (basic AND ldap): the same authn flow the
   // Login page uses — the request of utils/credentialRequest against the chosen strategy's URL, which for LDAP must carry
@@ -414,9 +431,10 @@ const SessionResumeModal = () => {
             <div role='alert' style={{ marginTop: 'var(--spacing-md)' }}>
               <Alert message={windowFailureText} showIcon type='warning' />
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)', marginTop: 'var(--spacing-sm)' }}>
-                {windowState !== 'second-step' && <Button onClick={() => { if (resumeWindow.method) { resumeWindow.start(resumeWindow.method) } }} type='primary'>{t('app.shell.session-resume.window.again')}</Button>}
-                <Button onClick={resumeWindow.redirect}>{t('app.shell.session-resume.window.on-this-page')}</Button>
+                {windowState !== 'second-step' && <Button disabled={busyWait > 0} onClick={() => { if (resumeWindow.method) { resumeWindow.start(resumeWindow.method) } }} type='primary'>{t(resumeWindow.busy ? 'app.auth.sign-in-busy.try-again' : 'app.shell.session-resume.window.again')}</Button>}
+                <Button disabled={busyWait > 0} onClick={resumeWindow.redirect}>{t('app.shell.session-resume.window.on-this-page')}</Button>
               </div>
+              {resumeWindow.busy && <BusyWait align='start' seconds={busyWait} />}
               <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-sm)' }}>{unsavedText ?? t('app.shell.session-resume.kept-sso')}</p>
             </div>
           )}

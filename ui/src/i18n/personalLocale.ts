@@ -1,5 +1,5 @@
 import { buildCallWritePath } from '../hooks/callPath'
-import { WIDGET_READ_DEADLINE_MS, withDeadline } from '../hooks/widgetRequest'
+import { readWithBodyExtras, WIDGET_READ_DEADLINE_MS, withDeadline } from '../hooks/widgetRequest'
 import { contentTypeOf } from '../hooks/writeContentType'
 import type { TransportFetch } from '../transport/widgetTransport'
 
@@ -16,7 +16,8 @@ import { isSupportedLocale } from './locale'
  * `defaultLocale`, each `en`, `it` or "" (never anything else), and a `state` for the person's own read
  * that is the dashboard's, word for word (portal docs/language.md): `ready`, `disabled` (the apiserver
  * said 403 or 404: no per-person store here), `unreadable`, `anonymous`. The username rides in the
- * request only as the lookup key; the apiserver's RBAC is the authorization.
+ * request's BODY (`POST /call/read`, a read like `GET /call`), only as the lookup key: this is a RESTAction read
+ * directly, and snowplow gives the caller's username to widgets that declare it, not to those; the apiserver's RBAC is the authorization.
  *
  * THE WRITE is a merge PATCH of the person's own ConfigMap through snowplow `/call`, as the caller
  * (audited, last write wins), touching only `data.locale`: the dashboard's `layout.json` beside it is
@@ -70,13 +71,6 @@ export const parseLocaleRead = (body: unknown): LocaleRead => {
   }
 }
 
-/** The read's `/call` URL: the configured endpoint plus the caller's username as the lookup key. */
-export const localeReadUrl = (snowplowBaseUrl: string, endpoint: string, username: string): string => {
-  const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}${endpoint}`)
-  if (username) { url.searchParams.set('extras', JSON.stringify({ username })) }
-  return url.toString()
-}
-
 /** One read. Throws, with a sentence, on any failure: the caller decides what a failed read means (boot: the Platform's default, logged). */
 export const readLocale = (
   fetchImpl: TransportFetch,
@@ -88,10 +82,8 @@ export const readLocale = (
   // WIDGET_READ_DEADLINE_MS even when the transport ignores the abort signal, so the shell's gate on it
   // is never held longer than the shell's own first widget read.
   return withDeadline(async (signal) => {
-    const response = await fetchImpl(localeReadUrl(snowplowBaseUrl, endpoint, username), {
-      headers: { Accept: 'application/json' },
-      signal,
-    })
+    const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}${endpoint}`)
+    const response = await readWithBodyExtras(fetchImpl, url, username ? JSON.stringify({ username }) : '', signal)
     if (!response.ok) {
       throw new Error(`the language read answered ${response.status}`)
     }

@@ -4,6 +4,9 @@
  * is written under the first text column of the row ("<title>: <value>"), so a phone sees every fact in the row without scrolling
  * sideways. Wider, nothing changes. A row with no value in the column writes no line. A column without `stackBelow` is never moved.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { cleanup, render } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
@@ -223,5 +226,17 @@ describe('Table stackBelow', () => {
       expect(container.querySelector('tbody tr.ant-table-row .ant-tag')?.textContent).toBe('modificato')
       await setLocale('en')
     })
+  })
+})
+
+describe('a tag stacked on a phone', () => {
+  it('wraps its text inside the tag: the stylesheet undoes the one-line cut for a tag in a stacked value only', () => {
+    // jsdom does not lay text out, so the rule is read from the stylesheet.
+    const css = readFileSync(resolve(__dirname, 'Table.module.css'), 'utf8')
+    const stacked = /\.stackedPart \.tagCell \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(stacked).toMatch(/white-space:\s*normal/)
+    expect(stacked).toMatch(/overflow-wrap:\s*anywhere/)
+    // control: a tag in a column of its own keeps the ellipsis
+    expect(/^\.tagCell \{([^}]*)\}/m.exec(css)?.[1]).toMatch(/text-overflow:\s*ellipsis/)
   })
 })

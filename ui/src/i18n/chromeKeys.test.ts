@@ -87,6 +87,8 @@ const RETIRED_KEYS = new Set([
   // told what to type: neither of these two texts is read any more.
   'app.common.actions.event-timeout',
   'app.widgets.form.rule.pattern',
+  // What may be out of date is said with one short sentence (app.widgets.stale-serve.here-text), without a reason.
+  'app.widgets.stale-serve.text',
 ])
 
 /**
@@ -125,6 +127,11 @@ const CHART_KEY_PREFIXES = [
   'app.settings.',
   // Sentences for a form when what it depends on changed
   'app.common.read-first.',
+  // The texts of the three Builders the portal chart ships (name, start form, guide), each named by a `<field>Key` in the Builder CR.
+  // Not `app.builder.` whole: the frontend's own builder screens use app.builder.host and app.builder.workbench.
+  'app.builder.portal.',
+  'app.builder.blueprint.',
+  'app.builder.controller.',
   // The portal chart public-pages: the request-access form an anonymous visitor fills in.
   'app.public.',
   // The portal chart resources-page.

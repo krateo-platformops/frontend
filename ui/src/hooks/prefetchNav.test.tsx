@@ -46,12 +46,9 @@ afterEach(() => {
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
 const context = (onAnswer: (menu: unknown) => void) => ({
   baseUrl: 'http://sp.test',
-  displayName: 'Ada',
-  injectIdentity: true,
   liveRefresh: false,
   onAnswer,
   transport: renderHook(() => useWidgetTransport()).result.current,
-  username: 'ada',
 })
 const chromeWrapper = (queryClient: QueryClient) => ({ children }: { children: ReactNode }) => (
   <MemoryRouter initialEntries={['/dashboard?q=x']}>
@@ -74,22 +71,22 @@ describe('prefetchNav', () => {
   it('reads under the key the Menu uses at chrome scope: one entry, one request, the Menu joins it', async () => {
     const queryClient = client()
     const answered: unknown[] = []
-    // The identity here is injected (legacy), so the key carries it: the same inputs the Menu's hook sees.
+    // Somebody is signed in, and the key does not say who.
     localStorage.setItem('K_user', JSON.stringify({ accessToken: 't', user: { displayName: 'Ada', username: 'ada' } }))
-    prefetchNav(queryClient, NAV, { ...context((menu) => { answered.push(menu) }), injectIdentity: false })
+    prefetchNav(queryClient, NAV, context((menu) => { answered.push(menu) }))
     const menu = renderHook(() => useWidgetQuery(NAV), { wrapper: chromeWrapper(queryClient) })
     await waitFor(() => { expect(menu.result.current.queryResult.data).toMatchObject({ kind: 'Menu' }) })
     expect(reads, 'NAV is read once').toEqual(['sidebar-nav'])
     const entries = queryClient.getQueryCache().findAll()
     expect(entries).toHaveLength(1)
-    expect(entries[0].queryKey).toEqual(navQueryKey(NAV, { displayName: 'Ada', injectIdentity: false, username: 'ada' }))
+    expect(entries[0].queryKey).toEqual(navQueryKey(NAV))
     expect(answered).toHaveLength(1)
     localStorage.clear()
   })
 
   it('delivers an answer already cached, at once, and starts no read', () => {
     const queryClient = client()
-    const key = navQueryKey(NAV, { displayName: 'Ada', injectIdentity: true, username: 'ada' })
+    const key = navQueryKey(NAV)
     queryClient.setQueryData(key, { pageParams: [{}], pages: [MENU] })
     const answered: unknown[] = []
     prefetchNav(queryClient, NAV, context((menu) => { answered.push(menu) }))
@@ -99,7 +96,7 @@ describe('prefetchNav', () => {
 
   it('delivers once when a read of the key was already in flight under another start', async () => {
     const queryClient = client()
-    const key = navQueryKey(NAV, { displayName: 'Ada', injectIdentity: true, username: 'ada' })
+    const key = navQueryKey(NAV)
     const answered: unknown[] = []
     // Someone else's read of the same key is running: ours joins it, and the settled entry is delivered.
     const slow = () => new Promise((resolve) => {

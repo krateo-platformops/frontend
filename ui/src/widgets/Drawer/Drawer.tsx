@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { StaleNoteScope } from '../../context/StaleNoteContext'
 import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
 import { LAYER } from '../../theme/layers'
 import { askToLeave } from '../../utils/leaveGuard'
@@ -110,7 +111,9 @@ const Drawer = () => {
     >
       <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
         <WidgetExtrasProvider extras={extras}>
-          <WidgetRenderer alone key={'drawer'} widgetEndpoint={widgetEndpoint} />
+          <StaleNoteScope>
+            <WidgetRenderer alone key={'drawer'} widgetEndpoint={widgetEndpoint} />
+          </StaleNoteScope>
         </WidgetExtrasProvider>
       </DrawerProvider>
     </AntdDrawer>

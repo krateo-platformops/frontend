@@ -17,6 +17,18 @@ export const getAccessToken = () => {
   return cachedAccessToken
 }
 
+/** Whether this page holds a token and the browser's stored sign-in has another one by now (utils/pagePutBack.ts). */
+export const isHeldTokenOutdated = (): boolean => {
+  if (cachedAccessToken === null) { return false }
+  try {
+    const stored = JSON.parse(localStorage.getItem('K_user') ?? 'null') as AuthResponseType | null
+
+    return !!stored?.accessToken && stored.accessToken !== cachedAccessToken
+  } catch {
+    return false
+  }
+}
+
 /** Run when the cached token is dropped — see `onAccessTokenInvalidated`. */
 const invalidationListeners = new Set<() => void>()
 

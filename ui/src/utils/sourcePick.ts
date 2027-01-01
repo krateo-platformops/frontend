@@ -50,6 +50,13 @@ const entryFor = (entries: Array<Record<string, unknown>>, field: string, wanted
     ?? entries.find((entry) => { const tag = tagOf(entry); return tag !== undefined && base(tag) === base(wanted) })
 }
 
+/** The tag of a plain list that fits a language, as the list spells it: the same tag, else the same primary language. Undefined when `list` is not a list or none fits. */
+export const listedLanguage = (list: unknown, wanted: string): string | undefined => {
+  if (!Array.isArray(list)) { return undefined }
+  const tags = list.filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== '')
+  return tags.find((tag) => normal(tag) === normal(wanted)) ?? tags.find((tag) => base(tag) === base(wanted))
+}
+
 const scalars = (entry: Record<string, unknown>): PickedEntry => Object.fromEntries(
   Object.entries(entry).filter((pair): pair is [string, string | number | boolean] => ['string', 'number', 'boolean'].includes(typeof pair[1])),
 )

@@ -16,6 +16,7 @@ import { useState } from 'react'
 import { useTranslation } from '../../i18n'
 import Steps from '../../widgets/Steps/Steps'
 import type { BuilderGuideSpec } from '../builderSpec'
+import { guideTexts } from '../builderText'
 
 import styles from './BuilderGuide.module.css'
 
@@ -49,6 +50,7 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
   if (!guide) {
     return null
   }
+  const shown = guideTexts(guide)
   const toggle = (next: boolean) => {
     writeHidden(builderName, next)
     setHidden(next)
@@ -65,7 +67,7 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
       <Card
         extra={<Button onClick={() => toggle(true)} size='small' type='link'>{t('app.builder.host.guide-hide')}</Button>}
         size='small'
-        title={<span className={styles.title}>{guide.title}</span>}
+        title={<span className={styles.title}>{shown.title}</span>}
       >
         <Steps
           resourcesRefs={{ items: [] }}
@@ -73,7 +75,7 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
           widgetData={{
             // A guide cannot know where the reader is: every step is "not started", none is now. The widget
             // writes the number ("Step 1") and chooses across or down by the room it has.
-            items: guide.steps.map((step) => ({ ...step, status: 'wait' as const })),
+            items: shown.steps.map((step) => ({ ...step, status: 'wait' as const })),
           }}
         />
         {/* The one-draft-per-thread rule, said here instead of after a Start is refused. */}

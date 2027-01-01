@@ -132,7 +132,7 @@
     "i18next": "27.1.1",
     "i18next-icu": "2.7.0",
     "intl-messageformat": "12.1.5",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "linkify-react": "^4.3.1",
     "linkifyjs": "^4.3.1",
     "lodash": "^4.17.21",

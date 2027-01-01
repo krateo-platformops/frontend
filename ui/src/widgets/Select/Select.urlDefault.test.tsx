@@ -22,7 +22,7 @@ import { buildExtrasParam, useWidgetQuery } from '../../hooks/useWidgetQuery'
 import Select, { type SelectWidgetData } from './Select'
 
 vi.mock('../../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 vi.stubGlobal('ResizeObserver', class {
@@ -233,8 +233,8 @@ describe('a page with no defaulted Select is byte-identical to before', () => {
   it('buildExtrasParam with no page defaults, or an empty set, is the same string', () => {
     const search = new URLSearchParams('range=24h&q=x')
     const route = { name: 'a', namespace: 'b' }
-    const before = buildExtrasParam(search, route, 'Jordan', 'jordan', true)
-    expect(buildExtrasParam(search, route, 'Jordan', 'jordan', true, undefined, undefined, {})).toBe(before)
+    const before = buildExtrasParam(search, route)
+    expect(buildExtrasParam(search, route, undefined, undefined, {})).toBe(before)
   })
 
   it('a widget under a page root with nothing registered sends the extras it sends outside any page', async () => {

@@ -30,7 +30,7 @@ interface (`src/context/ConfigContext.tsx:4-96`). Required `api` keys:
 `Layout` CR), `TERMINAL_SOCKET_URL`. Optional keys gate whole subsystems (each default-off
 or gracefully absent): `AUTOPILOT_API_BASE_URL` / `AUTOPILOT_AVAILABLE` (the Agentiko
 rail + header toggle), `WIDGET_LIVE_REFRESH_ENABLED` (per-widget `/refreshes` SSE, on by
-default), `SNOWPLOW_IDENTITY_INJECTION` (identity-extras rollout flag),
+default),
 `PROVENANCE_ENABLED` (AuditRecord emission), `PREVIEW_SANDBOX_NAMESPACE` (portal-builder live preview), `OTEL_COLLECTOR_URL`
 (browser tracing). `params` carries `FRONTEND_NAMESPACE` (the namespace convention pages
 resolve in), `PUBLIC_NAMESPACE` (the namespace a short public address, `/public/<slug>`, reads

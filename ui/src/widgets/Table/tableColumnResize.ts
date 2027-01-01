@@ -80,3 +80,13 @@ export const writeColumnWidths = (uid: string | undefined, widths: ColumnWidths)
     // Nothing to do: the widths still hold for as long as the table is on screen.
   }
 }
+
+/** Each header cell's rendered width, px, by the column key TableResizableHeaderCell sets on its th. */
+export const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
+  const widths: ColumnWidths = {}
+  table?.querySelectorAll<HTMLElement>('th[data-column-key]').forEach((th) => {
+    const key = th.dataset.columnKey
+    if (key && widths[key] === undefined) { widths[key] = Math.round(th.getBoundingClientRect().width) }
+  })
+  return widths
+}

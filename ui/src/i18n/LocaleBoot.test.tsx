@@ -106,8 +106,9 @@ describe('first paint waits for the language read, which runs alongside the shel
     const { fetch, pending, transport } = held()
     render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
     await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
-    const [url] = fetch.mock.calls[0] as unknown as [string]
-    expect(JSON.parse(new URL(url).searchParams.get('extras') ?? '')).toEqual({ username: 'test-user' })
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).not.toContain('test-user')
+    expect(JSON.parse(init.body as string)).toEqual({ extras: { username: 'test-user' } })
     await act(() => {
       pending[0].resolve(answer())
       return Promise.resolve()
@@ -217,6 +218,22 @@ describe('the order of the language', () => {
     expect(getLocale()).toBe('en')
     expect(log).toHaveBeenCalled()
   })
+  it('with nobody signed in nothing is asked, and the shell is not held', async () => {
+    localStorage.clear()
+    const { fetch, transport } = held()
+    render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
+    await waitFor(() => { expect(shown().hidden).toBe(false) })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('a sign-in without an account name still gets the Platform default: the read is made, with no name in it', async () => {
+    localStorage.setItem('K_user', JSON.stringify({ user: { displayName: 'Somebody' } }))
+    const { fetch, transport } = held()
+    render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
+    await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
+    expect(JSON.stringify(fetch.mock.calls[0])).not.toContain('username')
+  })
+
   it('an install with no USER_LOCALE reads nothing and is English', async () => {
     const fetchImpl = vi.fn()
     await bootLocale({ endpoint: undefined, fetchImpl, snowplowBaseUrl: 'https://snowplow.test', username: 'test-user' })

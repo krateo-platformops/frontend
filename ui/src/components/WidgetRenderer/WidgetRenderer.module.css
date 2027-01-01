@@ -87,3 +87,53 @@
 .loopStopped {
   margin-top: var(--spacing-md);
 }
+
+/* The one line about parts that may be out of date (StaleLine), above the content it speaks for. Where the icon, the text and the button
+   do not fit beside each other (a phone, a narrow drawer) the button goes under the text, which then has the whole width. */
+.staleLine {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-md);
+  row-gap: var(--spacing-xsm);
+}
+
+.staleLine :global(.ant-alert-icon) {
+  margin-top: var(--spacing-xxs);
+}
+
+.staleLine :global(.ant-alert-section) {
+  flex: 1 1 min(28em, 100% - 2.5em);
+}
+
+.staleLine :global(.ant-alert-actions) {
+  margin-inline-start: auto;
+}
+
+/* A part outside a card that may be out of date: a dot (StaleMark.module.css) in the gutter before it, level with its first line. On the
+   wrapper's child, like `.previousAnswer`, so the wrapper stays `display: contents` and nothing moves; at the start and not the end, so
+   it can never make a box scroll sideways. `:where` has no weight: a widget that is already positioned keeps its own position. */
+:where(.stalePart > :first-child:not(.freshnessWrap)) {
+  position: relative;
+}
+
+.stalePart.stalePart > :first-child:not(.freshnessWrap)::after {
+  background: var(--krateo-color-status-warning-text);
+  border-radius: 50%;
+  content: '';
+  display: block;
+  height: 7px;
+  inset-block-start: 7px;
+  inset-inline-start: -12px;
+  pointer-events: none;
+  position: absolute;
+  width: 7px;
+
+  /* Above a table's header cells, which are positioned themselves. */
+  z-index: 3;
+}
+
+/* A control stands close to its neighbours, so its dot sits on its frame's corner, a padding away from its own text. */
+.stalePart.staleControl > :first-child:not(.freshnessWrap)::after {
+  inset-block-start: -3px;
+  inset-inline-start: -3px;
+}

@@ -48,6 +48,7 @@ import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/L
 import { peekSocialLoginState, startSocialSignIn, takeSocialLoginAttempt, takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
+import BusyTryAgain from './BusyTryAgain'
 import ProviderSignOutReturn from './ProviderSignOutReturn'
 import SignInResult from './SignInResult'
 
@@ -71,7 +72,7 @@ const callbackExtra = (
 }
 
 /** The failures whose whole message is the page: a red toast beside them would read as blame for something that is only the next step. */
-const PAGE_SAYS_IT: ReadonlySet<LoginFailureCause['action']> = new Set(['method-not-allowed', 'restart', 'second-factor'])
+const PAGE_SAYS_IT: ReadonlySet<LoginFailureCause['action']> = new Set(['busy', 'method-not-allowed', 'restart', 'second-factor'])
 
 /**
  * The one strategy a return that this browser did not start can begin a fresh sign-in with: exactly one of
@@ -502,6 +503,36 @@ const SocialAuthCallback = () => {
         <SignInResult
           actions={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, leaveRefusedSignIn)}
           icon='user-lock'
+          kind='warning'
+          subTitle={failure.text}
+          title={failureTitleOf(failure)}
+        />
+      )
+    }
+    /*
+     * The service was busy. The code of this return is not sent again (after a SignerTimeout it is used up), so the sign-in starts from the
+     * beginning, at the strategy's own first address, with a state and a verifier of its own. The page the person wanted stays where it was
+     * stored: only a sign-in that finishes takes it. With no address to start at, the sign-in page is the beginning.
+     */
+    if (failure.action === 'busy') {
+      const method = exchangedMethod.current
+      const address = method?.extensions?.authCodeURL
+      return (
+        <SignInResult
+          actions={(
+            <BusyTryAgain
+              onTryAgain={() => {
+                if (!method || !address) {
+                  void navigate(startAgainTarget())
+                  return
+                }
+                void startSocialSignIn({ address, authnBase: config!.api.AUTHN_API_BASE_URL, kind: method.kind })
+                  .then((started) => { if (!started) { setFailure(CALLBACK_STATE_MISMATCH) } })
+              }}
+              retryAt={failure.retryAt}
+            />
+          )}
+          icon='clock-rotate-left'
           kind='warning'
           subTitle={failure.text}
           title={failureTitleOf(failure)}

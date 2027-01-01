@@ -7,6 +7,7 @@ import { Alert, Button, Typography } from 'antd'
 import type { ModalFuncProps } from 'antd/es/modal/interface'
 import { createElement, Fragment } from 'react'
 
+import BusyWait from '../components/BusyWait'
 import { dismissButtonProps } from '../components/DismissButton'
 import { t } from '../i18n'
 
@@ -30,6 +31,8 @@ export type VerifyView =
   | 'second-factor-refused'
   /** The verified account is not the one signed in here. */
   | 'different'
+  /** The sign-in service was busy: a new attempt from the button, once the wait it named is over. */
+  | 'busy'
   /** The sign-in service could not be reached. */
   | 'unreachable'
   /** The browser refused the verification window: try again once pop-ups are allowed, or verify on the full page. */
@@ -38,6 +41,8 @@ export type VerifyView =
 export interface VerifyCopyContext {
   /** Ops of the set already written: said wherever the dialog would otherwise say that nothing was changed. */
   applied?: number
+  /** For `busy`: its sentence, and the whole seconds until the button becomes active (0: it is). */
+  busy?: { seconds: number; text: string }
   /** What the action is called in the sentence; the list entry's label. */
   label?: string
   /** When an earlier verification ran out. */
@@ -60,6 +65,7 @@ export interface VerifyHandlers {
 /** Which button label each view puts where the action's own (Approve) normally is. */
 const OK_KEY: Partial<Record<VerifyView, Parameters<typeof t>[0]>> = {
   blocked: 'app.stepup.dialog.try-again',
+  busy: 'app.stepup.dialog.try-again',
   closed: 'app.stepup.dialog.verify-again',
   different: 'app.stepup.dialog.verify-again',
   refused: 'app.stepup.dialog.verify-again',
@@ -72,6 +78,8 @@ const OK_KEY: Partial<Record<VerifyView, Parameters<typeof t>[0]>> = {
 const TEXT = (view: VerifyView, ctx: VerifyCopyContext): { title?: string; text?: string } => {
   const applied = ctx.applied ?? 0
   switch (view) {
+    case 'busy':
+      return { text: ctx.busy?.text, title: t('app.stepup.dialog.closed.title') }
     case 'closed':
       return { text: applied > 0 ? t('app.stepup.dialog.closed.partial', { applied }) : t('app.stepup.dialog.closed.text'), title: t('app.stepup.dialog.closed.title') }
     case 'refused':
@@ -139,10 +147,13 @@ export const verifyDialogProps = (view: VerifyView, base: ModalFuncProps, ctx: V
       onOk: handlers.onOk,
     }
   }
+  const seconds = view === 'busy' ? ctx.busy?.seconds ?? 0 : null
   return {
     ...common,
+    // antd keeps a prop that an update leaves out, so the lock is written with each update of this view: the last one, at 0, opens it again.
+    ...(seconds === null ? {} : { okButtonProps: { ...base.okButtonProps, disabled: seconds > 0 } }),
     // The action's own title stays while the popup is open; every other step names itself.
-    content: createElement('div', { 'data-testid': `step-up-${view}` }, createElement(Typography.Paragraph, null, text)),
+    content: createElement('div', { 'data-testid': `step-up-${view}` }, createElement(Typography.Paragraph, null, text), seconds === null ? null : createElement(BusyWait, { align: 'start', seconds })),
     okText: t(OK_KEY[view] ?? 'app.stepup.dialog.verify-again'),
     onOk: handlers.onOk,
     title: title ?? base.title,

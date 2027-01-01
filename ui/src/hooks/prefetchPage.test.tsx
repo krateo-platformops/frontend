@@ -20,7 +20,7 @@ import { buildExtrasParam, useWidgetQuery } from './useWidgetQuery'
 import { widgetQueryKey } from './widgetRequest'
 
 vi.mock('../context/ConfigContext', () => ({
-  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
+  useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
 }))
 
 const api = 'widgets.templates.krateo.io/v1beta1'
@@ -75,7 +75,7 @@ const start = (queryClient: QueryClient, isWanted: () => boolean) => {
   const search = new URLSearchParams('q=x')
   prefetchPage(queryClient, PAGE, {
     baseUrl: 'http://sp.test',
-    extrasParam: buildExtrasParam(search, {}, undefined, undefined, false),
+    extrasParam: buildExtrasParam(search, {}),
     isWanted,
     liveRefresh: false,
     search,
