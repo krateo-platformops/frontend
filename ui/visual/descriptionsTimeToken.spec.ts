@@ -13,6 +13,8 @@ const GAP = 8
 for (const lang of ['en', 'it'] as const) {
   for (const mode of ['light', 'dark'] as const) {
     test(`the time inside a value stands in its sentence · ${lang} · ${mode}`, async ({ page }) => {
+      // A date of another year is written with its year: the clock stands in the year of the pictures.
+      await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'))
       await page.setViewportSize({ height: 500, width: 760 })
       await page.goto(`/visual/index.html?fixture=descriptions-time-token&lang=${lang}&mode=${mode}`)
       await page.locator('time').first()

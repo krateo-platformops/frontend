@@ -5,7 +5,7 @@
  * slot marks. A chart that sends no words is handed what it always was.
  */
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { props } = vi.hoisted(() => ({ props: { Column: [] as Record<string, unknown>[], Line: [] as Record<string, unknown>[], Pie: [] as Record<string, unknown>[] } }))
 vi.mock('@ant-design/plots', () => ({
@@ -21,8 +21,11 @@ import PieChart from '../widgets/PieChart/PieChart'
 
 import { chartWords, seriesWord, xWord } from './chartLabels'
 
+// The texts below hold a date without its year, which is how a date of the current year is written: the clock stands in that year.
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse('2026-12-28T12:00:00Z'), toFake: ['Date'] }) })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   props.Column.length = 0
   props.Line.length = 0
   props.Pie.length = 0
