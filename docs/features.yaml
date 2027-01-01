@@ -1,0 +1,268 @@
+component: frontend
+features:
+  - id: pages-from-resources
+    name: Build portal pages from Kubernetes resources
+    description: Every page, route and the app shell is described by Widget custom resources, so you build portal pages by applying resources instead of shipping frontend code.
+    group: Pages and navigation
+    doc: overview.md#what-it-does
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: sidebar-navigation
+    name: Define the sidebar and its routes
+    description: The sidebar Menu widget carries the navigation and the routes as data, and each item registers the page it opens.
+    group: Pages and navigation
+    doc: overview.md#how-it-works-runtime
+    levels: [unit]
+  - id: permission-aware-ui
+    name: Show each person what their permissions allow
+    description: Widgets are resolved under the signed-in person's own Kubernetes permissions. A page the person may not read says so, and an action they may not use is drawn disabled with the reason.
+    group: Pages and navigation
+    doc: overview.md#how-it-works-runtime
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: command-palette
+    name: Search pages, resources and actions
+    description: A command palette in the header searches pages and resources and offers actions.
+    group: Pages and navigation
+    doc: log.md#2026-06--2026-07--antd-fidelity--routes-as-data--the-copilot-surface
+    levels: [unit]
+  - id: notifications
+    name: Follow events in the notifications bell
+    description: The header bell lists the events of the platform and streams new ones while the portal is open.
+    group: Pages and navigation
+    doc: overview.md#platform-peers
+    levels: [unit]
+  - id: public-pages
+    name: Publish pages that need no sign-in
+    description: A page under /public/ can be shown outside the signed-in shell with no credential, read from a namespace set aside for public pages.
+    group: Pages and navigation
+    doc: configuration.md#the-public-pages-namespace-valuespublicnamespace
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: widget-catalog
+    name: Compose pages from a widget catalog
+    description: The frontend-crds chart ships one CRD per widget kind, from buttons, tables, forms and charts to layout containers.
+    group: Widgets and data
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: widget-data
+    name: Fill widgets with live cluster data
+    description: A widget can name a snowplow RESTAction and use jq expressions to shape its properties and references from the results.
+    group: Widgets and data
+    doc: api.md#the-shared-widget-spec-model
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: live-refresh
+    name: Refresh widgets when their data changes
+    description: Widgets are refreshed over a live stream, and parts that may be out of date say so and offer a retry.
+    group: Widgets and data
+    doc: overview.md#how-it-works-runtime
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: tables
+    name: Show data in sortable tables
+    description: Tables sort their rows, also on the server, offer actions on each row and adapt to narrow screens.
+    group: Widgets and data
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: table-export
+    name: Export a table to a file
+    description: A table's full result set can be exported as CSV, JSON or PDF.
+    group: Widgets and data
+    since: "1.8.17"
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: lists
+    name: Show items as lists and cards
+    description: The Listy widget shows items as rows, cards or statistic tiles, and can group them under headings by a field.
+    group: Widgets and data
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: charts
+    name: Draw bar, line and pie charts
+    description: Bar, line and pie chart widgets draw data with tooltips that follow the theme.
+    group: Widgets and data
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: flowcharts
+    name: Draw relations as a flow chart
+    description: The FlowChart widget draws resources and their parents as a graph, including an architecture view with node states.
+    group: Widgets and data
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: schema-forms
+    name: Create and edit resources with forms
+    description: The Form widget draws its fields from a schema, with lists, maps and dependent options, and checks the input before it is sent.
+    group: Forms and actions
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: form-review
+    name: Review a form before sending it
+    description: A form can show a review step. An edit form can send only the changed fields and say so when someone else changed them meanwhile.
+    group: Forms and actions
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: form-drafts
+    name: Keep unsent form input
+    description: A form keeps a draft in the browser and asks before you leave with unsaved changes.
+    group: Forms and actions
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: widget-actions
+    name: Act on resources from widgets
+    description: Buttons, forms, tables and lists can create, change and delete resources under the identity of the signed-in person, or open pages, drawers and dialogs.
+    group: Forms and actions
+    doc: overview.md#how-it-works-runtime
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: write-confirmation
+    name: Confirm risky changes before they happen
+    description: An action can ask for confirmation, and can require a typed value such as the resource's name before it runs.
+    group: Forms and actions
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: service-actions
+    name: Call configured back-end services
+    description: An action can change a configured back-end service with the signed-in person's token, only for the services and paths the installation lists.
+    group: Forms and actions
+    since: "1.8.232"
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+  - id: write-provenance
+    name: Record where portal writes come from
+    description: Portal writes on the gated path carry a record of where they came from. snowplow records it, or, with an older snowplow, an AuditRecord resource is written. It can be turned off.
+    group: Forms and actions
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+  - id: sign-in
+    name: Sign in with the methods the platform offers
+    description: The sign-in page offers the login strategies of the authn service, such as a username and password, LDAP or an OIDC or OAuth provider.
+    group: Sign-in and access
+    doc: overview.md#platform-peers
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: session-resume
+    name: Sign in again without losing your page
+    description: When a session expires, the portal opens a sign-in window and keeps the page you are on.
+    group: Sign-in and access
+    doc: overview.md#platform-peers
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: step-up
+    name: Ask for a stronger sign-in before gated actions
+    description: Before a write on the platform's list of gated actions, the portal asks the person to verify with their sign-in provider.
+    group: Sign-in and access
+    since: "1.8.191"
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: sign-out
+    name: Sign out on every device
+    description: Signing out ends the session on every device and, when configured, the sign-in provider's session too.
+    group: Sign-in and access
+    since: "1.8.239"
+    doc: overview.md#platform-peers
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: page-builder
+    name: Compose pages in the Portal Builder
+    description: The Portal Builder lets you place, create and move widgets on a canvas, with undo and redo.
+    group: Builders
+    doc: configuration.md#the-preview-sandbox-previewsandbox-default-off
+    levels: [unit]
+  - id: page-data-binding
+    name: Bind page widgets to data
+    description: In the Portal Builder you can write a RESTAction and bind a widget to its results.
+    group: Builders
+    since: "1.6.45"
+    doc: configuration.md#the-preview-sandbox-previewsandbox-default-off
+    levels: [unit]
+  - id: blueprint-builder
+    name: Author blueprints in the Blueprint Builder
+    description: The Blueprint Builder lets you build a chart from Kubernetes resources and the dependencies between them, and edit its form schema.
+    group: Builders
+    doc: configuration.md#the-preview-sandbox-previewsandbox-default-off
+    levels: [unit]
+  - id: controller-builder
+    name: Build controllers from OpenAPI documents
+    description: The Controller Builder turns an OpenAPI document into the definition of a controller, with preview and publishing.
+    group: Builders
+    since: "1.6.84"
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+  - id: draft-preview
+    name: Preview drafts before publishing
+    description: With the preview sandbox enabled, the builders apply drafts to a separate namespace and render them live.
+    group: Builders
+    doc: configuration.md#the-preview-sandbox-previewsandbox-default-off
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: builder-publish
+    name: Publish drafts as change requests
+    description: The builders publish a draft as a change request and show how far it has got.
+    group: Builders
+    doc: observability.md#the-six-spans
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: builders-as-resources
+    name: Declare which builders the portal offers
+    description: Each builder is declared by a Builder resource in a configured namespace, and the portal opens only the builders the signed-in person can list there.
+    group: Builders
+    since: "1.6.85"
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+  - id: languages
+    name: Use the portal in English or Italian
+    description: Each person can choose English or Italian in the account menu, and the platform can set the default language.
+    group: Appearance and language
+    since: "1.8.151"
+    doc: log.md#2026-11-30--the-language-switcher-x2
+    levels: [unit]
+  - id: themes
+    name: Apply your own colors in light or dark mode
+    description: A saved theme applies the platform's colors across the portal in light or dark mode, with a preview before saving.
+    group: Appearance and language
+    doc: api.md#owned-crds--the-widget-catalog
+    levels: [unit]
+  - id: login-branding
+    name: Brand the sign-in page
+    description: An installation can set its own name, logo, headline and short lines of text on the sign-in page.
+    group: Appearance and language
+    since: "1.8.40"
+    doc: configuration.md#the-login-screen-valueslogin
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: helm-install
+    name: Install the portal with Helm
+    description: Two charts, for the application and for the widget CRDs, are installed by the Krateo installer or directly with helm.
+    group: Install and operate
+    doc: usage.md#direct-helm-install-standalone
+    levels: []
+  - id: runtime-config
+    name: Point one image at any cluster
+    description: The chart renders the backend addresses and feature settings into a config.json that the portal reads at start, so the same image runs on any cluster.
+    group: Install and operate
+    doc: configuration.md#the-configjson-contract-valuesconfig
+    levels: [unit]
+    notCovered: The tests cover only part of this feature.
+  - id: frame-origins
+    name: Choose which sites may frame the portal
+    description: By default no site may show the portal in a frame, and a chart value lists the origins that may.
+    group: Install and operate
+    since: "1.8.233"
+    doc: configuration.md#security-headers-and-framing-valuesframeancestors
+    levels: []
+  - id: access-logs
+    name: Read web server access logs as JSON
+    description: The web server writes one JSON line per request, and the logged path never carries a query.
+    group: Install and operate
+    since: "1.8.244"
+    doc: configuration.md#the-access-line
+    levels: []
+  - id: browser-telemetry
+    name: Measure the portal with OpenTelemetry
+    description: When a traces endpoint is set, the browser sends OpenTelemetry spans for page loads, page openings, form submits and publishing to snowplow, with route templates instead of addresses.
+    group: Install and operate
+    doc: observability.md#off-unless-configured
+    levels: [unit]
