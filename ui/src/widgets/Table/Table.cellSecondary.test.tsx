@@ -6,7 +6,7 @@
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -32,7 +32,12 @@ import { getColorCode } from '../../theme/palette'
 import Table from './Table'
 import type { TableWidgetData } from './Table'
 
-afterEach(cleanup)
+// The texts below hold a date without its year, which is how a date of the current year is written: the clock stands in that year.
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse('2026-12-28T12:00:00Z'), toFake: ['Date'] }) })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const data = (cell: Record<string, unknown>, column: Record<string, unknown> = {}) => ({
   columns: [{ title: 'name', valueKey: 'name', ...column }, { title: 'other', valueKey: 'other' }],

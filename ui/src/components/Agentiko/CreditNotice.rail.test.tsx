@@ -4,7 +4,7 @@
  * draft untouched. Nothing at all while the credit is active. The rail reads the credit through useAgentiko (stubbed).
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: {} } }) }))
 vi.mock('./AgentikoTour', () => ({ default: () => null }))
@@ -74,8 +74,11 @@ beforeAll(() => {
   })
 })
 
+// The texts below name a date with its year, which is how a date of another year is written: the clock stands before it.
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse('2026-12-28T12:00:00Z'), toFake: ['Date'] }) })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   agentikoComposerDraftStore.clear()
   vi.clearAllMocks()
 })
