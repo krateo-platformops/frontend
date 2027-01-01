@@ -26,6 +26,8 @@ for (const lang of ['en', 'it'] as const) {
     test.use({ locale: lang === 'it' ? 'it-IT' : 'en-US' })
     for (const { kind, width } of cases) {
       test(`${kind} (${lang})`, async ({ page }) => {
+        // A date of another year is written with its year: the clock stands in the year of the pictures.
+        await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'))
         await page.goto(`/visual/index.html?fixture=chart-labels&case=${kind}&width=${width}&lang=${lang}&mode=light`)
         await page.evaluate(() => document.fonts.ready)
         const chart = page.getByTestId('chart')
