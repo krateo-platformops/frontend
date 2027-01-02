@@ -42,6 +42,8 @@ export interface Widget<WidgetDataType = unknown> {
    * Not from the server's answer as it is: true when the answer's headers say it may be out of date (hooks/widgetRequest `saysMayBeOld`).
    */
   mayBeOld?: boolean
+  /** Not from the server's answer as it is: its `Age`, the seconds since the oldest outside response in it was given (hooks/widgetRequest). */
+  ageSeconds?: number
   apiVersion: string
   kind: string
   code?: number

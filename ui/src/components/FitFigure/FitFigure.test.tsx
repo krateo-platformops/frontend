@@ -109,6 +109,15 @@ describe('FitFigure', () => {
   })
 })
 
+describe('figureText: a percentage written with decimals', () => {
+  it.each(['v1.36', '1.36.0', '10.0.0.1', '10.0.0.1:8080', '1.36-gke.1', 'http://10.1.2.3/v1.36'])('never changes %s, which is not a number', (value) => {
+    expect([figureText(value, 'it'), figureText(value, 'en')]).toEqual([value, value])
+  })
+  it('takes the viewer\u2019s decimal mark', () => {
+    expect([figureText('99.9271 %', 'it'), figureText('99.92%', 'it'), figureText('99.92 %', 'en')]).toEqual(['99,9271\u00a0%', '99,92%', '99.92\u00a0%'])
+  })
+})
+
 describe('figureText: the fit applies to every value that cannot wrap, the number format only to real numbers', () => {
   it('writes a real number, and a string that is one as written, with the language\'s marks', () => {
     expect([figureText(12345678901, 'it'), figureText(1.69, 'it'), figureText('123456789', 'it'), figureText(1234.5, 'en')]).toEqual(['12.345.678.901', '1,69', '123.456.789', '1,234.5'])

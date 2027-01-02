@@ -57,14 +57,16 @@ import { onPersonChange } from '../utils/signInSession'
 import type { RefreshCredential } from './refreshCredential'
 import { readOf, Reports, sessionDayWidgetId } from './refreshDay'
 import { readRefreshEvents } from './refreshEvents'
-import { FollowedKeys } from './refreshFollow'
-import { bytesOfList, cutLiveList, DEFAULT_LIVE_LIMITS, liveLimitsOf, namesBothLimits, type LiveListLimits, type LiveListOutcome } from './refreshLimits'
+import { FollowedKeys, FOLLOWS_NONE } from './refreshFollow'
+import { bytesOfList, DEFAULT_LIVE_LIMITS, liveLimitsOf, namesBothLimits, type LiveListLimits, type LiveListOutcome } from './refreshLimits'
+import { PartList } from './refreshList'
 import { ReadOn } from './refreshReadOn'
-import { __resetRefreshEntries, getHeldDigest, isPartUnserved, isReadUnanswered, type RefreshCoords, type SubscribedCoords } from './refreshRecords'
+import { ReadQueue, type Refetch } from './refreshReads'
+import { __resetRefreshEntries, forgetUndigested, getHeldDigest, isBackUnread, isFailedInPart, isOwedRead, isOwnName, isPartUnserved, isReadUnanswered, noteLiveRead, notePartLeft, noteToldKey, type RefreshCoords, type SubscribedCoords, toldKeyOf } from './refreshRecords'
+import { Retry, Revalidation } from './refreshRetry'
 import { type AskToken, TakesKey } from './refreshTakesKey'
-import { RefreshTransport } from './refreshTransport'
 import { refusalCauseOf } from './refusalCause'
-import { delayHonouring, streamRetryAfter } from './sseBackoff'
+import { streamRetryAfter } from './sseBackoff'
 
 // ────────────────────────────────────────────────────────────────────────────
 // Pace and bounds
@@ -72,35 +74,14 @@ import { delayHonouring, streamRetryAfter } from './sseBackoff'
 
 /** Coalesce the burst of arm/disarm calls a page navigation produces into one reconnect. */
 const RECONNECT_DEBOUNCE_MS = 200
-/** Capped exponential backoff between fetch-SSE reconnect attempts. */
-const RECONNECT_BACKOFF_BASE_MS = 1000
-const RECONNECT_BACKOFF_MAX_MS = 30000
-/**
- * ±25 % jitter on that backoff. Without it a fleet of tabs that lost the stream
- * together — a snowplow rollout, a gateway blip — retries in lockstep forever,
- * turning one outage into a synchronised thundering herd on every subsequent
- * attempt. (Design §10 decision 4.)
- */
-const RECONNECT_BACKOFF_JITTER = 0.25
-/**
- * Global cap on concurrent widget refetches for the whole tab. The browser gives
- * none worth relying on: the transport is HTTP/2, which removes the old ~6
- * connections-per-host limit, so an eviction burst or a reconnect re-validation on
- * a dense page would otherwise fire as many parallel `/call`s as there are armed
- * widgets. (Design §10 decision 2.)
- */
-const MAX_INFLIGHT_REFETCH = 6
-/**
- * Ceiling on the window a reconnect's re-validation is spread over: W = min(this, N × 300 ms).
- *
- * The cap above bounds concurrency; this bounds the ARRIVAL RATE, so a fleet reconnecting
- * together does not deliver its whole re-validation in one instant. 30 s, not the 10 s an
- * earlier revision of the design named: at 10 s the constant binds from 34 widgets up, so the
- * self-adapting N × 300 ms term would stop engaging on exactly the dense pages it exists for,
- * and fleet arrival would rise roughly threefold. This value is part of the published contract
- * (snowplow#209, integration doc §9) — change the doc and the code together, or neither.
- */
-const REVALIDATE_SPREAD_MS = 30000
+/** An opening that has had no answer for this long hangs: the next change of the list replaces it. As long as a widget's read may take. */
+const OPENING_HANGS_MS = 30_000
+/** Snowplow writes a keepalive to every open stream this often (`RefreshLivenessInterval` in its code). */
+const KEEPALIVE_MS = 20_000
+/** So many in a row that did not come mean a dead stream: this browser slept, or the network path is gone. One alone may just be late. */
+const KEEPALIVES_MISSED = 2
+/** The longest wait before a list goes out again without its names. */
+const NAMES_LOST_MAX_MS = 30_000
 
 // ────────────────────────────────────────────────────────────────────────────
 // Pure helpers (exported for unit testing)
@@ -131,8 +112,19 @@ export const isWidgetLiveRefreshEnabled = (config: Config | undefined): boolean 
 // RefreshManager — one multiplexed /refreshes stream per tab
 // ────────────────────────────────────────────────────────────────────────────
 
-/** What a widget hands over: react-query's `refetch`. The manager asks it NOT to cancel a read that is already running. */
-type Refetch = (options?: { cancelRefetch?: boolean }) => unknown
+/** One opening of the stream: what it was sent, and what its own events have said since. */
+interface LiveStream {
+  /** No stream was open, or only a dead one, before it: see RefreshManager.gap. */
+  afterGap: boolean
+  controller: AbortController
+  /** When something last arrived on it. */
+  heard: number
+  /** The parts each name on its list stands for. */
+  listed: Map<string, Set<string>>
+  /** The parts sent with a name: their coordinates, and the key the stream follows them under (`none`: nothing). */
+  parts: Map<string, { coords: string; on: string }>
+  token: string
+}
 
 /**
  * Holds the set of armed widgets, opens ONE fetch-SSE `/refreshes` stream for the
@@ -147,31 +139,21 @@ export class RefreshManager {
   /** widgetId → what it armed with: its coords and the key its frames arrive under. */
   private readonly armed = new Map<string, { bodyOnly: boolean; coords: RefreshCoords; key: string; person: number; quiet: boolean }>()
   private readonly keyToWidgets = new Map<string, Set<string>>()
-  private readonly refetchById = new Map<string, Refetch>()
-  /** Per widget: is a read of its query running right now, whoever started it. Read when a read of ours is about to start. */
-  private readonly isFetchingById = new Map<string, () => boolean>()
-  /** FIFO of widgetIds waiting for a refetch slot, and the number currently in flight. */
-  private readonly queue: string[] = []
-  private inFlight = 0
-  /**
-   * Widgets with a read of OURS running, each under the token of that read. A report that arrives meanwhile never starts a
-   * second read (react-query would cancel the running one and start over: under constant reports a read longer than the
-   * window never finished, and the cancelled read held its slot as well). It is remembered in `again`, ONE per widget,
-   * whatever number of reports come, and answered by one more read when the running one ends.
-   */
-  private readonly running = new Map<string, symbol>()
-  private readonly again = new Map<string, boolean>()
-  /** Widgets whose CURRENT refetch was triggered by a `refresh` frame — see wasRefetchEventTriggered. */
-  private readonly eventTriggered = new Set<string>()
-  /** Timers for a reconnect's staggered re-validation, so reset()/a newer reconnect can cancel them. */
-  private revalidateTimers: ReturnType<typeof setTimeout>[] = []
   private baseUrl = ''
+  /** The newest opening, connected or still on its way. */
   private controller: AbortController | undefined
+  /**
+   * The stream that is connected. It goes on until the NEXT one is, so a part on both lists was followed all the time: nothing of it
+   * can have been missed, and it is not read for the new opening.
+   */
+  private open: LiveStream | undefined
+  /** No stream was open for a while (it broke off, ended with its token, or went silent): what happened then reached nobody. Cleared by the next one. */
+  private gap = false
+  /** Not every part found room on the last list, or not with its name: one that goes makes room. */
+  private cutShort = false
+  /** The opening that has no answer yet, and whether the list has changed since it was sent. */
+  private opening: { changed: boolean; controller: AbortController; person: number; since: number; token: string } | undefined
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined
-  private retryTimer: ReturnType<typeof setTimeout> | undefined
-  private retryAttempt = 0
-  /** Until when the server asked not to be asked again (a 503 with Retry-After): a re-subscribe waits too. */
-  private holdUntil = 0
   /**
    * Set ONLY by scheduleRetry — i.e. by a real transport loss or a server idle-close — and
    * consumed by the next successful connect.
@@ -190,7 +172,7 @@ export class RefreshManager {
   /**
    * WHERE SNOWPLOW TAKES `key` (takesKey), a subscription goes on under the name we sent for as long as the stream is open,
    * whatever key later answers carry. So: what the open list holds (`live`, see signature()), whether it was sent that way
-   * (`liveNamed`), and which parts each name on it stands for (`listed`).
+   * (`liveNamed`); which parts each name on it stands for is the stream's own (LiveStream.listed).
    */
   private live: string | undefined
   private liveNamed = false
@@ -198,8 +180,13 @@ export class RefreshManager {
   private everyNamed = false
   /** How often in a row a list with names met a snowplow that does not take them: the next try waits longer each time. */
   private namesLost = 0
-  private readonly listed = new Map<string, Set<string>>()
-  private readonly partOf = new WeakMap<object, string>()
+  private readonly list = new PartList()
+  private readonly reads = new ReadQueue((widgetId) => {
+    this.followed.compare(widgetId)
+    this.followed.compare(sessionDayWidgetId(widgetId))
+  })
+  private readonly retry = new Retry(() => { this.connect() })
+  private readonly revalidation = new Revalidation((widgetId) => { this.reads.add(widgetId, false) })
   private readonly followed = new FollowedKeys({
     isReading: (widgetId) => this.isReading(widgetId),
     keyOf: (widgetId) => {
@@ -209,17 +196,14 @@ export class RefreshManager {
     },
     open: () => { this.connect() },
   })
-  private readonly reports = new Reports((widgetId) => { this.enqueueRefetch(widgetId, true) })
-  private readonly readOn = new ReadOn((widgetId) => { this.enqueueRefetch(widgetId, false) })
-  /** A read owed by a part that is being armed again: kept for the length of the commit that disarms and arms it. */
-  private readonly parked = new Map<string, { coords: RefreshCoords; owed: boolean }>()
+  private readonly reports = new Reports((widgetId) => { this.reads.add(widgetId, true) })
+  private readonly readOn = new ReadOn((widgetId) => { this.reads.add(widgetId, false) })
   /** Counted up when the person signed in changes: a key read for an earlier one is never sent. */
   private person = 0
   /** What the last `/refreshes` answer said a list may hold. */
   private limits: LiveListLimits = DEFAULT_LIVE_LIMITS
   /** Told how each list fared, for the metric. */
   private onList: ((outcome: LiveListOutcome) => void) | undefined
-  private readonly transport = new RefreshTransport()
   /** The armed widgets' session; dropped when the last one disarms. See RefreshCredential. */
   private credential: RefreshCredential | undefined
 
@@ -243,57 +227,42 @@ export class RefreshManager {
    * `quiet` (RefreshEntry.quiet): where snowplow does not take `key` the part is in no list, so it re-opens no stream.
    */
   arm(widgetId: string, coords: RefreshCoords, refreshKey: string, refetch: Refetch, bodyOnly = false, isFetching?: () => boolean, quiet = false): () => void {
-    const same = (other: RefreshCoords): boolean => JSON.stringify(other) === JSON.stringify(coords)
     const previous = this.armed.get(widgetId)
-    if (previous && !same(previous.coords)) { this.again.delete(widgetId) }
-    const parked = this.parked.get(widgetId)
-    this.parked.delete(widgetId)
+    if (previous && JSON.stringify(previous.coords) !== JSON.stringify(coords)) { this.reads.forgetOwed(widgetId) }
     this.removeFromKeyIndex(widgetId)
     this.armed.set(widgetId, { bodyOnly, coords, key: refreshKey, person: this.person, quiet })
-    this.refetchById.set(widgetId, refetch)
-    this.isFetchingById.delete(widgetId)
-    if (isFetching) { this.isFetchingById.set(widgetId, isFetching) }
     let set = this.keyToWidgets.get(refreshKey)
     if (!set) {
       set = new Set()
       this.keyToWidgets.set(refreshKey, set)
     }
     set.add(widgetId)
-    if (parked && same(parked.coords)) { this.enqueueRefetch(widgetId, parked.owed) }
+    this.reads.arm(widgetId, JSON.stringify(coords), refetch, isFetching)
     if (!quiet || this.takesKey.says() || (!this.controller && !this.reconnectTimer)) { this.scheduleReconnect() }
     this.followed.compare(widgetId)
     return () => this.disarm(widgetId)
   }
 
   private disarm(widgetId: string): void {
-    const was = this.armed.get(widgetId)
-    const queued = this.queue.indexOf(widgetId)
-    // A read this part is still owed: a re-arm follows at once in the same commit, an unmount is not followed by one.
-    const owed = this.again.get(widgetId) ?? (queued === -1 ? undefined : this.eventTriggered.has(widgetId))
-    if (was && owed !== undefined) {
-      this.parked.set(widgetId, { coords: was.coords, owed })
-      queueMicrotask(() => { this.parked.delete(widgetId) })
-    }
     // The same commit arms it again under a new key: what the stream follows it under goes on.
     queueMicrotask(() => {
       if (this.armed.has(widgetId)) { return }
       this.followed.forget(widgetId)
       this.readOn.forget(widgetId)
+      // The open stream may still list it, but its events for it lead to no read: for what it shows when it comes back that is a gap.
+      this.open?.parts.delete(widgetId)
+      notePartLeft(widgetId)
       // It has really gone. Should it come back before the list is sent, the list goes out again, with what the part holds.
       this.live = undefined
     })
+    const was = this.armed.get(widgetId)
+    if (was) { this.reads.disarm(widgetId, JSON.stringify(was.coords)) }
     this.armed.delete(widgetId)
-    this.refetchById.delete(widgetId)
-    this.isFetchingById.delete(widgetId)
-    this.eventTriggered.delete(widgetId)
-    this.again.delete(widgetId)
-    // A queued refetch for an unmounted widget must not run: pump() re-checks refetchById, but
-    // dropping it here keeps the queue from growing with dead ids on a page that churns widgets.
-    if (queued !== -1) { this.queue.splice(queued, 1) }
     this.removeFromKeyIndex(widgetId)
     // Nothing armed, nothing to authorize: the session is not kept past the widgets that brought it.
     if (this.armed.size === 0) { this.credential = undefined }
-    if (!was?.quiet || this.takesKey.says()) { this.scheduleReconnect() }
+    // The stream goes on without it: its events find nobody, and the next list leaves it out. A new one only for what it makes room for.
+    if (this.armed.size === 0 || this.cutShort) { this.scheduleReconnect() }
   }
 
   /**
@@ -318,78 +287,46 @@ export class RefreshManager {
   /** Whether a read of the part runs or is still to come: its answer will tell more than the last one does. */
   private isReading(part: string): boolean {
     const widgetId = readOf(part)
-    return this.reports.has(widgetId) || this.running.has(widgetId) || this.again.has(widgetId) || this.queue.includes(widgetId) || this.isFetchingById.get(widgetId)?.() === true
+    return this.reports.has(widgetId) || this.reads.isReading(widgetId)
   }
 
   /**
    * Refetch the widget(s) an event names, coalesced per widget. `follows` is the event's second word, which a snowplow that
    * takes `key` adds: the key the stream is on for them from now on, or `none`.
    */
-  dispatchRefresh(l1Key: string, follows?: string): void {
+  dispatchRefresh(l1Key: string, follows?: string, stream = this.open): void {
     // The name on the open list first; a key an answer brought later for a part listed without one.
-    const widgets = this.listed.get(l1Key) ?? this.keyToWidgets.get(l1Key)
+    const widgets = stream?.listed.get(l1Key) ?? this.keyToWidgets.get(l1Key)
     if (!widgets) { return }
-    widgets.forEach((widgetId) => { this.followed.told(widgetId, follows) })
+    widgets.forEach((widgetId) => {
+      const part = stream?.parts.get(widgetId)
+      if (part && follows) {
+        part.on = follows
+        noteToldKey(widgetId, part.coords, follows === FOLLOWS_NONE ? undefined : follows)
+      }
+      // Once a newer list is on its way, what counts is which key THAT one puts the part on.
+      if (!stream || stream.controller === this.controller) { this.followed.told(widgetId, follows) }
+      this.noteOwedRead(widgetId, stream?.afterGap)
+    })
     new Set([...widgets].map(readOf)).forEach((widgetId) => {
       this.reports.take(widgetId, this.armed.has(sessionDayWidgetId(widgetId)))
     })
   }
 
-  /**
-   * THE one place a refetch is started. Both triggers — a `refresh` frame and a reconnect
-   * re-validation — go through this queue, so the MAX_INFLIGHT_REFETCH cap wraps them jointly.
-   * Two separate caps would not bound the sum, and a stagger beside an unbounded queue only
-   * spreads a burst rather than limiting it. A widget's day part has no read of its own: the widget's brings both.
-   */
-  private enqueueRefetch(part: string, fromFrame: boolean): void {
-    const widgetId = readOf(part)
-    if (this.running.has(widgetId)) {
-      // A read is running: remember that one more is owed (one, however many reports), keeping whether a report asked for it.
-      this.again.set(widgetId, fromFrame || this.again.get(widgetId) === true)
-      return
-    }
-    if (fromFrame) { this.eventTriggered.add(widgetId) }
-    if (!this.queue.includes(widgetId)) { this.queue.push(widgetId) }
-    this.pump()
+  /** The part is about to be read because of the stream: should that be the one read it is owed (isOwedRead), it has it now. */
+  private noteOwedRead(widgetId: string, afterGap = false): void {
+    if (!this.armed.has(widgetId)) { return }
+    // What it shows may be from long ago (it came back, or nobody followed it for a while) or lacks a part: then only a new answer will do.
+    if (isOwedRead(widgetId) && !isBackUnread(widgetId) && !isFailedInPart(widgetId) && !afterGap) { this.reads.olderWillDo(readOf(widgetId)) }
+    noteLiveRead(widgetId)
   }
 
-  private pump(): void {
-    while (this.inFlight < MAX_INFLIGHT_REFETCH && this.queue.length > 0) {
-      const widgetId = this.queue.shift()
-      if (widgetId === undefined) { return }
-      const refetch = this.refetchById.get(widgetId)
-      if (!refetch) {
-        // Disarmed while queued — drop it and take the next, without burning a slot.
-        this.eventTriggered.delete(widgetId)
-        continue
-      }
-      this.inFlight += 1
-      const token = Symbol(widgetId)
-      this.running.set(widgetId, token)
-      // A read of ANOTHER trigger is already running (a filter or page that changed, a write's re-read, a manual refresh): it may have
-      // started before the change this report is about. We join it (it is not cancelled) and owe ONE more read when it ends.
-      if (this.isFetchingById.get(widgetId)?.() === true) { this.again.set(widgetId, this.eventTriggered.has(widgetId)) }
-      // Refetch returns `unknown` (react-query hands back a promise; a test may hand back
-      // nothing), so normalize before settling. A rejection is the query's business, not ours —
-      // we only need the slot back.
-      // `cancelRefetch: false`: should a read of another trigger be running, this one joins it instead of cancelling it.
-      void Promise.resolve(refetch({ cancelRefetch: false }))
-        .catch(() => undefined)
-        .finally(() => {
-          // A reset() while it ran has already cleared its books: nothing of this read is left to settle.
-          if (this.running.get(widgetId) !== token) { return }
-          this.running.delete(widgetId)
-          this.inFlight -= 1
-          this.eventTriggered.delete(widgetId)
-          // The report remembered during the read: one more read, at the END of the queue; dropped if the widget is gone.
-          const owed = this.again.get(widgetId)
-          this.again.delete(widgetId)
-          if (owed !== undefined && this.refetchById.has(widgetId)) { this.enqueueRefetch(widgetId, owed) }
-          this.followed.compare(widgetId)
-          this.followed.compare(sessionDayWidgetId(widgetId))
-          this.pump()
-        })
-    }
+  /**
+   * Asked by each read of `widgetId` as it starts: whether the stream's opening asked for it, of a part without a digest. Its rights and
+   * its cluster data are what may have changed; what a service outside the cluster answered for what is on the page will do.
+   */
+  takeOlderResponse(widgetId: string): boolean {
+    return this.reads.takeOlder(widgetId)
   }
 
   /**
@@ -403,7 +340,7 @@ export class RefreshManager {
    * fourfold, to reach the same answer.
    */
   isEventTriggered(widgetId: string): boolean {
-    return this.eventTriggered.has(widgetId)
+    return this.reads.isFromEvent(widgetId)
   }
 
   /**
@@ -434,8 +371,28 @@ export class RefreshManager {
       // The open list already holds these parts, every one under a name that goes on: nothing to send again. A part listed
       // without one is known by its key, so a list named in part only is sent again.
       if (this.liveNamed && this.everyNamed && this.controller && this.live === this.signature(true)) { return }
+      // One that is on its way is waited for: whatever arrives meanwhile goes into ONE next list, and a page that keeps
+      // adding parts faster than an opening is answered still gets its stream.
+      if (this.opening && this.isAwaited(this.opening)) {
+        this.opening.changed = true
+        return
+      }
       this.connect()
     }, wait)
+  }
+
+  /** Whether the opening on its way is still worth waiting for: of this session, with parts to follow, and not hanging. */
+  private isAwaited({ person, since, token }: { person: number; since: number; token: string }): boolean {
+    return this.armed.size > 0 && person === this.person && token === this.token() && Date.now() - since < OPENING_HANGS_MS
+  }
+
+  /** The session's token; '' without one. */
+  private token(): string {
+    try {
+      return this.credential?.getAccessToken() ?? ''
+    } catch {
+      return ''
+    }
   }
 
   /** Re-open even if the parts are the ones already listed. */
@@ -454,21 +411,28 @@ export class RefreshManager {
     return `${this.person} ${parts.sort().join(' ')}`
   }
 
-  /** Build `?sub=` from the armed coords (capped) and (re)open the single stream. */
+  /** End the open stream without another one taking its place. */
+  private closeOpen(): void {
+    this.open?.controller.abort()
+    if (this.controller === this.open?.controller) { this.controller = undefined }
+    this.open = undefined
+  }
+
+  /**
+   * Build the list from the armed coords (capped) and open the stream with it. An opening still on its way gives way to this one
+   * (scheduleReconnect waits for it where it can); the stream that IS open stays until this one is connected (see `open`).
+   */
   private connect(): void {
-    this.controller?.abort()
-    this.controller = undefined
-    this.clearRetryTimer()
+    if (this.controller !== this.open?.controller) { this.controller?.abort() }
+    this.controller = this.open?.controller
+    this.opening = undefined
+    this.retry.clear()
     // This tab is ending the session (Sign out): the stream was closed by the click and is not opened again.
-    if (isSessionEnding()) { return }
-    const held = this.holdUntil - Date.now()
-    if (held > 0) {
-      this.retryTimer = setTimeout(() => {
-        this.retryTimer = undefined
-        this.connect()
-      }, held)
+    if (isSessionEnding()) {
+      this.closeOpen()
       return
     }
+    if (this.retry.putOff()) { return }
 
     if (this.baseUrl && this.credential) {
       this.takesKey.lookForToken(this.askToken, this.baseUrl, this.credential.getAccessToken, () => {
@@ -476,22 +440,28 @@ export class RefreshManager {
       })
     }
     const coords = this.subCoords()
-    if (coords.length === 0 || !this.baseUrl) { return }
-
-    // No session → nothing to authorize; don't open a stream that would 401-loop.
-    if (!this.credential) { return }
-    let token: string
-    try {
-      token = this.credential.getAccessToken()
-    } catch {
+    if (coords.length === 0 || !this.baseUrl) {
+      this.closeOpen()
       return
     }
-    if (!token) { return }
+
+    // No session → nothing to authorize; don't open a stream that would 401-loop.
+    const token = this.token()
+    if (!token) {
+      this.closeOpen()
+      return
+    }
+    // A stream belongs to its token: another one's ends first.
+    if (this.open && this.open.token !== token) {
+      this.closeOpen()
+      this.gap = true
+    }
 
     const controller = new AbortController()
     this.controller = controller
     this.liveNamed = this.takesKey.says()
     this.live = this.signature(this.liveNamed)
+    this.opening = { changed: false, controller, person: this.person, since: Date.now(), token }
     void this.stream(coords, token, controller)
   }
 
@@ -504,70 +474,62 @@ export class RefreshManager {
     const named = this.takesKey.says()
     // A part without a key of snowplow's is known by a name we send: there is nothing to list it by where names are not taken.
     const listable = [...this.armed].filter(([, { person, quiet }]) => !quiet || (named && person === this.person))
-    return listable.map(([widgetId, { bodyOnly, coords: armedCoords, key, person }]): SubscribedCoords => {
+    return listable.map(([widgetId, { bodyOnly, coords: armedCoords, key, person, quiet }]): SubscribedCoords => {
       const held = getHeldDigest(widgetId, key, named)
       // `key` and `held` are of the same answer.
       const own = named && person === this.person
-      const sub = held || own ? { ...armedCoords, ...(held ? { held } : {}), ...(own ? { key } : {}) } : { ...armedCoords }
-      this.partOf.set(sub, widgetId)
-      if (bodyOnly) { this.transport.keepOutOfUrl(sub) }
-      return sub
+      // Without a key of snowplow's the part goes under the one the last event named: then an event comes at the opening only if it is another by now.
+      const name = (quiet && !held ? toldKeyOf(widgetId, armedCoords) : undefined) ?? key
+      const sub = held || own ? { ...armedCoords, ...(held ? { held } : {}), ...(own ? { key: name } : {}) } : { ...armedCoords }
+      return this.list.part(sub, widgetId, bodyOnly)
     })
   }
 
-  /**
-   * The list cut to snowplow's limits, saying what was left out: a part that is not in the list gets no events. An entry is ~170-450 B, so the default 16 KiB holds about 45 of them, far under 512: the byte limit bites
-   * first. `held` is part of what snowplow measures (~45 B an entry), so the cut is made with it in.
-   */
-  private fit(coords: SubscribedCoords[], limits: LiveListLimits, keysCount: boolean): { list: SubscribedCoords[]; cause?: 'bytes' | 'entries' } {
-    const fitted = this.cut(coords, limits, keysCount)
-    if (fitted.cause) {
-      const limit = fitted.cause === 'bytes' ? `${limits.bytes}-byte` : `${limits.entries}-entry`
-      console.warn(`[live-refresh] subscription truncated by the ${limit} cap: ${fitted.list.length} of ${coords.length} armed widgets are subscribed; the remaining ${coords.length - fitted.list.length} get no events`)
-    }
-    return fitted
-  }
-
-  private cut(coords: SubscribedCoords[], limits: LiveListLimits, keysCount: boolean): { list: SubscribedCoords[]; cause?: 'bytes' | 'entries' } {
-    return cutLiveList(coords, limits, keysCount, (coord, key) => this.withKey(coord, key))
-  }
-
-  /** `coord` with this key or none, still known as one whose extras stay out of a URL. */
-  private withKey(coord: SubscribedCoords, key: string | undefined): SubscribedCoords {
-    if (coord.key === key) { return coord }
-    const { key: had, ...rest } = coord
-    void had
-    const next: SubscribedCoords = key === undefined ? rest : { ...rest, key }
-    this.partOf.set(next, this.partOf.get(coord)!)
-    if (this.transport.staysOutOfUrl(coord)) { this.transport.keepOutOfUrl(next) }
-    return next
+  /** The opening has its answer. Says whether the list has changed since it was sent. */
+  private opened(controller: AbortController): boolean {
+    if (this.opening?.controller !== controller) { return false }
+    const { changed } = this.opening
+    this.opening = undefined
+    return changed
   }
 
   private async stream(all: SubscribedCoords[], token: string, controller: AbortController, shorter?: LiveListLimits): Promise<void> {
-    const { cause, list: coords } = this.fit(all, shorter ?? this.limits, !shorter && this.namesLimits)
+    const { cause, list: coords } = this.list.fit(all, shorter ?? this.limits, !shorter && this.namesLimits)
     this.everyNamed = coords.every(({ key }) => key !== undefined)
-    this.listed.clear()
+    this.cutShort = cause !== undefined || (this.liveNamed && !this.everyNamed)
+    const stream: LiveStream = { afterGap: false, controller, heard: Date.now(), listed: new Map(), parts: new Map(), token }
+    const told = new Set<string>()
     /** The parts sent with a name, as they were sent. */
     const sent = new Map<string, SubscribedCoords>()
     coords.forEach((coord) => {
-      const widgetId = this.partOf.get(coord)
+      const widgetId = this.list.widgetOf(coord)
       if (coord.key === undefined || widgetId === undefined) { return }
-      this.listed.set(coord.key, (this.listed.get(coord.key) ?? new Set()).add(widgetId))
+      stream.listed.set(coord.key, (stream.listed.get(coord.key) ?? new Set()).add(widgetId))
+      const part = this.armed.get(widgetId)
+      stream.parts.set(widgetId, { coords: JSON.stringify(part?.coords), on: coord.key })
+      if (part?.quiet && coord.held === undefined && toldKeyOf(widgetId, part.coords) === coord.key) { told.add(widgetId) }
       sent.set(widgetId, coord)
     })
-    this.followed.sent(new Map([...sent].map(([widgetId, { key }]) => [widgetId, key!])))
+    this.followed.sent(new Map([...sent].map(([widgetId, { key }]) => [widgetId, key!])), told)
     let response: Response
     try {
-      response = await this.transport.open(this.baseUrl, coords, token, controller.signal)
+      response = await this.list.transport.open(this.baseUrl, coords, token, controller.signal)
     } catch {
+      this.opened(controller)
+      // The next try sends the list as it is by then.
       this.scheduleRetry(controller)
       return
     }
+    const changed = this.opened(controller)
     if (response.status === 401) {
       // The end this tab itself began answers its own stream 401: no dialog, no retry.
       if (isSessionEnding()) { return }
       // Nothing is subscribed: the next arm or disarm sends the list again, whatever it holds.
-      if (this.controller === controller) { this.live = undefined }
+      if (this.controller === controller) {
+        this.live = undefined
+        this.closeOpen()
+        this.gap = true
+      }
       // An expired token is not a transport fault, and treating it as one is why the gateway saw
       // 553 edge rejections in a single window: every attempt re-presents the SAME dead token,
       // fails, and backs off to the 30 s ceiling — forever, with no path back to a live stream.
@@ -597,6 +559,7 @@ export class RefreshManager {
     const answered = response.ok || response.status === 413 || response.status === 400
     // Closed meanwhile: another opening has taken its place, and that one's answer is the one that counts.
     if (controller.signal.aborted) { return }
+    if (changed) { this.scheduleReconnect() }
     const saysKey = answered && this.takesKey.answered(response.headers)
     // A server without the word, reached where one with it was expected. It names the parts by its own keys, which only its own
     // answers tell: every part is read, and keys count again, so the next change re-opens.
@@ -605,11 +568,12 @@ export class RefreshManager {
     if (answered && this.liveNamed && !saysKey) {
       this.liveNamed = false
       this.followed.clear()
-      this.revalidateArmed()
-      this.scheduleReconnect(Math.min(RECONNECT_BACKOFF_MAX_MS, RECONNECT_DEBOUNCE_MS * 2 ** this.namesLost))
+      this.revalidation.start([...new Set([...this.armed.keys()].map(readOf))])
+      this.scheduleReconnect(Math.min(NAMES_LOST_MAX_MS, RECONNECT_DEBOUNCE_MS * 2 ** this.namesLost))
       this.namesLost += 1
       if (!response.ok) {
         this.live = undefined
+        this.backToOpen(controller)
         this.limits = liveLimitsOf(response.headers)
         this.namesLimits = namesBothLimits(response.headers)
         console.warn(`[live-refresh] this snowplow does not take the names in the list (${response.status}): sending it once more without them`)
@@ -629,7 +593,7 @@ export class RefreshManager {
     if (!shorter && (response.status === 413 || response.status === 400)) {
       const retry = response.status === 413 ? this.limits : DEFAULT_LIVE_LIMITS
       // Only with a list that is really shorter, by its parts or by their names: the same one would get the same answer.
-      if (bytesOfList(this.cut(all, retry, false).list) < bytesOfList(coords)) {
+      if (bytesOfList(this.list.cut(all, retry, false).list) < bytesOfList(coords)) {
         console.warn(`[live-refresh] snowplow refused a list of ${coords.length} entries (${response.status}): sending a shorter one once`)
         await this.stream(all, token, controller, retry)
         return
@@ -639,6 +603,7 @@ export class RefreshManager {
     if (response.status === 413) {
       console.warn(`[live-refresh] snowplow refused the list as too long (413): none of the ${all.length} armed widgets is subscribed. Not retrying this set; the next navigation or widget change will re-subscribe.`)
       this.onList?.({ armed: all.length, cause: 'refused', subscribed: 0 })
+      this.backToOpen(controller)
 
       return
     }
@@ -660,6 +625,7 @@ export class RefreshManager {
       // tries again naturally. A latch would leave a page dead after its cause had cleared.
       //
       this.onList?.({ armed: all.length, cause: 'refused', subscribed: 0 })
+      this.backToOpen(controller)
       // The server's message is read only to SAY which one it was. Nothing branches on it —
       // parsing prose for control flow is how this would rot.
       void response.text().then((detail) => {
@@ -676,7 +642,7 @@ export class RefreshManager {
     }
     const named = liveLimitsOf(response.headers)
     // Not after a second try: a longer list was just refused, and opening it again would go round for ever.
-    const fuller = shorter ? undefined : this.cut(all, named, namesBothLimits(response.headers)).list
+    const fuller = shorter ? undefined : this.list.cut(all, named, namesBothLimits(response.headers)).list
     const names = (list: SubscribedCoords[]) => list.filter(({ key }) => key !== undefined).length
     const longer = !!fuller && ((cause !== undefined && fuller.length > coords.length) || (!this.namesLimits && names(fuller) > names(coords)))
     this.limits = named
@@ -685,34 +651,72 @@ export class RefreshManager {
     // The server takes more than was sent: open again with the longer list. The limits are stored now, so only once.
     if (longer) { this.reopen() }
     // Connected cleanly — reset the reconnect backoff.
-    this.retryAttempt = 0
+    this.retry.connected()
     if (this.liveNamed) { this.namesLost = 0 }
     // Frames published while we were disconnected are GONE: the server keeps no replay and the
     // handler sends no ids, so nothing will re-deliver them. Re-validate what we had armed.
     // Where the parts went with their names, snowplow has compared what each holds and sends an event for those that are behind.
     if (this.revalidateOnConnect) {
       this.revalidateOnConnect = false
-      if (!this.liveNamed) { this.revalidateArmed() }
+      if (!this.liveNamed) { this.revalidation.start([...new Set([...this.armed.keys()].map(readOf))]) }
     }
-    this.readUncompared(sent)
+    const before = this.open
+    if (before && Date.now() - before.heard > KEEPALIVES_MISSED * KEEPALIVE_MS) { this.gap = true }
+    stream.afterGap = this.gap
+    stream.heard = Date.now()
+    this.open = stream
+    if (before && before.controller !== controller) { before.controller.abort() }
+    this.readUncompared(sent, before)
+    this.gap = false
 
-    await readRefreshEvents(response.body, (name, follows) => { this.dispatchRefresh(name, follows) })
+    await readRefreshEvents(response.body, (name, follows) => {
+      this.dispatchRefresh(name, follows, stream)
+    }, () => {
+      stream.heard = Date.now()
+    })
     // Stream closed (server idle-close / network). Reconnect unless we intentionally aborted.
     this.scheduleRetry(controller)
   }
 
+  /** The opening was refused for good: the stream that is still open is the newest again, so its end is noticed. */
+  private backToOpen(controller: AbortController): void {
+    if (this.controller === controller && this.open) { this.controller = this.open.controller }
+  }
+
+  /** Whether the stream before this one followed the part up to now, for the answer it has. */
+  private wasFollowed(widgetId: string, before: LiveStream | undefined): boolean {
+    const was = before?.parts.get(widgetId)
+    const part = this.armed.get(widgetId)
+    return !this.gap && !!was && !!part && was.on !== FOLLOWS_NONE && was.coords === JSON.stringify(part.coords) && (part.quiet || was.on === part.key)
+  }
+
   /**
-   * Snowplow has compared what was SENT. A part that was being read meanwhile, or has another answer by now, or whose answer
-   * had no digest to send, is read once by ourselves. So is one whose last read got no answer: what snowplow compares is
-   * the answer before that one, so it may well have nothing to report.
+   * Snowplow has compared what was SENT. A part that was being read meanwhile, or has another answer by now, is read once by
+   * ourselves, unless the stream `before` this one followed it all the time. A part whose answer has no digest is read once
+   * after it is listed (isOwedRead), and again only after a gap, or at the next opening when a stage of its answer failed. Under a name of our own snowplow always sends one event for
+   * it when the stream opens, and that event is its read. So is one read whose last read got no answer: what snowplow
+   * compares is the answer before that one, so it may well have nothing to report.
    */
-  private readUncompared(sent: Map<string, SubscribedCoords>): void {
+  private readUncompared(sent: Map<string, SubscribedCoords>, before: LiveStream | undefined): void {
     const reads = new Set<string>()
-    sent.forEach(({ held }, widgetId) => {
+    sent.forEach((coord, widgetId) => {
+      const { held } = coord
       const part = this.armed.get(widgetId)
       // One that is read on after failing has a next read of its own already.
-      if (!part || this.readOn.has(widgetId) || this.queue.includes(readOf(widgetId))) { return }
-      if (held === undefined || this.isReading(widgetId) || getHeldDigest(widgetId, part.key, true) !== held) { reads.add(readOf(widgetId)) }
+      if (!part || this.readOn.has(widgetId) || this.reads.isQueued(readOf(widgetId))) { return }
+      const has = getHeldDigest(widgetId, part.key, true)
+      if (held === undefined && has === undefined) {
+        if (isOwnName(coord) || (!this.gap && !isOwedRead(widgetId))) { return }
+        // Back on the page, which reads it itself: that is the read it is owed.
+        if (isBackUnread(widgetId) && this.isReading(widgetId)) { return }
+        // A stage of it failed, and it is being read: that answer decides. A page that loads opens the stream many times.
+        if (!this.gap && isFailedInPart(widgetId) && this.isReading(widgetId)) { return }
+        this.noteOwedRead(widgetId, this.gap)
+        reads.add(readOf(widgetId))
+        return
+      }
+      if (this.wasFollowed(widgetId, before)) { return }
+      if (this.isReading(widgetId) || has !== held) { reads.add(readOf(widgetId)) }
     })
     if (this.liveNamed) {
       this.armed.forEach((_part, widgetId) => {
@@ -720,67 +724,21 @@ export class RefreshManager {
         if (isReadUnanswered(widgetId) && !this.isReading(widgetId) && !this.readOn.has(widgetId) && !this.readOn.has(widget)) { reads.add(widget) }
       })
     }
-    reads.forEach((widgetId) => { this.enqueueRefetch(widgetId, false) })
-  }
-
-  /**
-   * Re-fetch every armed widget once, spread over W = min(30 s, N × 300 ms).
-   *
-   * The cap (MAX_INFLIGHT_REFETCH) bounds how many run AT ONCE; this bounds how fast they ARRIVE.
-   * Both are needed and they are not substitutes: without the spread a fleet that reconnects
-   * together delivers its whole re-validation in one instant, six-at-a-time per tab but all tabs
-   * at the same instant. Jitter on the backoff alone is a sub-second window and does not
-   * meaningfully de-phase that.
-   *
-   * These go through the SAME queue as frame-driven refetches, with fromFrame=false: a 404 during
-   * re-validation is not evidence of a delete (we may simply have reconnected mid-rollout), so it
-   * must stay retryable.
-   */
-  private revalidateArmed(): void {
-    this.clearRevalidateTimers()
-    const ids = [...new Set([...this.armed.keys()].map(readOf))]
-    if (ids.length === 0) { return }
-    const spread = Math.min(REVALIDATE_SPREAD_MS, ids.length * 300)
-    // Jittered per widget, not an evenly-spaced ramp. A ramp de-phases widgets WITHIN a tab but
-    // leaves every tab firing on the same grid, so a fleet that reconnected together still
-    // arrives in synchronised pulses — the very thing the spread exists to prevent, at finer
-    // granularity. Each widget takes an independent offset in [0, spread).
-    ids.forEach((widgetId) => {
-      this.revalidateTimers.push(setTimeout(() => {
-        this.enqueueRefetch(widgetId, false)
-      }, Math.round(Math.random() * spread)))
-    })
-  }
-
-  private clearRevalidateTimers(): void {
-    this.revalidateTimers.forEach((timer) => { clearTimeout(timer) })
-    this.revalidateTimers = []
+    reads.forEach((widgetId) => { this.reads.add(widgetId, false) })
   }
 
   private scheduleRetry(controller: AbortController, retryAfter?: number): void {
-    // Only the current, non-aborted stream may schedule a reconnect.
-    if (controller.signal.aborted || this.controller !== controller) { return }
-    if (this.retryTimer) { return }
-    // A retry means the stream genuinely dropped (transport error or server idle-close), so the
-    // next connect owes the armed set a re-validation. Set here, NOT in scheduleReconnect.
-    this.revalidateOnConnect = true
-    const base = Math.min(RECONNECT_BACKOFF_BASE_MS * 2 ** this.retryAttempt, RECONNECT_BACKOFF_MAX_MS)
-    // ±25 % so a fleet that dropped together does not retry in lockstep.
-    const own = Math.round(base * (1 - RECONNECT_BACKOFF_JITTER + Math.random() * 2 * RECONNECT_BACKOFF_JITTER))
-    const delay = delayHonouring(own, retryAfter)
-    this.holdUntil = retryAfter === undefined ? 0 : Date.now() + delay
-    this.retryAttempt += 1
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = undefined
-      this.connect()
-    }, delay)
-  }
-
-  private clearRetryTimer(): void {
-    if (this.retryTimer) {
-      clearTimeout(this.retryTimer)
-      this.retryTimer = undefined
+    if (controller.signal.aborted) { return }
+    // The open stream has broken off, perhaps while the next one is on its way.
+    if (this.open?.controller === controller) {
+      this.open = undefined
+      this.gap = true
     }
+    // With no stream open, the next connect owes the armed set a re-validation: what happens now reaches nobody.
+    // Set here, NOT in scheduleReconnect. An opening that failed beside an open stream has cost nothing.
+    if (!this.open) { this.revalidateOnConnect = true }
+    // Only the newest opening may schedule a reconnect.
+    if (this.controller === controller) { this.retry.later(retryAfter) }
   }
 
   private clearReconnectTimer(): void {
@@ -793,10 +751,12 @@ export class RefreshManager {
   /** The click on Sign out: close the stream and every timer that would reopen it. `connect` then refuses to open another. */
   stopForSessionEnd(): void {
     this.controller?.abort()
+    this.closeOpen()
     this.controller = undefined
+    this.opening = undefined
     this.clearReconnectTimer()
-    this.clearRetryTimer()
-    this.clearRevalidateTimers()
+    this.retry.clear()
+    this.revalidation.clear()
     this.followed.clear()
     this.readOn.clear()
     this.reports.clear()
@@ -806,29 +766,28 @@ export class RefreshManager {
   forgetKeys(): void {
     this.person += 1
     this.followed.clear()
+    forgetUndigested()
     this.namesLimits = false
   }
 
   /** Test-only: tear down timers + the stream and forget all state. */
   reset(): void {
     this.controller?.abort()
+    this.closeOpen()
     this.controller = undefined
+    this.opening = undefined
+    this.gap = false
+    this.cutShort = false
     this.clearReconnectTimer()
-    this.clearRetryTimer()
-    this.clearRevalidateTimers()
+    this.retry.clear()
+    this.revalidation.clear()
     this.followed.clear()
     this.readOn.clear()
     this.reports.clear()
     this.armed.clear()
     this.keyToWidgets.clear()
-    this.refetchById.clear()
-    this.eventTriggered.clear()
-    this.queue.length = 0
-    this.running.clear()
-    this.again.clear()
-    this.inFlight = 0
-    this.retryAttempt = 0
-    this.holdUntil = 0
+    this.reads.clear()
+    this.retry.reset()
     this.revalidateOnConnect = false
     this.limits = DEFAULT_LIVE_LIMITS
     this.namesLimits = false
@@ -836,10 +795,8 @@ export class RefreshManager {
     this.liveNamed = false
     this.everyNamed = false
     this.namesLost = 0
-    this.listed.clear()
     this.takesKey.reset()
     this.askToken = undefined
-    this.parked.clear()
     this.onList = undefined
     this.credential = undefined
   }
@@ -876,6 +833,9 @@ export const isWidgetArmed = (widgetId: string): boolean => refreshManager.isArm
  * See RefreshManager.isEventTriggered for why a 404 means different things on the two paths.
  */
 export const wasRefetchEventTriggered = (widgetId: string): boolean => refreshManager.isEventTriggered(widgetId)
+
+/** Whether the read that runs for this widget may be answered with an older response of an outside service: see RefreshManager.takeOlderResponse. */
+export const takeOlderResponse = (widgetId: string): boolean => refreshManager.takeOlderResponse(widgetId)
 
 /** Whether this widget's failed reads are repeated by the manager (ReadOn): each is then one request. */
 export const isReadRepeated = (widgetId: string): boolean => refreshManager.isReadOn(widgetId)

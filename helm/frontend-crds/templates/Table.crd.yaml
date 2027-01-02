@@ -1922,6 +1922,9 @@ spec:
                     fitContent:
                       description: 'Fit columns to the container instead of horizontal-scrolling: a wide cell ellipsis-truncates (full text on hover) rather than pushing a scrollbar.'
                       type: boolean
+                    hidden:
+                      description: 'true: the table is not drawn at all, with no frame and no gap.'
+                      type: boolean
                     pagination:
                       description: antd Table pagination config (subproperties mirror antd).
                       properties:

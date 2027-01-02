@@ -179,3 +179,18 @@ describe('collapsing hands focus to the toggle (X4 K3)', () => {
     expect(toggleButton().getAttribute('aria-pressed')).toBe('false')
   })
 })
+
+describe('the open rail and its message box have names of their own', () => {
+  it('the rail is a landmark named after the assistant, licensed or locked', () => {
+    render(<Shell initiallyOpen />)
+    expect(screen.getByRole('complementary', { name: 'Agentiko' })).toBe(rail())
+    cleanup()
+    render(<Shell initiallyOpen licensed={false} />)
+    expect(screen.getByRole('complementary', { name: 'Agentiko' })).toBe(rail())
+  })
+
+  it('the message box is named, whatever its placeholder says', () => {
+    render(<Shell initiallyOpen />)
+    expect(screen.getByRole('textbox', { name: 'Message to Agentiko' })).toBe(screen.getByPlaceholderText('Ask Agentiko anything…'))
+  })
+})

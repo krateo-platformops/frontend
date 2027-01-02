@@ -24,9 +24,10 @@ import { Button, Radio, Switch } from 'antd'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import DismissButton from '../../components/DismissButton'
+import ScrollRegion from '../../components/ScrollRegion'
 import { t, useTranslation } from '../../i18n'
 
-import type { ResourceNode } from './architecture'
+import { ARCHITECTURE_TEMPLATE_PATH, type ResourceNode } from './architecture'
 import styles from './BlueprintBuilder.module.css'
 import type { EdgeOp, EdgePlan } from './planEdge'
 import { readinessOptions, type StatusRead } from './readinessOptions'
@@ -184,7 +185,7 @@ export const WhatJustHappened = ({ edge, onDone }: { edge: AcceptedEdge; onDone:
       <div className={styles.section} data-testid='what-just-happened'>
         {/* eslint-disable-next-line no-restricted-syntax -- a file path in the chart, the name of the file the entry is read from */}
         <Field label='templates/architecture.yaml'>
-          <pre className={styles.entry}>{edge.entry}</pre>
+          <ScrollRegion as='pre' className={styles.entry} label={ARCHITECTURE_TEMPLATE_PATH}>{edge.entry}</ScrollRegion>
         </Field>
         {edge.lines.map((line) => (
           <Field key={line.path} label={line.path}>

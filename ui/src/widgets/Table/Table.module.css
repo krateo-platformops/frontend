@@ -126,7 +126,10 @@
 
   /* A pointer drag must not scroll the page on touch screens. */
   touch-action: none;
-  width: 8px;
+
+  /* As wide as a pointer needs (WCAG 2.5.8). Only its last 8px are the handle's alone: over the rest, where the title and the sort arrow
+     are, a drag resizes and a press still sorts (TableResizableHeaderCell `GRIP`). */
+  width: 24px;
   z-index: 1;
 }
 
@@ -168,6 +171,11 @@
    the controls inside it keep their own. */
 .actionsCell {
   cursor: default;
+}
+
+/* The menu button fills the room this cell's padding gives it (Table.tsx `onCell`): no overhang at its sides. */
+.actionsCell:global(.ant-table-cell) :global(.ant-btn.ant-btn-sm.ant-btn-icon-only) {
+  margin-inline: 0;
 }
 
 /* A control sitting on the text baseline adds the descender gap beneath it, and the row grew 1.8px
@@ -370,6 +378,10 @@
   font-size: var(--krateo-text-label-sm);
   height: auto;
   padding: 0 var(--spacing-xs);
+
+  /* A control of its own, over the column's resize handle where the two meet. */
+  position: relative;
+  z-index: 2;
 }
 
 /* `dimEmpty`: a cell that holds no value (the em dash) in the muted ink, so a column of mostly nothing recedes. */

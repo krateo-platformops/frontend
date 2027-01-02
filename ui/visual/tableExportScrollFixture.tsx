@@ -3,7 +3,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 import type { Fixtures } from './harness'
 
 /**
- * `?fixture=table-export-scroll&width=<n>`: an exportable Table wider than its box (a long text column, tags and a numeric column), once plain and
+ * `?fixture=table-export-scroll&width=<n>[&resizable=1]`: an exportable Table wider than its box (a long text column, tags and a numeric column), once plain and
  * once with a row-actions column. tableExportScroll.spec.ts scrolls it sideways and checks the download control stays on screen.
  */
 const text = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
@@ -41,13 +41,13 @@ const table = (testId: string, lang: 'en' | 'it', extra: Partial<TableWidgetData
   </div>
 )
 
-export const tableExportScroll = (width: number, lang: 'en' | 'it' = 'en') => (
+export const tableExportScroll = (width: number, lang: 'en' | 'it' = 'en', resizable = false) => (
   <div style={{ width }}>
-    {table('plain', lang, {})}
-    {table('with-actions', lang, { actions: { navigate: [{ id: 'open', path: '/x', type: 'navigate' }] }, rowActions: [{ actionId: 'open', label: 'Open' }] } as never)}
+    {table('plain', lang, { resizableColumns: resizable })}
+    {table('with-actions', lang, { actions: { navigate: [{ id: 'open', path: '/x', type: 'navigate' }] }, resizableColumns: resizable, rowActions: [{ actionId: 'open', label: 'Open' }] } as never)}
   </div>
 )
 
 export const fixtures: Fixtures = {
-  'table-export-scroll': (params) => tableExportScroll(Number(params.get('width') ?? 600), params.get('lang') === 'it' ? 'it' : 'en'),
+  'table-export-scroll': (params) => tableExportScroll(Number(params.get('width') ?? 600), params.get('lang') === 'it' ? 'it' : 'en', params.has('resizable')),
 }

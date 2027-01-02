@@ -26,10 +26,11 @@
  * token, and the live preview already shows that message. Validating here would mean
  * re-implementing jq in the browser to produce a worse answer than the one already on the wire.
  */
-import { Alert, AutoComplete, Button, Form, Input, Modal, Radio, Select, Space, Tabs, Typography } from 'antd'
-import { useEffect, useMemo, useState } from 'react'
+import { Alert, AutoComplete, Button, Form, Input, Modal, Radio, Select, Space, Typography } from 'antd'
+import { useEffect, useId, useMemo, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import TabBar from '../../components/TabBar'
 import { useTranslation } from '../../i18n'
 
 import { draftActions } from './objectTree'
@@ -70,6 +71,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
   widgetYaml: string
 }): React.ReactNode => {
   const { t, tRich } = useTranslation()
+  const ids = { filter: useId(), name: useId(), steps: useId() }
   const inDraft = useMemo(() => draftActions(files), [files])
   const { initial: initialPath, paths: dataPaths } = useMemo(() => dataPathsFor(widgetKindOf(widgetYaml)), [widgetYaml])
   const [mode, setMode] = useState<'existing' | 'new'>('existing')
@@ -156,18 +158,21 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
   const stepRow = (step: ActionStep, index: number) => (
     <Space.Compact key={index} style={{ display: 'flex', marginBottom: 'var(--spacing-sm)' }}>
       <Input
+        aria-label={t('app.page.data.step-name-aria', { index: index + 1 })}
         onChange={(event) => setSteps(steps.map((each, i) => (i === index ? { ...each, name: event.target.value } : each)))}
         placeholder={t('app.page.data.step-name-placeholder')}
         style={{ width: 140 }}
         value={step.name}
       />
       <Input
+        aria-label={t('app.page.data.step-path-aria', { index: index + 1 })}
         onChange={(event) => setSteps(steps.map((each, i) => (i === index ? { ...each, path: event.target.value } : each)))}
         placeholder={t('app.page.data.step-path-placeholder')}
         value={step.path}
       />
       <Select
         allowClear
+        aria-label={t('app.page.data.step-after-aria', { index: index + 1 })}
         onChange={(value: string | undefined) => setSteps(steps.map((each, i) => (i === index ? { ...each, dependsOn: value } : each)))}
         options={steps.slice(0, index).map((prior) => ({ label: t('app.page.data.after', { name: prior.name || '…' }), value: prior.name }))}
         placeholder={t('app.page.data.runs-first')}
@@ -180,7 +185,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
   return (
     <Modal cancelButtonProps={dismissButtonProps} okText={t('app.page.data.ok')} onCancel={onCancel} onOk={submit} open={open} title={t('app.page.data.title', { name: widgetName })} width={860}>
       {error ? <Alert message={error} showIcon style={{ marginBottom: 'var(--spacing-smd)' }} type='error' /> : null}
-      <Tabs
+      <TabBar
         items={[
           {
             children: (
@@ -226,24 +231,29 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                   </>
                 ) : (
                   <Form layout='vertical'>
-                    <Form.Item label={t('app.page.bind.name')} required>
-                      <Input onChange={(event) => setName(event.target.value)} placeholder={t('app.page.data.new-name-placeholder')} value={name} />
+                    <Form.Item htmlFor={ids.name} label={t('app.page.bind.name')} required>
+                      <Input id={ids.name} onChange={(event) => setName(event.target.value)} placeholder={t('app.page.data.new-name-placeholder')} value={name} />
                     </Form.Item>
                     <Form.Item
                       help={t('app.page.data.steps-help')}
-                      label={t('app.page.data.steps')}
+                      label={<span id={ids.steps}>{t('app.page.data.steps')}</span>}
                       required
                     >
-                      {steps.map(stepRow)}
-                      <Button onClick={() => setSteps([...steps, blankStep()])} size='small'>{t('app.page.data.add-step')}</Button>
+                      {/* Several fields under one label: the label names the group, each field names itself. */}
+                      <div aria-labelledby={ids.steps} role='group'>
+                        {steps.map(stepRow)}
+                        <Button onClick={() => setSteps([...steps, blankStep()])} size='small'>{t('app.page.data.add-step')}</Button>
+                      </div>
                     </Form.Item>
                     <Form.Item
                       help={t('app.page.data.filter-help')}
+                      htmlFor={ids.filter}
                       label={t('app.page.data.filter')}
                       required
                     >
                       <Input.TextArea
                         autoSize={{ maxRows: 16, minRows: 6 }}
+                        id={ids.filter}
                         onChange={(event) => setFilter(event.target.value)}
                         // eslint-disable-next-line no-restricted-syntax -- a jq module sample, code the person types, not prose
                         placeholder={'include "quantity";\n{ items: [ .pods.items[] | { … } ] }'}

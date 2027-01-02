@@ -18,8 +18,12 @@
  * The same boundary resets the page's DEFAULT extras (context/PageDefaultsContext): inside a drawer or modal
  * the row's extras apply and the page's defaulted Selects neither feed nor are read, so a row's drawer never
  * reads the page's `month=<default>`. One place, so the drawer and the modal cannot differ.
+ *
+ * A FLEX ITEM can hand its child extras too (`items[].extras`, ItemExtrasProvider): the same envelope, the same precedence and
+ * the same reach (the child and everything under it). It is part of the page, not a page of its own, so it resets nothing, and
+ * it ADDS to the extras it stands in (a drawer's): of two values for one key the nearer one wins.
  */
-import { createContext, type ReactNode, useContext } from 'react'
+import { createContext, type ReactNode, useContext, useMemo } from 'react'
 
 import { PageActionExtrasReset } from './PageActionExtrasContext'
 import { PageDefaultsReset } from './PageDefaultsContext'
@@ -37,3 +41,11 @@ export const WidgetExtrasProvider = ({ children, extras }: { children: ReactNode
 )
 
 export const useScopeExtras = (): Readonly<Record<string, unknown>> => useContext(WidgetExtrasContext)
+
+export const ItemExtrasProvider = ({ children, extras }: { children: ReactNode; extras: Readonly<Record<string, string>> }) => {
+  const outer = useScopeExtras()
+  // One object while the values are the same: a container that is read again with the same answer re-keys nothing below it.
+  const written = JSON.stringify(extras)
+  const value = useMemo(() => ({ ...outer, ...JSON.parse(written) as Record<string, string> }), [outer, written])
+  return <WidgetExtrasContext.Provider value={value}>{children}</WidgetExtrasContext.Provider>
+}

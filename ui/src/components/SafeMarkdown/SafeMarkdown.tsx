@@ -12,8 +12,10 @@
 import { isValidElement, type ReactNode } from 'react'
 import { default as ReactMarkdown, defaultUrlTransform, type Components, type Options } from 'react-markdown'
 
+import { useTranslation } from '../../i18n'
 import { portalRoute } from '../Agentiko/portalRoute'
 import { AppPathLink, isAppPath } from '../AppLink/AppLink'
+import ScrollRegion from '../ScrollRegion'
 
 /** A raster picture inlined in the text. SVG is refused: it can carry script and external references. */
 const isDataImage = (src: string | undefined): src is string => !!src && /^data:image\/(?!svg)[a-z0-9.+-]+[;,]/i.test(src)
@@ -89,12 +91,18 @@ export const SafeImage = ({ alt, src }: { alt?: string; src?: string | Blob }) =
   )
 }
 
+/** A fenced block, named and reachable by keyboard while it scrolls (ScrollRegion). */
+export const SafePre = ({ children }: { children?: ReactNode }) => {
+  const { t } = useTranslation()
+  return <ScrollRegion as='pre' label={t('app.common.code-block.name')}>{children}</ScrollRegion>
+}
+
 /** react-markdown drops `data:` addresses; a picture inlined in the text keeps its own, nothing else changes. */
 const urlTransform: NonNullable<Options['urlTransform']> = (url, key, node) =>
   (key === 'src' && node.tagName === 'img' && isDataImage(url) ? url : defaultUrlTransform(url))
 
 export const SafeMarkdown = ({ components, ...options }: Options) => {
-  const merged: Components = { a: SafeLink, img: SafeImage, ...components }
+  const merged: Components = { a: SafeLink, img: SafeImage, pre: SafePre, ...components }
   return <ReactMarkdown {...options} components={merged} urlTransform={urlTransform} />
 }
 

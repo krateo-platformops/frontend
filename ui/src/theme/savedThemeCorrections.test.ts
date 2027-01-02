@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { contrastRatio, opaqueOver } from './contrast'
 import { scaleSize } from './themeFontScale'
-import { deriveNeutrals, readableNav, tierOf } from './themeNeutrals'
+import { deriveNeutrals, EDGED_CONTROLS, readableNav, tierOf } from './themeNeutrals'
 import { getAntdTheme, savedBeyondStock, type ThemeSeeds } from './themeSeeds'
 import { color, colorDark, typography, type ThemeMode } from './tokens'
 
@@ -49,6 +49,31 @@ describe('the text tiers', () => {
   it('no text saved: the tiers stay the stock ones', () => {
     expect(deriveNeutrals('light', { colorBgLayout: '#eef2f5' })).toBeUndefined()
     expect(deriveNeutrals('light', { colorBorder: '#d5dde3' })!.token).toEqual({})
+  })
+})
+
+describe('a field or a tick box is found by its edge: 3:1 on the card and on the page (WCAG 1.4.11)', () => {
+  it.each([
+    ['light', LIGHT_SET, 'every colour saved'],
+    ['dark', EXAMPLE, 'every colour saved'],
+    ['light', { colorText: '#2b2410' }, 'the text alone'],
+    ['dark', { colorText: '#dddddd' }, 'the text alone'],
+    ['light', { colorBgContainer: '#f4efe6' }, 'the card alone'],
+    ['dark', { colorBgContainer: '#16202a' }, 'the card alone'],
+    ['light', { colorBorder: '#e6d8b8' }, 'the border alone'],
+    ['dark', { colorBorder: '#34444f' }, 'the border alone'],
+    ['light', { colorBgLayout: '#c8c8c8' }, 'the page alone, too deep for the stock edge'],
+    ['light', { colorBgLayout: '#c8c8c8', colorBorder: '#a0a0a0' }, 'that page and the border'],
+    ['light', { colorPrimary: '#3db8a8' }, 'the primary alone'],
+  ] as Array<[ThemeMode, ThemeSeeds, string]>)('%s, %j (%s)', (mode, seeds) => {
+    const palette = mode === 'dark' ? colorDark : color
+    const grounds = [opaqueOver(seeds.colorBgContainer ?? palette.panelbg, '#FFFFFF'), opaqueOver(seeds.colorBgLayout ?? palette.background, '#FFFFFF')]
+    const components = getAntdTheme(mode, seeds).components as Record<string, { colorBorder?: string }>
+    EDGED_CONTROLS.forEach((control) => {
+      const edge = components[control].colorBorder
+      expect(edge, `${control} has an edge of its own`).toBeDefined()
+      grounds.forEach((ground) => expect(contrastRatio(edge!, ground), `${control}: ${edge} on ${ground}`).toBeGreaterThanOrEqual(3))
+    })
   })
 })
 

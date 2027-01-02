@@ -43,8 +43,8 @@ describe('Tabs — the overflow button is not a child of the tablist', () => {
     // The patch finds the button by the id rc-tabs derives from the `id` prop. If an antd / rc-tabs upgrade
     // stops rendering a button under `<id>-more`, the effect silently does nothing: fail here instead.
     const more = container.querySelector('button[aria-haspopup="listbox"]')
-    expect(more, 'rc-tabs no longer renders its overflow button: Tabs.tsx patch needs replacing').not.toBeNull()
-    expect(more?.id, 'the button is no longer named <id>-more: Tabs.tsx cannot find it').toMatch(/-more$/)
+    expect(more, 'rc-tabs no longer renders its overflow button: the TabBar patch needs replacing').not.toBeNull()
+    expect(more?.id, 'the button is no longer named <id>-more: TabBar cannot find it').toMatch(/-more$/)
     expect(container.querySelector('[role="tablist"]')?.contains(more)).toBe(true)
     expect(more!.getAttribute('aria-hidden')).toBe('true')
     expect(more!.getAttribute('tabindex')).toBe('-1')

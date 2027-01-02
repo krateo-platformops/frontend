@@ -1,5 +1,5 @@
 import { fetchWithTimeout } from './actionFetch'
-import { buildRefreshCoords, REFRESH_HEADER_CLASS, REFRESH_HEADER_KEY, refreshManager, type RefreshCoords } from './refreshSse'
+import { buildRefreshCoords, forgetPart, recordRefreshHeaders, REFRESH_HEADER_CLASS, REFRESH_HEADER_KEY, refreshManager, type RefreshCoords } from './refreshSse'
 import type { ActionContext } from './useHandleActions'
 
 /**
@@ -83,17 +83,13 @@ export interface AwaitHandle {
 const CALL_PREFIX = '/call?'
 let counter = 0
 
-const watchWithManager = (coords: RefreshCoords, key: string, refetch: () => unknown): (() => void) => {
-  counter += 1
-
-  return refreshManager.arm(`await:${counter}`, coords, key, refetch)
-}
-
-type Answered = { cls: string | null; key: string | null; ok: true; path: string; value: unknown }
+type Answered = { cls: string | null; headers: Headers; key: string | null; ok: true; path: string; value: unknown }
 type Failed = { ok: false; reason: 'bad-setup' | 'read-failed' }
 
 export const startAwait = (spec: AwaitSpec, values: Record<string, unknown>, deps: AwaitDeps, hooks: AwaitHooks): AwaitHandle => {
-  const watch = deps.watch ?? watchWithManager
+  counter += 1
+  const part = `await:${counter}`
+  const watch = deps.watch ?? ((coords: RefreshCoords, key: string, refetch: () => unknown) => refreshManager.arm(part, coords, key, refetch))
   let finished = false
   let lastRead: unknown
   let release: (() => void) | undefined
@@ -116,6 +112,7 @@ export const startAwait = (spec: AwaitSpec, values: Record<string, unknown>, dep
     finished = true
     release?.()
     release = undefined
+    forgetPart(part)
     resolveOutcome(result)
   }
 
@@ -138,7 +135,7 @@ export const startAwait = (spec: AwaitSpec, values: Record<string, unknown>, dep
       })
       if (!res.ok) { return { ok: false, reason: 'read-failed' } }
 
-      return { cls: res.headers.get(REFRESH_HEADER_CLASS), key: res.headers.get(REFRESH_HEADER_KEY), ok: true, path: resolved, value: JSON.parse(await res.text()) as unknown }
+      return { cls: res.headers.get(REFRESH_HEADER_CLASS), headers: res.headers, key: res.headers.get(REFRESH_HEADER_KEY), ok: true, path: resolved, value: JSON.parse(await res.text()) as unknown }
     } catch (error) {
       console.error('[await] a read failed:', error)
 
@@ -188,6 +185,8 @@ export const startAwait = (spec: AwaitSpec, values: Record<string, unknown>, dep
       return null
     }
     lastRead = answer.value
+    // What this wait has seen, for the live list: snowplow compares it, so a change between this read and the opening of the stream is told.
+    recordRefreshHeaders(part, new URL(`http://x${answer.path}`).searchParams, answer.headers)
     let holds = true
     if (listWait) {
       const known = await factsOf(answer.value)

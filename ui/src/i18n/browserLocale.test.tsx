@@ -124,6 +124,12 @@ describe('the visitor\'s own choice (the language switch on sign-in and public p
 })
 
 describe('where the language switch sits', () => {
+  it('is in the page’s header, a landmark, and not beside every part a screen reader can list', () => {
+    browserSays(['en-GB'])
+    render(<BrowserLocale><main>page</main></BrowserLocale>)
+    expect(screen.getByRole('banner').contains(screen.getByRole('combobox', { name: 'Language' }))).toBe(true)
+  })
+
   // A CSS module is not laid out in jsdom, so what is checked is the rule itself: the switch is placed against the page's top corner and
   // scrolls away with it. `fixed` kept it on screen, over whatever the visitor scrolled under it.
   // vitest runs from the ui folder, where the source tree starts at src/.

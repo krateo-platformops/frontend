@@ -1,0 +1,4 @@
+/* The focus ring (index.css) drawn inward: the block stands inside panels and drawers that cut off what hangs over their edge. */
+.region:focus-visible {
+  outline-offset: -2px;
+}

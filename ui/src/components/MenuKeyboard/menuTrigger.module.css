@@ -1,0 +1,14 @@
+/* The icon button that opens a menu (a row's "…", a table's Export). A theme can draw antd's small icon button under the 24 by 24 a
+   pointer needs (WCAG 2.5.8; the portal's is 21px): the button is then 24px, and takes the room of the small one: nothing beside it moves,
+   wraps or grows. Where the theme's small button is 24px or more, it is drawn as antd draws it. */
+.trigger:global(.ant-btn.ant-btn-sm.ant-btn-icon-only) {
+  --menu-trigger-size: max(24px, var(--ant-control-height-sm));
+
+  height: var(--menu-trigger-size);
+  margin: calc(-0.5 * (var(--menu-trigger-size) - var(--ant-control-height-sm)));
+
+  /* A footer that caps its buttons at their container's width (ListView `.cardFootActions`) would cap this one at its own margin box. */
+  max-width: none;
+  min-width: var(--menu-trigger-size);
+  width: var(--menu-trigger-size);
+}

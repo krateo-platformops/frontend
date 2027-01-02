@@ -75,5 +75,6 @@ test('rowActionsDisplay: menu under an installed/update line: the kebab stays in
   const [card, box] = [await root.locator('.ant-card').boundingBox(), await foot.getByRole('button').boundingBox()]
   expect(box!.x + box!.width, 'inside the card').toBeLessThanOrEqual(card!.x + card!.width)
   expect(box!.x, 'at its end').toBeGreaterThan(card!.x + card!.width / 2)
+  expect(box!.width, 'wide enough for a pointer').toBeGreaterThanOrEqual(24)
   await expect(root).toHaveScreenshot('ListCardFoot-installed-menu.png')
 })

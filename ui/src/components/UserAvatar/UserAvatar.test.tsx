@@ -31,4 +31,15 @@ describe('UserAvatar', () => {
     expect(container.querySelector('img')).toBeNull()
     expect(screen.getByText('T')).toBeTruthy()
   })
+
+  it('a photo on its own is named after the person', () => {
+    render(<UserAvatar name='Ada Admin' src='https://example.test/a.png' />)
+    expect(screen.getByRole('img', { name: 'Ada Admin' })).toBeTruthy()
+  })
+
+  it('a photo beside the name is decoration: an empty alt, never a missing one', () => {
+    const { container } = render(<UserAvatar decorative name='Ada Admin' src='https://example.test/a.png' />)
+    expect(container.querySelector('img')?.getAttribute('alt')).toBe('')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
 })

@@ -1,9 +1,10 @@
 import { Modal as AntDModal } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { StaleNoteScope } from '../../context/StaleNoteContext'
 import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
+import { focusReturn, useFocusReturn } from '../../utils/returnFocus'
 
 import styles from './Modal.module.css'
 import { ModalProvider } from './ModalContext'
@@ -25,12 +26,19 @@ export const closeModal = () => {
   window.dispatchEvent(new CustomEvent('closeModal'))
 }
 
+const returning = focusReturn()
+
 const Modal = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [properties, setProperties] = useState<ModalProps | null>(null)
+  const shown = useRef(false)
+  useFocusReturn(isOpen, returning)
+  useEffect(() => { shown.current = isOpen }, [isOpen])
 
   useEffect(() => {
     const handleOpenModal = (event: CustomEvent<ModalProps>) => {
+      // A dialog that replaces its own content keeps the opener it had.
+      if (!shown.current) { returning.remember() }
       setProperties(event.detail)
       setIsOpen(true)
     }

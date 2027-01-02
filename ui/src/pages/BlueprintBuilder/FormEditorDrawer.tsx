@@ -215,6 +215,7 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
             ) : (
               <div className={styles.schemaCode}>
                 <SyntaxHighlighter
+                  label={VALUES_SCHEMA_PATH}
                   language='json'
                   lineProps={(line: number) => (marked.has(line)
                     ? { className: styles.problemLine, 'data-problem': 'true' } as React.HTMLProps<HTMLElement>

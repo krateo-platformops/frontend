@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ResourceRef, WidgetAction } from '../types/Widget'
+import { writtenExtras } from '../utils/writtenExtras'
 
-import { rowExtras, runOpenDrawer, runOpenModal, writtenExtras } from './actionNavigate'
+import { rowExtras, runOpenDrawer, runOpenModal } from './actionNavigate'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
 const ref = { path: '/call?resource=forms&name=fix-tag' } as ResourceRef

@@ -526,6 +526,23 @@ describe('the approval, as a step', () => {
     expect(onDeny).toHaveBeenCalledTimes(1)
   })
 
+  it('deciding from the keyboard leaves the focus on the turn’s header, not on the page body', () => {
+    const { rerender } = render(<RunTimeline approval={{ onApprove: vi.fn(), onDeny: vi.fn(), pause }} message={paused()} />)
+    screen.getByRole('button', { name: 'Approve' }).focus()
+    rerender(<RunTimeline approvalOutcome='approved k8s_apply_manifest' message={paused()} />)
+    expect(screen.queryByTestId('agentiko-approval')).toBeNull()
+    expect(document.activeElement).toBe(head())
+  })
+
+  it('an approval that goes while the focus is elsewhere moves nothing', () => {
+    const elsewhere = document.body.appendChild(document.createElement('button'))
+    const { rerender } = render(<RunTimeline approval={{ onApprove: vi.fn(), onDeny: vi.fn(), pause }} message={paused()} />)
+    elsewhere.focus()
+    rerender(<RunTimeline approvalOutcome='denied k8s_apply_manifest' message={paused()} />)
+    expect(document.activeElement).toBe(elsewhere)
+    elsewhere.remove()
+  })
+
   it('once decided, the turn records the decision as a step', () => {
     render(<RunTimeline approvalOutcome='denied k8s_apply_manifest' message={paused()} />)
     expect(screen.queryByTestId('agentiko-approval')).toBeNull()

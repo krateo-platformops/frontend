@@ -114,13 +114,15 @@ export const resolveTextColor = (colorName: string | undefined): string | undefi
  */
 export const TAG_TINT_SHARE = 7
 
-export const getTagStyle = (colorName: string | undefined): CSSProperties => {
-  const hex = getColorCode(colorName)
-  return {
-    backgroundColor: `color-mix(in srgb, ${hex} ${TAG_TINT_SHARE}%, transparent)`,
-    borderColor: `color-mix(in srgb, ${hex} 38%, transparent)`,
-    color: hex,
-  }
-}
+const pillOf = (hex: string): CSSProperties => ({
+  backgroundColor: `color-mix(in srgb, ${hex} ${TAG_TINT_SHARE}%, transparent)`,
+  borderColor: `color-mix(in srgb, ${hex} 38%, transparent)`,
+  color: hex,
+})
+
+export const getTagStyle = (colorName: string | undefined): CSSProperties => pillOf(getColorCode(colorName))
+
+/** The same pill in a mode that is not the page's: a sample of the dark theme on a light page (widgets/ThemePreview). */
+export const tagStyleIn = (mode: ThemeMode, colorName: PaletteColor): CSSProperties => pillOf(themeColors(mode)[colorName])
 
 export default PALETTE

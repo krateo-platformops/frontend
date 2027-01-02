@@ -514,6 +514,10 @@
               "type": "boolean",
               "description": "Fit columns to the container instead of horizontal-scrolling: a wide cell ellipsis-truncates (full text on hover) rather than pushing a scrollbar. Ignored for virtualized (very large) tables."
             },
+            "hidden": {
+              "type": "boolean",
+              "description": "true: the table is not drawn at all, with no frame and no gap. Computed by the page from the data the table itself reads (`widgetDataTemplate`), so a page can list the table and have it say that it has nothing to show, when another part of the page already says why. Without it a table with no rows shows `emptyText`. Unset or false: drawn as before"
+            },
             "resizableColumns": {
               "type": "boolean",
               "description": "Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false."

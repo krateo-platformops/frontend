@@ -19,7 +19,7 @@ const coords = (name: string): RefreshCoords =>
   ({ class: 'widgets', group: 'g', version: 'v1', resource: 'r', namespace: 'ns', name })
 
 /** Slots the manager holds right now (private state, read on purpose: the slot is what the test is about). */
-const slots = (mgr: RefreshManager): number => (mgr as unknown as { inFlight: number }).inFlight
+const slots = (mgr: RefreshManager): number => (mgr as unknown as { reads: { inFlight: number } }).reads.inFlight
 
 interface Server { value: string }
 interface Count { keys: string[]; landed: number; started: number }

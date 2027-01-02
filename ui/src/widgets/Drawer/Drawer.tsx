@@ -7,6 +7,7 @@ import { StaleNoteScope } from '../../context/StaleNoteContext'
 import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
 import { LAYER } from '../../theme/layers'
 import { askToLeave } from '../../utils/leaveGuard'
+import { focusReturn, useFocusReturn } from '../../utils/returnFocus'
 
 import { type DrawerData, DrawerProvider } from './DrawerContext'
 
@@ -46,7 +47,11 @@ const store = {
 }
 // ---------------------------------------------------------------------------------------------------
 
+const returning = focusReturn()
+
 export const openDrawer = (properties: DrawerProps) => {
+  // A drawer that replaces its own content keeps the opener it had.
+  if (!drawerState.isOpen) { returning.remember() }
   store.set({ isOpen: true, properties })
 }
 
@@ -60,6 +65,7 @@ const Drawer = () => {
   const { isOpen, properties } = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [drawerData, setDrawerData] = useState<DrawerData>({})
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
+  useFocusReturn(isOpen, returning)
 
   if (!properties) {
     return null

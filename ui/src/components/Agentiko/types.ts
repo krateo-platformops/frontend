@@ -36,6 +36,8 @@ export interface AgentikoMessage {
   role: AgentikoRole
   text: string
   streaming?: boolean
+  /** Set on the status message of a publish: which publish it is, so the rail lists its stages from the objects. */
+  publishClaim?: { namespace: string; publishName: string }
   /** Auto-applied read-only action chips (Phase 2). */
   actions?: AgentikoActionChip[]
   /** Context-derived quick-prompts surfaced under an assistant turn (Phase 2). */

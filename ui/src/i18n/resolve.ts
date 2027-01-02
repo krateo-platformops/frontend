@@ -1,4 +1,8 @@
-import { DEFAULT_LOCALE, i18n, takeFormatError, type Locale } from './i18n'
+import { IntlMessageFormat } from 'intl-messageformat'
+
+import { formatNumber } from '../utils/numberSeparators'
+
+import { DEFAULT_LOCALE, i18n, ICU_FORMATS, takeFormatError, type Locale } from './i18n'
 import { getLocale } from './locale'
 import { RESERVED_PARAM_NAMES } from './reservedParams'
 
@@ -58,11 +62,68 @@ const safeParams = (params: MessageParams | undefined, key: string): MessagePara
   return Object.fromEntries(Object.entries(params).filter(([name]) => !RESERVED_PARAM_NAMES.has(name)))
 }
 
+/**
+ * A DECIMAL number a message takes as a plain `{name}` is written with the viewer's decimal mark (13.3 reads "13,3" in Italian): ICU formats
+ * only `{name, number}`, and a plain argument would keep its point. Whole numbers are left alone (an id, a port, a year), and so is a text
+ * (a version "1.8") and an argument the message formats or selects on itself.
+ */
+const localized = (locale: Locale, key: string, params: MessageParams | undefined): MessageParams | undefined => {
+  const template: unknown = i18n.getResource(locale, 'translation', key)
+  if (!params || typeof template !== 'string') { return params }
+  return Object.fromEntries(Object.entries(params).map(([name, value]) => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || Number.isInteger(value)) { return [name, value] }
+    // The name comes from the chart: any character in it is a character, never a pattern.
+    const typed = new RegExp(`\\{\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*,`).test(template)
+    return [name, typed ? value : String(formatNumber(value, locale))]
+  }))
+}
+
 const format = (locale: Locale, key: string, params: MessageParams | undefined): string =>
-  i18n.t(key, { ...params, lng: locale })
+  i18n.t(key, { ...localized(locale, key, params), lng: locale })
 
 /** The argument names an ICU message takes (`{operator}`, `{count, plural, ...}`), in order, each once. */
 const argumentsOf = (template: string): string[] => [...new Set([...template.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]))]
+
+type IcuNode = { type: number; value?: string; options?: Record<string, { value: IcuNode[] }>; children?: IcuNode[] }
+
+/** The arguments ICU will write as numbers for these params: `{name, number}` in the branches that are taken, not in the ones passed over. */
+const writtenAsNumbers = (nodes: IcuNode[], params: MessageParams, locale: Locale): string[] => nodes.flatMap((node) => {
+  // IntlMessageFormat's AST: 2 a number argument, 5 select, 6 plural, 8 a tag.
+  if (node.type === 2) { return [String(node.value)] }
+  if (node.type === 8) { return writtenAsNumbers(node.children ?? [], params, locale) }
+  if (node.type !== 5 && node.type !== 6) { return [] }
+  const given = params[String(node.value)]
+  const options = node.options ?? {}
+  const branch = node.type === 5
+    ? options[String(given)]
+    : options[`=${String(given)}`] ?? options[new Intl.PluralRules(locale).select(Number(given))]
+  return writtenAsNumbers((branch ?? options.other)?.value ?? [], params, locale)
+})
+
+/** Each message with a number, parsed once: a table resolves the same key on every row. */
+const parsed = new Map<string, IcuNode[]>()
+
+/** True when an argument the message writes as a number was given something that is not one: ICU would print "NaN", or 0 for an empty one. */
+const givenNotANumber = (locale: Locale, key: string, params: MessageParams | undefined): boolean => {
+  const template: unknown = i18n.getResource(locale, 'translation', key)
+  if (!params || typeof template !== 'string' || !/,\s*number\b/.test(template)) { return false }
+  const cached = `${locale}\n${template}`
+  let nodes = parsed.get(cached)
+  if (!nodes) {
+    try {
+      nodes = new IntlMessageFormat(template, locale, ICU_FORMATS).getAst()
+    } catch {
+      // A message that does not parse is the formatter's to refuse.
+      return false
+    }
+    parsed.set(cached, nodes)
+  }
+  return writtenAsNumbers(nodes, params, locale).some((name) => {
+    const value = params[name]
+    const read = typeof value === 'string' && value.trim() !== '' ? Number(value) : value
+    return value !== undefined && !Number.isFinite(read)
+  })
+}
 
 /**
  * The catalog text with its params, or `undefined` when the message needs an argument `params` does not
@@ -75,6 +136,7 @@ const argumentsOf = (template: string): string[] => [...new Set([...template.mat
  * entry is returned as written: the long-standing behaviour.
  */
 const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined, judge: boolean): string | undefined => {
+  if (givenNotANumber(locale, key, params)) { return undefined }
   takeFormatError()
   const text = format(locale, key, params)
   // The formatter swallows a failure (a text where a number or a date belongs) and answers the raw pattern: never shown, whatever the argument.

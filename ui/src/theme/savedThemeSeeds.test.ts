@@ -26,7 +26,7 @@ const sided = (mode: ThemeMode, light: string, dark: string) => (mode === 'dark'
 
 const ONLY: Record<string, { seeds: (mode: ThemeMode) => ThemeSeeds; paths: (mode: ThemeMode) => string[] }> = {
   colorBgContainer: {
-    paths: (mode) => ['components.Checkbox.colorBorder', 'components.Layout.headerBg', 'components.Layout.siderBg', 'components.Radio.colorBorder', 'components.Table.headerColor', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'token.colorBgContainer', 'token.colorBgElevated', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
+    paths: (mode) => ['components.Checkbox.colorBorder', 'components.DatePicker.colorBorder', 'components.Input.colorBorder', 'components.InputNumber.colorBorder', 'components.Select.colorBorder', 'components.Layout.headerBg', 'components.Layout.siderBg', 'components.Radio.colorBorder', 'components.Table.headerColor', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'token.colorBgContainer', 'token.colorBgElevated', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
     seeds: (mode) => ({ colorBgContainer: sided(mode, '#fffdf7', '#16202a') }),
   },
   colorBgLayout: { paths: () => ['components.Layout.bodyBg', 'token.colorBgLayout'], seeds: (mode) => ({ colorBgLayout: sided(mode, '#fff6e5', '#0f161d') }) },
@@ -35,7 +35,7 @@ const ONLY: Record<string, { seeds: (mode: ThemeMode) => ThemeSeeds; paths: (mod
     seeds: (mode) => ({ colorBorder: sided(mode, '#e6d8b8', '#34444f') }),
   },
   colorText: {
-    paths: (mode) => ['components.Checkbox.colorBorder', 'components.Radio.colorBorder', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'components.Table.headerColor', 'token.colorText', 'token.colorTextBase', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
+    paths: (mode) => ['components.Checkbox.colorBorder', 'components.DatePicker.colorBorder', 'components.Input.colorBorder', 'components.InputNumber.colorBorder', 'components.Select.colorBorder', 'components.Radio.colorBorder', 'components.Segmented.trackBg', 'components.Table.headerBg', 'components.Table.rowHoverBg', 'components.Table.headerColor', 'token.colorText', 'token.colorTextBase', 'token.colorTextDescription', 'token.colorTextPlaceholder', 'token.colorTextQuaternary', 'token.colorTextSecondary', 'token.colorTextTertiary', ...(mode === 'dark' ? ['components.Tooltip'] : [])],
     seeds: (mode) => ({ colorText: sided(mode, '#2b2410', '#e8eef2') }),
   },
   fontFamily: { paths: () => ['token.fontFamily'], seeds: () => ({ fontFamily: '"Helvetica Neue", Arial, sans-serif' }) },

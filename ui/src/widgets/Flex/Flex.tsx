@@ -2,8 +2,10 @@ import { Flex as AntdFlex } from 'antd'
 
 import { HideWhenEmptyFrame, useHideWhenEmpty } from '../../components/ChildReport'
 import RefChild from '../../components/RefChild'
+import { ItemExtrasProvider } from '../../context/WidgetExtrasContext'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
+import { writtenExtras } from '../../utils/writtenExtras'
 
 import type { Flex as WidgetType } from './Flex.type'
 import { QueryDefaults } from './QueryDefaults'
@@ -31,17 +33,23 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     <HideWhenEmptyFrame enabled={!!hideWhenEmpty} verdict={verdict}>
       <AntdFlex align={align} aria-label={ariaLabel} gap={gap} justify={justify} key={uid} role={role} vertical={vertical} wrap={wrap}>
         {queryDefaults?.length ? <QueryDefaults defaults={queryDefaults} /> : null}
-        {items.map(({ resourceRefId, skeleton }, index) => (
-          <RefChild
-            deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-            key={`${uid}-${index}`}
-            label={t('app.widgets.noun.item')}
-            registry={counts(resourceRefId) ? registry : undefined}
-            resourceRefId={resourceRefId}
-            resourcesRefs={resourcesRefs}
-            skeleton={skeleton}
-          />
-        ))}
+        {items.map(({ extras, resourceRefId, skeleton }, index) => {
+          const key = `${uid}-${index}`
+          const child = (
+            <RefChild
+              deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+              key={key}
+              label={t('app.widgets.noun.item')}
+              registry={counts(resourceRefId) ? registry : undefined}
+              resourceRefId={resourceRefId}
+              resourcesRefs={resourcesRefs}
+              skeleton={skeleton}
+            />
+          )
+          // `extras`: what this entry hands the child's own read and every read below it. An entry without any is drawn as it always was.
+          const handed = writtenExtras(extras)
+          return handed ? <ItemExtrasProvider extras={handed} key={key}>{child}</ItemExtrasProvider> : child
+        })}
       </AntdFlex>
     </HideWhenEmptyFrame>
   )

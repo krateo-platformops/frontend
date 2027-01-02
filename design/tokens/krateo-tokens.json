@@ -49,6 +49,7 @@
         },
         "DatePicker": {
           "borderRadius": 4,
+          "colorBorder": "#6E6785",
           "controlHeight": 32
         },
         "Descriptions": {
@@ -84,10 +85,12 @@
         },
         "Input": {
           "borderRadius": 4,
+          "colorBorder": "#6E6785",
           "controlHeight": 32
         },
         "InputNumber": {
           "borderRadius": 4,
+          "colorBorder": "#6E6785",
           "controlHeight": 32
         },
         "Layout": {
@@ -136,6 +139,7 @@
         },
         "Select": {
           "borderRadius": 4,
+          "colorBorder": "#6E6785",
           "controlHeight": 32
         },
         "Slider": {
@@ -273,6 +277,7 @@
         },
         "DatePicker": {
           "borderRadius": 4,
+          "colorBorder": "#857F99",
           "controlHeight": 32
         },
         "Descriptions": {
@@ -308,10 +313,12 @@
         },
         "Input": {
           "borderRadius": 4,
+          "colorBorder": "#857F99",
           "controlHeight": 32
         },
         "InputNumber": {
           "borderRadius": 4,
+          "colorBorder": "#857F99",
           "controlHeight": 32
         },
         "Layout": {
@@ -359,6 +366,7 @@
         },
         "Select": {
           "borderRadius": 4,
+          "colorBorder": "#857F99",
           "controlHeight": 32
         },
         "Slider": {

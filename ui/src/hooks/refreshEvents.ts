@@ -2,9 +2,9 @@ import { drainSseEvents, parseSseBlock } from './sseFrames'
 
 /**
  * Reads the events of an open `/refreshes` stream until it ends, one way or the other: closed by the server, aborted, or cut by
- * the network. It never throws; what happens next is the caller's (RefreshManager.scheduleRetry).
+ * the network. `onBytes` is told whenever anything arrives, a keepalive too. It never throws; what happens next is the caller's (RefreshManager.scheduleRetry).
  */
-export const readRefreshEvents = async (body: ReadableStream<Uint8Array>, onRefresh: (name: string, follows: string | undefined) => void): Promise<void> => {
+export const readRefreshEvents = async (body: ReadableStream<Uint8Array>, onRefresh: (name: string, follows: string | undefined) => void, onBytes: () => void): Promise<void> => {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
@@ -13,6 +13,7 @@ export const readRefreshEvents = async (body: ReadableStream<Uint8Array>, onRefr
       // eslint-disable-next-line no-await-in-loop -- sequential stream reads are inherent to SSE
       const { done, value } = await reader.read()
       if (done) { break }
+      onBytes()
       buffer += decoder.decode(value, { stream: true })
       const { events, rest } = drainSseEvents(buffer)
       buffer = rest

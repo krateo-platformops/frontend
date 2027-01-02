@@ -5,6 +5,8 @@
 
 /* eslint-disable sort-keys/sort-keys-fix -- the key order of the coordinates mirrors snowplow's protocol doc */
 
+import { completenessOf, STAGE_OUTCOMES_HEADER } from '../widgets/Table/tableExportOutcomes'
+
 import { sessionDayWidgetId } from './refreshDay'
 
 /** The class snowplow keyed a `/call` response under (the `X-Snowplow-Refresh-Class` header). */
@@ -163,11 +165,101 @@ const ownName = (coords: RefreshCoords): string => {
   }).join('')
 }
 
+/** Whether a listed part went out under a name of our own and not under a key of snowplow's. */
+export const isOwnName = ({ held, key, ...coords }: SubscribedCoords): boolean => {
+  void held
+  return key === ownName(coords)
+}
+
+/**
+ * A PART WHOSE ANSWER HAS NO DIGEST is one snowplow has not stored, so no event tells of its changes and there is nothing to
+ * compare. For most of them (data from outside the cluster) that stays so. For some it was a passing reason (a failed stage,
+ * rights that changed during the read), and then the next read is stored and the part is followed from there on. The part is
+ * read ONCE more after it has been listed, and not again at every opening. Only a failed stage is named in the answer: such an
+ * answer does not use up that read, so a part whose source stays down costs one read for each opening, and never one by the clock.
+ */
+interface Undigested {
+  /** The coordinates of the answer: another page or filter is another part. */
+  coords: string
+  /** A stage of its answer failed: what it shows is not all there is. */
+  failed?: boolean
+  /** It has had that one read. */
+  read: boolean
+  /** It has left the page and no answer has come since: what it shows is from before. */
+  left: boolean
+  /** When what it shows was asked for, less the age snowplow gave it; unset where nothing was served. In ms, of this browser's clock. */
+  since?: number
+  /** The key the last event named for it. Listed under that one it brings an event only if its key is another one by then. */
+  told?: string
+}
+const undigested = new Map<string, Undigested>()
+
+const noteUndigested = (widgetId: string, coords: RefreshCoords, since?: number, failed = false): void => {
+  const text = JSON.stringify(coords)
+  const before = undigested.get(widgetId)
+  undigested.set(widgetId, before?.coords === text ? { ...before, failed, left: false, since } : { coords: text, failed, left: false, read: false, since })
+}
+
+/** Whether the part's answer has no digest and it is still owed its one read. */
+export const isOwedRead = (widgetId: string): boolean => {
+  const part = undigested.get(widgetId)
+  return !!part && (!part.read || part.left || part.failed === true)
+}
+
+/** Whether a stage of the part's answer failed, and snowplow has not stored it. */
+export const isFailedInPart = (widgetId: string): boolean => undigested.get(widgetId)?.failed === true
+
+/** Whether the part came back to the page and no answer has come since. */
+export const isBackUnread = (widgetId: string): boolean => undigested.get(widgetId)?.left === true
+
+/** The longest time, in seconds, that what a service outside the cluster answered will do for a read that the stream's opening asks for. */
+const OLDER_RESPONSE_SECONDS = 60
+
+/**
+ * How old, in whole seconds, what such a service answered may be for the next read of the part: no older than what the part shows, so the
+ * page never goes back. ROUNDED DOWN, although what was fetched for the page itself is then nearly always a little too old: rounded up,
+ * another pod of snowplow could give what it was told up to a second before the page asked. A change inside that second would leave the
+ * page again, and nothing would bring it back: no event tells of such a part. What still does is what was fetched later, for another part.
+ * Undefined: only a new answer will do.
+ */
+export const olderResponseSeconds = (widgetId: string): number | undefined => {
+  const since = undigested.get(widgetId)?.since
+  const seconds = since === undefined ? 0 : Math.min(OLDER_RESPONSE_SECONDS, Math.floor((Date.now() - since) / 1000))
+  return seconds > 0 ? seconds : undefined
+}
+
+/** A read of the part is about to start because of the stream. */
+export const noteLiveRead = (widgetId: string): void => {
+  const part = undigested.get(widgetId)
+  if (part) { undigested.set(widgetId, { ...part, left: false, read: true }) }
+}
+
+/** An event has named the key the stream follows the part under (undefined: none), for the coordinates it was listed with. */
+export const noteToldKey = (widgetId: string, coords: string, told: string | undefined): void => {
+  const part = undigested.get(widgetId)
+  if (part?.coords === coords) { undigested.set(widgetId, { ...part, told }) }
+}
+
+/** The key the last event named for a part without a digest, for these coordinates only: another filter, range or page is another part. */
+export const toldKeyOf = (widgetId: string, coords: RefreshCoords): string | undefined => {
+  const part = undigested.get(widgetId)
+  return part?.coords === JSON.stringify(coords) ? part.told : undefined
+}
+
+/** The session ends: what its events named, and which parts have had their read, is not kept for the next one. */
+export const forgetUndigested = (): void => { undigested.clear() }
+
+/** The part has left the page: what it shows when it comes back can be from before. */
+export const notePartLeft = (widgetId: string): void => {
+  const part = undigested.get(widgetId)
+  if (part) { undigested.set(widgetId, { ...part, left: true }) }
+}
+
 /**
  * The entry of a part that has no key of snowplow's in its newest answer: its coordinates from our own request, under the
  * last key it had, or a name of our own.
  */
-const nameOurselves = (widgetId: string, params: URLSearchParams, bodyExtras?: string): void => {
+const nameOurselves = (widgetId: string, params: URLSearchParams, bodyExtras?: string, since?: number, failed = false): void => {
   const withExtras = new URLSearchParams(params)
   if (bodyExtras) { withExtras.set('extras', bodyExtras) }
   const prev = refreshEntries.get(widgetId)
@@ -176,6 +268,7 @@ const nameOurselves = (widgetId: string, params: URLSearchParams, bodyExtras?: s
     refreshEntries.delete(widgetId)
     return
   }
+  noteUndigested(widgetId, coords, since, failed)
   if (prev?.quiet && JSON.stringify(prev.coords) === JSON.stringify(coords)) { return }
   refreshEntries.set(widgetId, { ...(bodyExtras ? { bodyOnly: true } : {}), coords, key: prev?.key ?? ownName(coords), quiet: true })
 }
@@ -191,14 +284,18 @@ export const recordRefreshHeaders = (
   headers: Headers,
   /** The extras envelope the read sent in its body (`extrasInBody`); undefined for a read that put them in the URL. */
   bodyExtras?: string,
+  /** When the read was sent (Date.now()). */
+  askedAt?: number,
 ): void => {
+  const since = askedAt === undefined ? undefined : askedAt - (Number(headers.get('Age')) || 0) * 1000
+  const failed = completenessOf(headers.get(STAGE_OUTCOMES_HEADER)) === 'failed'
   noteAccepts(headers)
   unserved.delete(widgetId)
   unanswered.delete(widgetId)
   const cls = headers.get(REFRESH_HEADER_CLASS)
   const key = headers.get(REFRESH_HEADER_KEY)
   if (!cls || !key || (cls !== 'widgets' && cls !== 'widgetContent' && cls !== 'restactions')) {
-    nameOurselves(widgetId, params, bodyExtras)
+    nameOurselves(widgetId, params, bodyExtras, since, failed)
     heldDigests.delete(widgetId)
     return
   }
@@ -215,8 +312,10 @@ export const recordRefreshHeaders = (
   const digest = headers.get(REFRESH_HEADER_DIGEST)
   if (digest) {
     heldDigests.set(widgetId, { digest, key })
+    undigested.delete(widgetId)
   } else {
     heldDigests.delete(widgetId)
+    noteUndigested(widgetId, coords, since, failed)
   }
   const prev = refreshEntries.get(widgetId)
   // Keep the same object reference when nothing changed, so the arm hook's
@@ -224,6 +323,11 @@ export const recordRefreshHeaders = (
   const bodyOnly = bodyExtras ? true : undefined
   if (prev && !prev.quiet && prev.key === key && prev.bodyOnly === bodyOnly && JSON.stringify(prev.coords) === JSON.stringify(coords)) { return }
   refreshEntries.set(widgetId, bodyOnly ? { bodyOnly, coords, key } : { coords, key })
+}
+
+/** Nobody reads the part any more: nothing of it is kept. */
+export const forgetPart = (widgetId: string): void => {
+  for (const records of [refreshEntries, heldDigests, unserved, unanswered, undigested]) { records.delete(widgetId) }
 }
 
 export const getRefreshEntry = (widgetId: string): RefreshEntry | undefined => refreshEntries.get(widgetId)
@@ -300,5 +404,6 @@ export const __resetRefreshEntries = (): void => {
   heldDigests.clear()
   unserved.clear()
   unanswered.clear()
+  undigested.clear()
   callNamesKeys = false
 }

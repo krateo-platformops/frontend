@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, type CSSProperties, type HTMLAttributes,
 import { useNavigate } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
+import { menuTriggerOverhang } from '../../components/MenuKeyboard/menuTrigger'
 import RefChild, { refChildState } from '../../components/RefChild'
 import { RowActionControls, useFireRowAction, useServiceUnavailable, visibleRowActions } from '../../components/RowActions'
 import { findAction } from '../../components/RowActions/RowActions'
@@ -435,7 +436,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       key: `${uid}-col-row-actions`,
       // The whole cell is outside the row's interaction (fromRowActions), and does not look like part
       // of it either: no pointer cursor over its padding.
-      onCell: () => ({ className: styles.actionsCell, onClick: markFromRowActions, onKeyDown: markFromRowActions }),
+      // With the menu button, the cell gives the button's 24px out of its own padding, so the button lies inside it and the column stays as wide.
+      onCell: () => ({ className: styles.actionsCell, onClick: markFromRowActions, onKeyDown: markFromRowActions, style: actionsDisplay === 'menu' ? { paddingInline: cellInlinePadding - menuTriggerOverhang(token.controlHeightSM) } : undefined }),
       // The export control, when the table has one, sits in this header cell (TableResizableHeaderCell, as for a
       // data column: a button in the title would also be copied into antd's aria-hidden measuring row).
       onHeaderCell: exportControl ? () => ({ exportControl }) as HTMLAttributes<HTMLElement> : undefined,
@@ -764,6 +766,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // `emptyText` (UX audit #19) is the author's sentence for why the table is empty and what to do;
       // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
       // `hideWhenEmpty` (which List has) is deliberately NOT added here.
+      // A page that says elsewhere why there are no rows lets the table compute `hidden` from its own answer (components/WidgetRenderer).
       locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
       onChange={hasServerSort ? onSortChange : undefined}
       onRow={rowNavigateTo || rowSelectedKey || rowClickActionId

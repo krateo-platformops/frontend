@@ -23,13 +23,14 @@
  */
 import { Button, ConfigProvider, Timeline } from 'antd'
 import type { ThemeConfig, TimelineItemProps } from 'antd'
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
 import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
+import ScrollRegion from '../ScrollRegion'
 
 import railStyles from './AgentikoRail.module.css'
 import type { ApprovalPause } from './approval'
@@ -124,7 +125,7 @@ const FullRequest = ({ request, separated }: { request: string; separated: boole
       <Button aria-controls={id} aria-expanded={open} className={styles.inlineBtn} onClick={() => setOpen((prev) => !prev)} size='small' type='link'>
         {open ? t('app.agentiko.run-timeline.request.hide') : t('app.agentiko.run-timeline.request.show')}
       </Button>
-      {open ? <pre className={styles.request} id={id}>{request}</pre> : null}
+      {open ? <ScrollRegion as='pre' className={styles.request} id={id} label={t('app.agentiko.run-timeline.request.show')}>{request}</ScrollRegion> : null}
     </>
   )
 }
@@ -256,15 +257,24 @@ const DelegationLane = ({ entry, liveChildren, liveStopped, now, onRetry, state,
  * approvalLink.ts): explicit only, so it has no dismiss and its note says that leaving keeps it paused. Same classes for the mono block and the buttons, so it keeps
  * BlastRadiusConfirm's calm decision language.
  */
-const ApprovalStep = ({ approval }: { approval: RunApproval }) => {
+const ApprovalStep = ({ approval, onGoneWithFocus }: { approval: RunApproval; onGoneWithFocus: () => void }) => {
   const { t, tRich } = useTranslation()
+  // The card goes once it is decided (by a button, or by the 5 minutes), and the focus inside it would drop to
+  // `<body>` (WCAG 2.4.3). This runs while the card is still in the document, so it can still tell.
+  const card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = card.current
+    return () => {
+      if (element?.contains(document.activeElement)) { onGoneWithFocus() }
+    }
+  }, [onGoneWithFocus])
   const { onApprove, onDeny, pause } = approval
   const [first] = pause.requests
   const who = first?.agentName ?? t('app.agentiko.brand.name')
   const what = pause.requests.length === 1 && first ? approvalIntent(first.toolName) : t('app.agentiko.run-timeline.approval.run-tools', { count: pause.requests.length })
   const linked = pause.origin === 'link'
   return (
-    <div className={styles.approval} data-testid='agentiko-approval'>
+    <div className={styles.approval} data-testid='agentiko-approval' ref={card}>
       <div className={styles.step} data-tone='warn'>
         <span className={styles.tx}>
           <span className={styles.srOnly}>{t('app.agentiko.run-timeline.approval.needs')}</span>
@@ -279,7 +289,7 @@ const ApprovalStep = ({ approval }: { approval: RunApproval }) => {
             <span className={railStyles.apApprovalToolName}>{request.toolName}</span>
             {request.agentName ? <span className={railStyles.apApprovalAgent}>{request.agentName}</span> : null}
           </div>
-          <pre className={railStyles.apApprovalCode}>{request.argumentsPreview}</pre>
+          <ScrollRegion as='pre' className={railStyles.apApprovalCode} label={request.toolName}>{request.argumentsPreview}</ScrollRegion>
         </div>
       ))}
       <div className={railStyles.apApprovalBtns}>
@@ -375,6 +385,16 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
   const [override, setOverride] = useState<{ phase: string; open: boolean }>()
   const [delegations, setDelegations] = useState<Record<string, DelegationState>>({})
   const [copied, setCopied] = useState(false)
+  // Where the focus goes when the approval card takes it away: this turn's own header, which by then says
+  // how the turn stands, and from which the next Tab goes on through the conversation.
+  const headRef = useRef<HTMLButtonElement>(null)
+  const focusLost = useRef(false)
+  const onApprovalGone = useCallback(() => { focusLost.current = true }, [])
+  useEffect(() => {
+    if (!focusLost.current) { return }
+    focusLost.current = false
+    if (!document.activeElement || document.activeElement === document.body) { headRef.current?.focus({ preventScroll: true }) }
+  })
 
   // Open while something is happening or someone must act; folded once it is over. A reader's own
   // toggle holds only within the phase it was made in — the answer arriving folds the card again.
@@ -465,7 +485,7 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
     items.push(noteItem('stalled', 'warn', t('app.agentiko.run-timeline.stalled.title'), t('app.agentiko.run-timeline.stalled.note')))
   }
   if (approval) {
-    items.push({ content: <div className={styles.item}><ApprovalStep approval={approval} /></div>, icon: <Mark tone='warn' />, key: 'approval' })
+    items.push({ content: <div className={styles.item}><ApprovalStep approval={approval} onGoneWithFocus={onApprovalGone} /></div>, icon: <Mark tone='warn' />, key: 'approval' })
   } else if (paused) {
     items.push(decidedItem(approvalOutcome))
   }
@@ -494,6 +514,7 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
               className={headClass}
               data-testid='agentiko-run-head'
               onClick={() => setOverride({ open: !open, phase })}
+              ref={headRef}
               type='button'
             >
               {headInner}

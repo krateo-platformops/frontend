@@ -55,5 +55,7 @@ describe('UserMenu — the trigger\'s accessible name contains the text it shows
     localStorage.setItem('K_user', JSON.stringify({ user: { avatarURL: 'https://example.test/a.png', displayName: 'Tess Tenant', username: 'tess' } }))
     renderMenu('light')
     expect(screen.getByRole('button', { name: 'Account menu' }).getAttribute('aria-label')).toBe('Account menu')
+    // The button says whose it is: the photo inside it is decoration, with an alt that says so.
+    expect(document.querySelector('.ant-avatar img')?.getAttribute('alt')).toBe('')
   })
 })

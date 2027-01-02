@@ -259,6 +259,31 @@ describe('Table export control — placement', () => {
   })
 })
 
+describe('Table export control — keyboard', () => {
+  const menus = () => document.querySelectorAll('.ant-dropdown:not(.ant-dropdown-hidden)')
+
+  it.each([['the last column’s header', false], ['the row actions’ header', true]])('Escape closes the menu and the focus is back on the button (in %s)', async (_, withRowActions) => {
+    renderTable({ withRowActions })
+    const button = screen.getByRole('button', { name: 'Export' })
+    button.focus()
+    fireEvent.click(button)
+    await screen.findByText('CSV')
+    expect(menus()).toHaveLength(1)
+    // Pressed where the focus is: inside the header cell, which keeps its key presses from the column's sort.
+    fireEvent.keyDown(button, { key: 'Escape', keyCode: 27 })
+    await waitFor(() => { expect(menus()).toHaveLength(0) })
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('a chosen format leaves the focus on the button, not on the page', async () => {
+    stubFetch({})
+    renderTable()
+    await openMenuAndPick('CSV')
+    expect(document.activeElement).toBe(screen.getByLabelText('Export'))
+    await waitForIdle()
+  })
+})
+
 describe('Table export control — name', () => {
   it('the icon has an accessible name in words and a tooltip with the same text, and the menu names the formats', async () => {
     renderTable()

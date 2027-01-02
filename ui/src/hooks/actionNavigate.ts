@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
+import { writtenExtras } from '../utils/writtenExtras'
 import { appHistorySteps } from '../widgets/Form/cancelNavigation'
 import { keyedFields } from '../widgets/List/itemTemplate'
 
@@ -123,23 +124,6 @@ export const titleFromRow = (title: string | undefined, row: unknown): string | 
   // Only the missing placeholders go: fill each one on its own, and tidy what is left around the gap.
   const kept = title.replace(/\s*[·|:,–—-]?\s*\$\{([^}]+)\}/g, (whole, path: string) => (fillRowText(`\${${path}}`, row).missing ? '' : whole))
   return fillRowText(kept, row).text.replace(/^[\s·|:,–—-]+|[\s·|:,–—-]+$/g, '').replace(/\s{2,}/g, ' ')
-}
-
-/** Most values a widget may hand the one it opens, and the longest of them (the same bounds a write's `setExtras` keeps). */
-const MAX_EXTRAS_VALUES = 16
-const MAX_EXTRAS_VALUE_LENGTH = 512
-
-/**
- * The extras whose values the SERVER wrote (`extrasValues`): taken as the text they are, no row involved, so a Button or a
- * Card can open a form for the object it shows. A value that is not a non-empty string is left out; at most 16 are kept,
- * each cut at 512 characters. Undefined when none is left, so the widget opens exactly as it always did.
- */
-export const writtenExtras = (values: Readonly<Record<string, unknown>> | undefined): Record<string, string> | undefined => {
-  if (!values) { return undefined }
-  const kept = Object.entries(values)
-    .flatMap(([key, value]) => (typeof value === 'string' && value !== '' ? [[key, value.slice(0, MAX_EXTRAS_VALUE_LENGTH)] as const] : []))
-    .slice(0, MAX_EXTRAS_VALUES)
-  return kept.length > 0 ? Object.fromEntries(kept) : undefined
 }
 
 /** What an opened drawer or modal is handed: the row's fields, then the server-written values over them. */

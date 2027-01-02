@@ -19,7 +19,7 @@
  * the token, and the live preview shows them those words. See `isContainedExpression`.
  */
 import { Alert, Form, Input, Modal, Select, Typography } from 'antd'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useTranslation } from '../../i18n'
@@ -48,6 +48,7 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
   open: boolean
 }) => {
   const { t } = useTranslation()
+  const ids = { columns: useId(), extra: useId(), items: useId(), kind: useId(), name: useId(), path: useId() }
   const [name, setName] = useState('')
   const [apiPath, setApiPath] = useState('')
   const [itemsAt, setItemsAt] = useState('.items')
@@ -153,8 +154,9 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
           was ours. Only kinds with somewhere for a fetched list to land are offered: a Paragraph
           takes text, and binding one would write a template that goes nowhere.
         */}
-        <Form.Item help={t('app.page.bind.kind-help')} label={t('app.page.bind.kind')} required>
+        <Form.Item help={t('app.page.bind.kind-help')} htmlFor={ids.kind} label={t('app.page.bind.kind')} required>
           <Select
+            id={ids.kind}
             onChange={setKind}
             options={bindableKinds.map((candidate) => ({ label: candidate, value: candidate }))}
             showSearch
@@ -163,32 +165,37 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
         </Form.Item>
         <Form.Item
           help={t('app.page.bind.name-help')}
+          htmlFor={ids.name}
           label={t('app.page.bind.name')}
           required
         >
-          <Input onChange={(event) => setName(event.target.value)} placeholder={t('app.page.bind.name-placeholder')} value={name} />
+          <Input id={ids.name} onChange={(event) => setName(event.target.value)} placeholder={t('app.page.bind.name-placeholder')} value={name} />
         </Form.Item>
         <Form.Item
           help={t('app.page.bind.path-help')}
+          htmlFor={ids.path}
           label={t('app.page.bind.path')}
           required
         >
-          <Input onChange={(event) => setApiPath(event.target.value)} placeholder={t('app.page.bind.path-placeholder')} value={apiPath} />
+          <Input id={ids.path} onChange={(event) => setApiPath(event.target.value)} placeholder={t('app.page.bind.path-placeholder')} value={apiPath} />
         </Form.Item>
         <Form.Item
           help={t('app.page.bind.items-help')}
+          htmlFor={ids.items}
           label={t('app.page.bind.items')}
           required
         >
-          <Input onChange={(event) => setItemsAt(event.target.value)} value={itemsAt} />
+          <Input id={ids.items} onChange={(event) => setItemsAt(event.target.value)} value={itemsAt} />
         </Form.Item>
         <Form.Item
           help={t('app.page.bind.columns-help')}
+          htmlFor={ids.columns}
           label={t('app.page.bind.columns')}
           required
         >
           <Input.TextArea
             autoSize={{ maxRows: 12, minRows: 5 }}
+            id={ids.columns}
             onChange={(event) => setColumnsText(event.target.value)}
             placeholder={PLACEHOLDER}
             value={columnsText}
@@ -198,11 +205,13 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
         {extraRequired.length ? (
           <Form.Item
             help={t('app.page.bind.extra-help')}
+            htmlFor={ids.extra}
             label={t('app.page.bind.extra-label', { fields: extraRequired.join(', '), kind })}
             required
           >
             <Input.TextArea
               autoSize={{ maxRows: 6, minRows: 2 }}
+              id={ids.extra}
               onChange={(event) => setExtraText(event.target.value)}
               placeholder={`{${extraRequired.map((field) => `"${field}": ""`).join(', ')}}`}
               value={extraText}

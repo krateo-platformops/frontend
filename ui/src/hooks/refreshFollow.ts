@@ -5,7 +5,7 @@
  */
 
 /** The second word of an event: the stream follows nothing for the part. */
-const FOLLOWS_NONE = 'none'
+export const FOLLOWS_NONE = 'none'
 /** How long the two keys may differ before the stream is opened again, and the most that grows to. */
 const WAIT_MS = 1000
 const WAIT_MAX_MS = 60_000
@@ -34,15 +34,18 @@ export class FollowedKeys {
   private readonly followed = new Map<string, Followed>()
   constructor(private readonly parts: Parts) {}
 
-  /** The list that is being sent puts each named part on the key it is sent with, and ends the waits of all. */
-  sent(list: Map<string, string>): void {
+  /**
+   * The list that is being sent puts each named part on the key it is sent with, and ends the waits of all. `told`: the parts
+   * whose answer has no key and which go under the one an event has named: the stream is on that one.
+   */
+  sent(list: Map<string, string>, told: ReadonlySet<string> = new Set()): void {
     [...this.followed.keys()].filter((widgetId) => !list.has(widgetId)).forEach((widgetId) => { this.forget(widgetId) })
     list.forEach((key, widgetId) => {
       const before = this.followed.get(widgetId)
       clearTimeout(before?.timer)
       const helpless = !!before && this.differs(widgetId) && !this.parts.isReading(widgetId)
       const now = this.parts.keyOf(widgetId)
-      this.followed.set(widgetId, { keyless: now === '', on: now ?? key, told: false, wait: helpless ? Math.min(WAIT_MAX_MS, 2 * before.wait) : before?.wait ?? WAIT_MS })
+      this.followed.set(widgetId, { keyless: now === '', on: told.has(widgetId) ? key : now ?? key, told: false, wait: helpless ? Math.min(WAIT_MAX_MS, 2 * before.wait) : before?.wait ?? WAIT_MS })
     })
   }
 

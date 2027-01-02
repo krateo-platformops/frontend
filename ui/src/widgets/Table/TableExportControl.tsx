@@ -17,6 +17,8 @@ import { App, Button, Dropdown, Tooltip } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { menuTriggerClass } from '../../components/MenuKeyboard/menuTrigger'
+import { useMenuKeyboard } from '../../components/MenuKeyboard/useMenuKeyboard'
 import { useStaleAnswer } from '../../context/StaleAnswerContext'
 import { useTranslation } from '../../i18n'
 import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
@@ -50,6 +52,9 @@ const TableExportControl = ({ columns, exportRequestFor, incompleteReason, locke
   const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  // Escape and Tab close the menu and the focus is on the button. The header cell around the control keeps its key presses from the
+  // column's sort, and with them from antd's own Escape, which listens on the window: this one hears them first.
+  const { giveBack, onTriggerKeyDown, trigger } = useMenuKeyboard(menuOpen, setMenuOpen)
   // `App.useApp()`, not `antd/es/app/useApp`: the one that reads the `<App>` a test renders (the `es` path is a second copy of its context). The notices come from it too: the static `notification` hangs outside the ConfigProvider (no theme, no dark mode, antd's own words in English) and ignores the one placement ToastHost sets (top on a phone).
   const { modal, notification } = App.useApp()
   // The export is a read, so it goes through the transport in scope like the table's own read.
@@ -112,7 +117,7 @@ const TableExportControl = ({ columns, exportRequestFor, incompleteReason, locke
       <Tooltip placement='topRight' title={locked}>
         {/* A disabled button takes no focus: the wrapper does, so the reason is reachable from the keyboard. */}
         <span aria-label={`${t('app.widgets.table.export')}: ${locked}`} role='group' tabIndex={0}>
-          <Button aria-label={t('app.widgets.table.export')} disabled icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />} size='small' type='text' />
+          <Button aria-label={t('app.widgets.table.export')} className={menuTriggerClass} disabled icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />} size='small' type='text' />
         </span>
       </Tooltip>
     )
@@ -120,23 +125,32 @@ const TableExportControl = ({ columns, exportRequestFor, incompleteReason, locke
 
   return (
     <Dropdown
+      autoFocus
       disabled={running !== null}
       menu={{
         items: FORMATS.map(({ format, label }) => ({
           key: format,
           label,
-          onClick: () => { void start(format) },
+          onClick: () => {
+            // The focus is on the button before the export runs: a question that is cancelled returns there.
+            giveBack()
+            void start(format)
+          },
         })),
       }}
       onOpenChange={setMenuOpen}
+      open={menuOpen}
       trigger={['click']}
     >
       {/* The control sits at the table's right edge: the tip aligns to it, and steps aside while the menu is open. */}
       <Tooltip open={menuOpen ? false : undefined} placement='topRight' title={t('app.widgets.table.export')}>
         <Button
           aria-label={t('app.widgets.table.export')}
+          className={menuTriggerClass}
           icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
           loading={running !== null}
+          onKeyDown={onTriggerKeyDown}
+          ref={trigger}
           size='small'
           type='text'
         />

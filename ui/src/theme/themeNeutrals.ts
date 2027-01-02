@@ -1,7 +1,7 @@
 import { contrastRatio, opaqueOver, tintOf } from './contrast'
 import { sidebarNav } from './sidebarNav'
 import type { ThemeSeeds } from './themeSeeds'
-import { color, colorDark, type ThemeMode } from './tokens'
+import { color, colorDark, KRATEO_SEMANTIC_DARK, KRATEO_SEMANTIC_LIGHT, type ThemeMode } from './tokens'
 
 /**
  * What follows a saved card, border or text colour: the neutral colours the stock palette hand-set for its own card, page and text
@@ -71,9 +71,36 @@ export const effective = (mode: ThemeMode, saved: ThemeSeeds) => {
   return { border: saved.colorBorder ?? palette.border, card: opaqueOver(saved.colorBgContainer ?? palette.panelbg, '#FFFFFF'), page: opaqueOver(saved.colorBgLayout ?? palette.background, '#FFFFFF'), text: opaqueOver(saved.colorText ?? palette.text, '#FFFFFF') }
 }
 
+const stockEdge = (mode: ThemeMode): string => (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-border-control']
+
+/** The controls drawn by their own edge: an unticked Checkbox, a Radio, a field. tokens.ts gives each the stock edge. */
+export const EDGED_CONTROLS = ['Checkbox', 'DatePicker', 'Input', 'InputNumber', 'Radio', 'Select'] as const
+const edgeComponents = (edge: string): Neutrals['components'] => EDGED_CONTROLS.map((component) => [component, 'colorBorder', edge])
+
+/** A control's own edge: the text weakened towards the card, as far as 3:1 on the card and the page allows (WCAG 1.4.11). */
+const controlEdge = (text: string, grounds: [card: string, page: string]): string => {
+  if (worstRatio(text, grounds) < 3) { return text }
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 24; step += 1) {
+    const middle = (low + high) / 2
+    if (worstRatio(towards(text, grounds[0], middle), grounds) >= 3) {
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+  return towards(text, grounds[0], low)
+}
+
 export const deriveNeutrals = (mode: ThemeMode, saved: ThemeSeeds): Neutrals | undefined => {
-  if (!saved.colorText && !saved.colorBgContainer && !saved.colorBorder) { return undefined }
   const { border, card, page, text } = effective(mode, saved)
+  if (!saved.colorText && !saved.colorBgContainer && !saved.colorBorder) {
+    // A page background saved alone moves nothing here, unless the stock control edge no longer shows on it.
+    if (!saved.colorBgLayout || worstRatio(stockEdge(mode), [card, page]) >= 3) { return undefined }
+    const edge = controlEdge(text, [card, page])
+    return { components: edgeComponents(edge), css: { '--krateo-color-border-control': edge }, token: {} }
+  }
   const css: Record<string, string> = {}
   const token: Record<string, string> = {}
   const components: Array<[string, string, string]> = []
@@ -110,23 +137,10 @@ export const deriveNeutrals = (mode: ThemeMode, saved: ThemeSeeds): Neutrals | u
   // The row a person points at on a raised surface (the account menu): the border in dark, a step off the card in light.
   css['--rowselected-color'] = saved.colorBorder ? border : tintOf(text, mode === 'dark' ? 0.16 : 0.08, card)
   css['--krateo-color-border-strong'] = saved.colorBorder ? towards(text, border, 0.65) : tintOf(text, 0.22, card)
-  if (saved.colorText || saved.colorBgContainer) {
-    // A control's own edge (an unticked Checkbox, a Radio): 3:1 on the card and the page (WCAG 1.4.11).
-    const edge = (() => {
-      let low = 0
-      let high = 1
-      for (let step = 0; step < 24; step += 1) {
-        const middle = (low + high) / 2
-        if (worstRatio(towards(text, card, middle), [card, page]) >= 3) {
-          low = middle
-        } else {
-          high = middle
-        }
-      }
-      return worstRatio(text, [card, page]) < 3 ? text : towards(text, card, low)
-    })()
+  if (saved.colorText || saved.colorBgContainer || (saved.colorBgLayout && worstRatio(stockEdge(mode), [card, page]) < 3)) {
+    const edge = controlEdge(text, [card, page])
     css['--krateo-color-border-control'] = edge
-    components.push(['Checkbox', 'colorBorder', edge], ['Radio', 'colorBorder', edge])
+    components.push(...edgeComponents(edge))
   }
   if (mode === 'dark' && (saved.colorText || saved.colorBgContainer)) {
     // A tooltip floats over the page: its ground is a step off the saved card towards the text (as far as its words still read at AA), not the

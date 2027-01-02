@@ -3,6 +3,9 @@
  * `itemTemplate.subPrimaryPlacement: inline` (two translated parts on one line, "Name · Met") and `itemTemplate.trailingText`
  * (a note of its own at the row's end, after `subSecondaryText`) on a default row. Unset, a row draws what it drew before.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { cleanup, render } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
@@ -94,5 +97,27 @@ describe('trailingText', () => {
     const line = first.querySelector('[class*="endLine"]')!
     expect([...line.children].map((child) => child.textContent)).toEqual(['platform', '1.3.0'])
     expect(second.querySelector('[class*="trailing"]')).toBeNull()
+  })
+})
+
+describe('a note alone under a row\u2019s lines', () => {
+  afterEach(cleanup)
+  const record = { icon: 'fa-check', iconVariant: 'inline' as const, subSecondaryPlacement: 'left' as const, trailingText: '{version}' }
+  const marked = (extra: Partial<ItemTemplate>) => rowsOf(draw(extra)).map((row) => [row.className.includes('noteRow'), Boolean(row.querySelector('[class*="noteUnder"]'))])
+
+  it('is marked to wrap under the text, and only on the row that has one', () => {
+    expect(marked(record)).toEqual([[true, true], [false, false]])
+  })
+
+  it('is not marked beside an end text, or without an icon column to line up with', () => {
+    expect(marked({ ...record, subSecondaryPlacement: 'right' })[0]).toEqual([false, false])
+    cleanup()
+    expect(marked({ ...record, iconVariant: undefined })[0]).toEqual([false, false])
+  })
+
+  it('has the styles that keep it inside the row: it wraps, and on a narrow window starts where the text starts', () => {
+    const css = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8')
+    expect(/\.trailing \{[^}]*overflow-wrap: anywhere;[^}]*white-space: normal;/.test(css)).toBe(true)
+    expect(/@media \(width < 576px\) \{[^@]*\.noteRow > \.extra\.noteUnder \{[^}]*text-align: left;/.test(css)).toBe(true)
   })
 })

@@ -345,18 +345,16 @@ describe('a part that is not served is listed with held none', () => {
     await view.findByText('content of kid-b', {}, WAIT)
     await waitFor(() => { expect(listed('kid-b')).toBeDefined() }, WAIT)
     const before = readsOf('box')
+    const openings = lists.length
 
     next.set('box', 403)
     signal('key-box')
     await view.findByTestId('widget-forbidden', {}, WAIT)
-    await pause(3000)
+    await pause(5000)
 
-    // the signal's read, and one for the opening the leaving parts cause
-    expect(readsOf('box') - before).toBe(2)
-    const openings = lists.length
-    await pause(2000)
+    // the signal's read and no other: parts that leave open nothing
+    expect(readsOf('box') - before).toBe(1)
     expect(lists).toHaveLength(openings)
-    expect(readsOf('box') - before).toBe(2)
   }, 30_000)
 
   it('a 401 is not marked: no extra read when the stream opens again', async () => {

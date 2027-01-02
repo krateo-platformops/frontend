@@ -256,6 +256,8 @@ describe('trackPublishStatus', () => {
     expect(text()).toContain('Registering')
     await vi.advanceTimersByTimeAsync(1)
     expect(text()).toContain('Registering the publish')
+    // The message says WHICH publish it is, so the rail can list its stages under it.
+    expect(store[0].publishClaim).toEqual({ namespace: 'krateo-system', publishName: 'publish-claude-api' })
 
     state.claim = ok(cond('Ready', 'True', { reason: 'Available' }))
     state.repository = ok({})

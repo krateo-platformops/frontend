@@ -334,12 +334,19 @@ describe('a widget that leaves the page', () => {
     const view = render(page(queryClient, ['counted', 'other']))
     await pass(3000)
     expect(lists.at(-1)).toHaveLength(3)
+    const openings = lists.length
     view.rerender(page(queryClient, ['other']))
     await pass(3000)
-    expect(lists.at(-1)!.map(({ name }) => name)).toEqual(['other'])
+    // The stream goes on: what it still tells of the parts that left leads to no read, and the next list is without them.
     const before = reads.length
     event('key-main key-main', 'key-day key-day')
     await pass(120_000)
+    expect(reads).toHaveLength(before)
+    expect(lists).toHaveLength(openings)
+    view.rerender(page(queryClient, ['other', 'third']))
+    await pass(3000)
+    expect(lists).toHaveLength(openings + 1)
+    expect(lists.at(-1)!.map(({ name }) => name)).toEqual(['other', 'third'])
     expect(reads).toHaveLength(before)
   })
 })
