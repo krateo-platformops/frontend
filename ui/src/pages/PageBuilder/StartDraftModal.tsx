@@ -10,7 +10,7 @@
  * not care should not be made to type it twice.
  */
 import { Alert, Form, Input, Modal, Typography } from 'antd'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
 import { t, useTranslation } from '../../i18n'
@@ -26,6 +26,7 @@ export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
   open: boolean
 }) => {
   useTranslation()
+  const ids = { slug: useId(), title: useId() }
   const [slug, setSlug] = useState('')
   const [title, setTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -54,10 +55,12 @@ export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
       <Form layout='vertical'>
         <Form.Item
           help={t('app.page.start.slug-help')}
+          htmlFor={ids.slug}
           label={t('app.page.start.slug')}
           required
         >
           <Input
+            id={ids.slug}
             onChange={(event) => setSlug(event.target.value)}
             onPressEnter={submit}
             placeholder={t('app.page.start.slug-placeholder')}
@@ -65,8 +68,9 @@ export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
             value={slug}
           />
         </Form.Item>
-        <Form.Item help={t('app.page.start.title-help')} label={t('app.page.start.title')}>
+        <Form.Item help={t('app.page.start.title-help')} htmlFor={ids.title} label={t('app.page.start.title')}>
           <Input
+            id={ids.title}
             onChange={(event) => setTitle(event.target.value)}
             onPressEnter={submit}
             placeholder={t('app.page.start.title-placeholder')}

@@ -18,6 +18,7 @@ import { ClaimNotice } from './ClaimNotice'
 import { FailureNotice } from './FailureNotice'
 import { CheckIcon, RefusedIcon } from './icons'
 import { portalRoute } from './portalRoute'
+import RailPublishStages from './RailPublishStages'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
@@ -76,6 +77,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
           as RAW markdown characters. react-markdown emits NO raw HTML by default, and sanitizeChatText
           has already stripped any code/YAML blocks the agent shouldn't show. */}
       <div className={styles.apMd}><SafeMarkdown>{message.text}</SafeMarkdown></div>
+      {message.publishClaim ? <RailPublishStages claim={message.publishClaim} /> : null}
       {message.actions?.map((action, index) => (
         <div className={styles.apAct} data-outcome={isRefusedChip(action) ? 'refused' : 'applied'} key={`act-${index}`}>
           {/* A refusal never wears the applied check: it would read as success when nothing ran. */}

@@ -441,6 +441,7 @@ const AgentikoRail = () => {
     // C8 exception: the rail's keyboard shortcuts, delegated from the controls inside it; the <aside> itself is not a control.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <aside
+      aria-label={t('app.agentiko.brand.name')}
       className={`${styles.apRail} ${open ? styles.open : ''} ${open && split ? styles.split : ''} ${open && fill ? styles.full : ''} ${open && sheet ? styles.sheet : ''} ${resizing ? styles.resizing : ''}`}
       inert={!open}
       onKeyDown={onRailKeyDown}
@@ -599,6 +600,7 @@ const AgentikoRail = () => {
               <VoiceStatus />
               <div className={reachable ? styles.apInput : `${styles.apInput} ${styles.apInputOff}`}>
                 <textarea
+                  aria-label={t('app.agentiko.rail.chat-input.aria')}
                   className={styles.apTextarea}
                   disabled={!reachable}
                   onChange={(event) => {

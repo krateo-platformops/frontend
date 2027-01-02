@@ -1,8 +1,8 @@
 import type { TabsProps } from 'antd'
-import { Tabs as AntdTabs } from 'antd'
-import { useContext, useEffect, useId, useMemo } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 
 import RefChild from '../../components/RefChild'
+import TabBar from '../../components/TabBar'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { InsideTabs, publishOpenTab } from '../../context/openTab'
 import { useTranslation } from '../../i18n'
@@ -81,26 +81,6 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }
 
-  /*
-   * The overflow button. When the tabs outgrow the bar (six of them on a phone), antd draws a "…" button INSIDE
-   * the `role=tablist` element. A tablist may own only tabs, so axe reports `aria-required-children` (critical)
-   * on every page with overflowing tabs, and a screen-reader user meets a button where the pattern allows none.
-   * antd has no prop for its attributes. The button is redundant for everyone it would be announced to: the
-   * arrow keys already move through, and scroll into view, every tab, so it is taken out of the accessibility
-   * tree and the Tab order. A pointer still opens it. `id` is the one hook rc-tabs gives: it names the button
-   * `<id>-more`.
-   *
-   * UPSTREAM LIMITATION: antd 6.6 / @rc-component/tabs 1.12 render the button inside the tablist and expose no prop
-   * for its attributes. Replace this effect when they do (tracked in the frontend repo). Tabs.overflowButton.test.tsx
-   * fails if an upgrade stops rendering a button under that id, so the patch cannot be silently undone.
-   */
-  const tabsId = useId()
-  useEffect(() => {
-    const more = document.getElementById(`${tabsId}-more`)
-    more?.setAttribute('aria-hidden', 'true')
-    more?.setAttribute('tabindex', '-1')
-  })
-
   // The tab open at first: the one the address names, else the first. Cleared when the tabs go.
   const firstOpen = defaultActiveKey ? items[Number(defaultActiveKey.slice(defaultActiveKey.lastIndexOf('-') + 1))] : items[0]
   const firstNames = firstOpen ? tabNamesOf(firstOpen).join('\u0000') : ''
@@ -114,7 +94,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     return <WidgetEmpty description={t('app.widgets.tabs.none')} />
   }
 
-  return <InsideTabs.Provider value><AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} id={tabsId} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} /></InsideTabs.Provider>
+  return <InsideTabs.Provider value><TabBar centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} /></InsideTabs.Provider>
 }
 
 export default Tabs

@@ -26,7 +26,8 @@ const VisitorLanguageSwitch = () => {
   const { t } = useTranslation()
   const locale = useLocale()
   return (
-    <div className={styles.switch}>
+    // The page's own header, a landmark: a screen reader's list of the page's parts includes it (WCAG 1.3.1).
+    <header className={styles.switch}>
       <Select
         aria-label={t('app.shell.language-switch.label')}
         onChange={(value: string) => {
@@ -38,7 +39,7 @@ const VisitorLanguageSwitch = () => {
         size='small'
         value={locale}
       />
-    </div>
+    </header>
   )
 }
 

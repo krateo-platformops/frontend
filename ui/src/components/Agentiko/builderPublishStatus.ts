@@ -330,9 +330,10 @@ export const trackPublishStatus = (
   }
   active.set(statusId, stop)
   const render = (text: string, streaming: boolean): void => {
+    const publishClaim = { namespace: claim.namespace, publishName: claim.publishName }
     setMessages((prev) => (prev.some((message) => message.id === statusId)
-      ? prev.map((message) => (message.id === statusId ? { ...message, streaming, text } : message))
-      : [...prev, { createdAt: Date.now(), id: statusId, role: 'assistant', streaming, text }]))
+      ? prev.map((message) => (message.id === statusId ? { ...message, publishClaim, streaming, text } : message))
+      : [...prev, { createdAt: Date.now(), id: statusId, publishClaim, role: 'assistant', streaming, text }]))
   }
   render(describePublish({ claim: { kind: 'registering' }, files: pendingStatuses(claim.publishName, claim.paths), repository: null }, claim.target), true)
   void (async () => {

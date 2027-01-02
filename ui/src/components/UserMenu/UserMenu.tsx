@@ -123,7 +123,7 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
             {/* UserAvatar draws the initials as a plain span: they take the avatar's own ink (`colorTextLightSolid`,
                 which the theme sets for its fill). Typography.Text painted them `colorText`, 2.97:1 on the light
                 fill and 2.99:1 on the dark one. */}
-            <UserAvatar name={fullName} size={80} src={avatarURL} />
+            <UserAvatar decorative name={fullName} size={80} src={avatarURL} />
 
             <div className={styles.details}>
               <Typography.Text className={styles.fullname}>{fullName}</Typography.Text>
@@ -172,7 +172,7 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
         className={variant === 'sider' ? styles.siderTrigger : styles.trigger}
         type='button'
       >
-        <UserAvatar name={fullName} size={variant === 'sider' ? 30 : undefined} src={avatarURL} />
+        <UserAvatar decorative name={fullName} size={variant === 'sider' ? 30 : undefined} src={avatarURL} />
         {variant === 'sider'
           ? (
             <>

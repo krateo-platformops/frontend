@@ -49,3 +49,20 @@ export const inertOutside = (keep: HTMLElement): (() => void) => {
     }
   }
 }
+
+/** Marks the title that was given focus: the global ring is for controls, and a title is not one (index.css). */
+const MARK = 'data-route-focus'
+
+/** Give the page's title the focus, without a tab stop that outlives it. */
+export const focusTitle = (title: HTMLElement): void => {
+  if (!title.hasAttribute('tabindex')) {
+    title.setAttribute('tabindex', '-1')
+    title.setAttribute(MARK, '')
+    title.addEventListener('blur', () => {
+      title.removeAttribute('tabindex')
+      title.removeAttribute(MARK)
+    }, { once: true })
+  }
+  // The new page opens where it opens: moving the focus moves nothing on the screen.
+  title.focus({ preventScroll: true })
+}

@@ -8,6 +8,8 @@ import { Form, Input } from 'antd'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
+import { contrastRatio, tintOf } from '../../theme/contrast'
+import { TAG_TINT_SHARE, themeColors } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
 import { resolveTheme, themeDefaults } from './themeDefaults'
@@ -20,6 +22,7 @@ const preview = (widgetData: ThemePreviewWidgetData = DATA) => <ThemePreview {..
 const inForm = (initialValues: Record<string, unknown>) => (
   <ThemeModeProvider>
     <Form initialValues={initialValues}>
+      <Form.Item hidden name='mode'><Input /></Form.Item>
       <Form.Item name='token.colorPrimary'><Input aria-label='primary' /></Form.Item>
       <Form.Item name='custom.sidebar.bgGradientStart'><Input aria-label='sidebar' /></Form.Item>
       {preview()}
@@ -32,6 +35,13 @@ const tag = (container: HTMLElement) => container.querySelector<HTMLElement>('.a
 const rgb = (hex: string) => {
   const value = Number.parseInt(hex.slice(1), 16)
   return `rgb(${value >> 16}, ${(value >> 8) & 255}, ${value & 255})`
+}
+/** The main colour the sample is drawn with: antd writes it as a variable of the class its parts carry. */
+const primary = (container: HTMLElement) => {
+  const scope = [...container.querySelector('.ant-btn')!.classList].find((name) => name.startsWith('css-var-'))!
+  const sheet = [...document.querySelectorAll('style')].map((style) => style.textContent).join('\n')
+  const rules = [...sheet.matchAll(new RegExp(`\\.${scope}[^{]*\\{[^}]*--ant-color-primary:\\s*([^;}]+)`, 'g'))]
+  return rgb(rules.at(-1)![1].trim())
 }
 const sider = (container: HTMLElement) => container.querySelector<HTMLElement>('.ant-layout-sider')!
 
@@ -98,25 +108,33 @@ describe('ThemePreview', () => {
 
   it('draws the portal\'s default outside a Form', () => {
     const { container } = render(<ThemeModeProvider>{preview()}</ThemeModeProvider>)
-    expect(tag(container).style.color).toBe(rgb(themeDefaults('light').colorPrimary))
+    expect(primary(container)).toBe(rgb(themeDefaults('light').colorPrimary))
     expect(sider(container).style.background).toContain(rgb(themeDefaults('light').sidebarStart))
   })
 
   it('shows the Form\'s values, and follows an edit with no request', async () => {
     const { container, getByLabelText } = render(inForm({ 'custom.sidebar.bgGradientStart': '#123456', 'token.colorPrimary': '#ff0000' }))
-    expect(tag(container).style.color).toBe('rgb(255, 0, 0)')
+    expect(primary(container)).toBe('rgb(255, 0, 0)')
     expect(sider(container).style.background).toContain('rgb(18, 52, 86)')
 
     fireEvent.change(getByLabelText('primary'), { target: { value: '#00ff00' } })
-    await waitFor(() => { expect(tag(container).style.color).toBe('rgb(0, 255, 0)') })
+    await waitFor(() => { expect(primary(container)).toBe('rgb(0, 255, 0)') })
   })
 
   it('CONTROL: a field the Form leaves empty is drawn in the default, not in the last value', async () => {
     const { container, getByLabelText } = render(inForm({ 'token.colorPrimary': '#ff0000' }))
-    expect(tag(container).style.color).toBe('rgb(255, 0, 0)')
+    expect(primary(container)).toBe('rgb(255, 0, 0)')
 
     fireEvent.change(getByLabelText('primary'), { target: { value: '' } })
-    await waitFor(() => { expect(tag(container).style.color).toBe(rgb(themeDefaults('light').colorPrimary)) })
+    await waitFor(() => { expect(primary(container)).toBe(rgb(themeDefaults('light').colorPrimary)) })
+  })
+
+  it.each(['light', 'dark'] as const)('the sample status tag has the colours of a status on a %s page, readable on the card, whatever the main colour is', (mode) => {
+    const { container } = render(inForm({ mode, 'token.colorPrimary': '#ffee00' }))
+    const { success } = themeColors(mode)
+    expect(tag(container).style.color).toBe(rgb(success))
+    const { colorBgContainer } = themeDefaults(mode)
+    expect(contrastRatio(success, tintOf(success, TAG_TINT_SHARE / 100, colorBgContainer))).toBeGreaterThanOrEqual(4.5)
   })
 })
 

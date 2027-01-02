@@ -3,6 +3,8 @@ import json from 'react-syntax-highlighter/dist/esm/languages/hljs/json'
 import yaml from 'react-syntax-highlighter/dist/esm/languages/hljs/yaml'
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light'
 
+import ScrollRegion from '../ScrollRegion'
+
 /**
  * THE ONE CODE HIGHLIGHTER, with exactly the languages the portal shows.
  *
@@ -20,10 +22,16 @@ SyntaxHighlighter.registerLanguage('json', json)
 /** The languages registered above. */
 export const HIGHLIGHTED_LANGUAGES: readonly string[] = ['json', 'yaml']
 
-type Props = ComponentProps<typeof SyntaxHighlighter>
+type Props = ComponentProps<typeof SyntaxHighlighter> & {
+  /** What the code is (a file's path, a field's label): the name of the block while it scrolls (ScrollRegion). */
+  label: string
+}
+
+/** The package draws the block with this in place of a plain `<pre>`, and hands it every prop it does not know, `label` among them. */
+const CodePre = (props: ComponentProps<typeof ScrollRegion>) => <ScrollRegion {...props} as='pre' />
 
 const CodeHighlighter = ({ language, ...rest }: Props) => (
-  <SyntaxHighlighter {...rest} language={language && HIGHLIGHTED_LANGUAGES.includes(language) ? language : 'text'} />
+  <SyntaxHighlighter {...rest} PreTag={CodePre} language={language && HIGHLIGHTED_LANGUAGES.includes(language) ? language : 'text'} />
 )
 
 export default CodeHighlighter

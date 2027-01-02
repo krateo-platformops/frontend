@@ -57,6 +57,8 @@ export const ICU_FORMATS = {
   number: {
     grouped: { useGrouping: 'always' },
     integer: { maximumFractionDigits: 0, useGrouping: 'always' },
+    // A unit price: as many decimals as it has, up to six, none added.
+    upToSix: { maximumFractionDigits: 6, useGrouping: 'always' },
   },
 } as unknown as Record<string, Record<string, Intl.NumberFormatOptions>>
 

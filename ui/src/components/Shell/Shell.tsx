@@ -37,6 +37,7 @@ import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
 import { HeaderIconsProvider, ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
 import SignedInNote from './SignedInNote'
+import { useRouteFocus } from './useRouteFocus'
 import VerifiedNote from './VerifiedNote'
 
 /** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
@@ -140,6 +141,8 @@ export const ShellRoute = () => {
   const { pathname } = useLocation()
   // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
   useDocumentTitle(documentTitleOf(pathname, menuRoutes))
+  // A page opened from a row or a card takes the focus the row had (WCAG 2.4.3).
+  useRouteFocus(pathname)
   const narrow = Grid.useBreakpoint().md === false
   // X5: `krateo.page.load`, once per document, measured from navigation timing and reported as soon
   // as the landing address resolves to a TEMPLATED route (useDocumentLoadSpan).

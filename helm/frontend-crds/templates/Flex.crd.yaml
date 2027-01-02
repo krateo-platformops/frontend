@@ -243,6 +243,12 @@ spec:
                       description: the child widgets rendered inside the Flex
                       items:
                         properties:
+                          extras:
+                            additionalProperties:
+                              description: the value of this extra
+                              type: string
+                            description: 'request extras for the child of this entry and for every widget under it: an object whose KEYS are the extras names they read and whose VALUES are…'
+                            type: object
                           resourceRefId:
                             description: Handle of the child to render here, matching an `id` in spec.resourcesRefs.
                             type: string

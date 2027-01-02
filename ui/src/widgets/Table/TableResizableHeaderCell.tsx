@@ -34,6 +34,12 @@ type Props = ThHTMLAttributes<HTMLTableCellElement> & { exportControl?: ReactNod
 
 type Drag = { pointerId: number; startWidth: number; startX: number; width: number }
 
+/** The outer part of the handle, px, which is nothing but the handle: a press there never sorts, and a double-click resets the widths. */
+const GRIP = 8
+
+/** How far a pointer moves before a press on the rest of the handle, over the title, is a drag and not a click on the title. */
+const DRAG_FROM = 3
+
 /** Keeps an event on the handle away from the th, whose click and Enter toggle the column's sort. */
 const stop = (event: SyntheticEvent) => { event.stopPropagation() }
 
@@ -46,7 +52,8 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
  * pointer, or focused (it is a tab stop, drawn with the portal's `*:focus-visible` ring) and moved
  * with ArrowLeft/ArrowRight, Shift for bigger steps. A double-click hands the table back its own
  * sizing. Every event on it stops at the handle: the th underneath is the sort control, and a drag
- * that ended in a click, or an Enter on the handle, must not re-sort the rows.
+ * that ended in a click, or an Enter on the handle, must not re-sort the rows. The one exception is a press
+ * without a drag on the part of the handle that lies over the title and the sort arrow: that is a click on them.
  *
  * A th that antd renders without a `resize` (the scrollbar gutter of a fixed header, a column group)
  * stays exactly the plain th it was.
@@ -54,6 +61,9 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
 const TableResizableHeaderCell = ({ children, exportControl, resize, zone, ...props }: Props) => {
   useTranslation()
   const drag = useRef<Drag | null>(null)
+  // A press over the title that has not become a drag yet; while it has not, its click is the header's.
+  const press = useRef<{ pointerId: number; startX: number } | null>(null)
+  const overTitle = useRef(false)
   const cell = useRef<HTMLTableCellElement>(null)
   // The th's width on screen, for a column nobody gave a width (an auto-layout table): a separator
   // must carry aria-valuenow, and the width the reader sees is the honest value. Kept current as the
@@ -92,14 +102,26 @@ const TableResizableHeaderCell = ({ children, exportControl, resize, zone, ...pr
     // No text selection and no focus steal while dragging; the th's own pointer handling never sees it.
     event.preventDefault()
     event.stopPropagation()
-    const startWidth = begin()
-    drag.current = { pointerId: event.pointerId, startWidth, startX: event.clientX, width: startWidth }
+    overTitle.current = event.currentTarget.getBoundingClientRect().right - event.clientX > GRIP
+    if (overTitle.current) {
+      press.current = { pointerId: event.pointerId, startX: event.clientX }
+    } else {
+      const startWidth = begin()
+      drag.current = { pointerId: event.pointerId, startWidth, startX: event.clientX, width: startWidth }
+    }
     // Capture keeps the moves coming to the handle while the pointer is over other columns or off the
     // table altogether, and the click that ends the drag lands on the handle, not on a th to sort.
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   const onPointerMove = (event: PointerEvent<HTMLSpanElement>) => {
+    const { current: pressed } = press
+    if (pressed?.pointerId === event.pointerId && Math.abs(event.clientX - pressed.startX) >= DRAG_FROM) {
+      press.current = null
+      overTitle.current = false
+      const startWidth = begin()
+      drag.current = { pointerId: event.pointerId, startWidth, startX: pressed.startX, width: startWidth }
+    }
     const { current } = drag
     if (current?.pointerId !== event.pointerId) { return }
     const next = clampColumnWidth(current.startWidth + event.clientX - current.startX, current.startWidth, minWidth)
@@ -109,6 +131,7 @@ const TableResizableHeaderCell = ({ children, exportControl, resize, zone, ...pr
   }
 
   const endDrag = (event: PointerEvent<HTMLSpanElement>) => {
+    press.current = null
     const { current } = drag
     if (current?.pointerId !== event.pointerId) { return }
     drag.current = null
@@ -143,10 +166,10 @@ const TableResizableHeaderCell = ({ children, exportControl, resize, zone, ...pr
         aria-valuemin={valueMin}
         aria-valuenow={valueNow}
         className={styles.resizeHandle}
-        onClick={stop}
+        onClick={(event) => { if (!overTitle.current) { stop(event) } }}
         onDoubleClick={(event) => {
           event.stopPropagation()
-          reset()
+          if (!overTitle.current) { reset() }
         }}
         onKeyDown={onKeyDown}
         onLostPointerCapture={endDrag}

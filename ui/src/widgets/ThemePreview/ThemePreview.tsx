@@ -4,6 +4,7 @@ import type { FormInstance } from 'antd'
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
 import { getLocale, resolveMessage, t, useLocale } from '../../i18n'
 import { contrastRatio, opaqueOver } from '../../theme/contrast'
+import { tagStyleIn } from '../../theme/palette'
 import { themeSeedTokens, usableInMode } from '../../theme/themeSeeds'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -142,7 +143,8 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
           {heading ? <Typography.Text strong style={{ display: 'block', marginBottom: spacing.sm }}>{heading}</Typography.Text> : null}
           <Card size='small'>
             {body ? <Typography.Paragraph>{body}</Typography.Paragraph> : null}
-            {tag ? <Tag color={theme.colorPrimary}>{tag}</Tag> : null}
+            {/* A status, drawn as the page draws one: in the status colour, which a Theme does not set, and not in the main colour. */}
+            {tag ? <Tag style={tagStyleIn(mode, 'success')}>{tag}</Tag> : null}
             {/* The label wraps in a narrow column: a button of one line ran out of the card. The minimum keeps a one-line button at its height. */}
             {buttonLabel ? <div><Button style={{ height: 'auto', maxWidth: '100%', minHeight: 32, paddingBlock: spacing.xxs, whiteSpace: 'normal' }} type='primary'>{buttonLabel}</Button></div> : null}
           </Card>

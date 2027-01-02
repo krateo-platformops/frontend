@@ -18,7 +18,7 @@ import { noteServerDate } from '../utils/clock'
 import { SESSION_DAY_EXTRA, sessionDayWanted } from '../utils/sessionPick'
 import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
-import { REFRESH_HEADER_DIGEST, REFRESH_HEADER_KEY } from './refreshRecords'
+import { olderResponseSeconds, REFRESH_HEADER_DIGEST, REFRESH_HEADER_KEY } from './refreshRecords'
 import { markAnswerDropped, markDayLikeWidget, markPartUnserved, markReadUnanswered, noteAccepts, recordRefreshHeaders, recordRefusedRead, recordUnansweredDay, sessionDayWidgetId } from './refreshSse'
 
 /**
@@ -87,7 +87,7 @@ const readErrorBody = async (res: Response): Promise<{ body: unknown; detail: st
  * Refuses an endpoint that is not a `/call` — there is no body-carrying form of anything else, and
  * falling back to the query would put the values in the very URL this exists to keep them out of.
  */
-export const readWithBodyExtras = (read: TransportFetch, requestUrl: URL, extrasParam: string, signal?: AbortSignal): Promise<Response> => {
+export const readWithBodyExtras = (read: TransportFetch, requestUrl: URL, extrasParam: string, signal?: AbortSignal, headers: Record<string, string> = {}): Promise<Response> => {
   const url = new URL(requestUrl.toString())
   if (!url.pathname.endsWith('/call')) {
     throw new WidgetFetchError(`A widget with action extras must read through /call, not ${url.pathname}`)
@@ -96,7 +96,7 @@ export const readWithBodyExtras = (read: TransportFetch, requestUrl: URL, extras
   url.searchParams.delete('extras')
   return read(url.toString(), {
     body: JSON.stringify({ extras: extrasParam ? JSON.parse(extrasParam) as unknown : {} }),
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     method: 'POST',
     signal,
   })
@@ -140,6 +140,12 @@ export interface WidgetRead {
   readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
   /** The widgetId this read records its live-refresh headers under; undefined when not armed. */
   readonly refreshWidgetId?: string
+  /**
+   * What a service outside the cluster answered before will do, as far back as what the part shows (olderResponseSeconds). Rights and
+   * cluster data are always read anew. ONLY for a snowplow that lists `call.olderResponse`: an older one makes the browser refuse the
+   * whole read.
+   */
+  readonly olderWillDo?: boolean
 }
 
 /**
@@ -249,10 +255,13 @@ const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage
   // The deadline's combined `signal` rides on the SAME fetch call, so a deadline abort rejects the
   // fetch and the instrumentation ends the span as it ends any failed fetch.
   let res: Response
+  const olderSeconds = read.olderWillDo && read.refreshWidgetId ? olderResponseSeconds(read.refreshWidgetId) : undefined
+  const headers = olderSeconds === undefined ? undefined : { 'Cache-Control': `max-stale=${olderSeconds}` }
+  const askedAt = Date.now()
   try {
     res = await withWidgetIdentity(widgetIdentityOfUrl(requestUrl), () => (read.extrasInBody
-      ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
-      : read.transport.fetch(requestUrl.toString(), { signal })))
+      ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal, headers)
+      : read.transport.fetch(requestUrl.toString(), { ...(headers ? { headers } : {}), signal })))
   } catch (error) {
     // No answer, which says nothing about the part: it is read again. A read the page withdrew is not even that.
     if (read.refreshWidgetId && (!signal.aborted || signal.reason instanceof WidgetReadTimeoutError)) { markReadUnanswered(read.refreshWidgetId) }
@@ -292,7 +301,7 @@ const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage
   // RBAC-skipped, or a snowplow without the class header). `requestUrl.searchParams` already carries
   // the page/perPage/extras used.
   if (read.refreshWidgetId) {
-    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers, read.extrasInBody ? read.extrasParam : undefined)
+    recordRefreshHeaders(read.refreshWidgetId, requestUrl.searchParams, res.headers, read.extrasInBody ? read.extrasParam : undefined, askedAt)
   }
 
   let answer: unknown
@@ -304,9 +313,12 @@ const readWidgetPage = async (read: WidgetRead, params: { page?: number; perPage
     throw error
   }
   if (typeof answer !== 'object' || answer === null) { throw new EmptyWidgetAnswerError() }
+  // How old the oldest outside response in it is: the page's "updated" counts from then.
+  const ageSeconds = Number(res.headers.get('Age'))
+  const aged = ageSeconds > 0 ? { ageSeconds } : {}
   // Marked, so the page can say it (context/StaleNoteContext).
-  if (saysMayBeOld(res.headers)) { return { ...(answer as Widget), mayBeOld: true } }
-  return answer as Widget
+  if (saysMayBeOld(res.headers)) { return { ...(answer as Widget), ...aged, mayBeOld: true } }
+  return ageSeconds > 0 ? { ...(answer as Widget), ...aged } : answer as Widget
 }
 
 /**

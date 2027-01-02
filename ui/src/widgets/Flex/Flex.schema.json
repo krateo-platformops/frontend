@@ -207,6 +207,14 @@
                     "type": "string",
                     "description": "Handle of the child to render here, matching an `id` in spec.resourcesRefs."
                   },
+                  "extras": {
+                    "type": "object",
+                    "description": "request extras for the child of this entry and for every widget under it: an object whose KEYS are the extras names they read and whose VALUES are the text each takes, as written. Fill it from this Flex's own data with a `widgetDataTemplate` entry for `items`, e.g. the revision of the object this Flex follows live: when it changes, the child is read again (its loading state is shown, never the earlier answer), also when the child itself can't be followed live. They go into each request (`?extras=`) at the TOP LEVEL of the widget's template data, as a drawer's `extrasValues` do, and win over the page's query and route extras and over the extras of a drawer this Flex is in. REQUIRED on the chart side: every widget under this entry declares these keys in its `spec.keyExtras`; an undeclared key isn't read, and it takes the widget's stored answer and live refresh away. A value that is not text, or is empty, is left out; at most 16 keys are kept, each cut at 512 characters. Unset: the child is read as before",
+                    "additionalProperties": {
+                      "type": "string",
+                      "description": "the value of this extra"
+                    }
+                  },
                   "showFrom": {
                     "type": "string",
                     "description": "An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays)."

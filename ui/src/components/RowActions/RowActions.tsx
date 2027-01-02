@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from '../../icons/FontAwesomeIcon'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'
+import { menuTriggerClass } from '../MenuKeyboard/menuTrigger'
 import { useMenuKeyboard } from '../MenuKeyboard/useMenuKeyboard'
 
 import styles from './ReasonNote.module.css'
@@ -307,6 +308,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
     >
       <Button
         aria-label={t('app.common.row-actions.aria')}
+        className={menuTriggerClass}
         icon={<FontAwesomeIcon icon={'fa-ellipsis-vertical' as IconProp} />}
         onClick={(event) => { event.stopPropagation() }}
         onKeyDown={onTriggerKeyDown}

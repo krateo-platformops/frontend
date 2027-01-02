@@ -1080,15 +1080,37 @@
 .endLine {
   align-items: baseline;
   display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
   justify-content: flex-end;
 }
 
-/* `trailingText`: a short mono note at the row's end (a version), the width of its text. */
+/* `trailingText`: a mono note at the row's end (a version, the record a row was read from), the width of its text; one longer than the row wraps in it. */
 .trailing {
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A note alone under a row's lines of text, on a narrow window: a line of its own that starts where the text starts
+   (the icon's column, given a fixed width here so the two match, and the gap after it). */
+@media (width < 576px) {
+  .noteRow .inlineIcon {
+    justify-content: center;
+    width: calc(var(--krateo-text-caption) * 1.25);
+  }
+
+  .noteRow > .extra.noteUnder {
+    align-items: flex-start;
+    flex-basis: 100%;
+    padding-inline-start: calc(var(--krateo-text-caption) * 1.25 + var(--spacing-sm));
+    text-align: left;
+  }
+
+  .noteUnder .endLine {
+    justify-content: flex-start;
+  }
 }
 
 /* `cardInstalled`: the installed version, and the one on offer, on a line above the card's footer. */

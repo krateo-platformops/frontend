@@ -40,6 +40,9 @@ const portal = (): Record<string, unknown> => ({
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 })
 
+/** What snowplow says with each answer it stores: the key its changes are announced under, and what the answer holds. */
+const followed = (name: string) => ({ 'X-Snowplow-Refresh-Class': 'widgets', 'X-Snowplow-Refresh-Digest': `v1.${name}`, 'X-Snowplow-Refresh-Key': `key-${name}`, 'X-Snowplow-Refreshes-Accepts': 'key' })
+
 const serve = async (context: BrowserContext, { answers = {}, script }: Broken) => {
   await context.addInitScript(() => {
     window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
@@ -57,11 +60,16 @@ const serve = async (context: BrowserContext, { answers = {}, script }: Broken) 
   })
   const widgets = portal()
   await context.route('**/sp/**', async (route) => {
-    const name = new URL(route.request().url()).searchParams.get('name') ?? ''
+    const { pathname, searchParams } = new URL(route.request().url())
+    if (pathname.endsWith('/refreshes')) {
+      await route.fulfill({ body: ': connected\n\n', contentType: 'text/event-stream', headers: { 'X-Snowplow-Refreshes-Accepts': 'key' } })
+      return
+    }
+    const name = searchParams.get('name') ?? ''
     const answer: Answer = answers[name] ?? { body: widgets[name] }
     if (answer.hold) { return }
     const body = answer.body ?? { message: 'not here' }
-    await route.fulfill({ body: JSON.stringify(body), contentType: 'application/json', status: answer.status ?? (answer.body ? 200 : 404) })
+    await route.fulfill({ body: JSON.stringify(body), contentType: 'application/json', headers: answer.body && !answer.status ? followed(name) : {}, status: answer.status ?? (answer.body ? 200 : 404) })
   })
 }
 
@@ -110,6 +118,18 @@ const FAULTS: { broken: Broken; name: string; says: RegExp }[] = [
     } },
     name: 'a script error',
     says: /^script error: broken on purpose$/,
+  },
+  {
+    broken: { script: () => {
+      if (window.location.pathname !== '/two') { return }
+      const send = window.fetch.bind(window)
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input)
+        return new URL(url, window.location.href).pathname.endsWith('/refreshes') ? new Promise<Response>(() => undefined) : send(input, init)
+      }
+    } },
+    name: 'a stream of live changes that never opens',
+    says: /^the stream of live changes did not open$/,
   },
 ]
 

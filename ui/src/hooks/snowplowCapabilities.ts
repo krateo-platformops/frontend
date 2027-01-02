@@ -25,6 +25,9 @@ export const CAPABILITY_CALL_PROVENANCE = 'call.provenance'
 /** The token for `key` in the list sent to `/refreshes` (hooks/refreshSse.ts). */
 export const CAPABILITY_REFRESHES_KEY = 'refreshes.key'
 
+/** The token for `Cache-Control: max-stale` on `/call` reads. A snowplow without it lets a browser send no such header, and the whole read fails. */
+export const CAPABILITY_CALL_OLDER_RESPONSE = 'call.olderResponse'
+
 /** Bounds how long the FIRST write of a session can wait on discovery (later ones hit the cache). */
 export const CAPABILITIES_TIMEOUT_MS = 5000
 
@@ -69,6 +72,10 @@ export const snowplowReadsCallProvenance = async (apiBaseUrl: string, getAccessT
 /** Whether a part of the live list may name its `key`. Never rejects. */
 export const snowplowTakesRefreshKey = async (apiBaseUrl: string, getAccessToken: () => string): Promise<boolean> =>
   (await readSnowplowCapabilities(apiBaseUrl, getAccessToken)).has(CAPABILITY_REFRESHES_KEY)
+
+/** Whether a read may say that an older response of a service outside the cluster will do. Never rejects. */
+export const snowplowTakesOlderResponse = async (apiBaseUrl: string, getAccessToken: () => string): Promise<boolean> =>
+  (await readSnowplowCapabilities(apiBaseUrl, getAccessToken)).has(CAPABILITY_CALL_OLDER_RESPONSE)
 
 /** Tests only: forget every cached answer. */
 export const resetSnowplowCapabilitiesCache = (): void => { cache.clear() }

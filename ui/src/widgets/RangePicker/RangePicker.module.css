@@ -1,10 +1,10 @@
 /* Petrol "concrete-range" date pill — restyles the antd RangePicker container to the
-   mockup `.daterange`: a compact DASHED hairline pill, IBM Plex Mono, graphite, 11px.
+   mockup `.daterange`: a compact DASHED pill in the control-edge colour (3:1, as every field), IBM Plex Mono, graphite, 11px.
    antd RangePicker stays a 2-input control internally; this gives it the dashed-pill
    skin (the mockup affordance). `!important` on the border beats antd's CSS-in-JS solid
    border (equal specificity, injection order otherwise wins). */
 .pill {
-  border-color: var(--border-color, rgb(230 237 243 / 18%)) !important;
+  border-color: var(--krateo-color-border-control) !important;
   border-radius: var(--radius-sm);
   border-style: dashed !important;
   box-shadow: none !important;

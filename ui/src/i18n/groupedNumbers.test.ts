@@ -38,6 +38,8 @@ const valuesFor = (message: string, count: number): Record<string, unknown> => {
   const walk = (nodes: Node[]): void => {
     for (const node of nodes) {
       if (node.type === 1 || node.type === 2 || node.type === 6) { values[String(node.value)] = node.type === 1 ? 'x' : count }
+      // A date or a time: any instant, the same for both texts.
+      if (node.type === 3 || node.type === 4) { values[String(node.value)] = 0 }
       if (node.type === 5) {
         const branches = Object.keys(node.options ?? {}).filter((branch) => branch !== 'other')
         values[String(node.value)] = branches[0] ?? 'other'
@@ -102,5 +104,13 @@ describe('a count in the catalog names the style that always groups', () => {
   it('the error card count (tel-card.occurrences-2) groups: ×3.412 in Italian, ×3,412 in English', () => {
     expect(format(catalogs.it['app.observability.tel-card.occurrences-2'], 'it', { count: 3412 }, true)).toBe('×3.412')
     expect(format(catalogs.en['app.observability.tel-card.occurrences-2'], 'en', { count: 3412 }, true)).toBe('×3,412')
+  })
+})
+
+describe('the audit page’s "shown here" sentence', () => {
+  it.each([['en', 'of 55,036 shown here. Full list has the latest 200.', 'all 150.'], ['it', 'su 55.036. L’elenco completo contiene gli ultimi 200.', 'tutti i 150.']] as const)('groups the count of records (%s)', (locale, many, all) => {
+    const message = catalogs[locale]['app.audit.more.summary']
+    expect(format(message, locale, { matched: 55036, over: 'true' }, true)).toContain(many)
+    expect(format(message, locale, { matched: 150, over: 'false' }, true)).toContain(all)
   })
 })

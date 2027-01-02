@@ -521,7 +521,9 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   Checkbox: { borderRadiusSM: radius.md, colorBorder: controlBorder(mode), controlInteractiveSize: 14 },
   // The ColorPicker's trigger sits in a form row beside Input (32 px, radius md), so it takes the same.
   ColorPicker: { borderRadius: radius.md, controlHeight: 32 },
-  DatePicker: { borderRadius: radius.md, controlHeight: 32 },
+  // A field at rest is found by its frame alone, on a card as on the page, so Input, InputNumber, Select and
+  // DatePicker take the control-edge token too (WCAG 1.4.11): the hairline is 1.28:1 on white, 1.55:1 in dark.
+  DatePicker: { borderRadius: radius.md, colorBorder: controlBorder(mode), controlHeight: 32 },
   // T2 layout group: Divider and Flex restate what compactAlgorithm already derives (margins 16/8/4,
   // gaps 4/8/16), so the values are ours to move rather than a side effect of the algorithm.
   // titleMarginBottom was 18 (antd's 20, compacted) — off the spacing scale. Nearest step: md.
@@ -540,9 +542,9 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   Form: { itemMarginBottom: spacing.md, verticalLabelPadding: `0 0 ${spacing.xsm}px` },
   // The preview toolbar's icons, at body-text size.
   Image: { previewOperationSize: textPx('body') },
-  Input: { borderRadius: radius.md, controlHeight: 32 },
+  Input: { borderRadius: radius.md, colorBorder: controlBorder(mode), controlHeight: 32 },
   // Was 28 — an InputNumber beside an Input in the same form was 4px shorter.
-  InputNumber: { borderRadius: radius.md, controlHeight: 32 },
+  InputNumber: { borderRadius: radius.md, colorBorder: controlBorder(mode), controlHeight: 32 },
   // antd's defaults here are off-brand and off-grid: headerBg/siderBg are its navy #001529, the
   // header is 56px tall with `0 43.75px` padding, the footer `21px 43.75px`. Layout.module.css
   // repaints the regions it classes, but antd's own rules still apply underneath (the header's
@@ -579,7 +581,7 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // In dark antd's selected segment is colorBgElevated, the same violet-black as that track, so the
   // choice vanished; it takes the border tone, one step up, as the Table's rules do.
   Segmented: { controlHeight: 32, trackBg: palette.lightgray, trackPadding: spacing.xxs, ...(mode === 'dark' ? { itemSelectedBg: palette.border } : {}) },
-  Select: { borderRadius: radius.md, controlHeight: 32 },
+  Select: { borderRadius: radius.md, colorBorder: controlBorder(mode), controlHeight: 32 },
   // Was 8.75 / 10.5 (controlHeightLG / 4, controlHeightSM / 2). Whole pixels, antd's own pair.
   Slider: { controlSize: 10, handleSize: 10, handleSizeHover: 12 },
   // T2: the bar's grip and hit area on the scale, a little larger than antd's (24 on 8, was 20 on 6),

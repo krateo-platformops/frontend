@@ -1,4 +1,4 @@
-import { DatePicker } from 'antd'
+import { DatePicker, Grid } from 'antd'
 import dayjs from 'dayjs'
 import { useSearchParams } from 'react-router'
 
@@ -9,6 +9,10 @@ import styles from './RangePicker.module.css'
 import type { RangePicker as WidgetType } from './RangePicker.type'
 
 const { RangePicker: AntdRangePicker } = DatePicker
+
+// On a phone the months are stacked (index.css), often too tall for either side of the field: antd then moves the calendar over
+// the field, inside the window, instead of leaving part of it outside.
+const COVER_WHEN_NEITHER_SIDE_FITS = { overflow: { adjustX: true, adjustY: true, shiftY: true } }
 
 export type RangePickerWidgetData = WidgetType['spec']['widgetData']
 
@@ -26,6 +30,7 @@ export type RangePickerWidgetData = WidgetType['spec']['widgetData']
 const RangePicker = ({ uid, widgetData }: WidgetProps<RangePickerWidgetData>) => {
   const { allowClear, disabled, format, placeholder, queryParamFrom, queryParamTo, size } = widgetData
   const [searchParams] = useSearchParams()
+  const phone = Grid.useBreakpoint().sm === false
   const writeParams = useAddressParams()
   // Both names, or neither: one alone cannot hold a window, so the picker keeps its own params.
   const named = queryParamFrom && queryParamTo ? { from: queryParamFrom, to: queryParamTo } : undefined
@@ -82,6 +87,7 @@ const RangePicker = ({ uid, widgetData }: WidgetProps<RangePickerWidgetData>) =>
       key={uid}
       onChange={onChange}
       placeholder={placeholder as [string, string] | undefined}
+      popupAlign={phone ? COVER_WHEN_NEITHER_SIDE_FITS : undefined}
       size={size}
       value={value}
     />

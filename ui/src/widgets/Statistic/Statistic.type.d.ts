@@ -74,7 +74,7 @@ export interface Statistic {
        */
       titleKey?: string
       /**
-       * the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`
+       * the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`. A value that is only a number is written in the viewer’s language; give a version or an id with all its parts
        */
       value?: number | string
       /**

@@ -98,7 +98,6 @@ const parseWidget = (
   widget: Widget,
   fetchNextPage: () => Promise<unknown> | void,
   hasNextPage: boolean,
-  isFetching: boolean,
   isFetchingNextPage: boolean,
   isFetchingResourcesRefs: boolean,
   serverPagination?: ServerPagination,
@@ -151,7 +150,6 @@ const parseWidget = (
       <ScrollPagination
         fetchNextPage={fetchNextPage}
         hasNextPage={hasNextPage}
-        isFetching={isFetching}
         isFetchingNextPage={isFetchingNextPage}
         isFetchingResourcesRefs={isFetchingResourcesRefs}
       >
@@ -524,7 +522,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
   // --dry-run=server never validates) blanked the page rather than failing in place.
   // `resetKey={dataUpdatedAt}` un-latches the boundary when a refetch brings new data, so a
   // transiently-bad payload does not leave the widget permanently stuck on its first bad render.
-  const parsed = parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage && !isPlaceholderData, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)
+  const parsed = parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage && !isPlaceholderData, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)
   const renderedWidget = (
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
       {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
@@ -584,7 +582,7 @@ const WidgetRendererRead = ({ failureNotice: declaredNotice, frame = false, invi
           ? (
             <div className={styles.freshnessOverlay}>
               <FreshnessBadge
-                dataUpdatedAt={dataUpdatedAt}
+                dataUpdatedAt={dataUpdatedAt - 1000 * (widget?.ageSeconds ?? 0)}
                 isFetching={isFetching}
                 isStale={isStale}
                 liveArmed={liveArmed}

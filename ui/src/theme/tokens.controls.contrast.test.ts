@@ -54,15 +54,16 @@ describe('Danger ink as a Tag label, dark (audit #12)', () => {
 /**
  * An unticked Checkbox or Radio is drawn by its border alone, so the border is the control's visible
  * boundary (WCAG 1.4.11, >= 3:1). It was `colorBorder`, the card hairline: 1.28:1 on white (audit #25).
+ * A field at rest (Input, InputNumber, Select, DatePicker) is found by its frame in the same way.
  */
-describe('Checkbox and Radio borders — WCAG 1.4.11 >= 3:1 on every surface a control sits on (audit #25)', () => {
+describe('Checkbox, Radio and field borders — WCAG 1.4.11 >= 3:1 on every surface a control sits on (audit #25)', () => {
   const themes = { dark: darkTheme, light: lightTheme } as const
   const palettes = { dark: colorDark, light: color } as const
   const semantic = { dark: KRATEO_SEMANTIC_DARK, light: KRATEO_SEMANTIC_LIGHT } as const
 
   ;(['light', 'dark'] as const).forEach((mode) => {
     const palette = palettes[mode]
-    ;(['Checkbox', 'Radio'] as const).forEach((component) => {
+    ;(['Checkbox', 'DatePicker', 'Input', 'InputNumber', 'Radio', 'Select'] as const).forEach((component) => {
       it(`${mode}: ${component} takes the control-border token`, () => {
         expect(themes[mode].components?.[component]?.colorBorder).toBe(semantic[mode]['color-border-control'])
       })

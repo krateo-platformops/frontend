@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
+import enCatalog from './en.json'
+import itCatalog from './it.json'
 import { resetMissingKeyWarnings } from './resolve'
 
 import { i18n, setLocale, getLocale, resolveMessage } from '.'
@@ -166,5 +168,85 @@ describe('resolveMessage: a month as an option label (an ICU date argument)', ()
 
   it('a text where the number belongs, with no literal, shows the key and does not throw', () => {
     expect(resolveMessage('test.month', { params: { month: 'December' } })).toBe('test.month')
+  })
+})
+
+describe('resolveMessage: a decimal given as a number takes the language\u2019s decimal mark', () => {
+  it('writes a plain decimal argument with the comma in Italian, and leaves whole numbers and texts alone', () => {
+    i18n.addResource('it', 'translation', 'test.decimal', '{cpu} core · {id} · {version}')
+    expect(resolveMessage('test.decimal', { locale: 'it', params: { cpu: 13.3, id: 2026, version: '1.8' } })).toBe('13,3 core · 2026 · 1.8')
+  })
+  it('leaves an argument the message formats itself to the message', () => {
+    i18n.addResource('it', 'translation', 'test.typed', '{share, number} %')
+    expect(resolveMessage('test.typed', { locale: 'it', params: { share: 99.5 } })).toBe('99,5 %')
+  })
+  it('writes the same decimal with a point in English', () => {
+    i18n.addResource('en', 'translation', 'test.decimal', '{cpu} core')
+    expect(resolveMessage('test.decimal', { locale: 'en', params: { cpu: 13.3 } })).toBe('13.3 core')
+  })
+  it.each(['it', 'en'] as const)('never changes a text that is not a number given as one (%s): a version, an address', (locale) => {
+    i18n.addResource(locale, 'translation', 'test.text-params', '{version} · {address} · {url}')
+    const params = { address: '10.0.0.1:8080', url: 'https://10.1.2.3/v1.36', version: '1.36' }
+    expect(resolveMessage('test.text-params', { locale, params })).toBe('1.36 · 10.0.0.1:8080 · https://10.1.2.3/v1.36')
+  })
+  it('takes a parameter name with pattern characters as a name, not a pattern', () => {
+    i18n.addResource('it', 'translation', 'test.odd-name', '{cpu} core')
+    expect(resolveMessage('test.odd-name', { locale: 'it', params: { 'a(': 1.5, 'b[': 'x', cpu: 13.3 } })).toBe('13,3 core')
+  })
+  it.each([['it', '13,3 core · 2 GiB · 1 pod'], ['en', '13.3 cores · 2 GiB · 1 pod']] as const)('writes the resource totals handed over in tenths (%s)', (locale, want) => {
+    const key = 'app.observability.resources.summary-2'
+    i18n.addResource(locale, BUNDLE, key, (locale === 'it' ? itCatalog : enCatalog)[key])
+    expect(resolveMessage(key, { locale, params: { cpuTenths: 133, memTenths: 20, pods: 1 } })).toBe(want)
+  })
+})
+
+describe('resolveMessage: an argument written as a number', () => {
+  const key = 'test.price'
+  const literal = 'the chart\u2019s own sentence'
+  const say = (locale: 'en' | 'it', params: Record<string, number | string | null>) => {
+    i18n.addResource(locale, BUNDLE, key, '{price, number, upToSix} USD')
+    return resolveMessage(key, { literal, locale, params })
+  }
+
+  it.each([
+    [0.000123, '0.000123', '0,000123'], [0.05, '0.05', '0,05'], [12, '12', '12'], [1234, '1,234', '1.234'], [1234.5, '1,234.5', '1.234,5'],
+    [1234567.891234, '1,234,567.891234', '1.234.567,891234'], [0, '0', '0'], ['0.05', '0.05', '0,05'], ['0.012346', '0.012346', '0,012346'], ['0.5', '0.5', '0,5'], ['1234.5', '1,234.5', '1.234,5'],
+  ] as const)('writes %s with up to six decimals and none added', (price, en, it_) => {
+    expect([say('en', { price }), say('it', { price })]).toEqual([`${en} USD`, `${it_} USD`])
+  })
+
+  it.each([null, '', ' ', 'abc', '<0.01', Number.NaN, Number.POSITIVE_INFINITY])('shows the literal, never NaN or 0, for %s', (price) => {
+    expect([say('en', { price }), say('it', { price })]).toEqual([literal, literal])
+  })
+
+  it('looks only at the branch that is written: a number passed over may be anything', () => {
+    i18n.addResource('en', BUNDLE, 'test.branch', '{kind, select, none {No samples} other {{ms, number, grouped} ms}}')
+    const at = (params: Record<string, string | number | null>) => resolveMessage('test.branch', { literal, locale: 'en', params })
+    expect([at({ kind: 'none', ms: null }), at({ kind: 'met', ms: 1200 }), at({ kind: 'met', ms: 'abc' })]).toEqual(['No samples', '1,200 ms', literal])
+  })
+
+  it('keeps the Italian sentence when the branch passed over holds an empty or null number', () => {
+    i18n.addResource('it', BUNDLE, 'test.hidden', '{kind, select, a {{n, number} pezzi} other {Nessun dato}}')
+    const at = (count: string | null) => resolveMessage('test.hidden', { literal, locale: 'it', params: { kind: 'other', n: count } })
+    expect([at(''), at(null)]).toEqual(['Nessun dato', 'Nessun dato'])
+  })
+
+  it('leaves a plural argument as it was', () => {
+    i18n.addResource('en', BUNDLE, 'test.count', '{count, plural, one {# pod} other {# pods}}')
+    expect(resolveMessage('test.count', { literal, locale: 'en', params: { count: 2 } })).toBe('2 pods')
+  })
+})
+
+describe('resolveMessage: a unit price in the costs pages', () => {
+  const units = ['core-hours', 'gib-hours', 'mib-hours', 'instance-hours', 'floating-ip-hours', 'composition-hours', 'compositions']
+  const keys = ['app.showback.usage.price-per', ...units.map((unit) => `app.showback.usage.price-per-${unit}`)] as (keyof typeof enCatalog)[]
+
+  it.each(keys)('writes the price of %s in the language, and never NaN', (key) => {
+    for (const [locale, catalog, want] of [['en', enCatalog, '0.000123 USD'], ['it', itCatalog, '0,000123 USD']] as const) {
+      i18n.addResource(locale, BUNDLE, key, catalog[key])
+      const say = (price: string) => resolveMessage(key, { literal: 'as the chart wrote it', locale, params: { currency: 'USD', price, unit: 'core-hour' } })
+      expect(say('0.000123').startsWith(`${want} per `), say('0.000123')).toBe(true)
+      expect(say('not available')).toBe('as the chart wrote it')
+    }
   })
 })

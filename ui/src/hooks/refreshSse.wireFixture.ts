@@ -21,10 +21,22 @@ export const eventsBehind = (list: Sent[], answerOf: (name: string) => Answer): 
   .map(({ key, name }) => event(`${key} ${answerOf(name).key}`))
   .join('')
 
-/** `/refreshes` accepted: a stream that stays open, with `first` written to it at once. */
-export const streamAnswer = (headers: Record<string, string>, first: string, opened: (stream: ReadableStreamDefaultController<Uint8Array>) => void): Response => new Response(new ReadableStream<Uint8Array>({
+/** How often snowplow writes a keepalive to an open stream. */
+const KEEPALIVE_MS = 20_000
+
+/** `/refreshes` accepted: a stream that stays open, with `first` written to it at once, and a keepalive every 20 s unless it is `silent`. */
+export const streamAnswer = (headers: Record<string, string>, first: string, opened: (stream: ReadableStreamDefaultController<Uint8Array>) => void, silent = false): Response => new Response(new ReadableStream<Uint8Array>({
   start(controller) {
     opened(controller)
     if (first) { controller.enqueue(bytes(first)) }
+    if (silent) { return }
+    const keepalive = setInterval(() => {
+      try {
+        controller.enqueue(bytes(': keepalive\n\n'))
+      } catch {
+        // The test has closed the stream.
+        clearInterval(keepalive)
+      }
+    }, KEEPALIVE_MS)
   },
 }), { headers, status: 200 })

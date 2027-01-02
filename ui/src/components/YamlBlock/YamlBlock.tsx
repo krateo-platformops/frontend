@@ -3,6 +3,7 @@ import { dump } from 'js-yaml'
 import { useDocumentThemeMode } from '../../theme/palette'
 import { syntaxTheme } from '../../theme/syntaxTheme'
 import SyntaxHighlighter from '../CodeHighlighter'
+import ScrollRegion from '../ScrollRegion'
 
 import styles from './YamlBlock.module.css'
 
@@ -29,15 +30,15 @@ export const toYaml = (value: unknown): string => {
  * shown the YAML only once they pressed Create. C24: the same thing is drawn by the same
  * component. `className` places it; the block itself is the same everywhere.
  */
-const YamlBlock = ({ className, value }: { className?: string; value: unknown }) => {
+const YamlBlock = ({ className, label, value }: { className?: string; /** What the value is, for a screen reader (ScrollRegion). */ label: string; value: unknown }) => {
   // The document's mode, not the ThemeMode context: a shared block must not need a provider to
   // render (the review step is rendered and tested on its own), and palette.ts is the one reading
   // of the mode everything that paints outside CSS already goes through.
   const mode = useDocumentThemeMode()
   return (
-    <div className={[styles.block, className].filter(Boolean).join(' ')}>
-      <SyntaxHighlighter language='yaml' style={syntaxTheme(mode)} wrapLines wrapLongLines>{toYaml(value)}</SyntaxHighlighter>
-    </div>
+    <ScrollRegion className={[styles.block, className].filter(Boolean).join(' ')} label={label}>
+      <SyntaxHighlighter label={label} language='yaml' style={syntaxTheme(mode)} wrapLines wrapLongLines>{toYaml(value)}</SyntaxHighlighter>
+    </ScrollRegion>
   )
 }
 

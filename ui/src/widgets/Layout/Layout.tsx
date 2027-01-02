@@ -177,6 +177,7 @@ const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<Layo
     <AntdLayout className={styles.shell} hasSider={hasSider ?? true}>
       {offCanvas ? null : (
         <Sider
+          aria-label={t('app.widgets.layout.navigation')}
           breakpoint={sider.breakpoint ?? DEFAULT_SIDER_BREAKPOINT}
           className={styles.siderRegion}
           collapsed={siderCollapsed}
@@ -223,7 +224,8 @@ const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<Layo
       size={sider.width ?? ANTD_SIDER_WIDTH}
       styles={{ body: { padding: 0 } }}
     >
-      <Sider className={`${styles.siderRegion} ${styles.drawerSider}`} theme={sider.theme} width='100%'>
+      {/* The drawer round it is the named dialog; a second landmark in it would only repeat that. */}
+      <Sider className={`${styles.siderRegion} ${styles.drawerSider}`} role='presentation' theme={sider.theme} width='100%'>
         {siderColumn(false)}
       </Sider>
     </Drawer>

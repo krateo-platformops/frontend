@@ -205,16 +205,6 @@ describe('what is read when a stream has opened', () => {
     expect(reads).toEqual([])
   })
 
-  it('a part without a digest, once for each opening', async () => {
-    answers.set('a', { key: 'key-a' })
-    await mount('a', 'b')
-    await pass(60_000)
-    expect(reads).toEqual(['a'])
-    await mount('c')
-    await pass(60_000)
-    expect(reads).toEqual(['a', 'a'])
-  })
-
   it('the stream ended and the next one takes `key`: no part is read by itself, its held says what it has', async () => {
     await mount('a', 'b')
     streams.at(-1)!.close()
@@ -361,9 +351,13 @@ describe('`refreshes.key` in /capabilities, when no part is served', () => {
 })
 
 describe('a part served without a key', () => {
-  beforeEach(() => { answers.set('a', null) })
+  beforeEach(() => {
+    answers.set('a', null)
+    // Snowplow derives another key for it, so a name of our own always brings an event.
+    greeting = (list) => list.filter(({ key }) => /^[0-9a-f]{64}$/.test(key ?? '')).map(({ key, name }) => event(`${key} derived-${name}`)).join('')
+  })
 
-  it('is listed under a name of our own, without held, and read once for each opening', async () => {
+  it('is listed under a name of our own, without held, then under the key the event named, and read once for all openings', async () => {
     await mount('a', 'b')
     await pass(120_000)
     expect(lists).toHaveLength(1)
@@ -374,9 +368,11 @@ describe('a part served without a key', () => {
     expect(manager.isArmed('a')).toBe(false)
     await mount('c')
     expect(lists).toHaveLength(2)
-    expect(lists[1].find(({ name }) => name === 'a')?.key).toBe(sent.key)
+    expect(lists[1].find(({ name }) => name === 'a')?.key).toBe('derived-a')
+    await mount('d')
     await pass(120_000)
-    expect(reads).toEqual(['a', 'a'])
+    expect(lists).toHaveLength(3)
+    expect(reads).toEqual(['a'])
   })
 
   it('an event on that name reads it, whatever key the stream is on for it', async () => {

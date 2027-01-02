@@ -65,7 +65,11 @@ const roomOf = (root: HTMLElement): number => {
  */
 export const figureText = (value: unknown, locale: string): string | undefined => {
   if (typeof value === 'number') { return Number.isFinite(value) ? String(formatNumber(value, locale)) : undefined }
-  if (typeof value !== 'string' || value === '' || /\s/.test(value)) { return undefined }
+  if (typeof value !== 'string' || value === '') { return undefined }
+  // A percentage a server wrote with decimals ("99.9271 %"): its number in the viewer's format, the sign as it was written.
+  const percent = /^(-?\d+\.\d+)( ?%)$/.exec(value)
+  if (percent) { return `${String(formatNumber(Number(percent[1]), locale))}${percent[2].replace(' ', '\u00a0')}` }
+  if (/\s/.test(value)) { return undefined }
   if (/^-?\d+(\.\d+)?$/.test(value) && String(Number(value)) === value) { return String(formatNumber(Number(value), locale)) }
   return value
 }

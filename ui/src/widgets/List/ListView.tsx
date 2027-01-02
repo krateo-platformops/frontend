@@ -599,10 +599,13 @@ export const ListView = ({
           )
           : null
 
+        // A note alone under lines of text (the record a row was read from): on a narrow window it wraps under that text, from its left edge.
+        const noteUnder = Boolean(leftSubSecondary && row.trailingText) && itemTemplate.iconVariant === 'inline' && Boolean(row.icon)
+          && !row.secondaryText && !row.extraTag && !row.link && !rowActions.length
         const extraNode = (
           (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
             ? (
-              <div className={styles.extra}>
+              <div className={noteUnder ? `${styles.extra} ${styles.noteUnder}` : styles.extra}>
                 {(endSubSecondary || row.trailingText) && (
                   // The end text and the trailing note share one line (a namespace, then its version).
                   <span className={styles.endLine}>
@@ -631,7 +634,7 @@ export const ListView = ({
         return (
           <AntdList.Item
             actions={rowActionControl ?? reservedSlot ? [rowActionControl ?? reservedSlot] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow, detailRow ? styles.detailRow : ''].filter(Boolean).join(' ') || undefined}
+            className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow, detailRow ? styles.detailRow : '', noteUnder ? styles.noteRow : ''].filter(Boolean).join(' ') || undefined}
             extra={detailRow ? undefined : extraNode}
             key={`${rowKey}-${index}`}
           >

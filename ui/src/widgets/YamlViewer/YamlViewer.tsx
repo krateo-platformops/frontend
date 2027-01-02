@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import SyntaxHighlighter from '../../components/CodeHighlighter'
+import ScrollRegion from '../../components/ScrollRegion'
 import { useStaleAnswer } from '../../context/StaleAnswerContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
@@ -62,7 +63,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
 
   return (
     <div className={styles.container} key={uid}>
-      <div className={styles.codeViewer}>
+      <ScrollRegion className={styles.codeViewer} label={t('app.widgets.yaml.region')}>
         <div className={styles.button}>
           {isCopied && t('app.widgets.markdown.copied')}
 
@@ -80,6 +81,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
         {/* Non-antd: react-syntax-highlighter — antd has no code/syntax component (see docs/widget-authoring.md). */}
         {/* lineProps: a block line keeps its spaces when it wraps — see BLOCK_LINE in Agentiko/previewSurface.tsx. */}
         <SyntaxHighlighter
+          label={t('app.widgets.yaml.region')}
           language='yaml'
           lineProps={{ style: { display: 'block' } }}
           showLineNumbers={yamlString.includes('\n')}
@@ -89,7 +91,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
         >
           {yamlString}
         </SyntaxHighlighter>
-      </div>
+      </ScrollRegion>
     </div>
   )
 }

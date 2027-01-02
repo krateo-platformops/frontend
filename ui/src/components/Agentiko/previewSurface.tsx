@@ -19,7 +19,7 @@
  * teardown seam: the v2 flow best-effort-DELETEs its sandbox drafts when the drawer
  * closes (epoch-guarded upstream, so a stale close never touches a newer preview).
  */
-import { Alert, Button, Collapse, Drawer, Empty, Input, Space, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Collapse, Drawer, Empty, Input, Space, Tag, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { StaleNoteScope } from '../../context/StaleNoteContext'
@@ -31,6 +31,8 @@ import { syntaxTheme } from '../../theme/syntaxTheme'
 import SyntaxHighlighter from '../CodeHighlighter'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
+import ScrollRegion from '../ScrollRegion'
+import TabBar from '../TabBar'
 import WidgetRenderer from '../WidgetRenderer'
 
 import type { DraftKind } from './blueprintDraftStore'
@@ -283,9 +285,10 @@ const FileEditBlock = ({
           </Space>
         </div>
       ) : (
-        <div className={styles.yaml}>
+        <ScrollRegion className={styles.yaml} label={path}>
           {highlight ? <Typography.Paragraph className={styles.gateCaption} data-testid='gate-caption'>{highlight.caption}</Typography.Paragraph> : null}
           <SyntaxHighlighter
+            label={path}
             language='yaml'
             lineProps={highlight ? (line: number) => (highlight.ranges.some((range) => line >= range.from && line <= range.to)
               ? { ...BLOCK_LINE, className: styles.gateLine, 'data-gate': 'true' } as React.HTMLProps<HTMLElement>
@@ -297,7 +300,7 @@ const FileEditBlock = ({
           >
             {current}
           </SyntaxHighlighter>
-        </div>
+        </ScrollRegion>
       )}
     </div>
   )
@@ -415,13 +418,15 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
   const editableYaml = payload.editRestDef ? payload.objects?.[0]?.yaml : undefined
 
   const highlighterStyle = syntaxTheme(mode)
+  /** The object a YAML block shows, as its headline names it. */
+  const nameOf = (entry: PreviewObjectEntry) => `${entry.kind} ${entry.name ?? t('app.agentiko.preview.unnamed')}`
   const items = (payload.objects ?? []).map((entry, index) => ({
     children: (
-      <div className={styles.yaml}>
-        <SyntaxHighlighter language='yaml' lineProps={BLOCK_LINE} showLineNumbers style={highlighterStyle} wrapLines wrapLongLines>
+      <ScrollRegion className={styles.yaml} label={nameOf(entry)}>
+        <SyntaxHighlighter label={nameOf(entry)} language='yaml' lineProps={BLOCK_LINE} showLineNumbers style={highlighterStyle} wrapLines wrapLongLines>
           {entry.yaml}
         </SyntaxHighlighter>
-      </div>
+      </ScrollRegion>
     ),
     key: `${index}-${entry.kind}-${entry.name ?? 'unnamed'}`,
     label: <ObjectHeadline entry={entry} />,
@@ -638,7 +643,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
           <Typography.Text type='secondary'>{t('app.agentiko.preview.confirm-destination')}</Typography.Text>
         </div>
       ) : null}
-      <Tabs activeKey={activeTab ?? (tabs.some((tab) => tab.key === payload.initialTab) ? payload.initialTab : tabs[0]?.key)} items={tabs} onChange={setActiveTab} />
+      <TabBar activeKey={activeTab ?? (tabs.some((tab) => tab.key === payload.initialTab) ? payload.initialTab : tabs[0]?.key)} items={tabs} onChange={setActiveTab} />
     </div>
   )
 }

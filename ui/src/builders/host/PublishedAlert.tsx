@@ -13,10 +13,9 @@ import { Link } from 'react-router'
 import { offerableRoutes } from '../../context/routePath'
 import { RoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
-import Steps from '../../widgets/Steps/Steps'
 
 import { nextStepAfterMerge } from './nextStep'
-import styles from './PublishedAlert.module.css'
+import PublishStageList from './PublishStageList'
 import { useChangeRequestState } from './useChangeRequestState'
 import { usePublishStages } from './usePublishStages'
 
@@ -69,15 +68,7 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
               {merged ? <>{' '}<Link to={nextStep.route}>{t(nextStep.action)}</Link></> : null}
             </span>
           ) : null}
-          {stages ? (
-            <div className={styles.stages} data-testid='builder-publish-stages'>
-              <Steps
-                resourcesRefs={{ items: [] }}
-                uid='builder-publish-stages'
-                widgetData={{ items: stages.map(({ description, status, title }) => ({ ...(description ? { description } : {}), status, title })) }}
-              />
-            </div>
-          ) : null}
+          {stages ? <PublishStageList stages={stages} /> : null}
           {open}
         </>
       ) : undefined}

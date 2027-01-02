@@ -124,6 +124,23 @@ describe('R1 — the shell reflows by default (the CR sets no breakpoint)', () =
   })
 })
 
+describe('the sidebar is a landmark with a name', () => {
+  it('beside the page it is the Navigation landmark, full or collapsed', () => {
+    [1440, 900].forEach((width) => {
+      const { container } = renderAt(width)
+      expect(screen.getByRole('complementary', { name: 'Navigation' })).toBe(inLayoutSider(container))
+      cleanup()
+    })
+  })
+
+  it('in the phone drawer the dialog has the name, and the sidebar in it is no second landmark', async () => {
+    renderAt(390)
+    fireEvent.click(menuButton()!)
+    await screen.findByRole('dialog', { name: 'Navigation' })
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
 describe('R1 — the CR still overrides the default', () => {
   it('a CR breakpoint of `md` keeps the full Sider at 900 px', () => {
     const { container } = renderAt(900, widgetData({ breakpoint: 'md', width: 236 }))

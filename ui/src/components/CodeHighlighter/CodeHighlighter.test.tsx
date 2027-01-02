@@ -17,14 +17,14 @@ describe('CodeHighlighter', () => {
   })
 
   it('colours YAML and JSON', () => {
-    const yaml = render(<CodeHighlighter language='yaml'>{'a: 1\nb: true'}</CodeHighlighter>)
+    const yaml = render(<CodeHighlighter label='code' language='yaml'>{'a: 1\nb: true'}</CodeHighlighter>)
     expect(yaml.container.querySelector('[class*="hljs-"], [style]')).not.toBeNull()
-    const json = render(<CodeHighlighter language='json'>{'{"a": 1}'}</CodeHighlighter>)
+    const json = render(<CodeHighlighter label='code' language='json'>{'{"a": 1}'}</CodeHighlighter>)
     expect(json.container.textContent).toContain('"a"')
   })
 
   it('draws an unknown language as plain text, with no guessed colours', () => {
-    const view = render(<CodeHighlighter language='cobol'>{'MOVE 1 TO X'}</CodeHighlighter>)
+    const view = render(<CodeHighlighter label='code' language='cobol'>{'MOVE 1 TO X'}</CodeHighlighter>)
     expect(view.container.textContent).toBe('MOVE 1 TO X')
     expect(view.container.querySelectorAll('[class^="hljs-"]')).toHaveLength(0)
   })

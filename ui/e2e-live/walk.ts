@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Request } from '@playwright/test'
+import type { BrowserContext, Page, Request, Response } from '@playwright/test'
 
 import en from '../src/i18n/en.json' with { type: 'json' }
 
@@ -132,6 +132,39 @@ const trackReads = (page: Page) => {
   }
 }
 
+/** How long the page may take to open its stream once everything on it has been read. */
+const STREAM_WAIT = 5000
+
+/**
+ * Whether the page opened the stream that tells it of changes (`/refreshes`). A page that never does looks sound and goes stale
+ * without a word. It has reason to open one as soon as an answer named the key its changes are announced under.
+ */
+const trackStream = (page: Page) => {
+  const seen = { named: false, opened: false }
+  const onResponse = (response: Response) => {
+    if (!response.ok()) { return }
+    if (new URL(response.url()).pathname.endsWith('/refreshes')) { seen.opened = true }
+    if (response.headers()['x-snowplow-refresh-key']) { seen.named = true }
+  }
+  page.on('response', onResponse)
+  return {
+    isMissing: async (): Promise<boolean> => {
+      if (!seen.named) { return false }
+      const until = Date.now() + STREAM_WAIT
+      while (!seen.opened && Date.now() < until) {
+        // eslint-disable-next-line no-await-in-loop -- a poll: each look waits for the one before
+        await page.waitForTimeout(100)
+      }
+      // An installation can turn live updates off.
+      return !seen.opened && page.evaluate(async () => {
+        const config = await (await fetch('/config/config.json')).json() as { api?: { WIDGET_LIVE_REFRESH_ENABLED?: boolean } }
+        return config.api?.WIDGET_LIVE_REFRESH_ENABLED !== false
+      })
+    },
+    stop: () => { page.off('response', onResponse) },
+  }
+}
+
 type Outcome = 'empty' | 'loading' | 'ready'
 
 /**
@@ -168,6 +201,7 @@ const inspect = async (page: Page, path: string, viewport: Viewport, settleTimeo
   // Leave the page before first: a read it still has open is dropped with it and may never be reported as ended, so it must not be counted here.
   await page.goto('about:blank')
   const reads = trackReads(page)
+  const stream = trackStream(page)
   page.on('pageerror', onPageError)
   page.on('response', onResponse)
   try {
@@ -179,6 +213,7 @@ const inspect = async (page: Page, path: string, viewport: Viewport, settleTimeo
       findings.push(`still loading after ${settleTimeout / 1000} s${waiting.length > 0 ? `, waiting for ${waiting.join(', ')}` : ''}`)
     }
     if (outcome === 'empty') { findings.push('the page is empty') }
+    if (await stream.isMissing()) { findings.push('the stream of live changes did not open') }
 
     const landed = new URL(page.url()).pathname
     if (landed !== path) { findings.push(`opened ${landed} instead`) }
@@ -200,6 +235,7 @@ const inspect = async (page: Page, path: string, viewport: Viewport, settleTimeo
     return { findings: [...new Set(findings)], lang, notes: [...new Set(notes)], path, viewport: viewport.name }
   } finally {
     reads.stop()
+    stream.stop()
     page.off('pageerror', onPageError)
     page.off('response', onResponse)
   }

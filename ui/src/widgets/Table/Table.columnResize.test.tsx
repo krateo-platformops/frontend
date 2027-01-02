@@ -157,6 +157,37 @@ describe('Table — dragging a header\'s edge', () => {
   })
 })
 
+describe('Table — the part of the handle over the title and the sort arrow', () => {
+  /** jsdom lays nothing out: the handle is 24px wide and ends at x = 300, so 280 is over the title and 296 is on the grip. */
+  const placed = (container: HTMLElement) => {
+    const [handle] = handles(container)
+    handle.getBoundingClientRect = () => new DOMRect(276, 0, 24, 37)
+    return handle
+  }
+
+  it('a drag from there resizes, and does not sort', () => {
+    const { container } = renderTable()
+    const before = rowNames(container)
+    drag(placed(container), 280, 380)
+    expect(colWidths(container)[0]).toBe(`${DEFAULT_COLUMN_WIDTH + 100}px`)
+    expect(rowNames(container)).toEqual(before)
+  })
+
+  it('a press there without a drag sorts, as it did before the handle reached there, and pins no width', () => {
+    const { container } = renderTable()
+    drag(placed(container), 280, 280)
+    expect(rowNames(container)).toEqual(['alpha', 'beta', 'gamma'])
+    expect(colWidths(container).every((width) => !width)).toBe(true)
+  })
+
+  it('CONTROL: a press on the grip at the edge does not sort', () => {
+    const { container } = renderTable()
+    const before = rowNames(container)
+    drag(placed(container), 296, 296)
+    expect(rowNames(container)).toEqual(before)
+  })
+})
+
 describe('Table — resizableColumns: false', () => {
   it('draws no handle and lays the table out as before', () => {
     const { container } = renderTable({ ...widgetData(), resizableColumns: false })

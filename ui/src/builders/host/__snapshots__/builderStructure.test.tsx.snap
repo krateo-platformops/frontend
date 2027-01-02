@@ -433,27 +433,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id7">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
-                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id8">
+                        <div aria-controls="id10" aria-selected="true" class="ant-tabs-tab-btn" id="id9" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id10">
-                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id11">
+                        <div aria-controls="id13" aria-selected="false" class="ant-tabs-tab-btn" id="id12" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id14" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id15" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id9" class="ant-tabs-content ant-tabs-content-active" id="id10" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -537,7 +537,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2362,7 +2362,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "97"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2387,7 +2387,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "2"
-                        <div id="id18">
+                        <div id="id19">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2412,7 +2412,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "2"
-                        <div id="id19">
+                        <div id="id20">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2437,7 +2437,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "2"
-                        <div id="id20">
+                        <div id="id21">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2462,7 +2462,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "2"
-                        <div id="id21">
+                        <div id="id22">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2487,7 +2487,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "2"
-                        <div id="id22">
+                        <div id="id23">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2544,7 +2544,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a cha
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id23">
+                        <div id="id24">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2934,27 +2934,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id7">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
-                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id8">
+                        <div aria-controls="id10" aria-selected="true" class="ant-tabs-tab-btn" id="id9" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id10">
-                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id11">
+                        <div aria-controls="id13" aria-selected="false" class="ant-tabs-tab-btn" id="id12" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id14" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id15" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id9" class="ant-tabs-content ant-tabs-content-active" id="id10" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -3038,7 +3038,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -3552,7 +3552,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -3609,7 +3609,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: a fre
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id18">
+                        <div id="id19">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -3980,27 +3980,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id7">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
-                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id8">
+                        <div aria-controls="id10" aria-selected="true" class="ant-tabs-tab-btn" id="id9" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id10">
-                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id11">
+                        <div aria-controls="id13" aria-selected="false" class="ant-tabs-tab-btn" id="id12" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id14" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id15" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id9" class="ant-tabs-content ant-tabs-content-active" id="id10" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -4084,7 +4084,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -4598,7 +4598,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -4655,7 +4655,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id18">
+                        <div id="id19">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -5044,27 +5044,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id6">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -5148,7 +5148,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -5662,7 +5662,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -5719,7 +5719,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -6095,27 +6095,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id6">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -6199,7 +6199,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -6713,7 +6713,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -6770,7 +6770,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -7142,27 +7142,27 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id6">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -7246,7 +7246,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -7760,7 +7760,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -7817,7 +7817,7 @@ exports[`Blueprint Builder — DOM structure, unchanged by the host > own: previ
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -8255,27 +8255,27 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id6">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -8359,7 +8359,7 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "8"
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -8873,7 +8873,7 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 2.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "23"
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -8930,7 +8930,7 @@ exports[`Blueprint Builder — a chart held BEFORE it mounts (review of #427) > 
                                   <span style="display: block;">
                                     <span class="linenumber react-syntax-highlighter-line-number" style="display: inline-block; min-width: 1.25em; padding-right: 1em; text-align: right; user-select: none; color: rgb(106, 100, 128);">
                                       "6"
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -9612,27 +9612,27 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
         <div aria-label="Resize the preview" aria-orientation="horizontal" aria-valuemax="80" aria-valuemin="20" aria-valuenow="60" class="_split_03b493" data-testid="builder-split" role="separator" tabindex="0">
         <div class="_result_03b493">
           <div class="_body_d6a6bc">
-            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
               <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                 <div class="ant-tabs-nav-wrap">
                   <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id3">
-                      <div aria-controls="id5" aria-selected="true" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="0">
+                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id4">
+                      <div aria-controls="id6" aria-selected="true" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="0">
                         "Files"
-                    <div class="ant-tabs-tab" data-node-key="id6">
-                      <div aria-controls="id8" aria-selected="false" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="-1">
+                    <div class="ant-tabs-tab" data-node-key="id7">
+                      <div aria-controls="id9" aria-selected="false" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="-1">
                         "Source"
                     <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                 <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                  <button aria-controls="id9" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id10" style="visibility: hidden; order: 1;" type="button">
+                  <button aria-controls="id10" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id11" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                     <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                       <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                         <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
               <div class="ant-tabs-body-holder">
                 <div class="ant-tabs-body ant-tabs-body-top">
-                  <div aria-hidden="false" aria-labelledby="id4" class="ant-tabs-content ant-tabs-content-active" id="id5" role="tabpanel" tabindex="0">
+                  <div aria-hidden="false" aria-labelledby="id5" class="ant-tabs-content ant-tabs-content-active" id="id6" role="tabpanel" tabindex="0">
                     <div class="_body_d6a6bc">
-                      <div id="id11">
+                      <div id="id12">
                         <div class="_file_d6a6bc">
                           <div class="_fileHead_d6a6bc">
                             <div class="_filePath_d6a6bc">
@@ -9789,7 +9789,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                                   <span>
                                   <span style="color: rgb(0, 116, 78);">
                                     "krateo-system"
-                      <div id="id12">
+                      <div id="id13">
                         <div class="_file_d6a6bc">
                           <div class="_fileHead_d6a6bc">
                             <div class="_filePath_d6a6bc">
@@ -9910,7 +9910,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
               <div class="ant-tree-list-holder">
                 <div>
                   <div class="ant-tree-list-holder-inner" style="display: flex; flex-direction: column;">
-                    <div aria-disabled="false" aria-expanded="true" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last" draggable="false" id="id13" role="treeitem">
+                    <div aria-disabled="false" aria-expanded="true" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last" draggable="false" id="id14" role="treeitem">
                       <span aria-hidden="true" class="ant-tree-indent">
                       <span class="ant-tree-switcher ant-tree-switcher_open">
                         <span aria-label="caret-down" class="anticon anticon-caret-down ant-tree-switcher-icon" role="img">
@@ -9945,7 +9945,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                                 <span aria-label="database" class="anticon anticon-database" role="img">
                                   <svg aria-hidden="true" data-icon="database" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                                     <path d="M832 64H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32zm-600 72h560v208H232V136zm560 480H232V408h560v208zm0 272H232V680h560v208zM304 240a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0z">
-                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id14" role="treeitem">
+                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id15" role="treeitem">
                       <span aria-hidden="true" class="ant-tree-indent">
                         <span class="ant-tree-indent-unit ant-tree-indent-unit-start ant-tree-indent-unit-end">
                       <span class="ant-tree-switcher ant-tree-switcher-noop">
@@ -9995,7 +9995,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                                         <path d="M360 184h-8c4.4 0 8-3.6 8-8v8h304v-8c0 4.4 3.6 8 8 8h-8v72h72v-80c0-35.3-28.7-64-64-64H352c-35.3 0-64 28.7-64 64v80h72v-72zm504 72H160c-17.7 0-32 14.3-32 32v32c0 4.4 3.6 8 8 8h60.4l24.7 523c1.6 34.1 29.8 61 63.9 61h454c34.2 0 62.3-26.8 63.9-61l24.7-523H888c4.4 0 8-3.6 8-8v-32c0-17.7-14.3-32-32-32zM731.3 840H292.7l-24.2-512h487l-24.2 512z">
     <div id="id2" style="display: none;">
       "To pick up a draggable item, press the space bar. While dragging, use the arrow keys to move the item. Press space again to drop the item in its new position, or press escape to cancel."
-    <div aria-atomic="true" aria-live="assertive" id="id15" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
+    <div aria-atomic="true" aria-live="assertive" id="id16" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
 `;
 
 exports[`Page Builder — DOM structure, unchanged by the host > own: a page held — header actions, split, tree 2`] = `"Discard this draft? The sandbox and its unpublished files are deleted. | Keep editing | Discard"`;
@@ -10468,27 +10468,27 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
         <div aria-label="Resize the preview" aria-orientation="horizontal" aria-valuemax="80" aria-valuemin="20" aria-valuenow="60" class="_split_03b493" data-testid="builder-split" role="separator" tabindex="0">
         <div class="_result_03b493">
           <div class="_body_d6a6bc">
-            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
               <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                 <div class="ant-tabs-nav-wrap">
                   <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id3">
-                      <div aria-controls="id5" aria-selected="true" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="0">
+                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id4">
+                      <div aria-controls="id6" aria-selected="true" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="0">
                         "Files"
-                    <div class="ant-tabs-tab" data-node-key="id6">
-                      <div aria-controls="id8" aria-selected="false" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="-1">
+                    <div class="ant-tabs-tab" data-node-key="id7">
+                      <div aria-controls="id9" aria-selected="false" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="-1">
                         "Source"
                     <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                 <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                  <button aria-controls="id9" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id10" style="visibility: hidden; order: 1;" type="button">
+                  <button aria-controls="id10" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id11" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                     <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                       <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                         <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
               <div class="ant-tabs-body-holder">
                 <div class="ant-tabs-body ant-tabs-body-top">
-                  <div aria-hidden="false" aria-labelledby="id4" class="ant-tabs-content ant-tabs-content-active" id="id5" role="tabpanel" tabindex="0">
+                  <div aria-hidden="false" aria-labelledby="id5" class="ant-tabs-content ant-tabs-content-active" id="id6" role="tabpanel" tabindex="0">
                     <div class="_body_d6a6bc">
-                      <div id="id11">
+                      <div id="id12">
                         <div class="_file_d6a6bc">
                           <div class="_fileHead_d6a6bc">
                             <div class="_filePath_d6a6bc">
@@ -10609,7 +10609,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
               <div class="ant-tree-list-holder">
                 <div>
                   <div class="ant-tree-list-holder-inner" style="display: flex; flex-direction: column;">
-                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id12" role="treeitem">
+                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id13" role="treeitem">
                       <span aria-hidden="true" class="ant-tree-indent">
                       <span class="ant-tree-switcher ant-tree-switcher-noop">
                       <span class="ant-tree-node-content-wrapper ant-tree-node-content-wrapper-normal" title="">
@@ -10643,7 +10643,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                                     <path d="M832 64H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32zm-600 72h560v208H232V136zm560 480H232V408h560v208zm0 272H232V680h560v208zM304 240a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0z">
     <div id="id2" style="display: none;">
       "To pick up a draggable item, press the space bar. While dragging, use the arrow keys to move the item. Press space again to drop the item in its new position, or press escape to cancel."
-    <div aria-atomic="true" aria-live="assertive" id="id13" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
+    <div aria-atomic="true" aria-live="assertive" id="id14" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
 `;
 
 exports[`Page Builder — DOM structure, unchanged by the host > own: publishing, then a denial > publishing 1`] = `
@@ -11106,27 +11106,27 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
         <div aria-label="Resize the preview" aria-orientation="horizontal" aria-valuemax="80" aria-valuemin="20" aria-valuenow="60" class="_split_03b493" data-testid="builder-split" role="separator" tabindex="0">
         <div class="_result_03b493">
           <div class="_body_d6a6bc">
-            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+            <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
               <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                 <div class="ant-tabs-nav-wrap">
                   <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id3">
-                      <div aria-controls="id5" aria-selected="true" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="0">
+                    <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id4">
+                      <div aria-controls="id6" aria-selected="true" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="0">
                         "Files"
-                    <div class="ant-tabs-tab" data-node-key="id6">
-                      <div aria-controls="id8" aria-selected="false" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="-1">
+                    <div class="ant-tabs-tab" data-node-key="id7">
+                      <div aria-controls="id9" aria-selected="false" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="-1">
                         "Source"
                     <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                 <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                  <button aria-controls="id9" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id10" style="visibility: hidden; order: 1;" type="button">
+                  <button aria-controls="id10" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id11" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                     <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                       <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                         <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
               <div class="ant-tabs-body-holder">
                 <div class="ant-tabs-body ant-tabs-body-top">
-                  <div aria-hidden="false" aria-labelledby="id4" class="ant-tabs-content ant-tabs-content-active" id="id5" role="tabpanel" tabindex="0">
+                  <div aria-hidden="false" aria-labelledby="id5" class="ant-tabs-content ant-tabs-content-active" id="id6" role="tabpanel" tabindex="0">
                     <div class="_body_d6a6bc">
-                      <div id="id11">
+                      <div id="id12">
                         <div class="_file_d6a6bc">
                           <div class="_fileHead_d6a6bc">
                             <div class="_filePath_d6a6bc">
@@ -11247,7 +11247,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
               <div class="ant-tree-list-holder">
                 <div>
                   <div class="ant-tree-list-holder-inner" style="display: flex; flex-direction: column;">
-                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id12" role="treeitem">
+                    <div aria-disabled="false" aria-selected="false" class="ant-tree-treenode ant-tree-treenode-switcher-open ant-tree-treenode-leaf-last ant-tree-treenode-leaf" draggable="false" id="id13" role="treeitem">
                       <span aria-hidden="true" class="ant-tree-indent">
                       <span class="ant-tree-switcher ant-tree-switcher-noop">
                       <span class="ant-tree-node-content-wrapper ant-tree-node-content-wrapper-normal" title="">
@@ -11281,7 +11281,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                                     <path d="M832 64H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32zm-600 72h560v208H232V136zm560 480H232V408h560v208zm0 272H232V680h560v208zM304 240a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0zm0 272a40 40 0 1080 0 40 40 0 10-80 0z">
     <div id="id2" style="display: none;">
       "To pick up a draggable item, press the space bar. While dragging, use the arrow keys to move the item. Press space again to drop the item in its new position, or press escape to cancel."
-    <div aria-atomic="true" aria-live="assertive" id="id13" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
+    <div aria-atomic="true" aria-live="assertive" id="id14" role="status" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px); clip-path: inset(100%); white-space: nowrap;">"
 `;
 
 exports[`Page Builder — DOM structure, unchanged by the host > parked: a blueprint draft is held 1`] = `

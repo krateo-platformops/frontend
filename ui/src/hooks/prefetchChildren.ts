@@ -24,6 +24,7 @@ import { optionalChildRefIds, renderedChildRefIds } from '../components/RefChild
 import type { WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
 import { hiddenBySource, sourcePathOf } from '../utils/publicSource'
+import { writtenExtras } from '../utils/writtenExtras'
 import { preloadWidgetForResource } from '../widgets/registry'
 
 import { sharedSourceRead } from './usePublicSource'
@@ -69,6 +70,30 @@ const optionalChildEndpoints = (widget: Widget): Set<string> => {
   const status = typeof widget.status === 'object' ? widget.status : undefined
   const refs = status?.resourcesRefs?.items ?? []
   return new Set(optionalChildRefIds(widget.kind, status?.widgetData).flatMap((id) => refs.find((item) => item.id === id)?.path ?? []))
+}
+
+/**
+ * The envelope of a child whose Flex entry hands it `extras` (`items[].extras`). They are caller extras, which buildExtrasParam writes last and over a
+ * key that is there, in place: assigning them to the parsed envelope gives the same string, which is the child's own query key.
+ */
+const withItemExtras = (param: string, extras: Readonly<Record<string, string>>): string => JSON.stringify({ ...(param ? JSON.parse(param) as Record<string, unknown> : {}), ...extras })
+
+/** What each drawn child of `widget` is read with: the shared context, or one of its own for a Flex entry with `extras`, which then also holds for what is under it. */
+const childReads = (widget: Widget, context: ChildReadContext): { context: ChildReadContext; endpoint: string }[] => {
+  const status = typeof widget.status === 'object' ? widget.status : undefined
+  const items = widget.kind === 'Flex' ? (status?.widgetData as { items?: { extras?: Record<string, unknown>; resourceRefId: string }[] } | undefined)?.items ?? [] : []
+  const refs = status?.resourcesRefs?.items ?? []
+  return prefetchableChildEndpoints(widget, context.search).flatMap((endpoint) => {
+    const handed = items.filter((item) => refs.find(({ id }) => id === item.resourceRefId)?.path === endpoint).map((item) => writtenExtras(item.extras))
+    if (!handed.some(Boolean)) { return [{ context, endpoint }] }
+    return handed.map((extras) => ({ context: extras ? { ...context, childExtrasParam: withItemExtras(context.childExtrasParam, extras) } : context, endpoint }))
+  })
+}
+
+/** Start the reads of the children `widget` draws, each with what its entry hands it. */
+const startDrawn = (widget: Widget, context: ChildReadContext, start: (endpoints: readonly string[], context: ChildReadContext, optional: ReadonlySet<string>) => void): void => {
+  const optional = optionalChildEndpoints(widget)
+  for (const read of childReads(widget, context)) { start([read.endpoint], read.context, optional) }
 }
 
 /**
@@ -120,7 +145,9 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
   // route reads it). Without this the gain stopped one level down (the landing's sider Flex was
   // prefetched; its logo still waited a render).
   const prefetchAnswer = (parent: Widget): void => {
-    whenDrawn(parent, context, () => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context, optionalChildEndpoints(parent)) })
+    whenDrawn(parent, context, () => {
+      startDrawn(parent, context, (drawn, childContext, optional) => { prefetchWidgets(queryClient, drawn, childContext, optional) })
+    })
   }
   if (!context.isWanted()) { return }
   for (const endpoint of endpoints) {
@@ -141,5 +168,7 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
 }
 
 export const prefetchChildren = (queryClient: QueryClient, widget: Widget, context: ChildReadContext): void => {
-  whenDrawn(widget, context, () => { prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context, optionalChildEndpoints(widget)) })
+  whenDrawn(widget, context, () => {
+    startDrawn(widget, context, (drawn, childContext, optional) => { prefetchWidgets(queryClient, drawn, childContext, optional) })
+  })
 }

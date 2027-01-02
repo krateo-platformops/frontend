@@ -46,14 +46,14 @@ export const isEmptyPayload = (value: unknown): boolean => {
 }
 
 /** The shared YAML block, placed inside the modal's op list. */
-const YamlBlock = ({ value }: { value: unknown }) => <SharedYamlBlock className={styles.yamlBlock} value={value} />
+const YamlBlock = ({ label, value }: { label: string; value: unknown }) => <SharedYamlBlock className={styles.yamlBlock} label={label} value={value} />
 
 /** One labelled mono code block (a diff side); omitted by the caller when its value is absent. */
 const DiffBlock = ({ label, tone, value }: { label: string; tone: 'before' | 'after'; value: unknown }) => (isEmptyPayload(value) ? null : (
   <div className={styles.diffSide}>
     <div className={tone === 'before' ? styles.diffLabelBefore : styles.diffLabelAfter}>{label}</div>
     {/* Flush with its label: the op list's YamlBlock is indented under its op row, and a diff side has no row to sit under. */}
-    <SharedYamlBlock className={styles.diffYaml} value={value} />
+    <SharedYamlBlock className={styles.diffYaml} label={label} value={value} />
   </div>
 ))
 
@@ -219,7 +219,7 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
                 {op.irreversible && <span className={styles.irreversible}>{t('app.common.blast-radius.irreversible')}</span>}
               </div>
               {!isEmptyPayload(op.payloadPreview) && (
-                <YamlBlock value={op.payloadPreview} />
+                <YamlBlock label={`${formatGvr(op.gvr)}${op.name ? ` · ${op.name}` : ''}`} value={op.payloadPreview} />
               )}
             </li>
           )

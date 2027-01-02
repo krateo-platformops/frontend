@@ -125,3 +125,58 @@ textarea {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
+
+/*
+ * A range picker on a phone. antd draws its two months side by side, about 480px, whatever the window: the second month and the
+ * forward arrows were off screen, so an end date in the next month could not be chosen. Below 576px the months go one under the
+ * other, the calendar is centred and it scrolls inside when the window is short. Wider, antd's own. Only the horizontal position
+ * is ours: antd still places it below or above the field (RangePicker.tsx lets it cover the field when neither fits).
+ * `!important` beats the position antd writes inline on the popup (and the shift that follows the focused input).
+ */
+@media (width <= 575px) {
+  .ant-picker-dropdown.ant-picker-dropdown-range {
+    left: 0 !important;
+    margin-inline: auto;
+
+    /* Less than antd's room for its pointer arrow (hidden here), so a full-height calendar stays inside the window. */
+    padding-block: var(--spacing-xs) !important;
+    right: 0 !important;
+    width: fit-content;
+  }
+
+  .ant-picker-dropdown.ant-picker-dropdown-range .ant-picker-range-arrow {
+    display: none;
+  }
+
+  .ant-picker-dropdown.ant-picker-dropdown-range .ant-picker-panel-container {
+    margin-inline: auto !important;
+    max-height: calc(100dvh - 2 * var(--spacing-sm));
+    overflow-y: auto;
+  }
+
+  .ant-picker-dropdown.ant-picker-dropdown-range .ant-picker-panels {
+    flex-direction: column;
+  }
+}
+
+/* A search field is two boxes with one frame: antd's Input.Search joins the input to a button, and the button's edge is
+   the field's right-hand side. It takes the field's own colour at rest (the theme gives Input the same one); pointed at,
+   focused, pressed or disabled it stays antd's. */
+.ant-input-search .ant-input-search-btn:not(:hover, :focus-visible, :active, :disabled) {
+  border-color: var(--krateo-color-border-control);
+}
+
+/* A sortable column's header is a control too (Tab, then Enter sorts). antd takes the outline off it with
+   `.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters` (0,3,1) and only recolours the title, so
+   it is named here with one class more. The ring is drawn INWARD: the header fills its row to the edge of the
+   table's scroll box, which would cut off a ring round the outside. visual/tableHeaderFocus.spec.ts measures it. */
+.ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+/* A page's title that was given the focus after a page change (components/Shell/useRouteFocus.ts), so that the
+   next Tab starts there. It is not a control: nothing can be done with it, so it wears no ring. */
+[data-route-focus]:focus-visible {
+  outline: none;
+}

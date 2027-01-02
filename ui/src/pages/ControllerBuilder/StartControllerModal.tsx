@@ -56,7 +56,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const [url, setUrl] = useState('')
   const [reading, setReading] = useState<{ busy: boolean; problem: string | null; from: string | null }>({ busy: false, from: null, problem: null })
   const [submitted, setSubmitted] = useState(false)
-  const ids = { apiGroup: useId(), baseUrl: useId(), name: useId(), spec: useId(), url: useId() }
+  const ids = { apiGroup: useId(), baseUrl: useId(), name: useId(), paths: useId(), spec: useId(), url: useId() }
 
   const field = (name: string): StartField | undefined => {
     const declared = fields.find((entry) => entry.name === name)
@@ -226,11 +226,12 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         {spec.oas && (spec.overBudget || input.paths) ? (
           <Form.Item
             help={problemFor('paths') ?? (trimmed ? t('app.controller.start.trimmed', { budget: kib(SPEC_BUDGET_BYTES), count: input.paths?.length ?? 0, size: kib(trimmed.bytes) }) : undefined)}
-            label={t('app.controller.start.paths')}
+            label={<span id={ids.paths}>{t('app.controller.start.paths')}</span>}
             required
             validateStatus={problemFor('paths') ? 'error' : undefined}
           >
             <Checkbox.Group
+              aria-labelledby={ids.paths}
               onChange={(values) => setInput((current) => ({ ...current, paths: values.map(String) }))}
               options={paths.map((path) => ({ label: <span className={styles.mono}>{path}</span>, value: path }))}
               value={input.paths ?? []}

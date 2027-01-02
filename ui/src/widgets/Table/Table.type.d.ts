@@ -351,6 +351,10 @@ export interface Table {
        */
       fitContent?: boolean
       /**
+       * true: the table is not drawn at all, with no frame and no gap. Computed by the page from the data the table itself reads (`widgetDataTemplate`), so a page can list the table and have it say that it has nothing to show, when another part of the page already says why. Without it a table with no rows shows `emptyText`. Unset or false: drawn as before
+       */
+      hidden?: boolean
+      /**
        * Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false.
        */
       resizableColumns?: boolean

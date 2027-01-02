@@ -392,7 +392,7 @@ const SessionResumeModal = () => {
           )}
           {nameRowShown && (
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
-              <UserAvatar name={who} size={32} />
+              <UserAvatar decorative name={who} size={32} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ color: token.colorText, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{who}</div>
                 <div style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM }}>{t('app.shell.session-resume.signing-in-as')}</div>

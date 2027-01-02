@@ -211,28 +211,28 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id2">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id2">
-                        <div aria-controls="id4" aria-selected="true" class="ant-tabs-tab-btn" id="id3" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id3">
+                        <div aria-controls="id5" aria-selected="true" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="0">
                           "Rendered"
-                      <div class="ant-tabs-tab" data-node-key="id5">
-                        <div aria-controls="id7" aria-selected="false" class="ant-tabs-tab-btn" id="id6" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id6">
+                        <div aria-controls="id8" aria-selected="false" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="-1">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id8">
-                        <div aria-controls="id10" aria-selected="false" class="ant-tabs-tab-btn" id="id9" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id9">
+                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated" style="width: 0px; left: 0px; transform: translateX(-50%);">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id11" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id12" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id3" class="ant-tabs-content ant-tabs-content-active" id="id4" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id4" class="ant-tabs-content ant-tabs-content-active" id="id5" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
                         <div class="ant-alert ant-alert-warning ant-alert-outlined ant-alert-with-description css-var-id1 css-dev-only-do-not-override-12q6fii" data-show="true" role="alert">
                           <span class="ant-alert-icon">
@@ -285,7 +285,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         "Name and location"
                                       <span class="_secPhoneOf_745dfe">
                                         "Section 1 of 3"
-                                    <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Sections" autocomplete="new-password" class="ant-select-input" disabled="" id="id13" readonly="" role="combobox" type="text" value="">
+                                    <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Sections" autocomplete="new-password" class="ant-select-input" disabled="" id="id14" readonly="" role="combobox" type="text" value="">
                                   <div class="ant-select-suffix">
                                     <span aria-label="down" class="anticon anticon-down" role="img">
                                       <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -303,7 +303,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
+                                            <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
                                               <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Name"
@@ -313,12 +313,12 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <div class="ant-form-item-control-input">
                                               <div class="ant-form-item-control-input-content">
                                                 <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                                  <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id14" type="text" value="">
+                                                  <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
                                                   <span class="ant-input-suffix">
                                       <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
+                                            <label class="ant-form-item-required ant-form-item-no-colon" for="id16">
                                               <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Namespace"
@@ -328,7 +328,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <div class="ant-form-item-control-input">
                                               <div class="ant-form-item-control-input-content">
                                                 <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                                  <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
+                                                  <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id16" type="text" value="">
                                                   <span class="ant-input-suffix">
                                 <section class="_secCard_745dfe" data-form-section="__general__">
                                   <header class="_secHead_745dfe">
@@ -339,7 +339,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id16">
+                                          <label class="ant-form-item-no-colon" for="id17">
                                             <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Photo urls"
@@ -347,12 +347,12 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                           <div class="ant-form-item-control-input">
                                             <div class="ant-form-item-control-input-content">
                                               <div class="_chips_745dfe">
-                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-borderless _chipInput_745dfe css-var-id1 ant-input-css-var" disabled="" id="id16" placeholder="Type a value, Enter to add" type="text" value="">
+                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-borderless _chipInput_745dfe css-var-id1 ant-input-css-var" disabled="" id="id17" placeholder="Type a value, Enter to add" type="text" value="">
                                     <div class="_aloneRow_745dfe">
                                       <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <label class="ant-form-item-no-colon" for="id17">
+                                            <label class="ant-form-item-no-colon" for="id18">
                                               <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Status"
@@ -360,7 +360,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <div class="ant-form-item-control-input">
                                               <div class="ant-form-item-control-input-content">
                                                 <div class="_segmented_745dfe">
-                                                  <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id17" role="radiogroup">
+                                                  <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id18" role="radiogroup">
                                                     <div class="ant-segmented-group">
                                                       <label class="ant-segmented-item ant-segmented-item-disabled">
                                                         <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
@@ -384,14 +384,14 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <label class="ant-form-item-no-colon" for="id18">
+                                            <label class="ant-form-item-no-colon" for="id19">
                                               <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Name"
                                           <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <div class="ant-form-item-control-input">
                                               <div class="ant-form-item-control-input-content">
-                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id18" placeholder="Optional" type="text" value="">
+                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id19" placeholder="Optional" type="text" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "Store — create form"
@@ -403,7 +403,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                 <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                   <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                     <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
+                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
                                         <span class="_fieldLabel_745dfe">
                                           <span class="_fieldName_745dfe">
                                             "Name"
@@ -413,12 +413,12 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <div class="ant-form-item-control-input">
                                         <div class="ant-form-item-control-input-content">
                                           <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id14" type="text" value="">
+                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
                                             <span class="ant-input-suffix">
                                 <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                   <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                     <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
+                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id16">
                                         <span class="_fieldLabel_745dfe">
                                           <span class="_fieldName_745dfe">
                                             "Namespace"
@@ -428,68 +428,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <div class="ant-form-item-control-input">
                                         <div class="ant-form-item-control-input-content">
                                           <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
-                                            <span class="ant-input-suffix">
-                              <div class="ant-collapse ant-collapse-icon-placement-start _advanced_745dfe css-dev-only-do-not-override-12q6fii css-var-id1">
-                                <div class="ant-collapse-item">
-                                  <div aria-disabled="false" aria-expanded="false" class="ant-collapse-header" role="button" tabindex="0">
-                                    <div class="ant-collapse-expand-icon">
-                                      <span aria-hidden="true" aria-label="right" class="anticon anticon-right ant-collapse-arrow" role="img">
-                                        <svg aria-hidden="true" data-icon="right" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
-                                          <path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 00302 141v77.3c0 4.9 2.3 9.6 6.1 12.6l360 281.1-360 281.1c-3.9 3-6.1 7.7-6.1 12.6V883c0 6.7 7.7 10.4 12.9 6.3l450.8-352.1a31.96 31.96 0 000-50.4z">
-                                    <span class="ant-collapse-title">
-                                      "Advanced · 1 setting"
-                                  <div class="ant-collapse-panel ant-collapse-panel-inactive" style="display: none;">
-                                    <div class="ant-collapse-body">
-                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <label class="ant-form-item-no-colon" for="id19">
-                                              <span class="_fieldLabel_745dfe">
-                                                <span class="_fieldName_745dfe">
-                                                  "Quantity"
-                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                            <div class="ant-form-item-control-input">
-                                              <div class="ant-form-item-control-input-content">
-                                                <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
-                                                  <input autocomplete="off" class="ant-input-number-input" disabled="" id="id19" role="spinbutton" step="1" value="">
-                        <section data-testid="agentiko-form-preview">
-                          <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
-                            "PetConfiguration — create form"
-                          <div class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
-                            "Read-only — generated from petconfigurations.petstore.example.io, the CRD oasgen-render generated (nothing applied to the cluster). Nothing is submitted."
-                          <form class="ant-form ant-form-vertical css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii">
-                            <div class="_secFields_745dfe">
-                              <div class="_pairRow_745dfe" style="--row-cols: 2;">
-                                <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                  <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                    <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
-                                        <span class="_fieldLabel_745dfe">
-                                          <span class="_fieldName_745dfe">
-                                            "Name"
-                                            <span class="_req_745dfe">
-                                              "*"
-                                    <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <div class="ant-form-item-control-input">
-                                        <div class="ant-form-item-control-input-content">
-                                          <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id14" type="text" value="">
-                                            <span class="ant-input-suffix">
-                                <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                  <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                    <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
-                                        <span class="_fieldLabel_745dfe">
-                                          <span class="_fieldName_745dfe">
-                                            "Namespace"
-                                            <span class="_req_745dfe">
-                                              "*"
-                                    <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                      <div class="ant-form-item-control-input">
-                                        <div class="ant-form-item-control-input-content">
-                                          <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
-                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
+                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id16" type="text" value="">
                                             <span class="ant-input-suffix">
                               <div class="ant-collapse ant-collapse-icon-placement-start _advanced_745dfe css-dev-only-do-not-override-12q6fii css-var-id1">
                                 <div class="ant-collapse-item">
@@ -508,11 +447,72 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <label class="ant-form-item-no-colon" for="id20">
                                               <span class="_fieldLabel_745dfe">
                                                 <span class="_fieldName_745dfe">
+                                                  "Quantity"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
+                                                  <input autocomplete="off" class="ant-input-number-input" disabled="" id="id20" role="spinbutton" step="1" value="">
+                        <section data-testid="agentiko-form-preview">
+                          <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
+                            "PetConfiguration — create form"
+                          <div class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
+                            "Read-only — generated from petconfigurations.petstore.example.io, the CRD oasgen-render generated (nothing applied to the cluster). Nothing is submitted."
+                          <form class="ant-form ant-form-vertical css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii">
+                            <div class="_secFields_745dfe">
+                              <div class="_pairRow_745dfe" style="--row-cols: 2;">
+                                <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                  <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                    <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id15">
+                                        <span class="_fieldLabel_745dfe">
+                                          <span class="_fieldName_745dfe">
+                                            "Name"
+                                            <span class="_req_745dfe">
+                                              "*"
+                                    <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                      <div class="ant-form-item-control-input">
+                                        <div class="ant-form-item-control-input-content">
+                                          <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
+                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id15" type="text" value="">
+                                            <span class="ant-input-suffix">
+                                <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                  <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                    <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                      <label class="ant-form-item-required ant-form-item-no-colon" for="id16">
+                                        <span class="_fieldLabel_745dfe">
+                                          <span class="_fieldName_745dfe">
+                                            "Namespace"
+                                            <span class="_req_745dfe">
+                                              "*"
+                                    <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                      <div class="ant-form-item-control-input">
+                                        <div class="ant-form-item-control-input-content">
+                                          <span class="ant-input-affix-wrapper ant-input-disabled ant-input-affix-wrapper-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var">
+                                            <input aria-required="true" class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii" disabled="" id="id16" type="text" value="">
+                                            <span class="ant-input-suffix">
+                              <div class="ant-collapse ant-collapse-icon-placement-start _advanced_745dfe css-dev-only-do-not-override-12q6fii css-var-id1">
+                                <div class="ant-collapse-item">
+                                  <div aria-disabled="false" aria-expanded="false" class="ant-collapse-header" role="button" tabindex="0">
+                                    <div class="ant-collapse-expand-icon">
+                                      <span aria-hidden="true" aria-label="right" class="anticon anticon-right ant-collapse-arrow" role="img">
+                                        <svg aria-hidden="true" data-icon="right" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                                          <path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 00302 141v77.3c0 4.9 2.3 9.6 6.1 12.6l360 281.1-360 281.1c-3.9 3-6.1 7.7-6.1 12.6V883c0 6.7 7.7 10.4 12.9 6.3l450.8-352.1a31.96 31.96 0 000-50.4z">
+                                    <span class="ant-collapse-title">
+                                      "Advanced · 1 setting"
+                                  <div class="ant-collapse-panel ant-collapse-panel-inactive" style="display: none;">
+                                    <div class="ant-collapse-body">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id21">
+                                              <span class="_fieldLabel_745dfe">
+                                                <span class="_fieldName_745dfe">
                                                   "Authentication"
                                           <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <div class="ant-form-item-control-input">
                                               <div class="ant-form-item-control-input-content">
-                                                <div class="_listRows_745dfe" id="id20">
+                                                <div class="_listRows_745dfe" id="id21">
                                                   <div class="_gridToolbar_745dfe">
                                                     <span class="_gridCount_745dfe">
                                                       "0 entries"
@@ -536,9 +536,9 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                                               <path d="M192 474h672q8 0 8 8v60q0 8-8 8H160q-8 0-8-8v-60q0-8 8-8z">
                                                         <span>
                                                           "Add entry"
-                    <div aria-hidden="true" aria-labelledby="id6" class="ant-tabs-content ant-tabs-content-hidden" id="id7" role="tabpanel" tabindex="-1">
+                    <div aria-hidden="true" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-hidden" id="id8" role="tabpanel" tabindex="-1">
                       <div class="_body_d6a6bc">
-                        <div id="id21">
+                        <div id="id22">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -551,7 +551,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …13 lines
-                        <div id="id22">
+                        <div id="id23">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -564,7 +564,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …1284 lines
-                        <div id="id23">
+                        <div id="id24">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -577,7 +577,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …40 lines
-                        <div id="id24">
+                        <div id="id25">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -590,7 +590,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …37 lines
-                        <div id="id25">
+                        <div id="id26">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -603,7 +603,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …47 lines
-                        <div id="id26">
+                        <div id="id27">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -662,7 +662,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="POST /store/order">
                         "POST /store/order"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -677,7 +677,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="GET /store/order/{orderId}">
                         "GET /store/order/{orderId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -692,7 +692,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="GET /store/inventory">
                         "GET /store/inventory"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for findby" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for findby" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -708,7 +708,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                       <div class="ant-select-content">
                         <div class="ant-select-placeholder">
                           "not mapped"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for update" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for update" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -723,7 +723,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="DELETE /store/order/{orderId}">
                         "DELETE /store/order/{orderId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -746,7 +746,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="status.id">
                         "status.id"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {orderId} is read from" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {orderId} is read from" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -887,7 +887,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
             <div class="ant-select ant-select-sm ant-select-outlined css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
               <div class="ant-select-content ant-select-content-has-value" title="Not set — the controller default">
                 "Not set — the controller default"
-                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id13" readonly="" role="combobox" type="text" value="">
+                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id14" readonly="" role="combobox" type="text" value="">
               <div class="ant-select-suffix">
                 <span aria-label="down" class="anticon anticon-down" role="img">
                   <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1158,30 +1158,30 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab" data-node-key="id3">
-                        <div aria-controls="id5" aria-selected="false" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id4">
+                        <div aria-controls="id6" aria-selected="false" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="-1">
                           "Rendered"
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1194,7 +1194,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …13 lines
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1207,7 +1207,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …1284 lines
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1220,7 +1220,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …47 lines
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1233,7 +1233,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …37 lines
-                        <div id="id18">
+                        <div id="id19">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1246,7 +1246,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …47 lines
-                        <div id="id19">
+                        <div id="id20">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1305,7 +1305,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="POST /pet">
                         "POST /pet"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1320,7 +1320,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="GET /pet/{petId}">
                         "GET /pet/{petId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1335,7 +1335,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="GET /pet/findByStatus">
                         "GET /pet/findByStatus"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for findby" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for findby" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1350,7 +1350,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="PUT /pet">
                         "PUT /pet"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for update" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for update" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1365,7 +1365,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="DELETE /pet/{petId}">
                         "DELETE /pet/{petId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1392,7 +1392,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="status.id">
                         "status.id"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {petId} is read from" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {petId} is read from" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1541,7 +1541,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
             <div class="ant-select ant-select-sm ant-select-outlined css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
               <div class="ant-select-content ant-select-content-has-value" title="Not set — the controller default">
                 "Not set — the controller default"
-                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
+                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id21" readonly="" role="combobox" type="text" value="">
               <div class="ant-select-suffix">
                 <span aria-label="down" class="anticon anticon-down" role="img">
                   <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -1909,30 +1909,30 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab" data-node-key="id3">
-                        <div aria-controls="id5" aria-selected="false" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id4">
+                        <div aria-controls="id6" aria-selected="false" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="-1">
                           "Rendered"
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1945,7 +1945,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …13 lines
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1958,7 +1958,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …1284 lines
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1971,7 +1971,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …34 lines
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -1984,7 +1984,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …47 lines
-                        <div id="id18">
+                        <div id="id19">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2043,7 +2043,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="POST /pet">
                         "POST /pet"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id19" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for create" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -2058,7 +2058,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="GET /pet/{petId}">
                         "GET /pet/{petId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id19" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for get" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -2119,7 +2119,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="DELETE /pet/{petId}">
                         "DELETE /pet/{petId}"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id19" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Operation for delete" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -2146,7 +2146,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                     <div class="ant-select ant-select-sm ant-select-outlined _mono_61220e css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
                       <div class="ant-select-content ant-select-content-has-value" title="status.id">
                         "status.id"
-                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {petId} is read from" autocomplete="new-password" class="ant-select-input" id="id19" readonly="" role="combobox" type="text" value="">
+                        <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Where {petId} is read from" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
                       <div class="ant-select-suffix">
                         <span aria-label="down" class="anticon anticon-down" role="img">
                           <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -2295,7 +2295,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
             <div class="ant-select ant-select-sm ant-select-outlined css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow">
               <div class="ant-select-content ant-select-content-has-value" title="Not set — the controller default">
                 "Not set — the controller default"
-                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id19" readonly="" role="combobox" type="text" value="">
+                <input aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-label="Compare scope" autocomplete="new-password" class="ant-select-input" id="id20" readonly="" role="combobox" type="text" value="">
               <div class="ant-select-suffix">
                 <span aria-label="down" class="anticon anticon-down" role="img">
                   <svg aria-hidden="true" data-icon="down" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -2553,30 +2553,30 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   "merged, CI publishes it as a versioned OCI Helm chart"
                 <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1">
                   "· you confirm the destination at publish"
-              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var">
+              <div class="ant-tabs ant-tabs-top css-dev-only-do-not-override-12q6fii css-var-id1 ant-tabs-css-var" id="id3">
                 <div aria-orientation="horizontal" class="ant-tabs-nav" role="tablist">
                   <div class="ant-tabs-nav-wrap">
                     <div class="ant-tabs-nav-list" style="transform: translate(0px, 0px);">
-                      <div class="ant-tabs-tab" data-node-key="id3">
-                        <div aria-controls="id5" aria-selected="false" class="ant-tabs-tab-btn" id="id4" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id4">
+                        <div aria-controls="id6" aria-selected="false" class="ant-tabs-tab-btn" id="id5" role="tab" tabindex="-1">
                           "Rendered"
-                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id6">
-                        <div aria-controls="id8" aria-selected="true" class="ant-tabs-tab-btn" id="id7" role="tab" tabindex="0">
+                      <div class="ant-tabs-tab ant-tabs-tab-active" data-node-key="id7">
+                        <div aria-controls="id9" aria-selected="true" class="ant-tabs-tab-btn" id="id8" role="tab" tabindex="0">
                           "Chart files"
-                      <div class="ant-tabs-tab" data-node-key="id9">
-                        <div aria-controls="id11" aria-selected="false" class="ant-tabs-tab-btn" id="id10" role="tab" tabindex="-1">
+                      <div class="ant-tabs-tab" data-node-key="id10">
+                        <div aria-controls="id12" aria-selected="false" class="ant-tabs-tab-btn" id="id11" role="tab" tabindex="-1">
                           "Source"
                       <div class="ant-tabs-ink-bar ant-tabs-ink-bar-animated">
                   <div class="ant-tabs-nav-operations ant-tabs-nav-operations-hidden">
-                    <button aria-controls="id12" aria-expanded="false" aria-haspopup="listbox" class="ant-tabs-nav-more" id="id13" style="visibility: hidden; order: 1;" type="button">
+                    <button aria-controls="id13" aria-expanded="false" aria-haspopup="listbox" aria-hidden="true" class="ant-tabs-nav-more" id="id14" style="visibility: hidden; order: 1;" tabindex="-1" type="button">
                       <span aria-label="ellipsis" class="anticon anticon-ellipsis" role="img">
                         <svg aria-hidden="true" data-icon="ellipsis" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
                           <path d="M176 511a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0zm280 0a56 56 0 10112 0 56 56 0 10-112 0z">
                 <div class="ant-tabs-body-holder">
                   <div class="ant-tabs-body ant-tabs-body-top">
-                    <div aria-hidden="false" aria-labelledby="id7" class="ant-tabs-content ant-tabs-content-active" id="id8" role="tabpanel" tabindex="0">
+                    <div aria-hidden="false" aria-labelledby="id8" class="ant-tabs-content ant-tabs-content-active" id="id9" role="tabpanel" tabindex="0">
                       <div class="_body_d6a6bc">
-                        <div id="id14">
+                        <div id="id15">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2589,7 +2589,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …13 lines
-                        <div id="id15">
+                        <div id="id16">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2602,7 +2602,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …1284 lines
-                        <div id="id16">
+                        <div id="id17">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">
@@ -2615,7 +2615,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                             <div class="_yaml_d6a6bc">
                               <pre style="background: rgb(255, 255, 255); color: rgb(20, 20, 20); display: block; overflow-x: auto; padding: 0.5em;">
                                 …47 lines
-                        <div id="id17">
+                        <div id="id18">
                           <div class="_file_d6a6bc">
                             <div class="_fileHead_d6a6bc">
                               <div class="_filePath_d6a6bc">

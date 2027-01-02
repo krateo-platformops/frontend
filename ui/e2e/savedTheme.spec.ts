@@ -145,13 +145,13 @@ for (const width of [1240, 390]) {
       expect.soft(isColour(tableRule, SAVED.colorBorder), `table rule is ${tableRule}`).toBe(true)
       expect.soft(header, 'table header is not the default tint').not.toBe(DARK ? 'rgb(28, 22, 38)' : 'rgb(241, 239, 247)')
       expect.soft(headerText, 'table header text is not the default grey').not.toBe(DARK ? 'rgb(163, 157, 181)' : 'rgb(94, 88, 115)')
-      // The input: its ground and its edge are the saved card and border, its placeholder derives from the saved text.
+      // The input: its ground is the saved card, its edge is derived to stand off it at 3:1 (WCAG 1.4.11), its placeholder derives from the saved text.
       const input = await style(page, '.ant-input', 'backgroundColor')
       const inputBorder = await style(page, '.ant-input', 'borderTopColor')
       const inputText = await style(page, '.ant-input', 'color')
       const placeholder = await style(page, '.ant-input', 'color', '::placeholder')
       expect.soft(isColour(input, SAVED.colorBgContainer), `input background is ${input}`).toBe(true)
-      expect.soft(isColour(inputBorder, SAVED.colorBorder), `input border is ${inputBorder}`).toBe(true)
+      expect.soft(ratio(inputBorder, input), `input border ${inputBorder} on the input`).toBeGreaterThanOrEqual(3)
       expect.soft(ratio(placeholder, input), `placeholder ${placeholder} on the input`).toBeGreaterThanOrEqual(Math.min(4.5, ratio(text, card)))
       expect.soft(ratio(placeholder, input), 'the placeholder is not stronger than the text').toBeLessThanOrEqual(ratio(text, card))
       if (SHOTS) {

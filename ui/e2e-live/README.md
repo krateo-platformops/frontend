@@ -16,6 +16,7 @@ It opens every page the signed-in person's navigation lists, on a desktop and a 
 - shows a failed, missing or timed-out part;
 - shows a message key, `[object Object]`, `NaN` or `Invalid Date`;
 - raises a script error, or gets a 401 or a 5xx answer;
+- never opens the stream that tells it of changes;
 - scrolls sideways.
 
 A part the person isn't allowed to read is noted, not failed.

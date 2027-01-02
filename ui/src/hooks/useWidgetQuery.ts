@@ -21,7 +21,8 @@ import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 import type { WatchMatcher } from './liveRefresh'
 import { prefetchChildren } from './prefetchChildren'
 import { keepsPreviousAnswer } from './previousAnswer'
-import { getRefreshEntry, isReadRepeated, isWidgetLiveRefreshEnabled, sessionDayWidgetId, wasRefetchEventTriggered } from './refreshSse'
+import { getRefreshEntry, isReadRepeated, isWidgetLiveRefreshEnabled, sessionDayWidgetId, takeOlderResponse, wasRefetchEventTriggered } from './refreshSse'
+import { snowplowTakesOlderResponse } from './snowplowCapabilities'
 import { useLiveWatch } from './useLiveRefresh'
 import { useReadKeyGuard } from './useReadKeyGuard'
 import { useReadOldPageAgain } from './useReadOldPageAgain'
@@ -294,7 +295,10 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // On the answer, the reads of the children it draws on first render start at once, under the keys
   // their own queries use, instead of after this widget renders and they mount (./prefetchChildren).
   async function fetchPage(pageParam: { page?: number; perPage?: number }, signal: AbortSignal) {
-    const read: WidgetRead = { extrasInBody, extrasParam, refreshWidgetId: refreshEnabled ? widgetId : undefined, transport, url: widgetFullUrl }
+    // Asked for by the opening of the stream, a moment after the answer on screen: what an outside service said then will do.
+    const olderWillDo = refreshEnabled && !!transport.session && takeOlderResponse(widgetId)
+      && await snowplowTakesOlderResponse(config!.api.SNOWPLOW_API_BASE_URL, transport.session.getAccessToken)
+    const read: WidgetRead = { extrasInBody, extrasParam, olderWillDo, refreshWidgetId: refreshEnabled ? widgetId : undefined, transport, url: widgetFullUrl }
     if (isPageRoot) { markTiming(TIMING_PAGE_READ_START, widgetEndpoint) }
     const widget = await fetchWidgetPage(read, pageParam, signal)
     if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }

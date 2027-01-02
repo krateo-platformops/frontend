@@ -7,11 +7,12 @@
  * request merged, when a stage is stuck on a failure (a person acts, and a new Publish is a new claim), or when
  * the alert goes away; the cadence backs off while nothing changes (cadence is not a cap).
  */
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 
 import { resolveBuilderPublishGvr } from '../../components/Agentiko/builderPublishGvr'
-import { publishStages, publishVerdict, readPublishStages, stagesSettled, type PublishStage, type PublishVerdict } from '../../components/Agentiko/builderPublishStatus'
+import { publishStages, publishVerdict, readPublishStages, stagesSettled, type PublishStage, type PublishVerdict, type StageReads } from '../../components/Agentiko/builderPublishStatus'
 import { ConfigContext } from '../../context/ConfigContext'
+import { useLocale } from '../../i18n'
 
 const FIRST_DELAY_MS = 2500
 const MAX_DELAY_MS = 30000
@@ -20,10 +21,11 @@ export const usePublishStages = (
   claim: { namespace: string; publishName: string } | undefined,
   hasLink: boolean,
   delays = { first: FIRST_DELAY_MS, max: MAX_DELAY_MS },
-): { stages: PublishStage[]; verdict: PublishVerdict } | null => {
+): { locale: string; stages: PublishStage[]; verdict: PublishVerdict } | null => {
   // `useContext`, not a throwing hook: a builder mounts bare in tests.
   const config = useContext(ConfigContext)?.config
-  const [stages, setStages] = useState<{ stages: PublishStage[]; verdict: PublishVerdict } | null>(null)
+  const [reads, setReads] = useState<StageReads | null>(null)
+  const locale = useLocale()
   const namespace = claim?.namespace
   const publishName = claim?.publishName
 
@@ -36,10 +38,10 @@ export const usePublishStages = (
         const found = await resolveBuilderPublishGvr(config)
         return found ? { apiVersion: found.apiVersion, resource: found.gvr.resource } : null
       })()
-      const reads = await readPublishStages(config, { claimApiVersion: resolved?.apiVersion, claimResource: resolved?.resource, hasLink, namespace, publishName })
+      const answer = await readPublishStages(config, { claimApiVersion: resolved?.apiVersion, claimResource: resolved?.resource, hasLink, namespace, publishName })
       if (cancelled) { return }
-      const next = publishStages(reads)
-      setStages({ stages: next, verdict: publishVerdict(reads, next) })
+      const next = publishStages(answer)
+      setReads(answer)
       if (stagesSettled(next)) { return }
       const key = JSON.stringify(next)
       const wait = key === previous ? Math.min(Math.ceil(delay * 1.5), delays.max) : delays.first
@@ -52,5 +54,11 @@ export const usePublishStages = (
     }
   }, [config, delays.first, delays.max, hasLink, namespace, publishName])
 
-  return stages
+  // The WORDS are made at draw time from what was read: a change of language (the person's own arrives after the first read) rewrites them,
+  // also for a publish that is settled and will not be read again.
+  return useMemo(() => {
+    if (!reads) { return null }
+    const stages = publishStages(reads)
+    return { locale, stages, verdict: publishVerdict(reads, stages) }
+  }, [locale, reads])
 }

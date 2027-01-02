@@ -57,7 +57,7 @@ const Profile = () => {
       <Card className={styles.card}>
         <Row>
           <Col className={styles.avatar} md={6} sm={24}>
-            <UserAvatar name={userData?.user.displayName || userData?.user.username || ''} size={96} src={userData?.user.avatarURL} />
+            <UserAvatar decorative name={userData?.user.displayName || userData?.user.username || ''} size={96} src={userData?.user.avatarURL} />
           </Col>
           <Col md={18} sm={24}>
             <Space direction='vertical' size='large'>
